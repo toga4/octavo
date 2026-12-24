@@ -36,7 +36,16 @@ jobs:
         with:
           cache-provider: basic
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
+      - run: |
+          nproc
+          free -m
+          (
+            while sleep 5; do
+              free -m | awk -v t="$(date +%T)" '/Mem/{m=$7} /Swap/{print "MEM", t, "available", m, "swap", $3}'
+              ps -eo rss=,args= --sort=-rss | awk 'NR<=5{printf "PROC %d MB", $1/1024; for(i=2;i<=NF;i++) if ($i ~ /Main|Worker|Daemon|aapt2|Xmx/) printf " %s", $i; print ""}'
+            done
+          ) &
+          ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
