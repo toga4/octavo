@@ -62,6 +62,19 @@ class ArchitectureTest {
         assertEquals(listOf("ListViewModelTest", "ListScreens"), missingTests(setOf("ListViewModel", "ListScreen")))
     }
 
+    /** 画面が `WindowInsets` でキーボードの分を空けるため、OS に画面をずらさせない */
+    @Test
+    fun resizesEveryActivityForKeyboard() {
+        val activities =
+            Activity
+                .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
+                .map { it.value }
+                .toList()
+
+        assertTrue(activities.isNotEmpty())
+        assertEquals(emptyList(), activities.filter { """android:windowSoftInputMode="adjustResize"""" !in it })
+    }
+
     @Test
     fun runsEveryViewModelTestOnSingleThread() {
         val outside =
@@ -114,6 +127,7 @@ class ArchitectureTest {
         }
 
     private companion object {
+        val Activity = Regex("""<activity\s[^>]*>""")
         val Unhanded = Regex("""!\s*\w+\.isHanded|\bfilterNot\s*\{\s*\w+\.isHanded|\.isHanded\s*==\s*false""")
         const val SOURCES = "src/commonMain/kotlin/dev/clomie/octavo"
         val FeaturePackage = Regex("""dev\.clomie\.octavo\.feature\.(\w+)""")
