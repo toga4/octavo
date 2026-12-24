@@ -67,6 +67,26 @@ class TaskRunner(
         val _ = start({ finishing(block) }, clearsError = !isLoadFailed) { it }
     }
 
+    /**
+     * 画面の読み込みや変更とは別に、並べて読む。進行は見せず、画面を閉じると読み込みをやめる。
+     *
+     * 一覧の項目ごとの詳細のように、読めなくても画面全体は使える情報に使う。
+     * GitHub の失敗は、画面の失敗にせず [onFailure] に渡す。
+     */
+    fun readAlongside(
+        onFailure: (GitHubException) -> Unit,
+        block: suspend () -> Unit,
+    ) {
+        val _ =
+            scope.launch {
+                try {
+                    block()
+                } catch (e: GitHubException) {
+                    onFailure(e)
+                }
+            }
+    }
+
     private suspend fun finishing(block: suspend () -> Unit) = withContext(NonCancellable) { block() }
 
     private fun start(

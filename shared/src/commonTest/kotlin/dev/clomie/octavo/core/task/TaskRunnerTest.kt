@@ -131,6 +131,54 @@ class TaskRunnerTest {
         }
 
     @Test
+    fun readsAlongsideWithoutProgressAndWithoutBlockingOthers() =
+        runTest {
+            val runner = runner()
+            val slow = CompletableDeferred<Unit>()
+            runner.readAlongside({ done += "failed" }) {
+                slow.await()
+                done += "slow"
+            }
+
+            runner.load(isShown = false) { done += "load" }
+            runner.change { done += "change" }
+
+            assertEquals(listOf("load", "change"), done)
+            assertEquals(Progress(), progress)
+            // 変更も、並べて読んでいるものをやめない
+            slow.complete(Unit)
+            assertEquals(listOf("load", "change", "slow"), done)
+        }
+
+    @Test
+    fun passesGitHubFailureOfReadAlongsideToCaller() =
+        runTest {
+            val runner = runner()
+
+            runner.readAlongside({ done += it.message }) { throw GitHubException.Refused("expired") }
+
+            assertEquals(listOf("expired"), done)
+            // 画面の失敗にはしない
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun abandonsReadAlongsideWhenScreenIsClosed() =
+        runTest {
+            val screen = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+            val response = CompletableDeferred<Unit>()
+            TaskRunner(screen) {}.readAlongside({ done += "failed" }) {
+                response.await()
+                done += "read"
+            }
+
+            screen.cancel()
+            response.complete(Unit)
+
+            assertEquals(emptyList(), done)
+        }
+
+    @Test
     fun showsStorageError() =
         runTest {
             runner().runAlongside { throw IOException("disk full") }

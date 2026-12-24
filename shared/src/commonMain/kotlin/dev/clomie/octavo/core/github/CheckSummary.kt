@@ -8,7 +8,7 @@ import kotlin.time.Instant
  * コミットの CI の結果。
  *
  * GitHub の集計 (`statusCheckRollup.state`) は、やり直して成功したチェックの古い失敗も数えるため使わない。
- * ワークフローとチェックの名前が同じ結果のうち、最新のものだけを数え、スキップしたものを除く。
+ * [CheckResults] の最新の結果だけを数え、スキップしたものを除く。
  */
 data class CheckSummary(
     val failed: List<String>,
@@ -30,13 +30,7 @@ data class CheckSummary(
 
     companion object {
         fun of(checks: List<CheckNode>): CheckSummary {
-            val results =
-                checks
-                    .groupBy { it.key }
-                    .values
-                    // まだ始まっていないチェックは startedAt が無く、始まっているものより新しい
-                    .map { runs -> runs.maxBy { it.startedAt ?: Instant.DISTANT_FUTURE } }
-                    .groupBy { it.result }
+            val results = CheckResults.of(checks).latest.groupBy { it.result }
             val failed = results[CheckNode.Result.Failed].orEmpty().sortedByDescending { it.isRequired }
             return CheckSummary(
                 failed = failed.map { it.label }.distinct(),
@@ -48,7 +42,7 @@ data class CheckSummary(
     }
 }
 
-/** GraphQL の CheckRun と StatusContext を受け取る形。問い合わせには [FIELDS] を使う */
+/** GraphQL の CheckRun と StatusContext を受け取る形。問い合わせには [FIELDS] か [DETAIL_FIELDS] を使う */
 @Serializable
 class CheckNode(
     @SerialName("__typename") private val type: String,
@@ -60,13 +54,30 @@ class CheckNode(
     private val checkSuite: Suite? = null,
     private val context: String? = null,
     private val state: String? = null,
+    // ここから下は DETAIL_FIELDS だけが読む
+    private val databaseId: Long? = null,
+    internal val detailsUrl: String? = null,
+    internal val completedAt: Instant? = null,
+    internal val description: String? = null,
+    internal val targetUrl: String? = null,
 ) {
-    internal enum class Result { Passed, Failed, Running, Skipped }
+    enum class Result { Passed, Failed, Running, Skipped }
 
     internal val label: String get() = name ?: context.orEmpty()
 
+    internal val workflowName: String? get() = checkSuite?.workflowRun?.workflow?.name
+
     internal val key: Pair<String?, String>
-        get() = Pair(checkSuite?.workflowRun?.workflow?.name ?: checkSuite?.app?.name, label)
+        get() = Pair(workflowName ?: checkSuite?.app?.name, label)
+
+    /** GitHub Actions のジョブの番号。ジョブのログと再実行に使う。Actions 以外のチェックでは null */
+    internal val jobId: Long? get() = if (checkSuite?.workflowRun == null) null else databaseId
+
+    /** Actions のジョブを動かしたワークフローの実行の番号 */
+    internal val runId: Long? get() = checkSuite?.workflowRun?.databaseId
+
+    /** Actions 以外のチェックの番号。annotation と出力の読み込みに使う */
+    internal val checkRunId: Long? get() = if (type == "CheckRun") databaseId else null
 
     internal val result: Result
         get() =
@@ -93,6 +104,7 @@ class CheckNode(
 
     @Serializable
     class WorkflowRun(
+        val databaseId: Long? = null,
         val workflow: Named? = null,
     )
 
@@ -107,5 +119,33 @@ class CheckNode(
                 "... on CheckRun { name status conclusion startedAt " +
                 "checkSuite { app { name } workflowRun { workflow { name } } } } " +
                 "... on StatusContext { context state }"
+
+        /** [FIELDS] に、CI の結果の画面が要る項目を足す。一覧の問い合わせには使わない */
+        const val DETAIL_FIELDS =
+            "$FIELDS " +
+                "... on CheckRun { databaseId detailsUrl completedAt checkSuite { workflowRun { databaseId } } } " +
+                "... on StatusContext { description targetUrl }"
+    }
+}
+
+/**
+ * 同じワークフローと名前のチェックのうち、最新の結果と、それより古い結果。
+ *
+ * 古い結果は、やり直す前の結果である。数えるときは、最新の結果だけを使う。
+ */
+internal class CheckResults(
+    val latest: List<CheckNode>,
+    val superseded: List<CheckNode>,
+) {
+    companion object {
+        fun of(checks: List<CheckNode>): CheckResults {
+            val groups =
+                checks.groupBy { it.key }.values.map { runs ->
+                    // まだ始まっていないチェックは startedAt が無く、始まっているものより新しい
+                    val newest = runs.maxBy { it.startedAt ?: Instant.DISTANT_FUTURE }
+                    newest to runs.filter { it !== newest }
+                }
+            return CheckResults(groups.map { it.first }, groups.flatMap { it.second })
+        }
     }
 }

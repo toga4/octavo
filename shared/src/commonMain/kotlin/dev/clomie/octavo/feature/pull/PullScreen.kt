@@ -42,6 +42,7 @@ fun PullRoute(
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
     onOpenTalk: () -> Unit,
+    onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -55,6 +56,7 @@ fun PullRoute(
         onBack = onBack,
         onOpenDiff = onOpenDiff,
         onOpenTalk = onOpenTalk,
+        onOpenChecks = onOpenChecks,
         onOpenInBrowser = onOpenInBrowser,
         onCopy = onCopy,
         modifier = modifier,
@@ -70,6 +72,7 @@ fun PullScreen(
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
     onOpenTalk: () -> Unit,
+    onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -98,7 +101,16 @@ fun PullScreen(
                     .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             ) {
                 pull?.let {
-                    Content(it, state.progress.isChanging, onPerform, onOpenTalk, onOpenInBrowser, onCopy, now)
+                    Content(
+                        it,
+                        state.progress.isChanging,
+                        onPerform,
+                        onOpenTalk,
+                        onOpenChecks,
+                        onOpenInBrowser,
+                        onCopy,
+                        now,
+                    )
                 }
             }
         }
@@ -115,6 +127,7 @@ private fun Content(
     isChanging: Boolean,
     onPerform: (PullAction) -> Unit,
     onOpenTalk: () -> Unit,
+    onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     now: Instant,
@@ -123,7 +136,7 @@ private fun Content(
         Text(pull.title, style = OctavoTheme.type.title)
         IdentityLine(pull, isChanging, onPerform, now)
         BranchLine(pull, onCopy)
-        ChecksLine(pull) { onOpenInBrowser("${pull.ref.url}/checks") }
+        ChecksLine(pull, onClick = onOpenChecks)
         HorizontalDivider(color = OctavoTheme.colors.line)
         PeopleLine(
             pull = pull,

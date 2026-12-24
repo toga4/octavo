@@ -33,12 +33,19 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsChecks() {
+        listOf(
+            "https://github.com/toga4/octavo.app/pull/42/checks",
+            "https://github.com/toga4/octavo.app/pull/42/checks?check_run_id=159649110240",
+        ).forEach { assertEquals(GitHubLink.Checks(pull.ref), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
             "https://github.com/toga4/octavo",
             "https://github.com/toga4/octavo/pulls",
-            "https://github.com/toga4/octavo/pull/42/checks",
             "https://github.com/toga4/octavo/pull/42/commits/abc1234",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",

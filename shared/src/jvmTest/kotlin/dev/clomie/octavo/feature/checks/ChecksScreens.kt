@@ -1,0 +1,293 @@
+package dev.clomie.octavo.feature.checks
+
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.CheckNode
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.renderScreen
+import kotlin.test.Test
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class ChecksScreens {
+    @Test
+    fun failed() = render("checks-failed", failedState())
+
+    @Test
+    fun failedWhileSameRunIsRunning() = render("checks-failed-same-run", failedState(runningRun = RUN))
+
+    @Test
+    fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
+
+    @Test
+    fun light() = render("checks-light", failedState(), darkTheme = false)
+
+    @Test
+    fun lightOpened() =
+        render("checks-light-opened", failedState(), darkTheme = false, initialOpen = CheckGroup.entries.toSet())
+
+    @Test
+    fun allPassed() =
+        render(
+            "checks-passed",
+            state(Checks(SHA, emptyList(), emptyList(), passes(9, required = 3), skips(2), emptyList())),
+            initialOpen = setOf(CheckGroup.Passed),
+        )
+
+    @Test
+    fun running() =
+        render(
+            "checks-running",
+            state(
+                Checks(
+                    SHA,
+                    emptyList(),
+                    listOf(running("build (android)", 130), running("screenshot", 55), queued("release")),
+                    passes(4),
+                    emptyList(),
+                    emptyList(),
+                ),
+                previousDurations =
+                    mapOf(
+                        (WORKFLOW to "build (android)") to 220.seconds,
+                        (WORKFLOW to "screenshot") to 80.seconds,
+                    ),
+            ),
+        )
+
+    @Test
+    fun empty() =
+        render("checks-empty", state(Checks(null, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())))
+
+    @Test
+    fun loading() = render("checks-loading", ChecksUiState(ref))
+
+    @Test
+    fun causesInEveryState() {
+        val checks =
+            Checks(
+                SHA,
+                listOf(
+                    failure("loading", 1),
+                    failure("retry", 2),
+                    failure("missing", 3),
+                    failure("unlinked", 4).copy(source = CheckSource.CheckRun(4)),
+                    failure("long", 5),
+                ),
+                emptyList(),
+                passes(2),
+                emptyList(),
+                emptyList(),
+            )
+        render(
+            "checks-causes",
+            state(
+                checks,
+                causes =
+                    mapOf(
+                        "CI/loading/1" to CauseState.Loading,
+                        "CI/retry/2" to CauseState.Retry,
+                        "CI/missing/3" to CauseState.Missing,
+                        "CI/unlinked/4" to
+                            CauseState.Found(
+                                Cause(listOf("リンク切れ"), place = CausePlace("docs/Other.md", 3, position = null)),
+                            ),
+                        "CI/long/5" to CauseState.Found(longCause),
+                    ),
+                selected = setOf("CI/long/5"),
+            ),
+        )
+    }
+
+    @Test
+    fun failedWithError() =
+        render(
+            "checks-error",
+            failedState().copy(
+                progress =
+                    dev.clomie.octavo.core.task
+                        .Progress(error = "GitHub に接続できない"),
+            ),
+        )
+
+    private fun render(
+        name: String,
+        state: ChecksUiState,
+        darkTheme: Boolean = true,
+        initialOpen: Set<CheckGroup> = emptySet(),
+    ) = renderScreen(name, darkTheme) {
+        ChecksScreen(
+            state = state,
+            onPerform = {},
+            onRefresh = {},
+            onBack = {},
+            onOpenDiff = {},
+            onOpenInBrowser = {},
+            onCopy = {},
+            initialOpen = initialOpen,
+            clock =
+                object : Clock {
+                    override fun now() = NOW
+                },
+        )
+    }
+
+    private fun failedState(runningRun: Long = OTHER_RUN): ChecksUiState {
+        val lint = failure("lint", 11, isRequired = true, seconds = 72)
+        val test = failure("test (android)", 12, isRequired = true, seconds = 168)
+        val smoke = failure("smoke", 13, seconds = 95)
+        val checks =
+            Checks(
+                sha = SHA,
+                failed = listOf(lint, test, smoke),
+                running =
+                    listOf(
+                        running("build (android)", 130, isRequired = true, runId = runningRun),
+                        running("screenshot", 55, runId = runningRun),
+                    ),
+                passed = passes(9, required = 2),
+                skipped = skips(3),
+                superseded =
+                    listOf(
+                        superseded("test (android)", CheckNode.Result.Failed, 3.hours),
+                        superseded("format", CheckNode.Result.Failed, 3.hours),
+                    ),
+            )
+        return state(
+            checks,
+            causes =
+                mapOf(
+                    lint.id to CauseState.Found(lintCause),
+                    test.id to CauseState.Found(testCause),
+                    smoke.id to CauseState.Missing,
+                ),
+            selected = setOf(lint.id, test.id),
+            previousDurations =
+                mapOf(
+                    (WORKFLOW to "build (android)") to 220.seconds,
+                    (WORKFLOW to "screenshot") to 80.seconds,
+                ),
+        )
+    }
+
+    private val lintCause =
+        Cause(
+            listOf(
+                "ui/diff/DiffLine.kt",
+                "26:9 error: hanging を宣言した行と使う行が離れています。使う直前で宣言してください",
+                "32:21 error: 1 行は 100 文字以内にしてください",
+            ),
+            place = CausePlace("ui/diff/DiffLine.kt", 26, DiffPosition("ui/diff/DiffLine.kt", line = 26)),
+        )
+
+    private val testCause =
+        Cause(
+            listOf(
+                "DiffListTest > 閉じたグループを開くと、元の行がすべて戻る FAILED",
+                "expected: 24 but was: 21",
+                "at DiffListTest.kt:41",
+                "86 tests completed, 1 failed",
+            ),
+            place = CausePlace("shared/src/DiffListTest.kt", 41, DiffPosition("shared/src/DiffListTest.kt", line = 41)),
+        )
+
+    private val longCause =
+        Cause(
+            listOf(
+                "e: file:///home/runner/work/octavo/octavo/shared/src/androidHostTest/kotlin/dev/clomie/octavo/AppTest.kt:36:13 Unresolved reference 'waitUntilExactlyOneExists'.",
+                "e: file:///home/runner/work/octavo/octavo/shared/src/androidHostTest/kotlin/dev/clomie/octavo/AppTest.kt:49:13 Unresolved reference 'waitUntilExactlyOneExists'.",
+                "> Task :shared:compileAndroidHostTest FAILED",
+                "Lint found 1 error. First failure:",
+                "/home/runner/work/octavo/octavo/androidApp/src/main/AndroidManifest.xml:5: Error: The attribute android:allowBackup is deprecated from Android 12",
+                "1 error",
+            ),
+            more = 14,
+            place =
+                CausePlace(
+                    "shared/src/androidHostTest/kotlin/dev/clomie/octavo/AppTest.kt",
+                    36,
+                    DiffPosition("shared/src/androidHostTest/kotlin/dev/clomie/octavo/AppTest.kt", line = 36),
+                ),
+        )
+
+    private fun state(
+        checks: Checks,
+        causes: Map<String, CauseState> = emptyMap(),
+        selected: Set<String> = emptySet(),
+        previousDurations: Map<Pair<String?, String>, Duration> = emptyMap(),
+    ) = ChecksUiState(ref, checks, causes, previousDurations, selected)
+
+    private fun check(
+        name: String,
+        id: Long,
+        result: CheckNode.Result,
+        isRequired: Boolean = false,
+        started: Instant? = NOW - 8.minutes,
+        seconds: Long? = null,
+        runId: Long = RUN,
+    ) = Check(
+        id = "$WORKFLOW/$name/$id",
+        name = name,
+        workflow = WORKFLOW,
+        result = result,
+        isRequired = isRequired,
+        startedAt = started,
+        completedAt = if (seconds == null || started == null) null else started + seconds.seconds,
+        source = CheckSource.ActionsJob(id, runId),
+        url = "https://github.com/toga4/octavo/actions/runs/5000/job/$id",
+        description = null,
+    )
+
+    private fun failure(
+        name: String,
+        id: Long,
+        isRequired: Boolean = false,
+        seconds: Long = 60,
+    ) = check(name, id, CheckNode.Result.Failed, isRequired, seconds = seconds)
+
+    private fun running(
+        name: String,
+        elapsedSeconds: Long,
+        isRequired: Boolean = false,
+        runId: Long = OTHER_RUN,
+    ) = check(
+        name,
+        name.hashCode().toLong(),
+        CheckNode.Result.Running,
+        isRequired,
+        started = NOW - elapsedSeconds.seconds,
+        runId = runId,
+    )
+
+    private fun queued(name: String) = check(name, name.hashCode().toLong(), CheckNode.Result.Running, started = null)
+
+    private fun passes(
+        count: Int,
+        required: Int = 0,
+    ) = (1..count).map {
+        check("job $it", 100L + it, CheckNode.Result.Passed, isRequired = it <= required, seconds = 20L + it * 9)
+    }
+
+    private fun skips(count: Int) =
+        (1..count).map { check("optional $it", 200L + it, CheckNode.Result.Skipped, seconds = 0) }
+
+    private fun superseded(
+        name: String,
+        result: CheckNode.Result,
+        age: Duration,
+    ) = check(name, name.hashCode().toLong() + 1, result, started = NOW - age, seconds = 60)
+
+    private companion object {
+        val ref = PullRequestRef("toga4", "octavo", 42)
+        val NOW: Instant = Instant.parse("2026-01-10T00:00:00Z")
+        const val SHA = "7be20d1c0ffee"
+        const val WORKFLOW = "CI"
+        const val RUN = 5000L
+
+        /** 失敗したジョブとは別のワークフローの実行 */
+        const val OTHER_RUN = 6000L
+    }
+}

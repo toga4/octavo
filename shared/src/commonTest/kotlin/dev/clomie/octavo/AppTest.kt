@@ -12,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import dev.clomie.octavo.feature.checks.checksResponse
+import dev.clomie.octavo.feature.checks.job
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
@@ -174,6 +176,56 @@ abstract class AppTest {
             waitUntilExactlyOneExists(hasText("定数にしませんか?"))
         }
 
+    @Test
+    fun copiesFailedCheckForClaude() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    when {
+                        "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))
+                        "files(first" in body -> respond(CHANGED_FILES)
+                        request.url.encodedPath.endsWith("/annotations") -> respond(ANNOTATIONS)
+                        else -> respond(PULL)
+                    }
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+
+            onNodeWithContentDescription("CI").performClick()
+            waitUntilExactlyOneExists(hasText("長すぎる"))
+            onNodeWithContentDescription("Claude に渡す").performClick()
+            onNodeWithText("Claude 1").performClick()
+
+            assertEquals(
+                listOf(
+                    "CI check `lint` failed in workflow `CI` at `DiffLine.kt` line 26:\n```text\n長すぎる\n```\n" +
+                        "Log: https://github.com/toga4/octavo/actions/runs/5000/job/11",
+                ),
+                platform.copied,
+            )
+            onNodeWithContentDescription("戻る").performClick()
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+        }
+
+    @Test
+    fun opensDiffFromChecks() =
+        runComposeUiTest {
+            val container = AppContainer(platformWithDiff())
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42/checks")
+            waitUntilExactlyOneExists(hasText("長すぎる"))
+
+            // 原因の行 (26) は、差分に出ている行の外にある。ファイルを開く
+            onNodeWithText("DiffLine.kt:26").performClick()
+
+            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitUntilExactlyOneExists(hasText("長すぎる"))
+        }
+
     private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
 
     private fun talks(vararg threads: String) =
@@ -184,8 +236,11 @@ abstract class AppTest {
             val body = request.body.toByteArray().decodeToString()
             when {
                 request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
+                request.url.encodedPath.endsWith("/annotations") -> respond(ANNOTATIONS)
+                "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))
                 "isGenerated" in body -> respond(GENERATED)
                 "changeType" in body -> respond(ENTRIES)
+                "files(first: 100, after" in body -> respond(CHANGED_FILES)
                 "list: reviewThreads" in body -> respond(talks(THREAD))
                 "list: " in body -> respond(talks())
                 else -> respond(PULL)
@@ -240,6 +295,11 @@ abstract class AppTest {
               "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}
         """
+        const val ANNOTATIONS =
+            """[{"path": "DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]"""
+        const val CHANGED_FILES =
+            """{"data": {"repository": {"pullRequest": {"files":
+              {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt"}]}}}}}"""
         const val GENERATED = """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
         const val PATCHES = """
             [{"filename": "DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0,
