@@ -118,6 +118,10 @@ class DiffScreens {
     @Test
     fun textSelectedLight() = renderSelectedText("diff-text-selected-light", state, darkTheme = false)
 
+    /** 行を選んでコメントを書いている間に、コードの文字を選ぶ */
+    @Test
+    fun textSelectedInEditor() = renderSelectedText("diff-text-selected-editor", selected(25, 27), y = ROW_COLOR_Y)
+
     /** 黄色く選んだ行の上でも、選んだ文字が見える */
     @Test
     fun textSelectedOnMarkedRow() = renderSelectedText("diff-text-selected-marked", selected(25, 27))
@@ -174,6 +178,9 @@ class DiffScreens {
         const val HANGING_X = 100f
         const val HANGING_Y = 280f
         const val SIDEWAYS_Y = 330f
+
+        /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
+        const val ROW_COLOR_Y = 508f
     }
 
     private fun render(

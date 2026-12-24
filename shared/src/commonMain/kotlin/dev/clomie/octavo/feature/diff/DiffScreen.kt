@@ -135,7 +135,7 @@ private fun DiffBody(
     onOpenPanel: (DiffPanel) -> Unit,
 ) {
     val anchor = state.selectionAnchor
-    // 一覧に戻るたびに、新しい選択を始める
+    // 一覧に戻るたびに、新しい選択を始める。選んだ文字は、入力欄へ入れるために、一覧と入力欄が共有する
     val textSelection = remember { SelectionState() }
     Column(
         Modifier
@@ -150,7 +150,7 @@ private fun DiffBody(
             if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
             if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
         }
-        if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, onPerform)
+        if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, textSelection, onPerform)
     }
 }
 

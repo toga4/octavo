@@ -601,6 +601,59 @@ class DiffScreenTest {
         }
 
     @Test
+    fun insertsSelectedTextAtCursor() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            onNodeWithContentDescription("コメント").performTextInput("前後")
+            // カーソルを「前」と「後」の間に置く
+            onNodeWithContentDescription("コメント").performTextInputSelection(TextRange(1))
+
+            longPress(row(8), WORD_X)
+            insertButton("val").performClick()
+
+            waitForIdle()
+            onNodeWithContentDescription("コメント").assertTextEquals("前val後", includeEditableText = true)
+            // 入れた後は選択を解除し、入力欄に焦点を戻して、カーソルを入れた文字の後ろに置く
+            insertButton("val").assertDoesNotExist()
+            onNodeWithContentDescription("コメント").assertIsFocused()
+            onNodeWithContentDescription("コメント").performTextInput("X")
+            onNodeWithContentDescription("コメント").assertTextEquals("前valX後", includeEditableText = true)
+        }
+
+    @Test
+    fun insertsSeveralSelectedLines() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            val start = row(8).fetchSemanticsNode().boundsInRoot
+            val end = row(10).fetchSemanticsNode().boundsInRoot
+
+            // 長押しで始めた選択を、そのまま 2 行下まで引く
+            onRoot().performTouchInput {
+                down(Offset(WORD_X, start.center.y))
+                advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+                moveTo(Offset(WORD_X + 40f, end.center.y))
+                up()
+            }
+            waitForIdle()
+            onNode(hasClickAction() and hasText("val item8", substring = true) and hasText("…", substring = true))
+                .performClick()
+
+            waitForIdle()
+            val inserted =
+                onNodeWithContentDescription("コメント")
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.EditableText]
+                    .text
+                    .lines()
+            assertEquals(3, inserted.size)
+            assertTrue(inserted[0].startsWith("val item8 = "), inserted[0])
+            assertEquals("        val item9 = repository.load(id = 1, name = \"項目 9\") // 9 行目", inserted[1])
+            assertTrue(inserted[2].startsWith("        val item10"), inserted[2])
+        }
+
+    @Test
     fun onlyClearsTextSelectionOnTap() =
         runComposeUiTest {
             showDiff()
@@ -683,6 +736,8 @@ class DiffScreenTest {
         }
         waitForIdle()
     }
+
+    private fun ComposeUiTest.insertButton(preview: String) = onNode(hasClickAction() and hasText(preview))
 
     /** 長押しで、行の [x] の位置の単語を選ぶ */
     private fun longPress(

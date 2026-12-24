@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.selection.SelectionState
@@ -20,6 +21,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
 import dev.clomie.octavo.core.design.OctavoTheme
 
 /**
@@ -138,3 +140,14 @@ internal fun Modifier.tapLine(
 
 /** 1 文字以上を選んでいる。マウスのクリックは、文字を選ばない空の選択を作ることがある */
 internal val SelectionState.hasSelectedText get() = selectedTexts.any { it.isNotEmpty() }
+
+/** 選んでいる文字を、元のコードの文字で返す */
+internal val SelectionState.sourceText get() = selectedTexts.toSourceText()
+
+/** 入力欄のカーソルの位置に [text] を入れ、カーソルを入れた文字の後ろへ置く。選んでいる範囲があれば置き換える */
+internal fun TextFieldState.insertAtCursor(text: String) =
+    edit {
+        val range = selection
+        replace(range.min, range.max, text)
+        selection = TextRange(range.min + text.length)
+    }
