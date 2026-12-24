@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.notes
 
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +13,7 @@ class NotesTest {
         val notes =
             Notes()
                 .add(pull, "src/Line.kt", anchor(12, listOf("  val a = 1", "", "  val b = 2")), " まとめて。\n")
-                .add(pull, "Makefile", anchor(3, listOf("build:"), Note.Side.Before), "消さないで。")
+                .add(pull, "Makefile", anchor(3, listOf("build:"), DiffSide.Before), "消さないで。")
 
         assertEquals(
             """
@@ -73,6 +74,6 @@ class NotesTest {
     private fun anchor(
         start: Int,
         code: List<String>,
-        side: Note.Side = Note.Side.After,
+        side: DiffSide = DiffSide.After,
     ) = NoteAnchor(side, start, start + code.size - 1, code)
 }

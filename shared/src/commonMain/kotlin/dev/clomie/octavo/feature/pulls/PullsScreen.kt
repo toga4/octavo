@@ -1,7 +1,6 @@
 package dev.clomie.octavo.feature.pulls
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -19,11 +17,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,16 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +36,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -142,46 +130,18 @@ private fun Header(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
     ) {
         Logo(20.dp)
-        Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            PullsTab.entries.forEach { entry ->
-                val selected = entry == tab
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier =
-                        Modifier
-                            .height(42.dp)
-                            .selectable(selected, role = Role.Tab) { onSelect(entry) }
-                            .drawBehind {
-                                if (selected) {
-                                    val thickness = 2.dp.toPx()
-                                    drawRect(
-                                        colors.text,
-                                        topLeft = Offset(0f, size.height - thickness),
-                                        size = Size(size.width, thickness),
-                                    )
-                                }
-                            },
-                ) {
-                    Text(
-                        buildAnnotatedString {
-                            append(entry.label)
-                            withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
-                                lists?.of(entry)?.let { append(" ${it.size}") }
-                            }
-                        },
-                        style = OctavoTheme.type.label.copy(fontSize = 13.sp),
-                        color = if (selected) colors.text else colors.subtle,
-                    )
-                }
-            }
-        }
+        TabStrip(
+            tabs = PullsTab.entries.map { TabItem(it, it.label, lists?.of(it)?.size) },
+            selected = tab,
+            onSelect = onSelect,
+            modifier = Modifier.weight(1f),
+        )
         GlyphButton(Glyph.Settings, "設定", onOpenSettings)
     }
 }

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.notes
 
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.Serializable
 
@@ -9,7 +10,7 @@ data class Note(
     val id: Int,
     val pull: PullRequestRef,
     val path: String,
-    val side: Side,
+    val side: DiffSide,
     /** [side] の版での行番号 */
     val start: Int,
     val end: Int,
@@ -19,14 +20,6 @@ data class Note(
     /** コピーして渡したコメントも、読み返せるように残す */
     val isHanded: Boolean = false,
 ) {
-    @Serializable
-    enum class Side {
-        /** 変更前。削除した行だけに書いたコメント */
-        Before,
-
-        After,
-    }
-
     val range: String get() = if (start == end) "$start" else "$start–$end"
 }
 
@@ -55,7 +48,7 @@ data class Notes(
 
 /** コメントを付ける行 */
 data class NoteAnchor(
-    val side: Note.Side,
+    val side: DiffSide,
     val start: Int,
     val end: Int,
     val code: List<String>,

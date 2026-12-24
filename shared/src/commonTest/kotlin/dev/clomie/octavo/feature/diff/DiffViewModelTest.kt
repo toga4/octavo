@@ -2,11 +2,11 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
-import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -184,7 +184,7 @@ class DiffViewModelTest : ViewModelTest() {
     fun showsAndRemovesNotesOfThisPull() =
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
-            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            val anchor = NoteAnchor(DiffSide.After, 1, 1, listOf("a"))
             notes.update { it.add(ref, "a.kt", anchor, "この PR") }
             notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", anchor, "別の PR") }
             val note =

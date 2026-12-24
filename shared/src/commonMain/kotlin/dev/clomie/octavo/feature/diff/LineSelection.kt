@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
-import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.diff.numberIn
 import dev.clomie.octavo.core.notes.NoteAnchor
 
 /**
@@ -68,7 +69,7 @@ private fun List<DiffRow>.linesAround(index: Int): IntRange {
 /** 選んだ行を、コメントの場所に直す。変更後の行を 1 つでも含むなら、変更後の行番号で示す */
 internal fun DiffRowList.anchorOf(selection: LineSelection): NoteAnchor? {
     val selected = indicesOf(selection)?.mapNotNull { rows[it] as? DiffRow.Line } ?: return null
-    val side = if (selected.any { it.line.newNumber != null }) Note.Side.After else Note.Side.Before
+    val side = if (selected.any { it.line.newNumber != null }) DiffSide.After else DiffSide.Before
     val lines = selected.numberedIn(side)
     return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.text })
 }
@@ -80,8 +81,5 @@ internal class NumberedLine(
 )
 
 /** [side] の版にある行 */
-internal fun List<DiffRow.Line>.numberedIn(side: Note.Side): List<NumberedLine> =
-    mapNotNull { row ->
-        val number = if (side == Note.Side.After) row.line.newNumber else row.line.oldNumber
-        number?.let { NumberedLine(it, row) }
-    }
+internal fun List<DiffRow.Line>.numberedIn(side: DiffSide): List<NumberedLine> =
+    mapNotNull { row -> row.line.numberIn(side)?.let { NumberedLine(it, row) } }

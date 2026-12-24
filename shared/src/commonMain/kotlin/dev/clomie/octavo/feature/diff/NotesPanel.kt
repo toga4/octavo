@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.toMessage
 
@@ -111,7 +112,7 @@ private fun NoteItem(
                 )
                 Text(note.range, style = type.body.copy(fontSize = 12.sp), color = OctavoTheme.colors.subtle)
             }
-            NoteCode(note, type.code(11.sp))
+            CodeSnippet(note.code, note.side, type.code(11.sp))
             NoteBubble(note, onRemove, showsRange = false)
         }
     }
