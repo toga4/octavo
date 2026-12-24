@@ -80,7 +80,7 @@ class DiffViewModel(
     }
 
     private fun updateNotes(transform: (Notes) -> Notes) {
-        viewModelScope.launch { notes.update(transform) }
+        tasks.runAlongside { notes.update(transform) }
     }
 
     private fun load() =
