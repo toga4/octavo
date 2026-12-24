@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
@@ -33,13 +34,15 @@ data class PullItem(
     val reviewers: List<Reviewer>,
     val unresolvedThreads: PartialCount,
     val updatedAt: Instant,
-)
+) {
+    /** 一覧は開いている PR だけを探すため、状態は Draft か Open である */
+    val state: PullState get() = if (isDraft) PullState.Draft else PullState.Open
+}
 
 /** 一覧の 1 件のうち、GitHub が計算に時間をかける項目 */
 data class PullStatus(
     val additions: Int,
     val deletions: Int,
-    val isMergeable: Boolean,
     val checks: CheckSummary,
 )
 
@@ -118,7 +121,7 @@ class PullsApi(
             query(${'$'}ids: [ID!]!) {
               nodes(ids: ${'$'}ids) {
                 ... on PullRequest {
-                  id additions deletions mergeStateStatus
+                  id additions deletions
                   commits(last: 1) { ${CommitNode.FIELDS} }
                 }
               }
@@ -179,14 +182,12 @@ private class StatusNode(
     val id: String,
     val additions: Int,
     val deletions: Int,
-    val mergeStateStatus: String,
     val commits: Last<CommitNode>,
 ) {
     fun toStatus(checks: List<CheckNode>) =
         PullStatus(
             additions = additions,
             deletions = deletions,
-            isMergeable = mergeStateStatus == "CLEAN" || mergeStateStatus == "HAS_HOOKS",
             checks = CheckSummary.of(checks),
         )
 }

@@ -6,10 +6,9 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
+import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.feature.diff.DiffRoute
@@ -37,22 +36,23 @@ internal fun SignedInApp(container: AppContainer) {
             }
         }
     }
-    NavDisplay(
+    ScreenNavDisplay(
         backStack = backStack,
+        onBack = navigator::back,
         entryDecorators =
             listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-        entryProvider =
-            entryProvider {
-                entry<Route.Pulls> { PullsEntry(container, navigator) }
-                entry<Route.Pull> { route -> PullEntry(route, container, navigator) }
-                entry<Route.Diff> { route -> DiffEntry(route, container, navigator) }
-                entry<Route.Talk> { route -> TalkEntry(route, container, navigator) }
-                entry<Route.Settings> { SettingsEntry(container, navigator) }
-            },
-    )
+    ) { key ->
+        when (val route = key as Route) {
+            Route.Pulls -> PullsEntry(container, navigator)
+            is Route.Pull -> PullEntry(route, container, navigator)
+            is Route.Diff -> DiffEntry(route, container, navigator)
+            is Route.Talk -> TalkEntry(route, container, navigator)
+            Route.Settings -> SettingsEntry(container, navigator)
+        }
+    }
 }
 
 /** 画面を重ねる・戻る操作 */

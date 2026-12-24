@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.CompletableDeferred

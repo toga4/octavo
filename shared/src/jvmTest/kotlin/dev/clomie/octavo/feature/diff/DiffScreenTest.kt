@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,11 +27,16 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEvent
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.saveFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -42,6 +49,9 @@ class DiffScreenTest {
     /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
     private var bottomInset by mutableStateOf(0.dp)
     private val added = mutableListOf<String>()
+
+    /** 「戻る」の操作を送る入力 */
+    private val back = DirectNavigationEventInput()
 
     /** コメントの保存に失敗する */
     private var failsToSave = false
@@ -265,8 +275,75 @@ class DiffScreenTest {
             assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
         }
 
+    @Test
+    fun closesPanelWithBackAndKeepsPosition() =
+        runComposeUiTest {
+            showDiff()
+            val path = state.files[29].file.path
+            val sections = state.sections()
+            list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
+            val before = top("Feature30.kt")
+
+            openTree()
+            waitUntilExactlyOneExists(hasContentDescription("閉じて差分に戻る"))
+            runOnIdle { back.backStarted(NavigationEvent()) }
+            runOnIdle { back.backCompleted() }
+
+            waitUntil { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            assertEquals(before, top("Feature30.kt"))
+        }
+
+    @Test
+    fun slidesPanelInFromRight() =
+        runComposeUiTest {
+            showDiff()
+            val close = hasContentDescription("閉じて差分に戻る")
+            mainClock.autoAdvance = false
+
+            openTree()
+            mainClock.advanceTimeBy(100)
+            val sliding = onNode(close).fetchSemanticsNode().boundsInRoot.left
+            mainClock.advanceTimeBy(1000)
+            val settled = onNode(close).fetchSemanticsNode().boundsInRoot.left
+
+            assertTrue(sliding > settled, "パネルが右から滑って入っていない ($sliding, $settled)")
+        }
+
+    /** 開閉の途中を `build/screens/transition-diff-*.png` に描く。合否は判定しない */
+    @Test
+    fun rendersPanelFrames() =
+        runComposeUiTest {
+            showDiff()
+            mainClock.autoAdvance = false
+
+            openTree()
+            saveFrames("transition-diff-open", 50, 100, 200)
+            mainClock.advanceTimeBy(1000)
+            runOnIdle { back.backStarted(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT)) }
+            runOnIdle { back.backProgressed(NavigationEvent(swipeEdge = NavigationEvent.EDGE_LEFT, progress = 0.4f)) }
+            saveFrames("transition-diff-predictive", 50)
+            runOnIdle { back.backCompleted() }
+            saveFrames("transition-diff-release", 50, 150)
+        }
+
+    @Test
+    fun closesPanelWhenFileIsSelected() =
+        runComposeUiTest {
+            showDiff()
+            openTree()
+            waitUntilExactlyOneExists(hasContentDescription("閉じて差分に戻る"))
+            list().performScrollToNode(hasText("Feature200.kt", substring = true))
+
+            onNodeWithText("Feature200.kt", substring = true).performClick()
+
+            waitUntil { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            assertEquals(HEADER_TOP, top("Feature200.kt"))
+        }
+
     private fun ComposeUiTest.showDiff() =
         setContent {
+            val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
+            remember { dispatcher.addInput(back) }
             OctavoTheme {
                 DiffScreen(
                     state,

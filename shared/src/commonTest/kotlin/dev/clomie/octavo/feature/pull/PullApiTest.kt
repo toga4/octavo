@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
@@ -42,6 +43,28 @@ class PullApiTest {
             assertEquals(PullState.Open, stateOf("OPEN", isDraft = false))
             assertEquals(PullState.Closed, stateOf("CLOSED", isDraft = true))
             assertEquals(PullState.Merged, stateOf("MERGED", isDraft = false))
+        }
+
+    @Test
+    fun readsLabelColors() =
+        runTest {
+            val pull =
+                load {
+                    val labels =
+                        nodes(
+                            """{"name": "bug", "color": "d73a4a"}""",
+                            """{"name": "odd", "color": "red"}""",
+                        )
+                    pullResponse(labels = labels)
+                }
+
+            assertEquals(listOf(PullLabel("bug", LabelColor.parse("d73a4a")), PullLabel("odd", null)), pull.labels)
+        }
+
+    @Test
+    fun readsPullWithoutLabels() =
+        runTest {
+            assertEquals(emptyList(), load { pullResponse() }.labels)
         }
 
     @Test

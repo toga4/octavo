@@ -22,9 +22,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -37,7 +34,10 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPager
+import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.unhanded
 import kotlin.time.Clock
@@ -63,16 +63,16 @@ fun PullsScreen(
     onOpenPull: (PullRequestRef) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    initialTab: PullsTab = PullsTab.Mine,
     now: Instant = Clock.System.now(),
 ) {
-    var tab by rememberSaveable { mutableStateOf(PullsTab.Mine) }
+    val tabs = rememberTabPagerState(PullsTab.entries, initialTab)
     // 種類を切り替えて戻ったときに、見ていた位置を保つ
     val listStates = PullsTab.entries.associateWith { rememberLazyListState() }
     Column(modifier.fillMaxSize()) {
         Header(
-            tab = tab,
+            tabs = tabs,
             lists = state.lists,
-            onSelect = { tab = it },
             onOpenSettings = onOpenSettings,
             modifier =
                 Modifier.windowInsetsPadding(
@@ -86,24 +86,26 @@ fun PullsScreen(
             onRefresh = onRefresh,
             modifier = Modifier.weight(1f),
         ) {
-            LazyColumn(
-                state = listStates.getValue(tab),
-                contentPadding = navigationBarPadding(),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(state.lists?.of(tab).orEmpty(), key = { it.id }) { item ->
-                    PullRow(
-                        item = item,
-                        status = state.statuses[item.id],
-                        showAuthor = tab == PullsTab.Requested,
-                        noteCount =
-                            state.notes
-                                .of(item.ref)
-                                .unhanded()
-                                .size,
-                        now = now,
-                        onClick = { onOpenPull(item.ref) },
-                    )
+            TabPager(tabs, Modifier.fillMaxSize()) { tab ->
+                LazyColumn(
+                    state = listStates.getValue(tab),
+                    contentPadding = navigationBarPadding(),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.lists?.of(tab).orEmpty(), key = { it.id }) { item ->
+                        PullRow(
+                            item = item,
+                            status = state.statuses[item.id],
+                            showAuthor = tab == PullsTab.Requested,
+                            noteCount =
+                                state.notes
+                                    .of(item.ref)
+                                    .unhanded()
+                                    .size,
+                            now = now,
+                            onClick = { onOpenPull(item.ref) },
+                        )
+                    }
                 }
             }
         }
@@ -129,9 +131,8 @@ private fun navigationBarPadding(): PaddingValues =
 
 @Composable
 private fun Header(
-    tab: PullsTab,
+    tabs: TabPagerState<PullsTab>,
     lists: PullLists?,
-    onSelect: (PullsTab) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -143,8 +144,7 @@ private fun Header(
         Logo(20.dp)
         TabStrip(
             tabs = PullsTab.entries.map { TabItem(it, it.label, lists?.of(it)?.size) },
-            selected = tab,
-            onSelect = onSelect,
+            state = tabs,
             modifier = Modifier.weight(1f),
         )
         GlyphButton(Glyph.Settings, "設定", onOpenSettings)

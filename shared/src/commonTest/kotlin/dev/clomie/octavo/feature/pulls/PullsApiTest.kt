@@ -71,16 +71,16 @@ class PullsApiTest {
             val response =
                 """{"data": {"nodes": [
                   null,
-                  {"id": "a", "additions": 866, "deletions": 88, "mergeStateStatus": "CLEAN",
+                  {"id": "a", "additions": 866, "deletions": 88,
                    "commits": {"nodes": [${commit(check("test", "SUCCESS"))}]}},
-                  {"id": "b", "additions": 1, "deletions": 0, "mergeStateStatus": "UNKNOWN",
+                  {"id": "b", "additions": 1, "deletions": 0,
                    "commits": {"nodes": [{"commit": {"statusCheckRollup": null}}]}}
                 ]}, "errors": [{"message": "forbidden"}]}"""
 
             assertEquals(
                 mapOf(
-                    "a" to PullStatus(866, 88, isMergeable = true, CheckSummary(emptyList(), running = 0, passed = 1)),
-                    "b" to PullStatus(1, 0, isMergeable = false, CheckSummary(emptyList(), running = 0, passed = 0)),
+                    "a" to PullStatus(866, 88, CheckSummary(emptyList(), running = 0, passed = 1)),
+                    "b" to PullStatus(1, 0, CheckSummary(emptyList(), running = 0, passed = 0)),
                 ),
                 api { response }.statuses(listOf("a", "b", "c")),
             )
@@ -95,7 +95,7 @@ class PullsApiTest {
                         """{"data": {"node": {"commits": {"nodes": [${commit(check("lint", "FAILURE"))}]}}}}"""
                     } else {
                         """{"data": {"nodes": [
-                          {"id": "a", "additions": 1, "deletions": 0, "mergeStateStatus": "BLOCKED",
+                          {"id": "a", "additions": 1, "deletions": 0,
                            "commits": {"nodes": [${commit(check("test", "SUCCESS"), next = "cursor-1")}]}}
                         ]}}"""
                     }

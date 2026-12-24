@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -35,7 +36,7 @@ class PullScreens {
             isReviewSatisfied = false,
             unresolvedThreads = PartialCount(2),
             commits = 3,
-            labels = listOf("差分", "設定"),
+            labels = LABELS,
             canChangeState = true,
         )
 
@@ -61,7 +62,6 @@ class PullScreens {
                     ),
                 isReviewSatisfied = true,
                 unresolvedThreads = PartialCount(0),
-                labels = emptyList(),
             ),
             darkTheme = false,
         )
@@ -103,6 +103,19 @@ class PullScreens {
     }
 
     private companion object {
+        /** 色の違うラベル。明るい色・暗い色・中間の色・ごく明るい色・ごく暗い色・読めない色 */
+        val LABELS =
+            listOf(
+                "bug" to "d73a4a",
+                "documentation" to "0075ca",
+                "good first issue" to "7057ff",
+                "enhancement" to "a2eeef",
+                "差分" to "fbca04",
+                "wontfix" to "ffffff",
+                "darkest" to "000000",
+                "色が読めない" to "red",
+            ).map { (name, color) -> PullLabel(name, LabelColor.parse(color)) }
+
         const val BODY = """## 背景
 スマートフォンの縦画面では、長い行が画面に収まらない。**折り返し**と横送りを切り替えられるようにし、`LineDisplay` で既定を選ぶ。
 
