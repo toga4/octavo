@@ -6,12 +6,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -22,10 +24,12 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
@@ -49,6 +53,7 @@ class DiffScreenTest {
     /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
     private var bottomInset by mutableStateOf(0.dp)
     private val added = mutableListOf<String>()
+    private val moves = mutableListOf<NoteAction.MoveSelection>()
 
     /** 「戻る」の操作を送る入力 */
     private val back = DirectNavigationEventInput()
@@ -76,6 +81,15 @@ class DiffScreenTest {
 
             is NoteAction.SelectLine -> {
                 state = state.select(action.path, action.row)
+            }
+
+            is DiffAction.SetCodeSize -> {
+                state = state.copy(display = state.display.withCodeSize(action.size))
+            }
+
+            is NoteAction.MoveSelection -> {
+                moves += action
+                state = state.moveSelection(action.edge, action.to)
             }
 
             is NoteAction.ClearSelection -> {
@@ -340,6 +354,307 @@ class DiffScreenTest {
             assertEquals(HEADER_TOP, top("Feature200.kt"))
         }
 
+    @Test
+    fun widensAndNarrowsRangeWithHandles() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+            assertEquals(listOf(8), selectedItems())
+
+            dragHandle("範囲の終わり", toItem = 11)
+            assertEquals(listOf(8, 9, 10, 11), selectedItems())
+            dragHandle("範囲の始まり", toItem = 6)
+            assertEquals((6..11).toList(), selectedItems())
+            // 縮めるときは、指の下の行より外の行を外す
+            dragHandle("範囲の終わり", toItem = 8)
+            assertEquals(listOf(6, 7, 8), selectedItems())
+            dragHandle("範囲の始まり", toItem = 7)
+            assertEquals(listOf(7, 8), selectedItems())
+        }
+
+    @Test
+    fun stopsAtOneLineWhenHandleCrossesOtherEdge() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+
+            dragHandle("範囲の始まり", toItem = 10)
+            assertEquals(listOf(8), selectedItems())
+            dragHandle("範囲の終わり", toItem = 6)
+            assertEquals(listOf(8), selectedItems())
+        }
+
+    @Test
+    fun stopsAtGapAndOtherFile() =
+        runComposeUiTest {
+            showDiff()
+            row(1).performClick()
+            waitForIdle()
+
+            // 差分の先頭の行の上には、省いた行がある。それを越えて、見出しの方へ引く
+            val handle = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+            onRoot().performTouchInput {
+                down(handle)
+                moveTo(Offset(handle.x, HEADER_TOP))
+                up()
+            }
+
+            waitForIdle()
+            assertEquals(listOf(1), selectedItems())
+            assertEquals(listOf("gap-0"), moves.map { it.to })
+
+            // 次のファイルの見出しまで引くと、このファイルの最後の行まで広がる
+            moves.clear()
+            val last = row(16).fetchSemanticsNode().boundsInRoot
+            dragHandle("範囲の終わり", toY = last.bottom + last.height)
+            assertEquals((1..16).toList(), selectedItems())
+            assertEquals(
+                state.files[0]
+                    .content.rows
+                    .last()
+                    .key,
+                moves.last().to,
+            )
+        }
+
+    @Test
+    fun grabsBothHandlesOfOneLine() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+            val first = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot
+            val last = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot
+
+            assertTrue(!first.overlaps(last), "$first と $last が重なっている")
+            dragHandle("範囲の終わり", toItem = 9)
+            assertEquals(listOf(8, 9), selectedItems())
+            runOnIdle { perform(NoteAction.ClearSelection) }
+            row(8).performClick()
+            dragHandle("範囲の始まり", toItem = 6)
+            assertEquals(listOf(6, 7, 8), selectedItems())
+        }
+
+    @Test
+    fun movesHandleByAccessibilityAction() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+
+            assertTrue(performAction("範囲の終わり", "1 行下へ"))
+            assertTrue(performAction("範囲の始まり", "1 行上へ"))
+
+            waitForIdle()
+            assertEquals(listOf(7, 8, 9), selectedItems())
+            // 1 行になったあとは、さらに縮められない
+            assertTrue(performAction("範囲の始まり", "1 行下へ"))
+            assertTrue(performAction("範囲の始まり", "1 行下へ"))
+            assertTrue(!performAction("範囲の始まり", "1 行下へ"))
+        }
+
+    @Test
+    fun scrollsWhileHandleIsHeldAtEdge() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tall)
+            showDiff()
+            tallRow(3).performClick()
+            waitForIdle()
+            val list = list().fetchSemanticsNode().boundsInRoot
+            val before = scrollOffset()
+
+            mainClock.autoAdvance = false
+            val from = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot.center
+            onRoot().performTouchInput {
+                down(from)
+                moveTo(from + Offset(0f, SLOP))
+                moveTo(Offset(from.x, list.bottom - 10f))
+            }
+            // 指を動かさずに 1 秒待つ
+            mainClock.advanceTimeBy(1000)
+
+            val lastItem = tallItems().last()
+            assertTrue(scrollOffset() > before + 300, "一覧が送られていない: $before から ${scrollOffset()}")
+            assertTrue(lastItem in 20..149, "範囲が指の下の行まで広がっていない: $lastItem")
+            onRoot().performTouchInput { up() }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            // 引き終えた後は、送り続けない
+            val stopped = scrollOffset()
+            mainClock.advanceTimeBy(500)
+            assertEquals(stopped, scrollOffset())
+        }
+
+    @Test
+    fun keepsListWhileHandleMovesFirstEdge() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tall)
+            showDiff()
+            // 範囲の終わりは画面の外にあり、始まりだけが見えている
+            runOnIdle {
+                val file = state.files.single()
+                val rows = file.content.rows.filterIsInstance<DiffRow.Line>()
+                perform(NoteAction.SelectLine(file.file.path, rows[59]))
+                perform(NoteAction.SelectLine(file.file.path, rows[99]))
+            }
+            waitForIdle()
+            list().performScrollToNode(hasText("val row55 = 55", substring = true))
+            waitForIdle()
+            val before = scrollOffset()
+            val from = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+
+            mainClock.autoAdvance = false
+            onRoot().performTouchInput {
+                down(from)
+                moveTo(from + Offset(0f, -SLOP))
+                moveTo(from + Offset(0f, -2 * SLOP))
+            }
+            mainClock.advanceTimeBy(300)
+
+            assertTrue(tallItems().first() < 60, "範囲の始まりが動いていない")
+            assertEquals(100, tallItems().last())
+            onRoot().performTouchInput { up() }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertTrue(scrollOffset() in before - 200..before + 200, "一覧が動いた: $before から ${scrollOffset()}")
+        }
+
+    @Test
+    fun hidesHandleUnderStickyHeader() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tall)
+            showDiff()
+            tallRow(3).performClick()
+            waitForIdle()
+            val header = HEADER_TOP + 40f
+            val top = tallRow(3).fetchSemanticsNode().boundsInRoot.top
+            onNodeWithContentDescription("範囲の始まり").assertExists()
+
+            // 選んだ行の上の端が、ファイルの見出しの下に隠れるまで送る
+            scrollBy(top - header + 8f)
+            onNodeWithContentDescription("範囲の始まり").assertDoesNotExist()
+
+            scrollBy(-16f)
+            onNodeWithContentDescription("範囲の始まり").assertExists()
+        }
+
+    @Test
+    fun passesTapOnHandleZoneToRow() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+            val zone = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+
+            // 動かさずに離すと、つまみの下の行へのタップになる
+            onRoot().performTouchInput { click(zone) }
+
+            waitForIdle()
+            assertEquals(listOf(7, 8), selectedItems())
+        }
+
+    @Test
+    fun ignoresPinchWhileHandleIsDragged() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+            val size = state.display.codeSize
+            val handle = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot.center
+
+            // つまみを引いているときは、2 本目の指を広げても、文字の大きさを変えない
+            onRoot().performTouchInput {
+                down(0, handle)
+                moveTo(0, handle + Offset(0f, SLOP))
+                down(1, Offset(300f, 300f))
+                moveTo(1, Offset(300f, 500f))
+                up(1)
+                up(0)
+            }
+            assertEquals(size, state.display.codeSize)
+
+            // つまみに触れていなければ、2 本指の拡大で文字の大きさが変わる
+            onRoot().performTouchInput {
+                down(0, Offset(300f, 300f))
+                down(1, Offset(400f, 300f))
+                moveTo(0, Offset(200f, 300f))
+                moveTo(1, Offset(500f, 300f))
+                up(1)
+                up(0)
+            }
+            assertTrue(state.display.codeSize > size, "文字の大きさが ${state.display.codeSize}")
+        }
+
+    private fun ComposeUiTest.performAction(
+        description: String,
+        label: String,
+    ): Boolean {
+        val node = onNodeWithContentDescription(description).fetchSemanticsNode()
+        val actions = node.config[SemanticsActions.CustomActions]
+        return runOnIdle { actions.first { it.label == label }.action() }
+    }
+
+    /** 最初のファイルの、[item] 番目の項目の行。その文字は「val item<番号> = ...」で、ほかのファイルと見分けるために id を含む */
+    private fun ComposeUiTest.row(item: Int) =
+        onAllNodes(isSelectable() and hasText("val item$item = repository.load(id = 1,", substring = true)).onFirst()
+
+    private fun ComposeUiTest.tallRow(number: Int) =
+        onNode(isSelectable() and hasText("val row$number = $number", substring = true))
+
+    private fun tallItems(): List<Int> {
+        val selection = checkNotNull(state.selection)
+        val file = checkNotNull(state.find(selection.path))
+        return checkNotNull(file.content.indicesOf(selection)).map {
+            (file.content.rows[it] as DiffRow.Line).line.newNumber!!
+        }
+    }
+
+    private fun ComposeUiTest.scrollOffset() =
+        list().fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun ComposeUiTest.scrollBy(dy: Float) {
+        val action = list().fetchSemanticsNode().config[SemanticsActions.ScrollBy].action
+        runOnIdle { action?.invoke(0f, dy) }
+        waitForIdle()
+    }
+
+    /** 選んだ行の項目の番号 */
+    private fun selectedItems(): List<Int> {
+        val selection = checkNotNull(state.selection)
+        val file = checkNotNull(state.find(selection.path))
+        return checkNotNull(file.content.indicesOf(selection)).map {
+            Regex("""val item(\d+) """).find((file.content.rows[it] as DiffRow.Line).text)!!.groupValues[1].toInt()
+        }
+    }
+
+    /** つまみ [description] を、[toItem] 番目の項目の行の真ん中まで引く */
+    private fun ComposeUiTest.dragHandle(
+        description: String,
+        toItem: Int,
+    ) = dragHandle(
+        description,
+        row(toItem)
+            .fetchSemanticsNode()
+            .boundsInRoot.center.y,
+    )
+
+    private fun ComposeUiTest.dragHandle(
+        description: String,
+        toY: Float,
+    ) {
+        val from = onNodeWithContentDescription(description).fetchSemanticsNode().boundsInRoot.center
+        onRoot().performTouchInput {
+            down(from)
+            // タップではなく引く操作になるように、いったん指の動きが touch slop を超える所まで動かす
+            moveTo(from + Offset(0f, if (toY > from.y) SLOP else -SLOP))
+            moveTo(Offset(from.x, toY))
+            up()
+        }
+        waitForIdle()
+    }
+
     private fun ComposeUiTest.showDiff() =
         setContent {
             val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
@@ -372,5 +687,8 @@ class DiffScreenTest {
     private companion object {
         /** 題名の行と区切り線の下 */
         const val HEADER_TOP = 42f
+
+        /** touch slop より長い距離 */
+        const val SLOP = 40f
     }
 }

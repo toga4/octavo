@@ -71,12 +71,30 @@ class DiffScreens {
     fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
 
     @Test
-    fun editor() {
+    fun editor() = render("diff-editor", selected(25, 27))
+
+    @Test
+    fun editorOneLine() = render("diff-editor-one-line", selected(26, 26))
+
+    @Test
+    fun editorScroll() =
+        render(
+            "diff-editor-scroll",
+            selected(25, 27).copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
+        )
+
+    @Test
+    fun editorLight() = render("diff-editor-light", selected(25, 27), darkTheme = false)
+
+    private fun selected(
+        first: Int,
+        last: Int,
+    ): DiffUiState {
         val file = state.files.first()
 
         fun line(number: Int) =
             file.content.rows.first { it is DiffRow.Line && it.line.newNumber == number } as DiffRow.Line
-        render("diff-editor", state.select(file.file.path, line(25)).select(file.file.path, line(27)))
+        return state.select(file.file.path, line(first)).select(file.file.path, line(last))
     }
 
     private fun viewedState() =

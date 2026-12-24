@@ -178,6 +178,17 @@ object DiffSamples {
             file("module$number/src/main/kotlin/Feature$number.kt", 4, 4, "@@ -10,12 +10,12 @@\n$lines")
         }
 
+    /** 1 つのファイルに、画面に収まらない 150 行が続く差分 */
+    val tall: List<DiffFile> =
+        listOf(
+            file(
+                "tall/Tall.kt",
+                0,
+                0,
+                "@@ -1,150 +1,150 @@\n" + (1..150).joinToString("\n") { "         val row$it = $it" },
+            ),
+        )
+
     fun state(files: List<DiffFile>) =
         DiffUiState(
             ref = ref,

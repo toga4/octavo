@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -36,13 +37,20 @@ internal fun FileList(
     val metrics = rememberCodeMetrics(codeSize)
     val sections = remember(state.files, state.openKinds, state.notes) { state.sections() }
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
-    KeepSelectionVisible(state.selection, sections, listState.lazy)
+    KeepSelectionVisible(state.selection, sections, listState)
+    val handles = rememberRangeHandles(listState, state.selection, sections)
+    val onMove = { edge: SelectionEdge, row: String -> onPerform(NoteAction.MoveSelection(edge, row)) }
+    AutoScrollWhileDragging(handles, onMove)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         LazyColumn(
             state = listState.lazy,
             contentPadding = listPadding(),
-            modifier = Modifier.fillMaxSize().pinchToResize(codeSize) { onPerform(DiffAction.SetCodeSize(it)) },
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .dragRangeHandles(handles, onMove)
+                    .pinchToResize(codeSize) { onPerform(DiffAction.SetCodeSize(it)) },
         ) {
             for (section in sections) {
                 val onFold = { action: DiffAction ->
@@ -81,7 +89,23 @@ internal fun FileList(
                 }
             }
         }
+        RangeHandleMarks(handles, onStep = { edge, step -> stepSelection(state, edge, step, onMove) })
     }
+}
+
+/** 選んだ範囲の [edge] を [step] 行動かす。動かせたら true を返す */
+private fun stepSelection(
+    state: DiffUiState,
+    edge: SelectionEdge,
+    step: Int,
+    onMove: (SelectionEdge, String) -> Unit,
+): Boolean {
+    val selection = state.selection ?: return false
+    val file = state.find(selection.path) ?: return false
+    val to = file.rowBeside(selection, edge, step)?.key ?: return false
+    if (file.move(selection, edge, to) == null) return false
+    onMove(edge, to)
+    return true
 }
 
 /** [target] の行へ移る。行が差分に無ければ、ファイルの見出しへ移る */
@@ -121,6 +145,7 @@ private fun DiffFileState.layout(
         contentWidth = (content.maxColumns + 1) * metrics.charWidth,
         columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
         offset = if (isWrapped) null else listState.offsetOf(file.path),
+        onLineMeasured = listState::measuredLine,
     )
 }
 
@@ -158,7 +183,14 @@ private fun LazyListScope.fileContent(
         when (val row = rows[index]) {
             is DiffRow.Line -> {
                 Column {
-                    CodeLine(row, layout, index in selected, { onPerform(NoteAction.SelectLine(path, row)) })
+                    // 範囲の最後の行の下にコメントが付いても、つまみは行の下の端に置く
+                    val measure =
+                        if (index == selected.last) {
+                            Modifier.onSizeChanged { layout.onLineMeasured(row.key, it.height) }
+                        } else {
+                            Modifier
+                        }
+                    CodeLine(row, layout, index in selected, { onPerform(NoteAction.SelectLine(path, row)) }, measure)
                     section.notes.byRow[row.key]?.forEach { note ->
                         NoteBubble(note, { onPerform(NoteAction.Remove(note.id)) }, Modifier.besideGutter(layout))
                     }
@@ -182,13 +214,17 @@ private fun LazyListScope.fileContent(
 private fun KeepSelectionVisible(
     selection: LineSelection?,
     sections: List<DiffSection>,
-    lazy: LazyListState,
+    listState: DiffListState,
 ) {
+    val lazy = listState.lazy
     // 省いた行を開くと選んだ行の位置が変わるため、一覧の高さが変わるたびに、そのときの並びで位置を求める
     val currentSections by rememberUpdatedState(sections)
     LaunchedEffect(selection, lazy) {
         if (selection == null) return@LaunchedEffect
         snapshotFlow { lazy.layoutInfo.viewportSize.height }.collect {
+            // つまみを引いている間は、指の下の行を見ているため、範囲の端の行へ戻さない
+            if (listState.drag.edge != null) return@collect
+
             val section = currentSections.findFile(selection.path) ?: return@collect
             val offset = section.offsetOfRow(selection.last) ?: return@collect
             lazy.showWholeItem(currentSections.indexOfHeader(section) + offset)

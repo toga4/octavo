@@ -36,7 +36,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.notes.NoteAnchor
 
-/** 選んだ行へのコメントを書く。範囲は、1 行ずつ動かして合わせられる */
+/** 選んだ行へのコメントを書く */
 @Composable
 internal fun NoteEditor(
     anchor: NoteAnchor,
@@ -65,8 +65,6 @@ internal fun NoteEditor(
                 style = OctavoTheme.type.label,
                 modifier = Modifier.weight(1f),
             )
-            EdgeButtons("始", "始まり") { onPerform(NoteAction.MoveSelection(SelectionEdge.First, it)) }
-            EdgeButtons("終", "終わり") { onPerform(NoteAction.MoveSelection(SelectionEdge.Last, it)) }
         }
         NoteField(draft)
         Row(
@@ -118,17 +116,6 @@ private fun NoteField(draft: TextFieldState) {
             }
         },
     )
-}
-
-@Composable
-private fun EdgeButtons(
-    label: String,
-    name: String,
-    onMove: (Int) -> Unit,
-) {
-    Text(label, style = OctavoTheme.type.body.copy(fontSize = 12.sp), color = OctavoTheme.colors.subtle)
-    GlyphButton(Glyph.Up, "${name}を 1 行上へ", { onMove(-1) }, strokeWidth = 2.4f)
-    GlyphButton(Glyph.Down, "${name}を 1 行下へ", { onMove(1) }, strokeWidth = 2.4f)
 }
 
 private val FieldShape = RoundedCornerShape(9.dp)

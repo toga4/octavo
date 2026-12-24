@@ -49,6 +49,8 @@ class FileLayout(
     val columns: Int?,
     /** 横に送った量。折り返すときは null */
     val offset: HorizontalOffset?,
+    /** 選んだ範囲の最後の行 (名前) の高さを、範囲のつまみの位置のために伝える */
+    val onLineMeasured: (key: String, height: Int) -> Unit,
 )
 
 @Composable
