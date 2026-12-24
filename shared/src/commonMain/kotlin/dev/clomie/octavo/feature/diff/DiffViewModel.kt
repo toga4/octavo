@@ -54,7 +54,7 @@ class DiffViewModel(
         when (action) {
             DiffAction.Load -> load()
             is DiffAction.ToggleKind -> mutableState.update { it.toggle(action.kind) }
-            is DiffAction.ToggleFile -> updateFile(action.path) { it.copy(isOpen = !it.isOpen) }
+            is DiffAction.ToggleFile -> updateFile(action.path, DiffFileState::toggleOpen)
             is DiffAction.ToggleViewed -> toggleViewed(action.path)
             is DiffAction.Show -> show(action.target)
             DiffAction.TargetShown -> mutableState.update { it.copy(target = null) }
@@ -126,7 +126,7 @@ class DiffViewModel(
 
     /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ、GitHub の状態に戻す */
     private fun toggleViewed(path: String) {
-        updateFile(path) { it.view(!it.isViewed) }
+        updateFile(path, DiffFileState::toggleView)
         tasks.runAlongside {
             // 前の送信を待つ間に押し直していれば、最後に選んだ状態だけを送る
             viewedChanges.withLock {
@@ -183,9 +183,7 @@ class DiffViewModel(
         path: String,
         transform: (DiffFileState) -> DiffFileState,
     ) {
-        mutableState.update { state ->
-            state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
-        }
+        mutableState.update { it.update(path, transform) }
     }
 }
 

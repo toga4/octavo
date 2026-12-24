@@ -48,11 +48,11 @@ class DiffScreenTest {
     private fun perform(action: DiffAction) {
         when (action) {
             is DiffAction.ToggleFile -> {
-                update(action.path) { it.copy(isOpen = !it.isOpen) }
+                update(action.path, DiffFileState::toggleOpen)
             }
 
             is DiffAction.ToggleViewed -> {
-                update(action.path) { it.copy(isViewed = !it.isViewed, isOpen = it.isViewed) }
+                update(action.path, DiffFileState::toggleView)
             }
 
             is DiffAction.Show -> {
@@ -88,7 +88,7 @@ class DiffScreenTest {
         path: String,
         transform: (DiffFileState) -> DiffFileState,
     ) {
-        state = state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
+        state = state.update(path, transform)
     }
 
     @Test

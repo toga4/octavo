@@ -42,6 +42,12 @@ data class DiffUiState(
 
     fun find(path: String): DiffFileState? = files.find { it.file.path == path }
 
+    /** [path] のファイルの状態を [transform] で変える */
+    fun update(
+        path: String,
+        transform: (DiffFileState) -> DiffFileState,
+    ) = copy(files = files.map { if (it.file.path == path) transform(it) else it })
+
     fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
 
     /** 行を選ぶ。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
@@ -68,6 +74,10 @@ data class DiffFileState(
     /** 読んでいる途中の [DiffRow.Gap] の番号 */
     val loadingGap: Int? = null,
 ) {
+    fun toggleOpen() = copy(isOpen = !isOpen)
+
     /** 確認済みにしたファイルは折りたたみ、外したファイルは開く */
     fun view(isViewed: Boolean) = copy(isViewed = isViewed, isOpen = !isViewed)
+
+    fun toggleView() = view(!isViewed)
 }
