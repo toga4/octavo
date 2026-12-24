@@ -96,8 +96,9 @@ class LineSelectionTest {
 
         val placement = file.content.place(listOf(gone, split))
 
-        assertEquals(listOf(gone, split), placement.detached)
-        assertEquals(emptyMap(), placement.byRow)
+        assertEquals(listOf(gone), placement.detached)
+        // 並びは見つからないが、行番号が省いた所に入るため、その下に出す
+        assertEquals(mapOf("gap-1" to listOf(split)), placement.byRow)
     }
 
     private fun note(

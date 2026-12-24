@@ -74,6 +74,22 @@ class NotePlacementTest {
     }
 
     @Test
+    fun placesNoteBelowGapWhenLinesReachIntoGap() {
+        // 差分の最後の行から、省いた所へ続く行
+        val straddling = note(13, listOf("l14", "l15"))
+        // 省いた行を一部だけ開いた後で、開いた行から省いた所へ続く行
+        val partlyOpen = note(15, listOf("l16", "l17", "l18"))
+
+        val placement = DiffRows(file).build().place(listOf(straddling))
+        val opened =
+            DiffRows(file).build(content, mapOf(1 to Revealed(top = 2, bottom = 0))).place(listOf(partlyOpen))
+
+        assertEquals(mapOf("gap-1" to listOf(straddling)), placement.byRow)
+        assertEquals(mapOf("gap-1" to listOf(partlyOpen)), opened.byRow)
+        assertEquals(emptyList(), placement.detached + opened.detached)
+    }
+
+    @Test
     fun placesNoteInGapOnlyWhenGapCoversItsLines() {
         // 省いた所に入る行番号は、前後の行の番号から決まり、先頭と末尾の省いた所も同じ
         val inFirst = note(7, listOf("l7"))

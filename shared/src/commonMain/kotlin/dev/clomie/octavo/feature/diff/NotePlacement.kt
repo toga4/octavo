@@ -80,9 +80,9 @@ private class GapRange(
     var numbers: IntRange,
 )
 
-/** [note] の行番号をすべて含む、省いた所の名前 */
+/** 行番号が [note] の行に重なる、省いた所の名前 */
 private fun List<GapRange>.keyOf(note: Note): String? =
-    firstOrNull { note.start in it.numbers && note.end in it.numbers }?.key
+    firstOrNull { note.start <= it.numbers.last && note.end >= it.numbers.first }?.key
 
 /** 前後の行の番号から、省いた所に入る行番号を求める。ファイルの終わりまでの長さが分からない所は、終わりを決めない */
 private fun List<DiffRow>.gapRanges(side: DiffSide): List<GapRange> {
