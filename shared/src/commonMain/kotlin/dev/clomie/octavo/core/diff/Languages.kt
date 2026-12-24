@@ -1,0 +1,235 @@
+package dev.clomie.octavo.core.diff
+
+private val CComment = "/*" to "*/"
+
+private fun words(vararg lines: String) = lines.flatMap { it.split(' ') }.toSet()
+
+private val Kotlin =
+    Syntax(
+        keywords =
+            words(
+                "abstract actual annotation as break by catch class companion const constructor continue crossinline data do",
+                "else enum expect external false final finally for fun get if import in infix init inline inner interface",
+                "internal is lateinit noinline null object open operator out override package private protected public",
+                "reified return sealed set super suspend tailrec this throw true try typealias val value var vararg when",
+                "where while",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        multilineQuotes = listOf("\"\"\""),
+    )
+
+private val Java =
+    Syntax(
+        keywords =
+            words(
+                "abstract assert boolean break byte case catch char class const continue default do double else enum",
+                "extends false final finally float for if implements import instanceof int interface long native new null",
+                "package private protected public record return sealed short static super switch synchronized this throw",
+                "throws transient true try var void volatile while yield",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        multilineQuotes = listOf("\"\"\""),
+    )
+
+private val Go =
+    Syntax(
+        keywords =
+            words(
+                "any bool break byte case chan const continue default defer else error fallthrough false float32 float64",
+                "for func go goto if import int int32 int64 interface iota map nil package range return rune select string",
+                "struct switch true type uint uint32 uint64 var",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        multilineQuotes = listOf("`"),
+    )
+
+private val TypeScript =
+    Syntax(
+        keywords =
+            words(
+                "abstract any as async await boolean break case catch class const continue debugger declare default delete",
+                "do else enum export extends false finally for from function get if implements import in infer instanceof",
+                "interface is keyof let namespace never new null number of private protected public readonly return",
+                "satisfies set static string super switch this throw true try type typeof undefined unknown var void while",
+                "yield",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        multilineQuotes = listOf("`"),
+    )
+
+private val Rust =
+    Syntax(
+        keywords =
+            words(
+                "as async await bool break char const continue crate dyn else enum extern f32 f64 false fn for i32 i64 if",
+                "impl in let loop match mod move mut pub ref return self static str struct super trait true type u32 u64 u8",
+                "unsafe use usize where while",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        // ライフタイム ('a) を文字列として読まない
+        quotes = listOf("\""),
+    )
+
+private val Swift =
+    Syntax(
+        keywords =
+            words(
+                "actor any as associatedtype async await break case catch class continue default defer deinit do else enum",
+                "extension fallthrough false fileprivate for func get guard if import in init inout internal is let mutating",
+                "nil open override private protocol public repeat return self set some static struct subscript super switch",
+                "throw throws true try typealias var weak where while",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        multilineQuotes = listOf("\"\"\""),
+    )
+
+private val CFamily =
+    Syntax(
+        keywords =
+            words(
+                "auto bool break case catch char class const constexpr continue",
+                "default delete do double else enum explicit extern false float for foreach friend if in inline int internal",
+                "is long namespace new null nullptr operator out override private protected public readonly ref return",
+                "sealed short signed sizeof static string struct switch template this throw true try typedef typename union",
+                "unsigned using var virtual void volatile while",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+    )
+
+private val Python =
+    Syntax(
+        keywords =
+            words(
+                "False None True and as assert async await break case class continue def del elif else except finally for",
+                "from global if import in is lambda match nonlocal not or pass raise return self try while with yield",
+            ),
+        lineComments = listOf("#"),
+        multilineQuotes = listOf("\"\"\"", "'''"),
+    )
+
+private val Ruby =
+    Syntax(
+        keywords =
+            words(
+                "alias and begin break case class def do else elsif end ensure false for if in module next nil not or",
+                "private raise redo rescue retry return self super then true unless until when while yield",
+            ),
+        lineComments = listOf("#"),
+    )
+
+private val Shell =
+    Syntax(
+        keywords =
+            words(
+                "break case continue do done echo elif else esac eval exec exit export fi for function if in local",
+                "readonly return set shift then trap unset until while",
+            ),
+        lineComments = listOf("#"),
+        highlightsTypes = false,
+    )
+
+private val Yaml =
+    Syntax(keywords = words("false no null off on true yes"), lineComments = listOf("#"), highlightsTypes = false)
+
+private val Hcl =
+    Syntax(
+        keywords =
+            words(
+                "bool data dynamic false for for_each if in list locals map module moved null number object output provider",
+                "resource string terraform true variable",
+            ),
+        lineComments = listOf("#", "//"),
+        blockComment = CComment,
+        highlightsTypes = false,
+    )
+
+private val Sql =
+    Syntax(
+        keywords =
+            words(
+                "add all alter and array as asc begin between bool bytes by case cascade check column commit constraint",
+                "create cross date default delete desc distinct drop else end exists false float64 foreign from full group",
+                "having if in index inner insert int64 interleave into is join json key left like limit not null numeric on",
+                "or order outer over parent partition primary references replace returning right rollback row select set",
+                "string struct table then timestamp true union unique unnest update using values view when where with",
+            ),
+        lineComments = listOf("--", "#"),
+        blockComment = CComment,
+        highlightsTypes = false,
+        ignoresCase = true,
+    )
+
+private val GraphQl =
+    Syntax(
+        keywords =
+            words(
+                "directive enum extend false fragment implements input interface mutation null on query repeatable scalar",
+                "schema subscription true type union",
+            ),
+        lineComments = listOf("#"),
+        multilineQuotes = listOf("\"\"\""),
+    )
+
+private val Protobuf =
+    Syntax(
+        keywords =
+            words(
+                "bool bytes double enum extend false fixed32 fixed64 float import int32 int64 map message oneof option",
+                "optional package repeated reserved returns rpc service stream string syntax true uint32 uint64",
+            ),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+    )
+
+private val Css =
+    Syntax(keywords = emptySet(), lineComments = emptyList(), blockComment = CComment, highlightsTypes = false)
+
+private val Markup =
+    Syntax(keywords = emptySet(), lineComments = emptyList(), blockComment = "<!--" to "-->", highlightsTypes = false)
+
+private val Json =
+    Syntax(
+        keywords = words("false null true"),
+        lineComments = listOf("//"),
+        blockComment = CComment,
+        highlightsTypes = false,
+    )
+
+internal val SyntaxByExtension: Map<String, Syntax> =
+    listOf(
+        Kotlin to "kt kts gradle",
+        Java to "java scala groovy",
+        Go to "go",
+        TypeScript to "ts tsx mts cts js jsx mjs cjs vue svelte",
+        Rust to "rs",
+        Swift to "swift",
+        CFamily to "c h cc cpp cxx hpp cs m mm dart php",
+        Python to "py pyi bzl star",
+        Ruby to "rb rake",
+        Shell to "sh bash zsh fish",
+        Yaml to "yaml yml toml ini properties editorconfig",
+        Hcl to "tf tfvars hcl",
+        Sql to "sql",
+        GraphQl to "graphql graphqls gql",
+        Protobuf to "proto",
+        Css to "css scss sass less",
+        Markup to "html htm xml svg md mdx",
+        Json to "json jsonc json5",
+    ).flatMap { (syntax, extensions) -> extensions.split(' ').map { it to syntax } }.toMap()
+
+internal val SyntaxByName: Map<String, Syntax> =
+    mapOf(
+        "Dockerfile" to Shell,
+        "Gemfile" to Ruby,
+        "Makefile" to Shell,
+        "Rakefile" to Ruby,
+        ".gitignore" to Shell,
+        "go.mod" to Go,
+    )
