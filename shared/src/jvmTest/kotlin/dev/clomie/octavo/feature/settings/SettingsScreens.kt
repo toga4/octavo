@@ -9,6 +9,7 @@ class SettingsScreens {
         renderScreen("settings") {
             SettingsScreen(
                 state = SettingsUiState(opensLinks = true),
+                onChangeDisplay = {},
                 onBack = {},
                 onOpenLinkSettings = {},
                 onOpenOrganizationAccess = {},

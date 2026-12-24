@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ErrorRow(
     message: String,
-    onRetry: () -> Unit,
+    onRetry: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -28,10 +28,17 @@ fun ErrorRow(
             modifier
                 .fillMaxWidth()
                 .background(colors.removedBackground)
-                .clickable(onClickLabel = "もう一度", role = Role.Button, onClick = onRetry)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .then(
+                    if (onRetry ==
+                        null
+                    ) {
+                        Modifier
+                    } else {
+                        Modifier.clickable(onClickLabel = "もう一度", role = Role.Button, onClick = onRetry)
+                    },
+                ).padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
         Text(message, style = OctavoTheme.type.body, color = colors.removed, modifier = Modifier.weight(1f))
-        GlyphIcon(Glyph.Reload, contentDescription = null, tint = colors.removed)
+        if (onRetry != null) GlyphIcon(Glyph.Reload, contentDescription = null, tint = colors.removed)
     }
 }

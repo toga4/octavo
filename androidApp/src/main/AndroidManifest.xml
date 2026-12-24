@@ -44,6 +44,8 @@
         <data android:host="github.com" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/files" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/changes" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

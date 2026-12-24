@@ -16,12 +16,16 @@ import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 
 class AndroidPlatform(
     private val context: Context,
 ) : Platform {
     override val httpEngine: HttpClientEngine = OkHttp.create()
     override val tokenStore: TokenStore = EncryptedTokenStore.withKeystore(context)
+    override val fileSystem = FileSystem.SYSTEM
+    override val dataDirectory = context.filesDir.toOkioPath()
 
     override fun openInBrowser(url: String) {
         val browser = browserPackage()

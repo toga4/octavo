@@ -26,7 +26,7 @@ fun App(
     modifier: Modifier = Modifier,
 ) {
     val session by container.session.state.collectAsStateWithLifecycle()
-    LaunchedEffect(container) { container.session.restore() }
+    LaunchedEffect(container) { container.restore() }
     val uriHandler =
         remember(container) {
             object : UriHandler {

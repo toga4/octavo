@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.platform.Platform
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import kotlinx.io.IOException
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 
 class FakePlatform(
     token: String? = null,
@@ -12,6 +14,8 @@ class FakePlatform(
 ) : Platform {
     override val httpEngine = MockEngine(handler)
     override val tokenStore = FakeTokenStore(token)
+    override val fileSystem = FakeFileSystem()
+    override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
 

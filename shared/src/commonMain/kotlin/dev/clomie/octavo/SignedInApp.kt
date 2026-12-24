@@ -11,6 +11,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.feature.diff.DiffRoute
+import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
@@ -27,6 +30,7 @@ internal fun SignedInApp(container: AppContainer) {
         container.links.collect { link ->
             when (link) {
                 is GitHubLink.Pull -> navigator.open(Route.Pull(link.ref))
+                is GitHubLink.Diff -> navigator.openDiff(link.ref)
                 is GitHubLink.Unsupported -> container.platform.openInBrowser(link.url)
             }
         }
@@ -42,6 +46,7 @@ internal fun SignedInApp(container: AppContainer) {
             entryProvider {
                 entry<Route.Pulls> { PullsEntry(container, navigator) }
                 entry<Route.Pull> { route -> PullEntry(route, container, navigator) }
+                entry<Route.Diff> { route -> DiffEntry(route, container, navigator) }
                 entry<Route.Settings> { SettingsEntry(container, navigator) }
             },
     )
@@ -58,6 +63,13 @@ private class Navigator(
     /** 同じ画面を続けて重ねない */
     fun open(route: Route) {
         if (backStack.lastOrNull() != route) backStack.add(route)
+    }
+
+    /** 差分から戻ると、同じ PR の概要が出るようにする */
+    fun openDiff(ref: PullRequestRef) {
+        if (backStack.lastOrNull() == Route.Diff(ref)) return
+        open(Route.Pull(ref))
+        open(Route.Diff(ref))
     }
 }
 
@@ -82,9 +94,22 @@ private fun PullEntry(
     PullRoute(
         viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
         onBack = navigator::back,
-        onOpenDiff = { container.platform.openInBrowser("${route.ref.url}/files") },
+        onOpenDiff = { navigator.openDiff(route.ref) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun DiffEntry(
+    route: Route.Diff,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    DiffRoute(
+        viewModel = viewModel { DiffViewModel(route.ref, container.diffApi, container.displaySettings) },
+        onBack = navigator::back,
+        onOpenInBrowser = container.platform::openInBrowser,
     )
 }
 
@@ -94,7 +119,10 @@ private fun SettingsEntry(
     navigator: Navigator,
 ) {
     SettingsRoute(
-        viewModel = viewModel { SettingsViewModel(container.session, container.platform::opensGitHubLinks) },
+        viewModel =
+            viewModel {
+                SettingsViewModel(container.session, container.displaySettings, container.platform::opensGitHubLinks)
+            },
         onBack = navigator::back,
         onOpenLinkSettings = container.platform::openLinkSettings,
         onOpenOrganizationAccess = { container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL) },

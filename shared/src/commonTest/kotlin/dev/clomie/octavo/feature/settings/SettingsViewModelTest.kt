@@ -3,18 +3,26 @@ package dev.clomie.octavo.feature.settings
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.storage.JsonFile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 class SettingsViewModelTest : ViewModelTest() {
     private val session = Session(FakeTokenStore("token-1"))
+    private val displaySettings =
+        JsonFile(FakeFileSystem(), "/data".toPath(), "display.json", DisplaySettings.serializer(), DisplaySettings())
 
     @Test
     fun readsSystemSettingAgain() {
         var opensLinks = false
-        val viewModel = SettingsViewModel(session) { opensLinks }
+        val viewModel = SettingsViewModel(session, displaySettings) { opensLinks }
         assertEquals(false, viewModel.state.value.opensLinks)
 
         opensLinks = true
@@ -24,11 +32,23 @@ class SettingsViewModelTest : ViewModelTest() {
     }
 
     @Test
+    fun savesDisplay() =
+        runTest {
+            val viewModel = SettingsViewModel(session, displaySettings) { false }
+            val display = DisplaySettings(lineDisplay = LineDisplay.Scroll, codeSize = 12)
+
+            viewModel.changeDisplay(display)
+
+            viewModel.state.first { it.display == display }
+            assertEquals(display, displaySettings.state.value)
+        }
+
+    @Test
     fun signsOut() =
         runTest {
             session.restore()
 
-            SettingsViewModel(session) { false }.signOut()
+            SettingsViewModel(session, displaySettings) { false }.signOut()
 
             assertIs<Session.State.SignedOut>(session.state.value)
         }

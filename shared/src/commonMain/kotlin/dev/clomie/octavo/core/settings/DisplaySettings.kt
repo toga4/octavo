@@ -1,0 +1,26 @@
+package dev.clomie.octavo.core.settings
+
+import kotlinx.serialization.Serializable
+
+/** コードの見せ方の設定 */
+@Serializable
+data class DisplaySettings(
+    /** 差分を開いたときの、長い行の見せ方 */
+    val lineDisplay: LineDisplay = LineDisplay.Wrap,
+    /** コードの文字の大きさ (sp) */
+    val codeSize: Int = 11,
+) {
+    fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
+
+    companion object {
+        val CodeSizes = 9..14
+    }
+}
+
+enum class LineDisplay {
+    /** 画面の幅で折り返す */
+    Wrap,
+
+    /** 折り返さずに、横に送って読む */
+    Scroll,
+}
