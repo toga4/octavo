@@ -13,7 +13,6 @@ class CheckSummaryTest {
             )
 
         assertEquals(CheckSummary(failed = emptyList(), running = 0, passed = 1), summary)
-        assertEquals(CheckSummary.State.Passed, summary.state)
     }
 
     @Test
@@ -25,7 +24,6 @@ class CheckSummaryTest {
             )
 
         assertEquals(CheckSummary(failed = emptyList(), running = 1, passed = 0), summary)
-        assertEquals(CheckSummary.State.Running, summary.state)
     }
 
     @Test
@@ -33,7 +31,6 @@ class CheckSummaryTest {
         val summary = summaryOf(run("CI", "test", "FAILURE"), run("Nightly", "test", "SUCCESS"))
 
         assertEquals(CheckSummary(failed = listOf("test"), running = 0, passed = 1), summary)
-        assertEquals(CheckSummary.State.Failed, summary.state)
     }
 
     @Test
@@ -41,7 +38,6 @@ class CheckSummaryTest {
         val summary = summaryOf(run("CI", "deploy", "SKIPPED"))
 
         assertEquals(CheckSummary(failed = emptyList(), running = 0, passed = 0), summary)
-        assertEquals(CheckSummary.State.None, summary.state)
     }
 
     @Test

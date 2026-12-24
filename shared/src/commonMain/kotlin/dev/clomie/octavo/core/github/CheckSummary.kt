@@ -17,17 +17,6 @@ data class CheckSummary(
     /** マージに必須のチェックが失敗している */
     val isBlocking: Boolean = false,
 ) {
-    val state: State
-        get() =
-            when {
-                failed.isNotEmpty() -> State.Failed
-                running > 0 -> State.Running
-                passed > 0 -> State.Passed
-                else -> State.None
-            }
-
-    enum class State { Failed, Running, Passed, None }
-
     companion object {
         fun of(checks: List<CheckNode>): CheckSummary {
             val results = CheckResults.of(checks).latest.groupBy { it.result }

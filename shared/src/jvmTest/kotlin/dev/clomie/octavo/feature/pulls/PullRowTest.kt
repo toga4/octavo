@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.pulls
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -79,21 +81,20 @@ class PullRowTest {
             assertEquals(12f, mark.width, absoluteTolerance = 0.5f)
         }
 
+    /** 成功と実行中は、対応が要らないため示さない。成功の印は、レビューの承認と見間違える */
     @Test
-    fun showsEachCheckResultWithDescription() =
+    fun showsNoMarkUnlessChecksFail() =
         runComposeUiTest {
-            showRow(isDraft = false, CheckSummary(emptyList(), running = 1, passed = 0))
+            showRow(isDraft = false, CheckSummary(emptyList(), running = 1, passed = 3))
 
-            onNodeWithContentDescription("CI が実行中", useUnmergedTree = true).assertExists()
-        }
-
-    @Test
-    fun showsNothingWithoutChecks() =
-        runComposeUiTest {
-            showRow(isDraft = false)
-
-            for (description in listOf("CI が失敗", "CI が実行中", "CI が成功")) {
-                onNodeWithContentDescription(description, useUnmergedTree = true).assertDoesNotExist()
-            }
+            // 印は、PR の状態のアイコンだけになる
+            assertEquals(
+                listOf("Open"),
+                onAllNodes(
+                    SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+                    useUnmergedTree = true,
+                ).fetchSemanticsNodes()
+                    .flatMap { it.config[SemanticsProperties.ContentDescription] },
+            )
         }
 }
