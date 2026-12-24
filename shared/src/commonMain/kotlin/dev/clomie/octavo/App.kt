@@ -10,10 +10,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
+import dev.clomie.octavo.feature.pulls.PullsRoute
+import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.settings.SettingsScreen
 import kotlinx.coroutines.launch
 
@@ -38,15 +45,42 @@ fun App(
                 }
 
                 is Session.State.SignedIn -> {
-                    val scope = rememberCoroutineScope()
+                    SignedInApp(container)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignedInApp(container: AppContainer) {
+    val scope = rememberCoroutineScope()
+    val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
+    NavDisplay(
+        backStack = backStack,
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator(),
+            ),
+        entryProvider =
+            entryProvider {
+                entry<Route.Pulls> {
+                    PullsRoute(
+                        viewModel = viewModel { PullsViewModel(container.pullsApi) },
+                        onOpenPull = { container.platform.openInBrowser(it.url) },
+                        onOpenSettings = { backStack.add(Route.Settings) },
+                    )
+                }
+                entry<Route.Settings> {
                     SettingsScreen(
+                        onBack = { backStack.removeLastOrNull() },
                         onOpenOrganizationAccess = {
                             container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL)
                         },
                         onSignOut = { scope.launch { container.session.signOut() } },
                     )
                 }
-            }
-        }
-    }
+            },
+    )
 }
