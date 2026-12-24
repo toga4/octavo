@@ -1,8 +1,10 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
@@ -34,6 +37,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
+
+    /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
+    private var bottomInset by mutableStateOf(0.dp)
     private val added = mutableListOf<String>()
 
     /** コメントの保存に失敗する */
@@ -186,10 +192,42 @@ class DiffScreenTest {
             assertEquals(listOf("ここを直して", "ここを直して"), added)
         }
 
+    @Test
+    fun keepsSelectedLineVisibleAfterOpeningLinesAbove() =
+        runComposeUiTest {
+            showDiff()
+            val file = state.files.first()
+            val last = file.content.rows.last() as DiffRow.Line
+            runOnIdle { perform(NoteAction.SelectLine(file.file.path, last)) }
+            waitForIdle()
+
+            // 選んだ行の上にある省いた行を開くと、選んだ行の位置が一覧の後ろへずれる
+            runOnIdle {
+                val content = DiffContent(file.file.path, (1..30).map { "line $it" })
+                update(file.file.path) {
+                    it.copy(content = DiffRows(it.file).build(content, mapOf(0 to Revealed(0, 9))))
+                }
+            }
+            waitForIdle()
+            runOnIdle { bottomInset = 400.dp }
+
+            waitForIdle()
+            val selected = onNode(isSelected()).fetchSemanticsNode().boundsInRoot
+            val editor = onNodeWithContentDescription("コメント").fetchSemanticsNode().boundsInRoot
+            assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
+        }
+
     private fun ComposeUiTest.showDiff() =
         setContent {
             OctavoTheme {
-                DiffScreen(state, ::perform, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+                DiffScreen(
+                    state,
+                    ::perform,
+                    onBack = {},
+                    onOpenInBrowser = {},
+                    onCopy = {},
+                    modifier = Modifier.padding(bottom = bottomInset),
+                )
             }
         }
 
