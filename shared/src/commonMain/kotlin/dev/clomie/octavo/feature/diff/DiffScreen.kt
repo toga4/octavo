@@ -35,7 +35,6 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.settings.DisplaySettings
 
 @Composable
 fun DiffRoute(
@@ -45,14 +44,12 @@ fun DiffRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val settings by viewModel.displaySettings.collectAsStateWithLifecycle()
-    DiffScreen(state, settings, viewModel::perform, onBack, onOpenInBrowser, modifier)
+    DiffScreen(state, viewModel::perform, onBack, onOpenInBrowser, modifier)
 }
 
 @Composable
 fun DiffScreen(
     state: DiffUiState,
-    settings: DisplaySettings,
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -60,7 +57,7 @@ fun DiffScreen(
 ) {
     var showsFiles by rememberSaveable { mutableStateOf(false) }
     // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
-    val listState = rememberDiffListState(settings.lineDisplay)
+    val listState = rememberDiffListState(state.display.lineDisplay)
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
     if (showsFiles) {
@@ -90,7 +87,7 @@ fun DiffScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
-            FileList(state, listState, settings.codeSize, onPerform, onOpenInBrowser)
+            FileList(state, listState, onPerform, onOpenInBrowser)
             if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
             if (anchor == null) {
                 Toolbar(Modifier.align(Alignment.BottomEnd)) {

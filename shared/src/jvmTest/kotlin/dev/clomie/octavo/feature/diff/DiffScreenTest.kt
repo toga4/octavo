@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.settings.DisplaySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -151,7 +150,7 @@ class DiffScreenTest {
 
     private fun ComposeUiTest.showDiff() =
         setContent {
-            OctavoTheme { DiffScreen(state, DisplaySettings(), ::perform, onBack = {}, onOpenInBrowser = {}) }
+            OctavoTheme { DiffScreen(state, ::perform, onBack = {}, onOpenInBrowser = {}) }
         }
 
     private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))

@@ -4,10 +4,12 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.Progress
 
 data class DiffUiState(
     val ref: PullRequestRef,
+    val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
     val files: List<DiffFileState> = emptyList(),
     val openKinds: Set<FileKind> = emptySet(),
@@ -50,4 +52,7 @@ data class DiffFileState(
     val isViewed: Boolean = false,
     /** 読んでいる途中の [DiffRow.Gap] の番号 */
     val loadingGap: Int? = null,
-)
+) {
+    /** 確認済みにしたファイルは折りたたみ、外したファイルは開く */
+    fun view(isViewed: Boolean) = copy(isViewed = isViewed, isOpen = !isViewed)
+}
