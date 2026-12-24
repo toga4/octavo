@@ -97,7 +97,8 @@ internal fun changedRanges(
 
     val oldWords = words(before, old)
     val unchanged = oldWords.count { !oldChanged[it] }
-    val isSimilar = unchanged > 0 && unchanged * 2 >= minOf(oldWords.size, words(after, new).size)
+    // 短い行の語は、無関係な長い行にも見つかりやすいため、両方の行の語の数の平均と比べ、3 分の 1 以上が同じかを見る
+    val isSimilar = unchanged > 0 && unchanged * 6 >= oldWords.size + words(after, new).size
     return if (isSimilar) Pair(joinRanges(before, old, oldChanged), joinRanges(after, new, newChanged)) else null
 }
 
