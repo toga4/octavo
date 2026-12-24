@@ -16,7 +16,7 @@ class DiffScreens {
     fun light() = render("diff-light", state, darkTheme = false)
 
     @Test
-    fun scroll() = render("diff-scroll", state, DisplaySettings(LineDisplay.Scroll, codeSize = 13))
+    fun scroll() = render("diff-scroll", state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)))
 
     @Test
     fun folded() =
@@ -35,7 +35,6 @@ class DiffScreens {
     private fun render(
         name: String,
         state: DiffUiState,
-        settings: DisplaySettings = DisplaySettings(),
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
+    ) = renderScreen(name, darkTheme) { DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
 }

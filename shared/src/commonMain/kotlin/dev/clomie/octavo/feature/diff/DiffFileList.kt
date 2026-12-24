@@ -23,10 +23,10 @@ import dev.clomie.octavo.core.settings.LineDisplay
 internal fun FileList(
     state: DiffUiState,
     lineDisplay: LineDisplay,
-    codeSize: Int,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
 ) {
+    val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
     val offsets = remember { mutableMapOf<String, HorizontalOffset>() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
