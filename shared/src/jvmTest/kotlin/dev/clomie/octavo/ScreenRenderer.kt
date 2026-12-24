@@ -27,9 +27,13 @@ fun renderScreen(
             Box(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) { content() }
         }
     }.use { scene ->
-        // 効果とアニメーションが落ち着くまで、時刻を進めて描き直す
-        val image = (0..FRAMES).map { scene.render(it * FRAME_NANOS) }.last()
-        val png = checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).bytes
+        // 効果とアニメーションが落ち着くまで、時刻を進めて描き直す。
+        // 画像はヒープの外のメモリを使い、GC が動くまで残るため、使い終えたらすぐに解放する
+        repeat(FRAMES) { scene.render(it * FRAME_NANOS).close() }
+        val png =
+            scene.render(FRAMES * FRAME_NANOS).use { image ->
+                checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { it.bytes }
+            }
         File("build/screens").apply { mkdirs() }.resolve("$name.png").writeBytes(png)
     }
 }
