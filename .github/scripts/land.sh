@@ -6,33 +6,61 @@ set -euo pipefail
 pr=${1:?PR の番号を渡す}
 cd "$(dirname "$0")"
 
-# コミットの CI が終わるまで待ち、失敗していたら 1 を返す
-wait_for_ci() {
-  local commit=$1 run='' state=''
+latest_run() {
+  gh run list --workflow ci.yaml --limit 1 --json databaseId --jq '.[].databaseId' "$@"
+}
+
+# コミットの CI を探し、その番号を出す
+find_run() {
+  local run=''
   # コンフリクトのある PR では CI が始まらないため、待つ時間に限りを付ける
   for _ in {1..30}; do
-    run=$(gh run list --commit "$commit" --workflow ci.yaml --limit 1 --json databaseId --jq '.[].databaseId' || true)
-    [[ -z $run ]] || break
+    run=$(latest_run --commit "$1" || true)
+    [[ -z $run ]] || { echo "$run"; return; }
     sleep 10
   done
-  [[ -n $run ]] || { echo "$commit の CI が始まらない" >&2; return 1; }
+  echo "$1 の CI が始まらない" >&2
+  return 1
+}
+
+# CI が終わるまで待ち、結果を conclusion に入れる
+wait_for() {
+  local state=''
   # gh run watch は、通信が切れたときも失敗として終わる。そのため、CI の状態を読み直して判定する
   until [[ $state == completed* ]]; do
     sleep 20
-    state=$(gh run view "$run" --json status,conclusion --jq '.status + " " + .conclusion' || true)
+    state=$(gh run view "$1" --json status,conclusion --jq '.status + " " + .conclusion' || true)
   done
-  echo "$commit の CI ($run): ${state#completed }"
-  [[ $state == 'completed success' ]]
+  conclusion=${state#completed }
+  echo "CI $1: $conclusion"
 }
 
 head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
-wait_for_ci "$head"
+run=$(find_run "$head")
+wait_for "$run"
+[[ $conclusion == success ]]
 gh pr ready "$pr"
 gh pr merge "$pr" --merge --match-head-commit "$head"
+
+files=$(gh pr view "$pr" --json files --jq '.files[].path')
+if ! grep --quiet --invert-match '\.md$' <<<"$files"; then
+  echo '文書だけの変更なので、main の CI は動かず、新しい版もできない'
+  exit
+fi
+
 merged=''
 until [[ -n $merged ]]; do
   sleep 5
   merged=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)
 done
-wait_for_ci "$merged"
+run=$(find_run "$merged")
+wait_for "$run"
+# マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
+while [[ $conclusion == cancelled ]]; do
+  previous=$run
+  run=$(latest_run --branch main)
+  [[ $run != "$previous" ]]
+  wait_for "$run"
+done
+[[ $conclusion == success ]]
 gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
