@@ -1,0 +1,78 @@
+package dev.clomie.octavo.core.task
+
+import dev.clomie.octavo.core.github.GitHubException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+
+/** 画面に見せる、GitHub とのやり取りの進み具合 */
+data class Progress(
+    /** 画面の内容を読んでいる */
+    val isLoading: Boolean = false,
+    /** 利用者が頼んだ変更を送っている */
+    val isChanging: Boolean = false,
+    val error: String? = null,
+)
+
+/**
+ * GitHub とのやり取りを実行し、進み具合を [onProgress] に渡す。
+ *
+ * 読み込みと変更は 1 つずつ実行する。変更より前に始めた読み込みの結果で、変更した後の状態を上書きしない。
+ */
+class TaskRunner(
+    private val scope: CoroutineScope,
+    private val onProgress: (Progress) -> Unit,
+) {
+    private var progress = Progress()
+    private var loading: Job? = null
+    private var changing: Job? = null
+
+    /** 画面の内容を読む。読んでいるか変えている途中なら、重ねない。[isShown] が false なら、進行を見せない */
+    fun load(
+        isShown: Boolean,
+        block: suspend () -> Unit,
+    ) {
+        if (changing?.isActive == true) return
+        if (isShown) show { it.copy(isLoading = true) }
+        if (loading?.isActive == true) return
+        loading = start(block) { it.copy(isLoading = false) }
+    }
+
+    /** 利用者が頼んだ変更を送る。変えている途中なら重ねない。読んでいる途中なら、読み込みをやめる */
+    fun change(block: suspend () -> Unit) {
+        if (changing?.isActive == true) return
+        val stale = loading
+        show { it.copy(isChanging = true) }
+        changing =
+            start({
+                stale?.cancelAndJoin()
+                block()
+            }) { it.copy(isChanging = false) }
+    }
+
+    /** ほかのやり取りを待たせずに実行し、失敗だけを見せる */
+    fun runAlongside(block: suspend () -> Unit) {
+        start(block) { it }
+    }
+
+    private fun start(
+        block: suspend () -> Unit,
+        onEnd: (Progress) -> Progress,
+    ): Job =
+        scope.launch {
+            show { it.copy(error = null) }
+            try {
+                block()
+            } catch (e: GitHubException) {
+                show { it.copy(error = e.message) }
+            } finally {
+                show(onEnd)
+            }
+        }
+
+    private fun show(transform: (Progress) -> Progress) {
+        progress = transform(progress)
+        onProgress(progress)
+    }
+}
