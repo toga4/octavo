@@ -55,7 +55,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 - `shared/src/commonTest`: UI を使わないロジックのテスト。Android と JVM の両方で動く
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテスト
 - `shared/src/jvmTest`: 画面を `shared/build/screens/` に画像で描く。画面を変えたら画像を見る。CI は成果物の `screens` に置く
-- R8 で最適化した APK の起動は、PR に `smoke` ラベルを付けてから push すると、CI がエミュレータで確かめる。シリアライズや依存を変えたときに付ける
+- R8 で最適化した APK の起動は、main では必ず、PR では `smoke` ラベルを付けてから push したときに、CI がエミュレータで確かめる。シリアライズ・依存・マニフェストを変えた PR に付ける
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 
 ## 依存の版
@@ -67,7 +67,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 
 ## リリース
 
-main に push すると、`.github/workflows/ci.yaml` が APK に署名して Releases に置く。
+main に push すると、`.github/workflows/ci.yaml` が APK に署名し、エミュレータで起動することを確かめてから Releases に置く。
 PR でも同じ鍵で署名し、APK を CI の成果物に置く。Dependabot の PR では署名しない。
 
 - `versionCode` は `ci.yaml` の実行番号で、main と PR で共通に増える。そのため、PR の APK を入れた端末にも、後から main の APK を上書きできる。ワークフローのファイル名を変えると番号が 1 に戻り、端末のアプリを更新できなくなる
