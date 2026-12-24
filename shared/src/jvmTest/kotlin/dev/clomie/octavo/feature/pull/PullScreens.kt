@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
@@ -117,24 +118,23 @@ class PullScreens {
                 "色が読めない" to "red",
             ).map { (name, color) -> PullLabel(name, LabelColor.parse(color)) }
 
-        const val BODY = """## 背景
-スマートフォンの縦画面では、長い行が画面に収まらない。**折り返し**と横送りを切り替えられるようにし、`LineDisplay` で既定を選ぶ。
-
-- 折り返した続きの行は、元の字下げより深くする。画面の幅に収まらない項目は、行頭をそろえて折り返す
-  - 横送りでは、行番号を左端に残す
-- [x] 確かめた項目
-- [ ] まだの項目
-
-| 表示 | 既定 |
-|---|---|
-| 折り返し | はい |
-
-> 引用した文
-
-```kotlin
-val hanging = line.indent + 2
-```
-
-[仕様](https://example.com/spec) を参照。"""
+        /** GitHub の `bodyHTML` と同じ形の本文 */
+        val BODY =
+            readMarkdown(
+                """
+                <h2>背景</h2>
+                <p>スマートフォンの縦画面では、長い行が画面に収まらない。<strong>折り返し</strong>と横送りを切り替えられるようにし、<code>LineDisplay</code> で既定を選ぶ。</p>
+                <ul>
+                <li>折り返した続きの行は、元の字下げより深くする。画面の幅に収まらない項目は、行頭をそろえて折り返す
+                <ul><li>横送りでは、行番号を左端に残す</li></ul></li>
+                <li class="task-list-item"><input type="checkbox" checked=""> 確かめた項目</li>
+                <li class="task-list-item"><input type="checkbox"> まだの項目</li>
+                </ul>
+                <table><thead><tr><th>表示</th><th>既定</th></tr></thead><tbody><tr><td>折り返し</td><td>はい</td></tr></tbody></table>
+                <blockquote><p>引用した文</p></blockquote>
+                <div class="highlight highlight-source-kotlin"><pre><span class="pl-k">val</span> hanging = line.indent + 2</pre></div>
+                <p><a href="https://example.com/spec">仕様</a> を参照。</p>
+                """,
+            )
     }
 }

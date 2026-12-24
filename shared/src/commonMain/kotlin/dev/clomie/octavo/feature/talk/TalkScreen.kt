@@ -50,11 +50,12 @@ fun TalkRoute(
     viewModel: TalkViewModel,
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    TalkScreen(state, { viewModel.refresh(byUser = true) }, onBack, onOpenDiff, modifier)
+    TalkScreen(state, { viewModel.refresh(byUser = true) }, onBack, onOpenDiff, onCopy, modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +65,7 @@ fun TalkScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
     initialTab: TalkTab = TalkTab.Unresolved,
     now: Instant = Clock.System.now(),
@@ -82,7 +84,7 @@ fun TalkScreen(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, now) }
+                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, onCopy, now) }
                 }
             }
         }
@@ -136,6 +138,7 @@ private fun Header(
 private fun TalkItem(
     talk: Talk,
     onOpenDiff: (DiffPosition) -> Unit,
+    onCopy: (String) -> Unit,
     now: Instant,
 ) {
     Column {
@@ -143,7 +146,7 @@ private fun TalkItem(
             if (talk.place != null) {
                 PlaceLink(talk.place, talk.isResolved, onClick = { onOpenDiff(talk.place.position) })
             }
-            talk.posts.forEach { PostItem(it, now) }
+            talk.posts.forEach { PostItem(it, onCopy, now) }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
@@ -178,6 +181,7 @@ private fun PlaceLink(
 @Composable
 private fun PostItem(
     post: Post,
+    onCopy: (String) -> Unit,
     now: Instant,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -192,7 +196,7 @@ private fun PostItem(
                     modifier = Modifier.alignByBaseline(),
                 )
             }
-            MarkdownView(post.body)
+            MarkdownView(post.body, onCopy)
         }
     }
 }

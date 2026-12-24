@@ -148,7 +148,7 @@ private fun Content(
             LabelsLine(pull.labels)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
-        MarkdownView(pull.body, Modifier.padding(top = 10.dp, bottom = 14.dp))
+        MarkdownView(pull.body, onCopy, Modifier.padding(top = 10.dp, bottom = 14.dp))
     }
 }
 

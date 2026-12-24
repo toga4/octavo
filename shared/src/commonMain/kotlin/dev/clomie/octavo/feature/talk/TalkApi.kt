@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.markdown.readMarkdown
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -128,16 +129,16 @@ private class CommentNode(
     val id: String,
     val author: ActorNode? = null,
     val createdAt: Instant,
-    val body: String,
+    val bodyHTML: String,
     val isMinimized: Boolean,
 ) {
     /** 文を添えていないレビューと、GitHub が畳んで見せるコメントを除く */
-    val isShown get() = body.isNotBlank() && !isMinimized
+    val isShown get() = bodyHTML.isNotBlank() && !isMinimized
 
-    fun toPost() = Post(author?.toActor() ?: Actor.Ghost, createdAt, body)
+    fun toPost() = Post(author?.toActor() ?: Actor.Ghost, createdAt, readMarkdown(bodyHTML))
 
     companion object {
-        const val FIELDS = "id author { ${ActorNode.FIELDS} } createdAt body isMinimized"
+        const val FIELDS = "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized"
     }
 }
 
@@ -145,14 +146,14 @@ private class CommentNode(
 private class ThreadCommentNode(
     val author: ActorNode? = null,
     val createdAt: Instant,
-    val body: String,
+    val bodyHTML: String,
     val isMinimized: Boolean,
     val diffHunk: String,
 ) {
-    fun toPost() = Post(author?.toActor() ?: Actor.Ghost, createdAt, body)
+    fun toPost() = Post(author?.toActor() ?: Actor.Ghost, createdAt, readMarkdown(bodyHTML))
 
     companion object {
-        const val FIELDS = "author { ${ActorNode.FIELDS} } createdAt body isMinimized diffHunk"
+        const val FIELDS = "author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized diffHunk"
     }
 }
 

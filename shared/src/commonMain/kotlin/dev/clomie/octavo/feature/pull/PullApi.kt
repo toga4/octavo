@@ -15,6 +15,8 @@ import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
+import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.readMarkdown
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -23,7 +25,7 @@ data class Pull(
     val id: String,
     val ref: PullRequestRef,
     val title: String,
-    val body: String,
+    val body: List<MarkdownBlock>,
     val state: PullState,
     val author: Actor,
     val createdAt: Instant,
@@ -88,7 +90,7 @@ class PullApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
-                  id title body state isDraft createdAt additions deletions changedFiles
+                  id title bodyHTML state isDraft createdAt additions deletions changedFiles
                   headRefName baseRefName reviewDecision viewerCanUpdate
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
@@ -117,7 +119,7 @@ private class RepositoryNode(
 private class PullNode(
     val id: String,
     val title: String,
-    val body: String,
+    val bodyHTML: String,
     val state: String,
     val isDraft: Boolean,
     val createdAt: Instant,
@@ -143,7 +145,7 @@ private class PullNode(
         id = id,
         ref = ref,
         title = title,
-        body = body,
+        body = readMarkdown(bodyHTML),
         state =
             when {
                 state == "MERGED" -> PullState.Merged

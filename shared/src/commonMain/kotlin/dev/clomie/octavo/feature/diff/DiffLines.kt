@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.SyntaxSpan
+import dev.clomie.octavo.core.diff.color
 import dev.clomie.octavo.core.diff.tabRuns
 
 /** 1 つのファイルの行に共通する見せ方 */
@@ -229,13 +230,6 @@ internal fun DiffRow.Line.toAnnotatedString(
         }
     }
 }
-
-private fun SyntaxSpan.Kind.color(colors: OctavoColors): Color =
-    when (this) {
-        SyntaxSpan.Kind.Keyword -> colors.keyword
-        SyntaxSpan.Kind.Type -> colors.type
-        SyntaxSpan.Kind.Comment -> colors.comment
-    }
 
 /** [Glyph.NoNewline] を置くために空ける文字数 */
 private const val NO_NEWLINE_COLUMNS = 3

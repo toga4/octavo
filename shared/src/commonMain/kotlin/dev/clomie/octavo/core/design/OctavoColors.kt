@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
  *
  * [mark] は利用者が付けた印 (選んだ行・書いたコメント・それを渡すボタン) だけに使う。
  * [added] と [removed] は差分の色と、成功・失敗の色を兼ねる。
+ * [warning] は本文の警告の囲みに使う。黄色は [mark] だけに使うため、橙にする。
  */
 @Immutable
 data class OctavoColors(
@@ -28,6 +29,7 @@ data class OctavoColors(
     val removed: Color,
     val removedBackground: Color,
     val removedEmphasis: Color,
+    val warning: Color,
     val keyword: Color,
     val type: Color,
     val comment: Color,
@@ -51,6 +53,7 @@ internal val DarkOctavoColors =
         removed = Color(0xFFFFA3AB),
         removedBackground = Color(0xFF43202A),
         removedEmphasis = Color(0xFF7D3344),
+        warning = Color(0xFFE5A25A),
         keyword = Color(0xFF9DBBFF),
         type = Color(0xFFCDB8F7),
         comment = Color(0xFFA0AFBD),
@@ -74,6 +77,7 @@ internal val LightOctavoColors =
         removed = Color(0xFFA3202F),
         removedBackground = Color(0xFFFCE3E5),
         removedEmphasis = Color(0xFFF4B4BB),
+        warning = Color(0xFF8F5200),
         keyword = Color(0xFF2347B5),
         type = Color(0xFF6637AD),
         comment = Color(0xFF54636F),

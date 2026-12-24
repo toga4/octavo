@@ -22,6 +22,9 @@ sealed interface GitHubLink {
     ) : GitHubLink
 
     companion object {
+        /** [url] の開き先を返す */
+        fun of(url: String): GitHubLink = parse(url) ?: Unsupported(url)
+
         /**
          * [text] が含む URL の開き先を返す。URL が無ければ null を返す。
          *

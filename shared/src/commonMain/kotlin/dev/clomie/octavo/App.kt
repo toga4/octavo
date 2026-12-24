@@ -30,7 +30,7 @@ fun App(
     val uriHandler =
         remember(container) {
             object : UriHandler {
-                override fun openUri(uri: String) = container.openLink(uri)
+                override fun openUri(uri: String) = container.openUrl(uri)
             }
         }
     OctavoTheme {

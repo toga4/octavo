@@ -5,6 +5,7 @@ private const val SUPPLEMENTARY_START = 0x10000
 private const val HIGH_SURROGATE_START = 0xD800
 private const val LOW_SURROGATE_START = 0xDC00
 private const val SURROGATE_BITS = 10
+private const val LOW_SURROGATE_MASK = 0x3FF
 
 /** [index] から始まる文字の符号位置 */
 internal fun String.codePointAtIndex(index: Int): Int {
@@ -17,6 +18,15 @@ internal fun String.codePointAtIndex(index: Int): Int {
 /** [index] の直前の文字の符号位置 */
 internal fun String.codePointBefore(index: Int): Int =
     codePointAtIndex(if (splitsPair(index - 1)) index - 2 else index - 1)
+
+/** 符号位置の文字 */
+internal fun Int.codePointToString(): String {
+    if (this < SUPPLEMENTARY_START) return toChar().toString()
+    val offset = this - SUPPLEMENTARY_START
+    val high = (HIGH_SURROGATE_START + (offset shr SURROGATE_BITS)).toChar()
+    val low = (LOW_SURROGATE_START + (offset and LOW_SURROGATE_MASK)).toChar()
+    return "$high$low"
+}
 
 /** 符号位置の文字が使う Char の数 */
 internal fun Int.charCount(): Int = if (this >= SUPPLEMENTARY_START) 2 else 1
