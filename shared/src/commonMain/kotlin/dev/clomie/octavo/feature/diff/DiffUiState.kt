@@ -19,6 +19,10 @@ data class DiffUiState(
     /** 表示する位置を移す先。移し終えたら null に戻す */
     val target: DiffPosition? = null,
     val selection: LineSelection? = null,
+    /** 選んだ行へのコメントを、端末に保存している */
+    val isSavingNote: Boolean = false,
+    /** コメントを保存できたため、書きかけの文を空にしてよい。空にし終えたら false に戻す */
+    val isNoteSaved: Boolean = false,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
 ) {
@@ -45,6 +49,9 @@ data class DiffUiState(
         path: String,
         row: DiffRow.Line,
     ) = copy(selection = find(path)?.select(row, selection) ?: selection)
+
+    /** コメントを保存できたため、選んだ行を外し、書きかけの文を空にするよう伝える */
+    fun noteSaved() = copy(selection = null, isNoteSaved = true)
 
     /** 選んだ範囲の [edge] を動かす。動かせなければ、そのままにする */
     fun moveSelection(

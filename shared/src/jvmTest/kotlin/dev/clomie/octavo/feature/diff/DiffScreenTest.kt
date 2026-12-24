@@ -36,6 +36,9 @@ class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
     private val added = mutableListOf<String>()
 
+    /** コメントの保存に失敗する */
+    private var failsToSave = false
+
     private fun perform(action: DiffAction) {
         when (action) {
             is DiffAction.ToggleFile -> {
@@ -63,16 +66,16 @@ class DiffScreenTest {
             }
 
             is NoteAction.Add -> {
-                addNote(action.text)
+                added += action.text
+                if (!failsToSave) state = state.noteSaved()
+            }
+
+            is NoteAction.DraftCleared -> {
+                state = state.copy(isNoteSaved = false)
             }
 
             else -> {}
         }
-    }
-
-    private fun addNote(text: String) {
-        added += text
-        perform(NoteAction.ClearSelection)
     }
 
     private fun update(
@@ -162,6 +165,25 @@ class DiffScreenTest {
             // 追加した文は、次のコメントに残さない
             onAllNodes(isSelectable()).onFirst().performClick()
             onNodeWithText("ここを直して").assertDoesNotExist()
+        }
+
+    @Test
+    fun keepsDraftWhenSavingFails() =
+        runComposeUiTest {
+            showDiff()
+            failsToSave = true
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+
+            onNodeWithText("追加").performClick()
+
+            waitForIdle()
+            onNodeWithText("ここを直して").assertExists()
+            failsToSave = false
+            onNodeWithText("追加").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            assertEquals(listOf("ここを直して", "ここを直して"), added)
         }
 
     private fun ComposeUiTest.showDiff() =

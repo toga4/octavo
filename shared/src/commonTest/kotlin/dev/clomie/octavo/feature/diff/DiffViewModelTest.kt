@@ -32,6 +32,7 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -247,6 +248,100 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals("ここを直して", note.text)
             assertEquals("51–52", note.range)
             assertNull(state.selection)
+        }
+
+    @Test
+    fun keepsSelectionWhenSavingNoteFails() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+            // ディレクトリを作る場所に、ファイルがある
+            fileSystem.write("/data".toPath()) {}
+
+            viewModel.perform(NoteAction.Add("ここを直して"))
+
+            val state = viewModel.state.first { it.progress.error != null }
+            assertFalse(state.isSavingNote)
+            assertEquals("端末に保存できない", state.progress.error)
+            assertNotNull(state.selection)
+            assertFalse(state.isNoteSaved)
+            assertEquals(emptyList(), notes.state.value.items)
+        }
+
+    @Test
+    fun tellsDraftToClearAfterSavingNote() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add("ここを直して"))
+
+            val saved = viewModel.state.first { it.isNoteSaved }
+            assertNull(saved.selection)
+            viewModel.perform(NoteAction.DraftCleared)
+            assertFalse(viewModel.state.value.isNoteSaved)
+        }
+
+    @Test
+    fun savesOnlyNotesWithText() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add(" \n\t"))
+
+            assertFalse(viewModel.state.value.isSavingNote)
+            assertNotNull(viewModel.state.value.selection)
+            assertEquals(emptyList(), notes.state.value.items)
+        }
+
+    @Test
+    fun ignoresAddWhileSavingNote() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add("1 つ目"))
+            viewModel.perform(NoteAction.Add("2 つ目"))
+
+            viewModel.state.first { it.isNoteSaved }
+            assertEquals(
+                listOf("1 つ目"),
+                notes.state.value.items
+                    .map { it.text },
+            )
         }
 
     @Test

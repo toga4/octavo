@@ -10,12 +10,15 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +66,13 @@ fun DiffScreen(
     val listState = rememberDiffListState(state.display.lineDisplay)
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
+    // コメントを保存できてから、書きかけの文を空にする
+    val currentOnPerform by rememberUpdatedState(onPerform)
+    LaunchedEffect(state.isNoteSaved) {
+        if (!state.isNoteSaved) return@LaunchedEffect
+        draft.clearText()
+        currentOnPerform(NoteAction.DraftCleared)
+    }
     if (panel != null) {
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
@@ -106,7 +116,7 @@ fun DiffScreen(
                         DiffToolbar(state, listState, onOpenPanel = { panel = it }, Modifier.align(Alignment.BottomEnd))
                     }
                 }
-                if (anchor != null) NoteEditor(anchor, draft, onPerform)
+                if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, onPerform)
             }
         }
     }

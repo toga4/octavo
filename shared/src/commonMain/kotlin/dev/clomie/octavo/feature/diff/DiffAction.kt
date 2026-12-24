@@ -55,10 +55,13 @@ sealed interface NoteAction : DiffAction {
 
     data object ClearSelection : NoteAction
 
-    /** 選んだ行にコメントを付けて、端末に保存する */
+    /** 選んだ行にコメントを付けて、端末に保存する。保存できたときだけ、選んだ行と書きかけの文を消す */
     data class Add(
         val text: String,
     ) : NoteAction
+
+    /** [DiffUiState.isNoteSaved] を受けて、書きかけの文を空にした */
+    data object DraftCleared : NoteAction
 
     data class Remove(
         val id: Int,

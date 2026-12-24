@@ -69,16 +69,28 @@ class DiffViewModel(
             is NoteAction.MoveSelection -> mutableState.update { it.moveSelection(action.edge, action.step) }
             is NoteAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
             is NoteAction.Add -> addNote(action.text)
+            NoteAction.DraftCleared -> mutableState.update { it.copy(isNoteSaved = false) }
             is NoteAction.Remove -> updateNotes { it.remove(action.id) }
             is NoteAction.Hand -> updateNotes { it.hand(action.ids) }
         }
     }
 
+    /** 保存できなければ、選んだ行と書きかけの文を残し、保存し直せるようにする */
     private fun addNote(text: String) {
-        val path = mutableState.value.selection?.path ?: return
-        val anchor = mutableState.value.selectionAnchor ?: return
-        mutableState.update { it.copy(selection = null) }
-        updateNotes { it.add(ref, path, anchor, text.trim()) }
+        val state = mutableState.value
+        val path = state.selection?.path ?: return
+        val anchor = state.selectionAnchor ?: return
+        val body = text.trim()
+        if (body.isEmpty() || state.isSavingNote) return
+        mutableState.update { it.copy(isSavingNote = true) }
+        tasks.runAlongside {
+            try {
+                notes.update { it.add(ref, path, anchor, body) }
+                mutableState.update { it.noteSaved() }
+            } finally {
+                mutableState.update { it.copy(isSavingNote = false) }
+            }
+        }
     }
 
     private fun updateNotes(transform: (Notes) -> Notes) {

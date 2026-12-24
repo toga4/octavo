@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.notes.NoteAnchor
 internal fun NoteEditor(
     anchor: NoteAnchor,
     draft: TextFieldState,
+    isSaving: Boolean,
     onPerform: (NoteAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,11 +84,8 @@ internal fun NoteEditor(
                 glyphSize = 17.dp,
             )
             PillButton(
-                onClick = {
-                    onPerform(NoteAction.Add(draft.text.toString()))
-                    draft.clearText()
-                },
-                enabled = draft.text.isNotBlank(),
+                onClick = { onPerform(NoteAction.Add(draft.text.toString())) },
+                enabled = draft.text.isNotBlank() && !isSaving,
                 color = colors.mark,
                 contentColor = colors.onMark,
                 minHeight = 38.dp,
