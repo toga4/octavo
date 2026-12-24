@@ -73,6 +73,8 @@ private val TestDirectories =
 /** Gradle の source set (androidTest・commonTest など) */
 private val TestSourceSet = Regex("""[a-z][A-Za-z0-9]*Test""")
 
+private const val TYPED_EXTENSIONS = "(kt|java|swift|cs|php|scala|groovy)"
+
 private val TestNames =
     listOf(
         // Go・Python・Ruby・Rust・Dart
@@ -82,5 +84,7 @@ private val TestNames =
         // JavaScript・TypeScript
         Regex(""".+\.(test|spec|e2e|cy)\.[a-z]+"""),
         // Kotlin・Java・Swift・C#・PHP・Scala
-        Regex(""".*[a-z0-9](Test|Tests|TestCase|Spec|IT)\.(kt|java|swift|cs|php|scala|groovy)"""),
+        Regex(""".+(Test|Tests|TestCase|Spec)\.$TYPED_EXTENSIONS"""),
+        // EDIT.kt のような、IT で終わるだけの名前を含めない
+        Regex(""".*[a-z0-9]IT\.$TYPED_EXTENSIONS"""),
     )

@@ -4,11 +4,14 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -17,20 +20,26 @@ import javax.crypto.spec.GCMParameterSpec
 /** トークンを [key] で暗号化し、[file] に保存する */
 class EncryptedTokenStore(
     file: File,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val key: () -> SecretKey,
 ) : TokenStore {
     private val file = AtomicFile(file)
 
     override suspend fun read(): String? =
-        withContext(Dispatchers.IO) {
+        withContext(dispatcher) {
             if (!file.baseFile.exists()) return@withContext null
-            val saved = file.readFully()
             try {
+                val saved = file.readFully()
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, saved, 0, IV_BYTES))
                 cipher.doFinal(saved, IV_BYTES, saved.size - IV_BYTES).decodeToString()
+            } catch (_: IOException) {
+                null
             } catch (_: GeneralSecurityException) {
                 // 端末のロックの設定を変えたときなどに、Keystore の鍵が無くなることがある
+                null
+            } catch (_: ProviderException) {
+                // Keystore が動いていないことがある
                 null
             } catch (_: IllegalArgumentException) {
                 null
@@ -38,16 +47,30 @@ class EncryptedTokenStore(
         }
 
     override suspend fun write(token: String) =
-        withContext(Dispatchers.IO) {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
-            val encrypted = cipher.iv + cipher.doFinal(token.encodeToByteArray())
+        withContext(dispatcher) {
+            val encrypted = encrypt(token)
             val stream = file.startWrite()
-            stream.write(encrypted)
-            file.finishWrite(stream)
+            try {
+                stream.write(encrypted)
+                file.finishWrite(stream)
+            } catch (e: IOException) {
+                file.failWrite(stream)
+                throw e
+            }
         }
 
-    override suspend fun clear() = withContext(Dispatchers.IO) { file.delete() }
+    private fun encrypt(token: String): ByteArray =
+        try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            cipher.iv + cipher.doFinal(token.encodeToByteArray())
+        } catch (e: GeneralSecurityException) {
+            throw IOException("トークンを暗号化できない", e)
+        } catch (e: ProviderException) {
+            throw IOException("トークンを暗号化できない", e)
+        }
+
+    override suspend fun clear() = withContext(dispatcher) { file.delete() }
 
     companion object {
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
@@ -58,7 +81,8 @@ class EncryptedTokenStore(
         private const val ALIAS = "token"
 
         /** Android Keystore から取り出せない鍵で暗号化する */
-        fun withKeystore(context: Context) = EncryptedTokenStore(File(context.noBackupFilesDir, "token"), ::keystoreKey)
+        fun withKeystore(context: Context) =
+            EncryptedTokenStore(File(context.noBackupFilesDir, "token"), key = ::keystoreKey)
 
         private fun keystoreKey(): SecretKey {
             val keyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }

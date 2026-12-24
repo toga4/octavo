@@ -14,6 +14,8 @@ class EmphasisTest {
         assertChanges("return a.size", "return a.size[ + 1]")
         assertChanges("折り返し[て]表示する", "折り返し[を]表示する")
         assertChanges("foo(a, [b, ]c)", "foo(a, c)")
+        // 前半のサロゲートが同じ絵文字
+        assertChanges("気分は [😀] です", "気分は [😁] です")
     }
 
     @Test

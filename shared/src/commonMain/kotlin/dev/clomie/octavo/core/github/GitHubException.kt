@@ -2,7 +2,7 @@ package dev.clomie.octavo.core.github
 
 /** GitHub の API を使えなかった理由 */
 sealed class GitHubException(
-    message: String,
+    override val message: String,
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     class Offline(
@@ -12,9 +12,28 @@ sealed class GitHubException(
     /** トークンが取り消されたか、期限が切れた */
     class SignedOut : GitHubException("ログインが切れた")
 
-    /** GitHub がエラーを返した。[message] は GitHub が返した文をそのまま持つ */
-    class Failed(
+    /** GitHub が HTTP のエラーを返した */
+    class BadStatus(
         val status: Int,
-        override val message: String,
+        message: String,
     ) : GitHubException(message)
+
+    /** GitHub が、成功した応答の中でエラーを返した。[message] は GitHub が返した文をそのまま持つ */
+    class Refused(
+        message: String,
+    ) : GitHubException(message)
+
+    /** GitHub の応答が、このアプリの知らない形だった */
+    class Unreadable(
+        cause: Throwable,
+    ) : GitHubException("GitHub の応答を読めない", cause)
+
+    /** 時間を空ければ成功し得る失敗かどうか */
+    val isTemporary: Boolean
+        get() = this is Offline || (this is BadStatus && (status == TOO_MANY_REQUESTS || status >= SERVER_ERROR))
+
+    private companion object {
+        const val TOO_MANY_REQUESTS = 429
+        const val SERVER_ERROR = 500
+    }
 }

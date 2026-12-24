@@ -25,39 +25,66 @@
 - `iosArm64` と `iosSimulatorArm64` は、共通のコードが Android に依存していないことを CI で確かめるために宣言している。iOS のアプリはまだ無い
 - `jvm` は、Android SDK の無い環境でテストと画面の描画を動かすためのターゲットで、アプリは無い
 
+## 画面の書き方
+
+1 つの画面を、次の 4 つに分ける。
+
+| 名前 | 役割 |
+|---|---|
+| `XxxUiState` | 画面に見せる状態 |
+| `XxxViewModel` | 状態を持ち、操作で変える |
+| `XxxScreen` | 状態と、操作のラムダだけを受け取って描く |
+| `XxxRoute` | `XxxViewModel` と `XxxScreen` をつなぐ |
+
+- 別の画面への移動・ブラウザ・クリップボードは、`XxxRoute` がラムダで受け取る。`App.kt` は画面をつなぐだけにし、画面の状態を持たない
+- `XxxViewModel` は、GitHub とのやり取りを `TaskRunner` で実行し、進み具合と失敗を `XxxUiState` の `progress` で見せる
+- 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
+- GraphQL の一覧は `Nodes` で受け取り、続きを読むか、欠けていることを見せるかを、使う所で選ぶ
+- `XxxViewModel` には `commonTest` のテストを、`XxxScreen` には `jvmTest` の描画を付ける
+
 ## ビルドとテスト
 
 push する前に、CI と同じ検査をすべて実行する。
-JDK 21・Android SDK・[ShellCheck](https://www.shellcheck.net/) が要る。
+JDK 21・Android SDK・[uv](https://docs.astral.sh/uv/) が要る。
 
 ```bash
 ./gradlew verify
 ```
 
-Android SDK の無い環境では、JDK だけでできる検査をすべて実行し、残りを Draft PR の CI で確かめる。
+Android SDK の無い環境では、次のコマンドでできる検査をすべて実行し、残りを Draft PR の CI で確かめる。
 
 ```bash
-./gradlew verifyShared
+./gradlew verifyWithoutAndroidSdk
 ```
 
-検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) のこの 2 つのタスクに足し、手元と CI で同じものが動くようにする。
+| 検査 | 確かめること | Android SDK |
+|---|---|---|
+| ktlint | 整形と Compose の書き方 | 不要 |
+| detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` の検査には Android SDK が要る | 一部で必要 |
+| `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き | 不要 |
+| iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
+| actionlint・zizmor・ShellCheck | CI の設定とシェルスクリプト | 不要 |
+| Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
+
+検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。
 書いている途中は、`./gradlew formatKotlin :shared:jvmTest` で整形・テスト・画面の描画だけを実行できる。
 
 - `shared/src/commonTest`: UI を使わないロジックのテスト。Android と JVM の両方で動く
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテスト
 - `shared/src/jvmTest`: 画面を `shared/build/screens/` に画像で描く。画面を変えたら画像を見る。CI は成果物の `screens` に置く
-- R8 で最適化した APK の起動は、PR に `smoke` ラベルを付けてから push すると、CI がエミュレータで確かめる。シリアライズや依存を変えたときに付ける
+- R8 で最適化した APK の起動は、main では必ず、PR では `smoke` ラベルを付けてから push したときに、CI がエミュレータで確かめる。シリアライズ・依存・マニフェストを変えた PR に付ける
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 
 ## 依存の版
 
 - Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。Dependabot の PR が範囲を超えていたら、互換表が追いつくまで待つ
 - Compose Multiplatform を上げるときは、リリースノートで `compileSdk` の下限を確かめる
+- actionlint・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
 - GitHub Actions の `uses:` はタグで書き、`gh actions-lock --no-interactive` で `.github/workflows/actions.lock` を更新する
 
 ## リリース
 
-main に push すると、`.github/workflows/ci.yaml` が APK に署名して Releases に置く。
+main に push すると、`.github/workflows/ci.yaml` が APK に署名し、エミュレータで起動することを確かめてから Releases に置く。
 PR でも同じ鍵で署名し、APK を CI の成果物に置く。Dependabot の PR では署名しない。
 
 - `versionCode` は `ci.yaml` の実行番号で、main と PR で共通に増える。そのため、PR の APK を入れた端末にも、後から main の APK を上書きできる。ワークフローのファイル名を変えると番号が 1 に戻り、端末のアプリを更新できなくなる

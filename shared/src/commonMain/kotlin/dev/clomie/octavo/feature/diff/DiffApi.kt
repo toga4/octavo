@@ -22,6 +22,8 @@ data class Diff(
     val files: List<DiffFile>,
     /** 確認済みにした後に変わっていないファイル */
     val viewedPaths: Set<String>,
+    /** GitHub が一度に返せる数を超えて、[files] に含まれないファイルの数 */
+    val omittedFiles: Int = 0,
 )
 
 data class DiffFile(
@@ -46,7 +48,8 @@ class DiffApi(
     suspend fun load(ref: PullRequestRef): Diff =
         coroutineScope {
             val firstPage = async { patches(ref, page = 1) }
-            val (pull, entries) = entries(ref)
+            val pull = pull(ref)
+            val entries = pull.files.all { after -> pull(ref, after).files }
             val generated = async { generatedPaths(ref, pull, entries) }
             val lastPage = ((pull.changedFiles + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtMost(MAX_PAGES)
             val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
@@ -58,6 +61,7 @@ class DiffApi(
                 headCommit = pull.headRefOid,
                 files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) },
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
+                omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
             )
         }
 
@@ -103,25 +107,20 @@ class DiffApi(
             query = mapOf("per_page" to "$PAGE_SIZE", "page" to "$page"),
         )
 
-    private suspend fun entries(ref: PullRequestRef): Pair<PullNode, List<EntryNode>> {
-        val entries = mutableListOf<EntryNode>()
-        var after: String? = null
-        while (true) {
-            val pull =
-                gitHub
-                    .graphql<EntriesData>(ENTRIES_QUERY) {
-                        put("owner", ref.owner)
-                        put("repo", ref.repo)
-                        put("number", ref.number)
-                        put("after", after)
-                    }.repository.pullRequest
-            entries += pull.files.values
-            if (!pull.files.pageInfo.hasNextPage) return Pair(pull, entries)
-            after = pull.files.pageInfo.endCursor
-        }
-    }
+    private suspend fun pull(
+        ref: PullRequestRef,
+        after: String? = null,
+    ): PullNode =
+        gitHub
+            .graphql<EntriesData>(ENTRIES_QUERY) {
+                put("owner", ref.owner)
+                put("repo", ref.repo)
+                put("number", ref.number)
+                put("after", after)
+            }.complete()
+            .repository.pullRequest
 
-    /** GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの */
+    /** GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。判定を読めないファイルは含めない */
     private suspend fun generatedPaths(
         ref: PullRequestRef,
         pull: PullNode,
@@ -145,16 +144,17 @@ class DiffApi(
         val parameters = paths.indices.joinToString("") { ", \$p$it: String!" }
         val fields = paths.indices.joinToString(" ") { "f$it: file(path: \$p$it) { isGenerated }" }
         val data =
-            gitHub.graphql<GeneratedData>(
-                "query(\$owner: String!, \$repo: String!, \$commit: GitObjectID!$parameters) { " +
-                    "repository(owner: \$owner, name: \$repo) { object(oid: \$commit) { ... on Commit { $fields } } } }",
-                allowPartial = true,
-            ) {
-                put("owner", ref.owner)
-                put("repo", ref.repo)
-                put("commit", commit)
-                paths.forEachIndexed { index, path -> put("p$index", path) }
-            }
+            gitHub
+                .graphql<GeneratedData>(
+                    "query(\$owner: String!, \$repo: String!, \$commit: GitObjectID!$parameters) { " +
+                        "repository(owner: \$owner, name: \$repo) { " +
+                        "object(oid: \$commit) { ... on Commit { $fields } } } }",
+                ) {
+                    put("owner", ref.owner)
+                    put("repo", ref.repo)
+                    put("commit", commit)
+                    paths.forEachIndexed { index, path -> put("p$index", path) }
+                }.readable
         val files = data.repository.files.orEmpty()
         return paths.filterIndexed { index, _ -> files["f$index"]?.isGenerated == true }
     }
@@ -174,7 +174,7 @@ class DiffApi(
                 pullRequest(number: ${'$'}number) {
                   id title headRefOid baseRefOid changedFiles
                   files(first: 100, after: ${'$'}after) {
-                    pageInfo { hasNextPage endCursor }
+                    ${Nodes.PAGE_INFO}
                     nodes { path changeType viewerViewedState }
                   }
                 }

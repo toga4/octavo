@@ -11,18 +11,28 @@ data class Reviewer(
 
     companion object {
         const val FIELDS =
-            "reviewRequests(first: 20) { nodes { requestedReviewer { ${ActorNode.REVIEWER_FIELDS} } } } " +
-                "latestOpinionatedReviews(first: 20) { nodes { state author { ${ActorNode.FIELDS} } } }"
+            "reviewRequests(first: 100) " +
+                "{ ${Nodes.PAGE_INFO} nodes { requestedReviewer { ${ActorNode.REVIEWER_FIELDS} } } } " +
+                "latestOpinionatedReviews(first: 100) " +
+                "{ ${Nodes.PAGE_INFO} nodes { state author { ${ActorNode.FIELDS} } } }"
 
-        /** レビューを頼み直した人は、前のレビューの結果ではなく、待っている状態として扱う */
+        /**
+         * レビューを頼み直した人は、前のレビューの結果ではなく、待っている状態として扱う。
+         *
+         * 100 人を超えた分は、画面に並べても読めないため捨てる。
+         */
         fun of(
-            requests: Nodes<ReviewRequestNode>,
-            latestReviews: Nodes<ReviewNode>,
+            requests: Nodes<ReviewRequestNode>?,
+            latestReviews: Nodes<ReviewNode>?,
         ): List<Reviewer> {
             val pending =
-                requests.values.mapNotNull { it.requestedReviewer }.map { Reviewer(it.toActor(), State.Pending) }
+                requests
+                    ?.firstPage()
+                    .orEmpty()
+                    .mapNotNull { it.requestedReviewer }
+                    .map { Reviewer(it.toActor(), State.Pending) }
             val reviewed =
-                latestReviews.values.map { review ->
+                latestReviews?.firstPage().orEmpty().map { review ->
                     val state =
                         when (review.state) {
                             "APPROVED" -> State.Approved

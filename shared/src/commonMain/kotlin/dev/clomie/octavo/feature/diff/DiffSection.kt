@@ -6,12 +6,13 @@ import dev.clomie.octavo.core.diff.FileKind
 internal sealed interface DiffSection {
     /** 一覧の項目の数。見出しも 1 つと数える */
     val itemCount: Int
+    val isOpen: Boolean
 
     /** テストや生成ファイルを分ける見出し */
     data class Kind(
         val kind: FileKind,
         val files: List<DiffFileState>,
-        val isOpen: Boolean,
+        override val isOpen: Boolean,
     ) : DiffSection {
         override val itemCount get() = 1
     }
@@ -19,10 +20,11 @@ internal sealed interface DiffSection {
     data class File(
         val state: DiffFileState,
     ) : DiffSection {
+        override val isOpen get() = state.isOpen
         override val itemCount
             get() =
                 when {
-                    !state.isOpen -> 1
+                    !isOpen -> 1
                     state.file.hunks == null -> 2
                     else -> 1 + state.content.rows.size
                 }
@@ -42,14 +44,9 @@ internal fun DiffUiState.sections(): List<DiffSection> =
         }
     }
 
-/** [path] の見出しの、一覧での番号 */
-internal fun List<DiffSection>.indexOfFile(path: String): Int? =
-    indexOfItem { it is DiffSection.File && it.state.file.path == path }
+internal fun List<DiffSection>.findFile(path: String): DiffSection? =
+    find { it is DiffSection.File && it.state.file.path == path }
 
-internal fun List<DiffSection>.indexOfKind(kind: FileKind): Int? =
-    indexOfItem { it is DiffSection.Kind && it.kind == kind }
-
-private fun List<DiffSection>.indexOfItem(predicate: (DiffSection) -> Boolean): Int? {
-    val position = indexOfFirst(predicate)
-    return if (position < 0) null else take(position).sumOf { it.itemCount }
-}
+/** [section] の見出しの、一覧での番号 */
+internal fun List<DiffSection>.indexOfHeader(section: DiffSection): Int =
+    takeWhile { it !== section }.sumOf { it.itemCount }

@@ -25,28 +25,35 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
-    private val actions =
-        object : DiffActions by NoDiffActions {
-            override fun toggleFile(path: String) = update(path) { it.copy(isOpen = !it.isOpen) }
 
-            override fun toggleViewed(path: String) =
-                update(path) { it.copy(isViewed = !it.isViewed, isOpen = it.isViewed) }
-
-            override fun show(path: String) {
-                state = state.copy(target = path)
+    private fun perform(action: DiffAction) {
+        when (action) {
+            is DiffAction.ToggleFile -> {
+                update(action.path) { it.copy(isOpen = !it.isOpen) }
             }
 
-            override fun onTargetShown() {
+            is DiffAction.ToggleViewed -> {
+                update(action.path) { it.copy(isViewed = !it.isViewed, isOpen = it.isViewed) }
+            }
+
+            is DiffAction.Show -> {
+                state = state.copy(target = action.path)
+            }
+
+            is DiffAction.TargetShown -> {
                 state = state.copy(target = null)
             }
 
-            private fun update(
-                path: String,
-                transform: (DiffFileState) -> DiffFileState,
-            ) {
-                state = state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
-            }
+            else -> {}
         }
+    }
+
+    private fun update(
+        path: String,
+        transform: (DiffFileState) -> DiffFileState,
+    ) {
+        state = state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
+    }
 
     @Test
     fun movesToSelectedFile() =
@@ -67,7 +74,8 @@ class DiffScreenTest {
             showDiff()
             val path = state.files[29].file.path
             // ファイルの途中まで進む
-            list().performScrollToIndex(checkNotNull(state.sections().indexOfFile(path)) + 5)
+            val sections = state.sections()
+            list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
             assertEquals(HEADER_TOP, top("Feature30.kt"))
 
             onNode(hasContentDescription("確認済み") and isToggleable() and isInHeaderOf("Feature30.kt")).performClick()
@@ -77,7 +85,10 @@ class DiffScreenTest {
             onNodeWithText("Feature31.kt", substring = true).assertExists()
         }
 
-    private fun ComposeUiTest.showDiff() = setContent { OctavoTheme { DiffScreen(state, DisplaySettings(), actions) } }
+    private fun ComposeUiTest.showDiff() =
+        setContent {
+            OctavoTheme { DiffScreen(state, DisplaySettings(), ::perform, onBack = {}, onOpenInBrowser = {}) }
+        }
 
     private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
 

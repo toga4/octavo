@@ -135,37 +135,54 @@ private fun parseSpans(
     for (match in Inline.findAll(source)) {
         addText(match.range.first)
         position = match.range.last + 1
-        val (_, code, alt, imageUrl, text, url, bold, struck, bareUrl) = match.destructured
-        when {
-            code.isNotEmpty() -> spans += outer.copy(text = code, isCode = true)
-            imageUrl.isNotEmpty() -> spans += outer.copy(text = alt.ifEmpty { "画像" }, url = imageUrl)
-            url.isNotEmpty() -> spans += parseSpans(text, outer.copy(url = url))
-            bold.isNotEmpty() -> spans += parseSpans(bold, outer.copy(isBold = true))
-            struck.isNotEmpty() -> spans += parseSpans(struck, outer.copy(isStruck = true))
-            bareUrl.isNotEmpty() -> spans += outer.copy(text = bareUrl, url = outer.url ?: bareUrl)
-            // 残りは HTML のタグで、表示しない
-        }
+        spans += match.toSpans(outer)
     }
     addText(source.length)
     return spans
+}
+
+private fun MatchResult.toSpans(outer: MarkdownSpan): List<MarkdownSpan> {
+    fun group(name: String) = groups[name]?.value
+    val code = group("code")
+    val image = group("image")
+    val link = group("link")
+    val bold = group("bold")
+    val struck = group("struck")
+    val url = group("url")
+    return when {
+        code != null -> listOf(outer.copy(text = code, isCode = true))
+
+        image != null -> listOf(outer.copy(text = group("alt").orEmpty().ifEmpty { "画像" }, url = outer.url ?: image))
+
+        link != null -> parseSpans(group("label").orEmpty(), outer.copy(url = link))
+
+        bold != null -> parseSpans(bold, outer.copy(isBold = true))
+
+        struck != null -> parseSpans(struck, outer.copy(isStruck = true))
+
+        url != null -> listOf(outer.copy(text = url, url = outer.url ?: url))
+
+        // HTML のタグは表示しない
+        else -> emptyList()
+    }
 }
 
 private val Comment = Regex("""<!--[\s\S]*?-->""")
 private val Fence = Regex("""^\s*(```|~~~)""")
 private val TableRule = Regex("""\s*\|[\s:|-]+\|?\s*""")
 private val Rule = Regex("""\s{0,3}([-*_])(\s*\1){2,}\s*""")
-private val Heading = Regex("""\s{0,3}(#{1,6})\s+(.*?)\s*#*""")
+private val Heading = Regex("""\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*""")
 private val Item = Regex("""(\s*)([-*+]|\d+[.)])\s+(\[[ xX]]\s+)?(.*)""")
 private val Quote = Regex("""\s{0,3}>\s?(.*)""")
 private val Inline =
     Regex(
         listOf(
-            """(`+)(.+?)\1""",
-            """!\[([^\]]*)]\(([^)\s]+)[^)]*\)""",
-            """\[([^\]]+)]\(([^)\s]+)[^)]*\)""",
-            """\*\*(.+?)\*\*""",
-            """~~(.+?)~~""",
-            """(https?://[^\s<>()]+)""",
+            """(?<ticks>`+)(?<code>.+?)\k<ticks>""",
+            """!\[(?<alt>[^\]]*)]\((?<image>[^)\s]+)[^)]*\)""",
+            """\[(?<label>(?:!\[[^\]]*]\([^)]*\)|[^\]])+)]\((?<link>[^)\s]+)[^)]*\)""",
+            """\*\*(?<bold>.+?)\*\*""",
+            """~~(?<struck>.+?)~~""",
+            """(?<url>https?://[^\s<>()]+)""",
             """</?[a-zA-Z][^>]*>""",
         ).joinToString("|"),
     )

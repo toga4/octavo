@@ -24,6 +24,7 @@ class DiffScreens {
             "diff-folded",
             state
                 .copy(
+                    omittedFiles = 120,
                     files =
                         state.files.map {
                             it.copy(isOpen = it.file.kind != FileKind.Source || it.file.hunks == null)
@@ -38,37 +39,15 @@ class DiffScreens {
     fun viewed() = render("diff-viewed", viewedState())
 
     private fun viewedState() =
-        state.copy(files = state.files.mapIndexed { index, it -> it.copy(isViewed = index == 0, isOpen = index > 0) })
+        state
+            .copy(
+                files = state.files.mapIndexed { index, file -> file.copy(isViewed = index == 0, isOpen = index > 0) },
+            )
 
     private fun render(
         name: String,
         state: DiffUiState,
         settings: DisplaySettings = DisplaySettings(),
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, NoDiffActions) }
-}
-
-internal object NoDiffActions : DiffActions {
-    override fun back() = Unit
-
-    override fun retry() = Unit
-
-    override fun toggleKind(kind: FileKind) = Unit
-
-    override fun toggleFile(path: String) = Unit
-
-    override fun toggleViewed(path: String) = Unit
-
-    override fun show(path: String) = Unit
-
-    override fun onTargetShown() = Unit
-
-    override fun reveal(
-        path: String,
-        gap: DiffRow.Gap,
-    ) = Unit
-
-    override fun setCodeSize(size: Int) = Unit
-
-    override fun openInBrowser(url: String) = Unit
+    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
 }
