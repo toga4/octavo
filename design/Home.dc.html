@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>PR の一覧</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: 'IBM Plex Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+
+<header style="display: flex; align-items: center; padding: 2px 4px 0 12px; gap: 14px; border-bottom: 1px solid var(--ln)">
+<h1 style="margin: 0; display: grid" aria-label="Octavo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48" style="flex-shrink: 0"><path fill="var(--tx)" d="M4 6h9v17H4zM14.400 6h9v17h-9zM24.800 6h9v17h-9zM4 25h9v17H4zM14.400 25h9v17h-9zM24.800 25h9v17h-9zM35.200 25h9v17h-9z"></path><path fill="var(--mk)" d="M35.200 6h9v12l-5 5h-4z"></path></svg></h1>
+<div role="tablist" aria-label="PR の種類" style="flex: 1; display: flex; gap: 18px"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height: 38px; font-weight: 600; color: {{t.tx}}; border-bottom: 2px solid {{t.bar}}">{{t.label}} <span style="font-weight: 400; color: var(--sub)">{{t.n}}</span></button></sc-for></div>
+<button aria-label="検索" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM20 20l-4.900-4.900"></path></svg></button>
+<button aria-label="設定" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5"></path></svg></button>
+</header>
+<div style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{prs}}" as="p" hint-placeholder-count="12">
+<a href="{{p.href}}" style="display: flex; gap: 9px; padding: 8px 12px 8px 11px; border-bottom: 1px solid var(--ln)">
+<svg role="img" aria-label="{{p.stName}}" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{p.stTx}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-top: 2px"><path d="{{p.stIcon}}"></path></svg>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 13.5px; line-height: 1.4; font-weight: 500">{{p.title}}</span>
+<span style="display: flex; align-items: center; gap: 9px; padding-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sub); white-space: nowrap">
+<span>{{p.repo}} #{{p.no}}</span><sc-if value="{{p.fail}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 4px; min-width: 0"><svg role="img" aria-label="CI 失敗" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg><span style="color: var(--dlt); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis">{{p.fail}}</span></span></sc-if><sc-if value="{{p.word}}" hint-placeholder-val="{{true}}"><span>{{p.word}}</span></sc-if><sc-for list="{{p.faces}}" as="a" hint-placeholder-count="1"><span title="{{a.n}}" style="position: relative; display: grid; flex-shrink: 0; margin-right: {{a.gap}}"><svg role="img" aria-label="{{a.n}}" width="15" height="15" viewBox="0 0 7 7" style="border-radius: 50%; background: #EEF2F5"><path fill="{{a.c}}" d="{{a.d}}"></path></svg><sc-if value="{{a.b}}" hint-placeholder-val="{{true}}"><span style="position: absolute; right: -5px; bottom: -4px; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--bg); background: {{a.b}}; display: grid; place-items: center"><svg aria-hidden="true" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="var(--bg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="{{a.m}}"></path></svg></span></sc-if></span></sc-for><span style="font-family: 'M PLUS 1 Code', monospace">+{{p.plus}} −{{p.minus}}</span>
+<sc-if value="{{p.talk}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 3px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5h16v11H11l-4 4v-4H4z"></path></svg>{{p.talk}}</span></sc-if>
+<sc-if value="{{p.mine}}" hint-placeholder-val="{{false}}"><span style="display: flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 8px; background: var(--mk); color: var(--mkt); font-weight: 600"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5h16v11H11l-4 4v-4H4z"></path></svg>{{p.mine}}</span></sc-if>
+<span style="flex: 1; text-align: right">{{p.time}}</span>
+</span>
+</span>
+</a>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":412,"height":915}}'>
+const AV = {"hana-k": {"d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 2h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM5 5h1v1h-1z", "c": "#C4561F"}, "ren-m": {"d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM3 4h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z", "c": "#2F6FDB"}, "toga4": {"d": "M1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1z", "c": "#0F8A6B"}};
+const FAIL = { 42: 'lint 他 1', 41: 'test', 309: 'lint' };
+const REVIEWERS = { 318: ['hana-k'], 315: ['ren-m'], 77: ['hana-k', 'ren-m'], 74: ['ren-m'], 33: ['hana-k'], 69: ['hana-k'] };
+const MINE = [{"repo": "octavo", "no": 42, "time": "8 分", "title": "長い行の見せ方を選べるようにする", "state": "Draft", "plus": 866, "minus": 88, "talk": 5, "mine": 1, "href": "Overview.dc.html"}, {"repo": "octavo", "no": 41, "time": "1 時間", "title": "GitHub の PR のリンクから差分を開く", "state": "Draft", "plus": 128, "minus": 9, "talk": 0, "mine": 0, "href": "Overview.dc.html"}, {"repo": "octavo", "no": 40, "time": "2 時間", "title": "ログインの期限が切れたら、もう一度コードを出す", "state": "Draft", "plus": 74, "minus": 12, "talk": 1, "mine": 0, "href": "Overview.dc.html"}, {"repo": "api", "no": 318, "time": "昨日", "title": "検索の並び順を、更新が新しい順に変える", "state": "Ready", "plus": 64, "minus": 21, "talk": 2, "mine": 0, "href": "Overview.dc.html"}, {"repo": "api", "no": 315, "time": "昨日", "title": "使われていない集計の列を読むのをやめる", "state": "Ready", "plus": 12, "minus": 88, "talk": 0, "mine": 0, "href": "Overview.dc.html"}, {"repo": "web", "no": 77, "time": "3 日", "title": "設定画面の入力欄に、保存前の確認を足す", "state": "マージ可", "plus": 210, "minus": 47, "talk": 5, "mine": 0, "href": "Overview.dc.html"}, {"repo": "api", "no": 309, "time": "3 日", "title": "取り込みの失敗を、行ごとに記録する", "state": "Draft", "plus": 402, "minus": 35, "talk": 0, "mine": 2, "href": "Overview.dc.html"}, {"repo": "web", "no": 74, "time": "4 日", "title": "一覧の列の幅を、利用者ごとに覚える", "state": "Ready", "plus": 156, "minus": 30, "talk": 1, "mine": 0, "href": "Overview.dc.html"}, {"repo": "octavo", "no": 33, "time": "5 日", "title": "CI で作った APK を Releases に置く", "state": "Ready", "plus": 91, "minus": 4, "talk": 0, "mine": 0, "href": "Overview.dc.html"}, {"repo": "api", "no": 301, "time": "6 日", "title": "時刻の比較を UTC にそろえる", "state": "Draft", "plus": 58, "minus": 58, "talk": 0, "mine": 0, "href": "Overview.dc.html"}, {"repo": "web", "no": 69, "time": "1 週間", "title": "印刷用の画面から余分な余白を取り除く", "state": "Ready", "plus": 23, "minus": 41, "talk": 0, "mine": 0, "href": "Overview.dc.html"}, {"repo": "api", "no": 296, "time": "1 週間", "title": "テストの待ち時間を、固定の秒数から条件の待機に変える", "state": "Draft", "plus": 187, "minus": 164, "talk": 4, "mine": 0, "href": "Overview.dc.html"}, {"repo": "octavo", "no": 28, "time": "2 週間", "title": "差分の色を、明るい配色でも読めるようにする", "state": "Draft", "plus": 36, "minus": 22, "talk": 0, "mine": 0, "href": "Overview.dc.html"}];
+const ASKED = [{"repo": "api", "no": 321, "time": "25 分", "title": "期限切れのセッションを毎朝まとめて消す", "state": "hana-k", "plus": 182, "minus": 6, "talk": 0, "mine": 4, "href": "Review.dc.html"}, {"repo": "web", "no": 80, "time": "2 時間", "title": "一覧の読み込み中に、行の高さが変わらないようにする", "state": "ren-m", "plus": 39, "minus": 14, "talk": 1, "mine": 0, "href": "Review.dc.html"}, {"repo": "api", "no": 320, "time": "昨日", "title": "一括更新で、変更の無い行を書き込まない", "state": "hana-k", "plus": 95, "minus": 40, "talk": 3, "mine": 0, "href": "Review.dc.html"}];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0 }; }
+  renderVals() {
+    const t = this.state.tab;
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', prs: (t ? ASKED : MINE).map((p) => ({ ...p, fail: FAIL[p.no], word: t ? p.state : '', faces: (t ? [[p.state, 0]] : (REVIEWERS[p.no] || []).map((n) => [n, p.state === 'マージ可' ? 1 : p.no === 74 ? 2 : 0])).map(([n, y]) => ({ ...AV[n], n, gap: y ? '4px' : '0', b: ['', 'var(--adt)', 'var(--dlt)'][y], m: y === 2 ? 'M12 4.500v9M7.500 9h9M7.500 18.500h9' : 'M5 12.500l4.500 4.500L19 7.500' })), stName: p.state === 'Draft' ? 'Draft' : 'Open', stTx: p.state === 'Draft' ? 'var(--sub)' : 'var(--adt)', stIcon: p.state === 'Draft' ? 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 11.5v.01M18 6v.01' : 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75V9a3 3 0 0 0-3-3h-3.5M13.5 3.5L11 6l2.5 2.5' })),
+      tabs: [['自分の PR', MINE.length], ['レビュー依頼', ASKED.length]].map(([label, n], i) => ({ label, n, on: t === i, tx: t === i ? 'var(--tx)' : 'var(--sub)', bar: t === i ? 'var(--tx)' : 'transparent', pick: () => this.setState({ tab: i }) })) };
+  }
+}
+</script>
+</body>
+</html>
