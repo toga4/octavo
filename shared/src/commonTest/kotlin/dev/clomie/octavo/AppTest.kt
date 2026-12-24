@@ -41,6 +41,46 @@ abstract class AppTest {
         }
 
     @Test
+    fun requestsNewCodeAfterSigningOut() =
+        runComposeUiTest {
+            var codes = 0
+            val platform =
+                FakePlatform { request ->
+                    when (request.url.encodedPath) {
+                        "/login/device/code" -> {
+                            codes++
+                            respond(
+                                """{"device_code":"d","user_code":"CODE-$codes","verification_uri":"https://github.com/login/device","interval":0}""",
+                            )
+                        }
+
+                        // 1 つ目のコードだけを承認する
+                        "/login/oauth/access_token" -> {
+                            val answer =
+                                if (codes ==
+                                    1
+                                ) {
+                                    """"access_token":"token-1""""
+                                } else {
+                                    """"error":"slow_down","interval":60"""
+                                }
+                            respond("{$answer}")
+                        }
+
+                        else -> {
+                            respond("{}")
+                        }
+                    }
+                }
+            setContent { App(AppContainer(platform)) }
+            waitUntilExactlyOneExists(hasText("ログアウト"))
+
+            onNodeWithText("ログアウト").performClick()
+
+            waitUntilExactlyOneExists(hasText("CODE-2"))
+        }
+
+    @Test
     fun signsOut() =
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }

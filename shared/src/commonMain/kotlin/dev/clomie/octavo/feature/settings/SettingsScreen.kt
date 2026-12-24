@@ -21,6 +21,15 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
 @Composable
+fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    onOpenOrganizationAccess: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsScreen(onOpenOrganizationAccess, viewModel::signOut, modifier)
+}
+
+@Composable
 fun SettingsScreen(
     onOpenOrganizationAccess: () -> Unit,
     onSignOut: () -> Unit,
