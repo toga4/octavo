@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.DiffPosition
 
 @Composable
 fun DiffRoute(
@@ -73,7 +74,7 @@ fun DiffScreen(
             DiffFilesPanel(
                 state = state,
                 onSelect = {
-                    onPerform(DiffAction.Show(it))
+                    onPerform(DiffAction.Show(DiffPosition(it)))
                     panel = null
                 },
                 onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
@@ -125,7 +126,7 @@ private fun TitleBar(
     onBack: () -> Unit,
 ) {
     Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "PR の概要に戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {

@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.diff.parsePatch
 import kotlin.test.Test
 import kotlin.test.assertEquals

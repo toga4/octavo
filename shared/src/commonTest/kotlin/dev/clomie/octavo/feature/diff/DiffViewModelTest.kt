@@ -2,11 +2,12 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
-import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -37,10 +38,13 @@ class DiffViewModelTest : ViewModelTest() {
     private val ref = PullRequestRef("toga4", "octavo", 42)
     private val requests = mutableListOf<String>()
     private val fileSystem = FakeFileSystem()
+    private val settings =
+        JsonFile(fileSystem, "/data".toPath(), "display.json", DisplaySettings.serializer(), DisplaySettings())
     private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
     private var viewedPaths = emptySet<String>()
+    private var initialTarget: DiffPosition? = null
     private val viewRequests = Channel<String>(Channel.UNLIMITED)
 
     /** 確認済みを送っても、完了するまで応答を返さない */
@@ -168,10 +172,10 @@ class DiffViewModelTest : ViewModelTest() {
             val viewModel = viewModel(listOf("src/Line.kt", "src/LineTest.kt"))
             viewModel.loaded()
 
-            viewModel.perform(DiffAction.Show("src/LineTest.kt"))
+            viewModel.perform(DiffAction.Show(DiffPosition("src/LineTest.kt")))
 
             val state = viewModel.state.value
-            assertEquals("src/LineTest.kt", state.target)
+            assertEquals(DiffPosition("src/LineTest.kt"), state.target)
             assertEquals(setOf(FileKind.Source, FileKind.Test), state.openKinds)
             assertEquals(listOf(true, true), state.files.map { it.isOpen })
         }
@@ -203,7 +207,7 @@ class DiffViewModelTest : ViewModelTest() {
     fun showsAndRemovesNotesOfThisPull() =
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
-            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            val anchor = NoteAnchor(DiffSide.After, 1, 1, listOf("a"))
             notes.update { it.add(ref, "a.kt", anchor, "この PR") }
             notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", anchor, "別の PR") }
             val note =
@@ -221,6 +225,23 @@ class DiffViewModelTest : ViewModelTest() {
                 notes.state.value.items
                     .map { it.text },
             )
+        }
+
+    @Test
+    fun opensAtInitialTarget() =
+        runTest {
+            viewedPaths = setOf("src/LineTest.kt")
+            initialTarget = DiffPosition("src/LineTest.kt", DiffSide.After, 51)
+            val viewModel = viewModel(listOf("src/Line.kt", "src/LineTest.kt"))
+
+            val state = viewModel.loaded()
+
+            assertEquals(initialTarget, state.target)
+            assertEquals(listOf(true, true), state.files.map { it.isOpen })
+            // 読み直したときは、見ている位置から動かさない
+            viewModel.perform(DiffAction.TargetShown)
+            viewModel.perform(DiffAction.Load)
+            assertNull(viewModel.loaded().target)
         }
 
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
@@ -285,19 +306,12 @@ class DiffViewModelTest : ViewModelTest() {
                 }
             }
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
-        val settings =
-            JsonFile(
-                fileSystem,
-                "/data".toPath(),
-                "display.json",
-                DisplaySettings.serializer(),
-                DisplaySettings(),
-            )
         return DiffViewModel(
             ref,
             DiffApi(GitHubClient(engine, session)),
             settings,
             notes,
+            initialTarget,
             UnconfinedTestDispatcher(testScheduler),
         )
     }

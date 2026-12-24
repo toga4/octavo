@@ -1,6 +1,10 @@
 package dev.clomie.octavo
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -128,7 +132,7 @@ abstract class AppTest {
             onNodeWithText("差分").performClick()
 
             waitUntilExactlyOneExists(hasText("    val hanging = 2"))
-            onNodeWithContentDescription("PR の概要に戻る").performClick()
+            onNodeWithContentDescription("戻る").performClick()
             waitUntilExactlyOneExists(hasText("本文の文章"))
         }
 
@@ -158,6 +162,28 @@ abstract class AppTest {
             onNodeWithText("名前で保存して。").assertExists()
         }
 
+    @Test
+    fun opensDiffFromTalk() =
+        runComposeUiTest {
+            val container = AppContainer(platformWithDiff())
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+
+            onNode(SemanticsMatcher("会話を開く") { it.opens("未解決の会話") }).performClick()
+            waitUntilExactlyOneExists(hasText("定数にしませんか?"))
+            onNodeWithText("DiffLine.kt:2").performClick()
+
+            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitUntilExactlyOneExists(hasText("定数にしませんか?"))
+        }
+
+    private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
+
+    private fun talks(vararg threads: String) =
+        """{"data": {"repository": {"pullRequest": {"list": ${nodes(*threads)}}}}}"""
+
     private fun platformWithDiff() =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
@@ -165,6 +191,8 @@ abstract class AppTest {
                 request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
                 "isGenerated" in body -> respond(GENERATED)
                 "changeType" in body -> respond(ENTRIES)
+                "list: reviewThreads" in body -> respond(talks(THREAD))
+                "list: " in body -> respond(talks())
                 else -> respond(PULL)
             }
         }
@@ -203,6 +231,13 @@ abstract class AppTest {
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
             }]}, "nodes": []}}
         """
+        const val THREAD = """{
+          "id": "thread", "isResolved": false, "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
+          "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
+            "createdAt": "2026-01-02T03:04:05Z", "body": "定数にしませんか?",
+            "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
+          }]}
+        }"""
         const val ENTRIES = """
             {"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",

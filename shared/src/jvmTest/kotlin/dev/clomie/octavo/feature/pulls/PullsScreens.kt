@@ -1,11 +1,11 @@
 package dev.clomie.octavo.feature.pulls
 
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Reviewer
-import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
@@ -37,7 +37,7 @@ class PullsScreens {
 
     private val notes =
         listOf("名前を短くして", "ここはまとめて").fold(Notes()) { notes, text ->
-            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            val anchor = NoteAnchor(DiffSide.After, 1, 1, listOf("a"))
             notes.add(PullRequestRef("toga4", "octavo", 42), "a.kt", anchor, text)
         }
     private val now = Instant.parse("2026-01-10T00:00:00Z")

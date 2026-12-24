@@ -105,7 +105,7 @@ private fun IconAndText(
 @Composable
 internal fun PeopleLine(
     pull: Pull,
-    onOpenThreads: () -> Unit,
+    onOpenTalk: () -> Unit,
     onOpenCommits: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -126,7 +126,7 @@ internal fun PeopleLine(
             GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
             pull.reviewers.forEach { ReviewerName(it) }
         }
-        LinkCell("未解決の会話", onOpenThreads) {
+        LinkCell("未解決の会話", onOpenTalk) {
             GlyphIcon(Glyph.Talk, null, tint = if (pull.unresolvedThreads.value > 0) colors.removed else colors.added)
             Text("${pull.unresolvedThreads}", style = count)
         }

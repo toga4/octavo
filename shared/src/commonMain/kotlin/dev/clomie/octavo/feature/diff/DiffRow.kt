@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.diff.Hunk
 import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.emphasize
+import dev.clomie.octavo.core.diff.expandTabs
 
 /** ファイルの差分の中で、画面に並べる 1 行 */
 sealed interface DiffRow {
@@ -168,15 +169,3 @@ class DiffContent(
         return DiffRow.Line(line, text, syntax?.get(number - 1).orEmpty(), emptyList())
     }
 }
-
-/** タブを、4 文字ごとの位置までの空白に直す */
-internal fun String.expandTabs(): String {
-    if ('\t' !in this) return this
-    return buildString {
-        for (char in this@expandTabs) {
-            if (char == '\t') repeat(TAB_WIDTH - length % TAB_WIDTH) { append(' ') } else append(char)
-        }
-    }
-}
-
-private const val TAB_WIDTH = 4

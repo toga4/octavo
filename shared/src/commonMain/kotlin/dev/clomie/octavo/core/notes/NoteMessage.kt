@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.notes
 
+import dev.clomie.octavo.core.diff.DiffSide
+
 /**
  * コメントを、Claude の入力欄に貼る文にまとめる。
  *
@@ -9,7 +11,7 @@ fun List<Note>.toMessage(): String = joinToString("\n\n") { it.toMessage() }
 
 private fun Note.toMessage(): String {
     val lines = if (start == end) "line $start" else "lines $start-$end"
-    val version = if (side == Note.Side.Before) " (before changes)" else ""
+    val version = if (side == DiffSide.Before) " (before changes)" else ""
     val shown =
         if (code.size > MAX_LINES) code.take(MAX_LINES) + "… (${code.size - MAX_LINES} more lines)" else code
     // コードの中のバッククォートの並びより長くする

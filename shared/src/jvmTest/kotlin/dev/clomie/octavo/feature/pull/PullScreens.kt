@@ -95,6 +95,7 @@ class PullScreens {
             onPerform = {},
             onBack = {},
             onOpenDiff = {},
+            onOpenTalk = {},
             onOpenInBrowser = {},
             onCopy = {},
             now = now,

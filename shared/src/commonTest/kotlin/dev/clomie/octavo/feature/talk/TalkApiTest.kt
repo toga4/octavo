@@ -1,0 +1,118 @@
+package dev.clomie.octavo.feature.talk
+
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class TalkApiTest {
+    @Test
+    fun sortsEveryKindByStart() =
+        runTest {
+            val talks =
+                load(
+                    threads = nodes(thread("thread", comments = nodes(threadComment("質問", minute = 2)))),
+                    comments = nodes(comment("late", minute = 3), comment("hidden", minute = 0, isMinimized = true)),
+                    // 承認だけのレビューは、文を持たない
+                    reviews = nodes(comment("review", minute = 1), comment("approval", minute = 0, body = "")),
+                )
+
+            assertEquals(listOf("review", "thread", "late"), talks.map { it.id })
+            assertEquals(listOf("thread"), talks.filter { it.isUnresolved }.map { it.id })
+        }
+
+    @Test
+    fun readsPlaceInCode() =
+        runTest {
+            val comments = nodes(threadComment("質問"))
+            val places =
+                load(
+                    threads =
+                        nodes(
+                            thread("moved", """"line": 8, "originalStartLine": 2, "originalLine": 3""", comments),
+                            thread("outdated", """"line": null, "originalLine": 2""", comments, side = "LEFT"),
+                            thread("file", """"line": null, "originalLine": null""", comments),
+                        ),
+                ).associate { it.id to it.place }
+
+            assertEquals(
+                mapOf(
+                    "moved" to
+                        TalkPlace(DiffPosition("src/Line.kt", DiffSide.After, 8), 2..3, listOf("new line", "same")),
+                    "outdated" to
+                        TalkPlace(DiffPosition("src/Line.kt", DiffSide.Before, null), 2..2, listOf("old line")),
+                    "file" to TalkPlace(DiffPosition("src/Line.kt", DiffSide.After, null), null, emptyList()),
+                ),
+                places,
+            )
+            assertEquals(
+                listOf("Line.kt:2–3", "Line.kt:2", "Line.kt"),
+                places.values.map { it?.label },
+            )
+        }
+
+    @Test
+    fun readsEveryReply() =
+        runTest {
+            val first = nodes(threadComment("1", login = null), next = "cursor-1")
+            val talks =
+                load(threads = nodes(thread("thread", comments = first))) {
+                    """{"data": {"node": {"comments": ${nodes(threadComment("2"))}}}}"""
+                }
+
+            assertEquals(
+                listOf(Actor.Ghost.name to "1", "hana-k" to "2"),
+                talks.single().posts.map { it.author.name to it.body },
+            )
+        }
+
+    private suspend fun load(
+        threads: String = nodes(),
+        comments: String = nodes(),
+        reviews: String = nodes(),
+        replies: () -> String = { error("続きは無い") },
+    ): List<Talk> {
+        val gitHub =
+            fakeGitHub { body ->
+                val list =
+                    when {
+                        "list: reviewThreads" in body -> threads
+                        "list: comments" in body -> comments
+                        "list: reviews" in body -> reviews
+                        else -> return@fakeGitHub replies()
+                    }
+                """{"data": {"repository": {"pullRequest": {"list": $list}}}}"""
+            }
+        return TalkApi(gitHub).load(PullRequestRef("toga4", "octavo", 42))
+    }
+
+    private fun thread(
+        id: String,
+        lines: String = """"line": 2, "originalLine": 2""",
+        comments: String,
+        side: String = "RIGHT",
+    ) = """{"id": "$id", "isResolved": false, "path": "src/Line.kt", "diffSide": "$side", $lines,
+        "comments": $comments}"""
+
+    private fun threadComment(
+        body: String,
+        minute: Int = 0,
+        login: String? = "hana-k",
+    ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "body": "$body",
+        "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
+
+    private fun comment(
+        id: String,
+        minute: Int,
+        body: String = "本文",
+        isMinimized: Boolean = false,
+    ) = """{"id": "$id", "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "body": "$body",
+        "isMinimized": $isMinimized}"""
+
+    private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }
+}

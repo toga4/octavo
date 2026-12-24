@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -112,7 +113,7 @@ object DiffSamples {
         start: Int,
         end: Int,
         code: List<String>,
-    ) = Note(id, ref, diffLine.path, Note.Side.After, start, end, code, text = "")
+    ) = Note(id, ref, diffLine.path, DiffSide.After, start, end, code, text = "")
 
     /** 233 ファイル・約 3,800 行の、大きい差分 */
     val large: List<DiffFile> =

@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -22,6 +23,13 @@ sealed interface Route : NavKey {
 
     @Serializable
     data class Diff(
+        val ref: PullRequestRef,
+        /** 初めに見せる場所 */
+        val target: DiffPosition? = null,
+    ) : Route
+
+    @Serializable
+    data class Talk(
         val ref: PullRequestRef,
     ) : Route
 

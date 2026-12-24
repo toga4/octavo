@@ -20,6 +20,8 @@ import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
+import dev.clomie.octavo.feature.talk.TalkRoute
+import dev.clomie.octavo.feature.talk.TalkViewModel
 
 /** ログインした後の画面 */
 @Composable
@@ -47,6 +49,7 @@ internal fun SignedInApp(container: AppContainer) {
                 entry<Route.Pulls> { PullsEntry(container, navigator) }
                 entry<Route.Pull> { route -> PullEntry(route, container, navigator) }
                 entry<Route.Diff> { route -> DiffEntry(route, container, navigator) }
+                entry<Route.Talk> { route -> TalkEntry(route, container, navigator) }
                 entry<Route.Settings> { SettingsEntry(container, navigator) }
             },
     )
@@ -67,7 +70,7 @@ private class Navigator(
 
     /** 差分から戻ると、同じ PR の概要が出るようにする */
     fun openDiff(ref: PullRequestRef) {
-        if (backStack.lastOrNull() == Route.Diff(ref)) return
+        if ((backStack.lastOrNull() as? Route.Diff)?.ref == ref) return
         open(Route.Pull(ref))
         open(Route.Diff(ref))
     }
@@ -95,6 +98,7 @@ private fun PullEntry(
         viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
         onBack = navigator::back,
         onOpenDiff = { navigator.openDiff(route.ref) },
+        onOpenTalk = { navigator.open(Route.Talk(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
     )
@@ -109,11 +113,30 @@ private fun DiffEntry(
     DiffRoute(
         viewModel =
             viewModel {
-                DiffViewModel(route.ref, container.diffApi, container.displaySettings, container.notes)
+                DiffViewModel(
+                    ref = route.ref,
+                    api = container.diffApi,
+                    settings = container.displaySettings,
+                    notes = container.notes,
+                    initialTarget = route.target,
+                )
             },
         onBack = navigator::back,
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun TalkEntry(
+    route: Route.Talk,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    TalkRoute(
+        viewModel = viewModel { TalkViewModel(route.ref, container.talkApi) },
+        onBack = navigator::back,
+        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
     )
 }
 

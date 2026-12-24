@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -57,15 +58,15 @@ class LineSelectionTest {
     @Test
     fun pointsToChangedVersion() {
         val mixed = file.select(file.line("d"), file.select(file.line("c"), null))
-        assertEquals(NoteAnchor(Note.Side.After, 11, 13, listOf("B", "C", "d")), file.content.anchorOf(mixed))
+        assertEquals(NoteAnchor(DiffSide.After, 11, 13, listOf("B", "C", "d")), file.content.anchorOf(mixed))
 
         val removed = file.select(file.line("c"), file.select(file.line("b"), null))
-        assertEquals(NoteAnchor(Note.Side.Before, 11, 12, listOf("b", "c")), file.content.anchorOf(removed))
+        assertEquals(NoteAnchor(DiffSide.Before, 11, 12, listOf("b", "c")), file.content.anchorOf(removed))
     }
 
     @Test
     fun placesNoteBelowItsLastLine() {
-        val placement = file.content.place(listOf(note(11, listOf("B", "C")), note(11, listOf("b"), Note.Side.Before)))
+        val placement = file.content.place(listOf(note(11, listOf("B", "C")), note(11, listOf("b"), DiffSide.Before)))
 
         assertEquals(setOf(file.line("C").key, file.line("b").key), placement.byRow.keys)
         assertEquals(emptyList(), placement.detached)
@@ -102,7 +103,7 @@ class LineSelectionTest {
     private fun note(
         start: Int,
         code: List<String>,
-        side: Note.Side = Note.Side.After,
+        side: DiffSide = DiffSide.After,
     ) = Note(1, PullRequestRef("toga4", "octavo", 42), "a.kt", side, start, start + code.size - 1, code, "直して")
 
     private fun DiffFileState.line(text: String) =

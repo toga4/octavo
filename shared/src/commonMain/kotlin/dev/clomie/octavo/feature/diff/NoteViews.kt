@@ -10,13 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.notes.Note
 
 /** 自分のコメントの吹き出し。渡したコメントは、印の色を外してチェックを付ける */
@@ -73,7 +73,7 @@ internal fun DetachedNotes(
     Column {
         notes.forEach { note ->
             Column(Modifier.besideGutter(layout), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                NoteCode(note, layout.metrics.style)
+                CodeSnippet(note.code, note.side, layout.metrics.style)
                 NoteBubble(note, { onRemove(note.id) }, showsRange = true)
             }
         }
@@ -83,26 +83,5 @@ internal fun DetachedNotes(
 /** 行番号の列を空けて、コードの幅に置く */
 internal fun Modifier.besideGutter(layout: FileLayout): Modifier =
     padding(start = layout.gutterWidth, top = 4.dp, end = 8.dp, bottom = 6.dp)
-
-/** コメントを付けた行の、書いた時点のコード */
-@Composable
-internal fun NoteCode(
-    note: Note,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    Text(
-        note.code.joinToString("\n") { it.expandTabs() }.trimIndent(),
-        style = style,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(
-                    if (note.side == Note.Side.After) colors.addedBackground else colors.removedBackground,
-                    RoundedCornerShape(6.dp),
-                ).padding(horizontal = 8.dp, vertical = 4.dp),
-    )
-}
 
 private val BubbleShape = RoundedCornerShape(topStart = 3.dp, topEnd = 10.dp, bottomEnd = 10.dp, bottomStart = 10.dp)
