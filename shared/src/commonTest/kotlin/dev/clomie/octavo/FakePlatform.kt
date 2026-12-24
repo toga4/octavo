@@ -1,0 +1,38 @@
+package dev.clomie.octavo
+
+import dev.clomie.octavo.core.github.TokenStore
+import dev.clomie.octavo.core.platform.Platform
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
+
+class FakePlatform(
+    token: String? = null,
+    handler: MockRequestHandler,
+) : Platform {
+    override val httpEngine = MockEngine(handler)
+    override val tokenStore = FakeTokenStore(token)
+    val opened = mutableListOf<String>()
+    val copied = mutableListOf<String>()
+
+    override fun openInBrowser(url: String) {
+        opened += url
+    }
+
+    override fun copyText(text: String) {
+        copied += text
+    }
+}
+
+class FakeTokenStore(
+    var token: String? = null,
+) : TokenStore {
+    override suspend fun read(): String? = token
+
+    override suspend fun write(token: String) {
+        this.token = token
+    }
+
+    override suspend fun clear() {
+        token = null
+    }
+}
