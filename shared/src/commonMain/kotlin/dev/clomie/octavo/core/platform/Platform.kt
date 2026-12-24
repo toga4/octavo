@@ -2,11 +2,17 @@ package dev.clomie.octavo.core.platform
 
 import dev.clomie.octavo.core.github.TokenStore
 import io.ktor.client.engine.HttpClientEngine
+import okio.FileSystem
+import okio.Path
 
 /** OS ごとに実装が違う処理 */
 interface Platform {
     val httpEngine: HttpClientEngine
     val tokenStore: TokenStore
+    val fileSystem: FileSystem
+
+    /** 設定や書きかけのコメントを置くディレクトリ */
+    val dataDirectory: Path
 
     /**
      * [url] をブラウザで開く。
