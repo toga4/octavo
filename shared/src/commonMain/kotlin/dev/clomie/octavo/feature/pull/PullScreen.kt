@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +57,6 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.time.toShortText
-import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -210,7 +208,6 @@ private fun BranchLine(
             Text("+${pull.additions}", style = count, color = colors.added, maxLines = 1)
             Text("−${pull.deletions}", style = count, color = colors.removed, maxLines = 1)
         }
-        ChangeRatio(pull.additions, pull.deletions)
     }
 }
 
@@ -239,41 +236,6 @@ private fun BranchName(
         )
         trailing()
     }
-}
-
-/** 追加と削除の割合を、5 個の四角の色で示す */
-@Composable
-private fun ChangeRatio(
-    additions: Int,
-    deletions: Int,
-) {
-    val colors = OctavoTheme.colors
-    val (added, removed) = changeSquares(additions, deletions)
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        repeat(CHANGE_SQUARES) { index ->
-            val color =
-                when {
-                    index < added -> colors.added
-                    index < added + removed -> colors.removed
-                    else -> colors.line
-                }
-            Box(Modifier.size(6.dp).background(color, RoundedCornerShape(1.5.dp)))
-        }
-    }
-}
-
-/** 追加と削除の四角の数。少しでもある側には 1 個以上を割り当てる */
-internal fun changeSquares(
-    additions: Int,
-    deletions: Int,
-): Pair<Int, Int> {
-    val total = additions + deletions
-    // 変更が 5 行より少なければ、1 行を 1 個で示す
-    if (total <= CHANGE_SQUARES) return Pair(additions, deletions)
-    val least = if (additions > 0) 1 else 0
-    val most = if (deletions > 0) CHANGE_SQUARES - 1 else CHANGE_SQUARES
-    val added = (additions.toFloat() / total * CHANGE_SQUARES).roundToInt().coerceIn(least, most)
-    return Pair(added, CHANGE_SQUARES - added)
 }
 
 /** GitHub と同じ表記の状態。押すと、変えられる先を選べる */
@@ -557,11 +519,13 @@ private fun BottomBar(
         }
         PillButton(onClick = onOpenDiff, modifier = Modifier.weight(1f)) {
             Text("差分")
-            Text("${pull.changedFiles}", style = OctavoTheme.type.code(12.sp, FontWeight.Medium))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlyphIcon(Glyph.File, "変更したファイル", size = 14.dp, strokeWidth = 2.2f)
+                Text("${pull.changedFiles}", style = OctavoTheme.type.code(12.sp, FontWeight.Medium))
+            }
         }
     }
 }
 
-private const val CHANGE_SQUARES = 5
 private const val MAX_FAILED = 2
 private const val MAX_REVIEWERS = 6
