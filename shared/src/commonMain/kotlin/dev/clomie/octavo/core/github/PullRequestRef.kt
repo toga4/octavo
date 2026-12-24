@@ -10,4 +10,9 @@ data class PullRequestRef(
     val number: Int,
 ) {
     val url: String get() = "https://github.com/$owner/$repo/pull/$number"
+
+    /** リンクから開いた PR は、GitHub が返す名前と大文字・小文字が違うことがある */
+    fun isSameAs(other: PullRequestRef): Boolean =
+        number == other.number && owner.equals(other.owner, ignoreCase = true) &&
+            repo.equals(other.repo, ignoreCase = true)
 }

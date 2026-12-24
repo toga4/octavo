@@ -1,0 +1,59 @@
+package dev.clomie.octavo.core.notes
+
+import dev.clomie.octavo.core.github.PullRequestRef
+import kotlinx.serialization.Serializable
+
+/** 差分の行に書いた、端末の中だけにあるコメント */
+@Serializable
+data class Note(
+    val id: Int,
+    val pull: PullRequestRef,
+    val path: String,
+    val side: Side,
+    /** [side] の版での行番号 */
+    val start: Int,
+    val end: Int,
+    /** 書いた時点の行。後から行の位置を探すのと、位置を追えなくなったときに見せるのに使う */
+    val code: List<String>,
+    val text: String,
+    /** コピーして渡したコメントも、読み返せるように残す */
+    val isHanded: Boolean = false,
+) {
+    @Serializable
+    enum class Side {
+        /** 変更前。削除した行だけに書いたコメント */
+        Before,
+
+        After,
+    }
+
+    val range: String get() = if (start == end) "$start" else "$start–$end"
+}
+
+/** 端末にあるすべてのコメント */
+@Serializable
+data class Notes(
+    val items: List<Note> = emptyList(),
+) {
+    fun of(pull: PullRequestRef): List<Note> = items.filter { it.pull.isSameAs(pull) }
+
+    fun add(
+        pull: PullRequestRef,
+        path: String,
+        anchor: NoteAnchor,
+        text: String,
+    ): Notes {
+        val id = (items.maxOfOrNull { it.id } ?: 0) + 1
+        return Notes(items + Note(id, pull, path, anchor.side, anchor.start, anchor.end, anchor.code, text))
+    }
+
+    fun remove(id: Int) = Notes(items.filter { it.id != id })
+}
+
+/** コメントを付ける行 */
+data class NoteAnchor(
+    val side: Note.Side,
+    val start: Int,
+    val end: Int,
+    val code: List<String>,
+)
