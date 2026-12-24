@@ -33,16 +33,9 @@ class DiffViewModel(
     private val mutableState = MutableStateFlow(DiffUiState(ref, settings.state.value))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
 
-    private var pullId = ""
-    private var headCommit = ""
-    private var builders = emptyMap<String, DiffRows>()
-    private val contents = mutableMapOf<String, DiffContent>()
-    private val revealed = mutableMapOf<String, Map<Int, Revealed>>()
+    private var loaded: LoadedDiff? = null
 
-    /** GitHub で確認済みになっているファイル */
-    private var viewedPaths = emptySet<String>()
-
-    /** 確認済みの印は 1 つずつ送る */
+    /** 確認済みの印は 1 つずつ送り、送っている間は差分を読み直さない */
     private val viewedChanges = Mutex()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -94,27 +87,19 @@ class DiffViewModel(
 
     private fun load() =
         tasks.load(isShown = true) {
-            val diff = api.load(ref)
-            val files =
-                withContext(computation) {
-                    builders = diff.files.associate { it.path to DiffRows(it) }
-                    diff.files.map {
-                        DiffFileState(it, builders.getValue(it.path).build()).view(it.path in diff.viewedPaths)
-                    }
+            viewedChanges.withLock {
+                val diff = api.load(ref)
+                val next = withContext(computation) { LoadedDiff(diff) }
+                loaded = next
+                mutableState.update {
+                    it.copy(
+                        title = diff.title,
+                        files = next.initialFiles,
+                        omittedFiles = diff.omittedFiles,
+                        openKinds = initialKinds(diff.files),
+                        selection = null,
+                    )
                 }
-            pullId = diff.id
-            viewedPaths = diff.viewedPaths
-            headCommit = diff.headCommit
-            contents.clear()
-            revealed.clear()
-            mutableState.update {
-                it.copy(
-                    title = diff.title,
-                    files = files,
-                    omittedFiles = diff.omittedFiles,
-                    openKinds = initialKinds(diff.files),
-                    selection = null,
-                )
             }
             initialTarget?.let(::show)
             initialTarget = null
@@ -133,12 +118,13 @@ class DiffViewModel(
         tasks.runAlongside {
             // 前の送信を待つ間に押し直していれば、最後に選んだ状態だけを送る
             viewedChanges.withLock {
-                val isViewed = path in viewedPaths
+                val diff = loaded ?: return@withLock
+                val isViewed = path in diff.viewedPaths
                 val wanted = mutableState.value.find(path)?.isViewed == true
                 if (wanted == isViewed) return@withLock
                 try {
-                    api.setViewed(pullId, path, wanted)
-                    viewedPaths = if (wanted) viewedPaths + path else viewedPaths - path
+                    api.setViewed(diff.id, path, wanted)
+                    diff.viewedPaths = if (wanted) diff.viewedPaths + path else diff.viewedPaths - path
                 } catch (e: GitHubException) {
                     updateFile(path) { it.view(isViewed) }
                     throw e
@@ -152,24 +138,27 @@ class DiffViewModel(
         path: String,
         gap: DiffRow.Gap,
     ) {
+        val diff = loaded ?: return
         if (mutableState.value.find(path)?.loadingGap != null) return
         updateFile(path) { it.copy(loadingGap = gap.index) }
         tasks.runAlongside {
+            var rows: DiffRowList? = null
             try {
-                val content = contents.getOrPut(path) { readContent(path) }
-                val opened = revealed[path].orEmpty()
-                val more = opened + (gap.index to (opened[gap.index] ?: Revealed()).more())
-                revealed[path] = more
-                val rows = withContext(computation) { builders.getValue(path).build(content, more) }
-                updateFile(path) { it.copy(content = rows) }
+                val file = diff.file(path)
+                if (file.content == null) file.content = readContent(diff.headCommit, path)
+                rows = withContext(computation) { file.reveal(gap.index) }
             } finally {
-                updateFile(path) { it.copy(loadingGap = null) }
+                // 行を読んでいる間に差分を読み直していれば、前の差分の行を見せない
+                if (diff === loaded) updateFile(path) { it.copy(content = rows ?: it.content, loadingGap = null) }
             }
         }
     }
 
-    private suspend fun readContent(path: String): DiffContent {
-        val lines = api.lines(ref, headCommit, path)
+    private suspend fun readContent(
+        commit: String,
+        path: String,
+    ): DiffContent {
+        val lines = api.lines(ref, commit, path)
         return withContext(computation) { DiffContent(path, lines) }
     }
 

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -22,6 +23,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -47,6 +49,9 @@ class DiffViewModelTest : ViewModelTest() {
     private var viewedPaths = emptySet<String>()
     private var initialTarget: DiffPosition? = null
     private val viewRequests = Channel<String>(Channel.UNLIMITED)
+
+    /** ファイルの中身を問い合わせても、完了するまで応答を返さない */
+    private var contentResponse = CompletableDeferred(Unit)
 
     /** 確認済みを送っても、完了するまで応答を返さない */
     private var viewResponse = CompletableDeferred(Unit)
@@ -163,6 +168,27 @@ class DiffViewModelTest : ViewModelTest() {
                     .progress.error,
             )
             assertEquals(false to true, viewModel.viewedToOpen())
+        }
+
+    @Test
+    fun discardsLinesReadForPreviousDiff() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+            contentResponse = CompletableDeferred()
+            val jobs = viewModel.viewModelScope.coroutineContext.job.children
+            val running = jobs.toSet()
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
+            val reading = jobs.single { it !in running }
+
+            // 行を読んでいる間に、差分を読み直す
+            viewModel.perform(DiffAction.Load)
+            viewModel.loaded()
+            contentResponse.complete(Unit)
+            reading.join()
+
+            assertEquals(listOf<Int?>(49, null), viewModel.gaps())
+            assertNull(viewModel.state.value.progress.error)
         }
 
     @Test
@@ -286,6 +312,7 @@ class DiffViewModelTest : ViewModelTest() {
                 requests += request.url.encodedPath
                 when {
                     "/contents/" in request.url.encodedPath -> {
+                        contentResponse.await()
                         if (contentStatus == HttpStatusCode.OK) {
                             respond((1..100).joinToString("\n") { "line $it" })
                         } else {
