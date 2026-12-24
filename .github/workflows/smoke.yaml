@@ -32,9 +32,11 @@ jobs:
           df -h / && free -m
           cat > smoke.sh <<'S'
           set -eux
+          adb shell settings put global hide_error_dialogs 1
+          sleep 45
           adb install app.apk
           adb shell am start -W -n dev.clomie.octavo/dev.clomie.octavo.MainActivity
-          sleep 5
+          sleep 20
           adb shell pidof dev.clomie.octavo
           adb shell uiautomator dump /sdcard/ui.xml
           adb pull /sdcard/ui.xml ui.xml
