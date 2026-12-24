@@ -28,19 +28,28 @@
 ## ビルドとテスト
 
 push する前に、CI と同じ検査をすべて実行する。
-JDK 21・Android SDK・[ShellCheck](https://www.shellcheck.net/) が要る。
+JDK 21・Android SDK・[uv](https://docs.astral.sh/uv/) が要る。
 
 ```bash
 ./gradlew verify
 ```
 
-Android SDK の無い環境では、JDK だけでできる検査をすべて実行し、残りを Draft PR の CI で確かめる。
+Android SDK の無い環境では、次のコマンドでできる検査をすべて実行し、残りを Draft PR の CI で確かめる。
 
 ```bash
-./gradlew verifyShared
+./gradlew verifyWithoutAndroidSdk
 ```
 
-検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) のこの 2 つのタスクに足し、手元と CI で同じものが動くようにする。
+| 検査 | 確かめること | Android SDK |
+|---|---|---|
+| ktlint | 整形と Compose の書き方 | 不要 |
+| detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` の検査には Android SDK が要る | 一部で必要 |
+| `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き | 不要 |
+| iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
+| actionlint・zizmor・ShellCheck | CI の設定とシェルスクリプト | 不要 |
+| Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
+
+検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。
 書いている途中は、`./gradlew formatKotlin :shared:jvmTest` で整形・テスト・画面の描画だけを実行できる。
 
 - `shared/src/commonTest`: UI を使わないロジックのテスト。Android と JVM の両方で動く
@@ -53,6 +62,7 @@ Android SDK の無い環境では、JDK だけでできる検査をすべて実�
 
 - Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。Dependabot の PR が範囲を超えていたら、互換表が追いつくまで待つ
 - Compose Multiplatform を上げるときは、リリースノートで `compileSdk` の下限を確かめる
+- actionlint・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
 - GitHub Actions の `uses:` はタグで書き、`gh actions-lock --no-interactive` で `.github/workflows/actions.lock` を更新する
 
 ## リリース

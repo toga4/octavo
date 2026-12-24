@@ -1,11 +1,11 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.detekt)
     alias(libs.plugins.kotlinter)
 }
 
@@ -67,13 +67,4 @@ kotlin {
 
 compose.resources {
     packageOfResClass = "dev.clomie.octavo.resources"
-}
-
-tasks.withType<ConfigurableKtLintTask>().configureEach {
-    // Compose が生成する Res は整形の対象にしない
-    exclude { it.file.path.contains("/build/generated/") }
-}
-
-dependencies {
-    ktlint(libs.compose.rules.ktlint)
 }

@@ -1,35 +1,72 @@
+import dev.detekt.gradle.Detekt
+import dev.detekt.gradle.extensions.DetektExtension
+import org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.compose.multiplatform) apply false
+    alias(libs.plugins.detekt) apply false
     alias(libs.plugins.kotlin.multiplatform) apply false
     alias(libs.plugins.kotlinter) apply false
 }
 
-val lintScripts = tasks.register<Exec>("lintScripts") {
-    description = "シェルスクリプトを shellcheck で検査する"
-    commandLine("bash", "-c", "shellcheck .github/scripts/*.sh")
+// 静的解析の設定を、すべてのモジュールでそろえる
+subprojects {
+    // Compose が生成する Res など、手で直さないコードは検査しない
+    val isGenerated = Spec<FileTreeElement> { "/build/generated/" in it.file.path }
+    pluginManager.withPlugin("org.jmailen.kotlinter") {
+        dependencies.add("ktlint", rootProject.libs.compose.rules.ktlint)
+        tasks.withType<ConfigurableKtLintTask>().configureEach { exclude(isGenerated) }
+    }
+    pluginManager.withPlugin("dev.detekt") {
+        extensions.configure<DetektExtension> { buildUponDefaultConfig = true }
+        tasks.withType<Detekt>().configureEach { exclude(isGenerated) }
+    }
 }
 
-val verifyShared = tasks.register("verifyShared") {
+/** CI の設定とシェルスクリプトを、config/lint/uv.lock で版を固定した道具で検査する */
+fun registerScriptLint(
+    name: String,
+    vararg command: String,
+) = tasks.register<Exec>(name) {
     group = "verification"
-    description = "Android SDK の無い環境でもできる検査をすべて実行する"
-    dependsOn(
-        ":androidApp:lintKotlin",
-        ":shared:lintKotlin",
-        ":shared:jvmTest",
-        ":shared:compileKotlinIosSimulatorArm64",
-    )
+    environment("UV_PROJECT_ENVIRONMENT", layout.buildDirectory.dir("lint").get().asFile.path)
+    commandLine("uv", "run", "--project", "config/lint", "--locked", *command)
 }
+
+val scriptLints =
+    listOf(
+        registerScriptLint("actionlint", "actionlint"),
+        registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh"),
+        registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
+    )
+
+val verifyWithoutAndroidSdk =
+    tasks.register("verifyWithoutAndroidSdk") {
+        group = "verification"
+        description = "Android SDK の無い環境でもできる検査をすべて実行する"
+        dependsOn(
+            scriptLints,
+            ":androidApp:lintKotlin",
+            ":shared:lintKotlin",
+            ":shared:detektMainJvm",
+            ":shared:detektTestJvm",
+            ":shared:jvmTest",
+            ":shared:compileKotlinIosSimulatorArm64",
+        )
+    }
 
 tasks.register("verify") {
     group = "verification"
     description = "CI と同じ検査をすべて実行し、リリースの APK を組み立てる"
     dependsOn(
-        verifyShared,
-        lintScripts,
+        verifyWithoutAndroidSdk,
+        ":androidApp:detektRelease",
         ":androidApp:lintRelease",
+        ":shared:detektMainAndroid",
+        ":shared:detektHostTestAndroid",
         ":shared:testAndroidHostTest",
         ":androidApp:assembleRelease",
     )
