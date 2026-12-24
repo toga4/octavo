@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.Reviewer
@@ -93,41 +94,61 @@ private fun DetailLine(
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-    ) {
-        Text("${item.ref.repo} #${item.ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
-        if (showAuthor) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(item.author, size = 15.dp)
-                Text(item.author.name, style = type.meta, color = colors.subtle, maxLines = 1)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).padding(end = 9.dp),
+        ) {
+            Text("${item.ref.repo} #${item.ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
+            if (showAuthor) {
+                Author(item.author)
+            } else {
+                if (item.isDraft) Text("Draft", style = type.meta, color = colors.subtle)
+                if (item.reviewers.isNotEmpty()) Reviewers(item.reviewers)
             }
-        } else {
-            if (item.isDraft) Text("Draft", style = type.meta, color = colors.subtle)
-            if (item.reviewers.isNotEmpty()) Reviewers(item.reviewers)
+            if (status != null) {
+                Text(
+                    "+${status.additions} −${status.deletions}",
+                    style = type.metaCode,
+                    color = colors.subtle,
+                    maxLines = 1,
+                )
+                // 長い名前は、後ろの数に場所を空けて省く
+                if (status.checks.failed.isNotEmpty()) {
+                    FailedChecks(
+                        status.checks.failed,
+                        Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+            if (item.unresolvedThreads.value > 0) UnresolvedThreads(item.unresolvedThreads)
         }
-        if (status != null) {
-            Text(
-                "+${status.additions} −${status.deletions}",
-                style = type.metaCode,
-                color = colors.subtle,
-                maxLines = 1,
-            )
-        }
-        val failed = status?.checks?.failed.orEmpty()
-        Text(
-            if (failed.size > 1) "${failed.first()} 他 ${failed.size - 1}" else failed.firstOrNull().orEmpty(),
-            style = type.meta.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.removed,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (item.unresolvedThreads.value > 0) UnresolvedThreads(item.unresolvedThreads)
         Text((now - item.updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
     }
+}
+
+@Composable
+private fun Author(author: Actor) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(author, size = 15.dp)
+        Text(author.name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+    }
+}
+
+@Composable
+private fun FailedChecks(
+    names: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        if (names.size > 1) "${names.first()} 他 ${names.size - 1}" else names.first(),
+        style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
+        color = OctavoTheme.colors.removed,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable
