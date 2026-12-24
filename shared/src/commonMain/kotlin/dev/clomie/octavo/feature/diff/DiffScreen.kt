@@ -41,10 +41,11 @@ fun DiffRoute(
     viewModel: DiffViewModel,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DiffScreen(state, viewModel::perform, onBack, onOpenInBrowser, modifier)
+    DiffScreen(state, viewModel::perform, onBack, onOpenInBrowser, onCopy, modifier)
 }
 
 @Composable
@@ -53,52 +54,65 @@ fun DiffScreen(
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showsFiles by rememberSaveable { mutableStateOf(false) }
-    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
+    var panel by rememberSaveable { mutableStateOf<DiffPanel?>(null) }
+    // 一覧やコメントを開いて戻ったときに、見ていた位置を保つ
     val listState = rememberDiffListState(state.display.lineDisplay)
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
-    if (showsFiles) {
+    if (panel != null) {
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = { showsFiles = false },
+            onBackCompleted = { panel = null },
         )
-        DiffFilesPanel(
-            state = state,
-            onSelect = {
-                onPerform(DiffAction.Show(it))
-                showsFiles = false
-            },
-            onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
-            onClose = { showsFiles = false },
-            modifier = modifier,
-        )
-        return
     }
-    val anchor = state.selectionAnchor
-    Column(
-        modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-    ) {
-        TitleBar(state, onBack)
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-        Box(Modifier.weight(1f)) {
-            FileList(state, listState, onPerform, onOpenInBrowser)
-            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-            if (anchor == null) {
-                Toolbar(Modifier.align(Alignment.BottomEnd)) {
-                    FilesButton(state.viewedCount, onClick = { showsFiles = true })
-                    LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+    when (panel) {
+        DiffPanel.Files -> {
+            DiffFilesPanel(
+                state = state,
+                onSelect = {
+                    onPerform(DiffAction.Show(it))
+                    panel = null
+                },
+                onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
+                onClose = { panel = null },
+                modifier = modifier,
+            )
+        }
+
+        DiffPanel.Notes -> {
+            NotesPanel(state.ref.number, state.orderedNotes, onPerform, onCopy, onClose = { panel = null }, modifier)
+        }
+
+        null -> {
+            val anchor = state.selectionAnchor
+            Column(
+                modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ),
+            ) {
+                TitleBar(state, onBack)
+                HorizontalDivider(color = OctavoTheme.colors.line)
+                state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+                Box(Modifier.weight(1f)) {
+                    FileList(state, listState, onPerform, onOpenInBrowser)
+                    if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+                    if (anchor == null) {
+                        DiffToolbar(state, listState, onOpenPanel = { panel = it }, Modifier.align(Alignment.BottomEnd))
+                    }
                 }
+                if (anchor != null) NoteEditor(anchor, draft, onPerform)
             }
         }
-        if (anchor != null) NoteEditor(anchor, draft, onPerform)
     }
 }
+
+/** 差分に重ねて開く画面 */
+internal enum class DiffPanel { Files, Notes }
 
 @Composable
 private fun LoadingIcon(modifier: Modifier = Modifier) {

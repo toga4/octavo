@@ -37,7 +37,9 @@ class LargeDiffTest {
             val shown =
                 measureTime {
                     setContent {
-                        OctavoTheme { DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
+                        OctavoTheme {
+                            DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+                        }
                     }
                     waitForIdle()
                 }

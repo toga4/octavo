@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,13 +11,16 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +83,11 @@ fun DiffFilesPanel(
                 val files = state.files.filter { it.file.kind == kind }
                 if (files.isEmpty()) continue
                 val isOpen = kind !in foldedKinds
+                val noteCounts =
+                    state.notes
+                        .filterNot { it.isHanded }
+                        .groupingBy { it.path }
+                        .eachCount()
                 stickyHeader(key = kind, contentType = "kind") {
                     KindHeader(kind, files.size, isOpen) {
                         foldedKinds = if (isOpen) foldedKinds + kind else foldedKinds - kind
@@ -84,7 +95,12 @@ fun DiffFilesPanel(
                 }
                 if (isOpen) {
                     items(files, key = { it.file.path }, contentType = { "file" }) { file ->
-                        FileRow(file, { onSelect(file.file.path) }, { onToggleView(file.file.path) })
+                        FileRow(
+                            file,
+                            noteCounts[file.file.path] ?: 0,
+                            { onSelect(file.file.path) },
+                            { onToggleView(file.file.path) },
+                        )
                     }
                 }
             }
@@ -131,6 +147,7 @@ private fun KindHeader(
 @Composable
 private fun FileRow(
     state: DiffFileState,
+    noteCount: Int,
     onSelect: () -> Unit,
     onToggleView: () -> Unit,
 ) {
@@ -146,8 +163,25 @@ private fun FileRow(
                     .padding(start = 12.dp),
         ) {
             FileName(state, Modifier.weight(1f), FontWeight.Medium)
+            if (noteCount > 0) NoteCount(noteCount)
             ChangeCount(state.file)
         }
         ViewedCheck(state.isViewed, onToggleView, height = 32.dp)
     }
+}
+
+/** まだ渡していないコメントの数 */
+@Composable
+private fun NoteCount(count: Int) {
+    val colors = OctavoTheme.colors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .height(17.dp)
+                .widthIn(min = 17.dp)
+                .background(colors.mark, CircleShape)
+                .padding(horizontal = 5.dp)
+                .semantics { contentDescription = "渡していないコメント" },
+    ) { Text("$count", style = OctavoTheme.type.label.copy(fontSize = 11.sp), color = colors.onMark) }
 }

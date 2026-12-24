@@ -79,7 +79,7 @@ private fun PullsEntry(
     navigator: Navigator,
 ) {
     PullsRoute(
-        viewModel = viewModel { PullsViewModel(container.pullsApi) },
+        viewModel = viewModel { PullsViewModel(container.pullsApi, container.notes) },
         onOpenPull = { navigator.open(Route.Pull(it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
     )
@@ -113,6 +113,7 @@ private fun DiffEntry(
             },
         onBack = navigator::back,
         onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
     )
 }
 

@@ -62,4 +62,9 @@ sealed interface NoteAction : DiffAction {
     data class Remove(
         val id: Int,
     ) : NoteAction
+
+    /** 渡したコメントに印を付け、まだ渡していないものと見分ける */
+    data class Hand(
+        val ids: Set<Int>,
+    ) : NoteAction
 }

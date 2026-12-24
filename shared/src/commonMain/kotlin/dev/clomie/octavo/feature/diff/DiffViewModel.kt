@@ -74,6 +74,7 @@ class DiffViewModel(
             is NoteAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
             is NoteAction.Add -> addNote(action.text)
             is NoteAction.Remove -> updateNotes { it.remove(action.id) }
+            is NoteAction.Hand -> updateNotes { it.hand(action.ids) }
         }
     }
 

@@ -107,6 +107,7 @@ fun PullsScreen(
                         item = item,
                         status = state.statuses[item.id],
                         showAuthor = tab == PullsTab.Requested,
+                        noteCount = state.notes.of(item.ref).count { !it.isHanded },
                         now = now,
                         onClick = { onOpenPull(item.ref) },
                     )

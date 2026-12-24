@@ -1,12 +1,16 @@
 package dev.clomie.octavo.feature.pulls
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -60,7 +64,10 @@ class PullsViewModelTest : ViewModelTest() {
         }
 
     private suspend fun viewModel() =
-        PullsViewModel(PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }))
+        PullsViewModel(
+            PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
+            JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", Notes.serializer(), Notes()),
+        )
 
     private companion object {
         const val ITEM = """{

@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.pulls
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.coroutineScope
@@ -13,11 +15,18 @@ import kotlinx.coroutines.launch
 
 class PullsViewModel(
     private val api: PullsApi,
+    private val notes: JsonFile<Notes>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullsUiState())
     val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    init {
+        viewModelScope.launch {
+            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved) } }
+        }
+    }
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
@@ -46,6 +55,7 @@ class PullsViewModel(
 data class PullsUiState(
     val lists: PullLists? = null,
     val statuses: Map<String, PullStatus> = emptyMap(),
+    val notes: Notes = Notes(),
     val progress: Progress = Progress(),
 ) {
     val error: String? get() = progress.error ?: lists?.error

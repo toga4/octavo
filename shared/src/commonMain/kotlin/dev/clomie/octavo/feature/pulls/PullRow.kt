@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pulls
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ internal fun PullRow(
     item: PullItem,
     status: PullStatus?,
     showAuthor: Boolean,
+    noteCount: Int,
     now: Instant,
     onClick: () -> Unit,
 ) {
@@ -48,7 +51,7 @@ internal fun PullRow(
             StatusGlyph(status, Modifier.padding(top = 2.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = OctavoTheme.type.item)
-                DetailLine(item, status, showAuthor, now)
+                DetailLine(item, status, showAuthor, noteCount, now)
             }
         }
         HorizontalDivider(color = colors.line)
@@ -90,6 +93,7 @@ private fun DetailLine(
     item: PullItem,
     status: PullStatus?,
     showAuthor: Boolean,
+    noteCount: Int,
     now: Instant,
 ) {
     val colors = OctavoTheme.colors
@@ -123,6 +127,7 @@ private fun DetailLine(
                 }
             }
             if (item.unresolvedThreads.value > 0) UnresolvedThreads(item.unresolvedThreads)
+            if (noteCount > 0) NoteCount(noteCount)
         }
         Text((now - item.updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
     }
@@ -168,6 +173,28 @@ private fun UnresolvedThreads(count: PartialCount) {
     ) {
         GlyphIcon(Glyph.Talk, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
         Text("$count", style = OctavoTheme.type.meta, color = colors.subtle)
+    }
+}
+
+/** 自分が書いて、まだ渡していないコメントの数 */
+@Composable
+private fun NoteCount(count: Int) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .background(colors.mark, CircleShape)
+                .padding(horizontal = 7.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "渡していないコメント $count" },
+    ) {
+        GlyphIcon(Glyph.Talk, null, size = 11.dp, tint = colors.onMark, strokeWidth = 2.8f)
+        Text(
+            "$count",
+            style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.onMark,
+        )
     }
 }
 

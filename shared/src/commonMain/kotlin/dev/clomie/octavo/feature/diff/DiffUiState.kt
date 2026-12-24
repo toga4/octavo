@@ -24,6 +24,13 @@ data class DiffUiState(
     /** 確認済みのファイルの数と、全体の数 */
     val viewedCount: String get() = "${files.count { it.isViewed }}/${files.size}"
 
+    /** ファイルの並びと行の順に並べたコメント */
+    val orderedNotes: List<Note>
+        get() {
+            val positions = files.withIndex().associate { (index, it) -> it.file.path to index }
+            return notes.sortedWith(compareBy({ positions[it.path] ?: Int.MAX_VALUE }, { it.path }, { it.start }))
+        }
+
     /** 選んだ行を、コメントの場所に直したもの */
     val selectionAnchor: NoteAnchor?
         get() = selection?.let { find(it.path)?.content?.anchorOf(it) }

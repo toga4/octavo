@@ -33,7 +33,16 @@ class DiffScreens {
         )
 
     @Test
-    fun files() = renderScreen("diff-files") { DiffFilesPanel(viewedState(), {}, {}, {}) }
+    fun files() =
+        renderScreen("diff-files") {
+            DiffFilesPanel(viewedState().copy(notes = DiffSamples.notes), {}, {}, {})
+        }
+
+    @Test
+    fun notesPanel() =
+        renderScreen("diff-notes-panel") {
+            NotesPanel(number = 42, notes = DiffSamples.notes, onPerform = {}, onCopy = {}, onClose = {})
+        }
 
     @Test
     fun viewed() = render("diff-viewed", viewedState())
@@ -60,5 +69,7 @@ class DiffScreens {
         name: String,
         state: DiffUiState,
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) { DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
+    ) = renderScreen(name, darkTheme) {
+        DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+    }
 }

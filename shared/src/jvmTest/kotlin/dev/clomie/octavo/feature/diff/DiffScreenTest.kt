@@ -150,7 +150,9 @@ class DiffScreenTest {
 
     private fun ComposeUiTest.showDiff() =
         setContent {
-            OctavoTheme { DiffScreen(state, ::perform, onBack = {}, onOpenInBrowser = {}) }
+            OctavoTheme {
+                DiffScreen(state, ::perform, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+            }
         }
 
     private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))

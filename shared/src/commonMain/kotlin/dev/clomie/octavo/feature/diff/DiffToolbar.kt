@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
@@ -28,11 +30,26 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.settings.LineDisplay
 
 /** 差分の右下に浮かせる操作 */
 @Composable
-internal fun Toolbar(
+internal fun DiffToolbar(
+    state: DiffUiState,
+    listState: DiffListState,
+    onOpenPanel: (DiffPanel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Toolbar(modifier) {
+        FilesButton(state.viewedCount, onClick = { onOpenPanel(DiffPanel.Files) })
+        LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+        NotesButton(state.notes, onClick = { onOpenPanel(DiffPanel.Notes) })
+    }
+}
+
+@Composable
+private fun Toolbar(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -52,7 +69,7 @@ internal fun Toolbar(
 
 /** ファイルの一覧を開く。確認済みの数で、進み具合も見せる */
 @Composable
-internal fun FilesButton(
+private fun FilesButton(
     viewedCount: String,
     onClick: () -> Unit,
 ) {
@@ -71,8 +88,38 @@ internal fun FilesButton(
     }
 }
 
+/** コメントを渡す画面を開く。まだ渡していないコメントがあれば、印の色で数を見せる */
 @Composable
-internal fun LineDisplayButton(
+private fun NotesButton(
+    notes: List<Note>,
+    onClick: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    val count = notes.count { !it.isHanded }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(if (count > 0) colors.mark else Color.Transparent)
+                .clickable(
+                    enabled = notes.isNotEmpty(),
+                    onClickLabel = "コメントを渡す",
+                    role = Role.Button,
+                    onClick = onClick,
+                ).heightIn(min = 40.dp)
+                .padding(horizontal = 15.dp),
+    ) {
+        Text(
+            if (count > 0) "Claude $count" else "Claude",
+            style = OctavoTheme.type.label,
+            color = if (count > 0) colors.onMark else colors.subtle,
+        )
+    }
+}
+
+@Composable
+private fun LineDisplayButton(
     lineDisplay: LineDisplay,
     onChange: (LineDisplay) -> Unit,
 ) {

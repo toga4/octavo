@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import io.ktor.client.engine.mock.respond
@@ -118,16 +119,7 @@ abstract class AppTest {
     @Test
     fun opensDiffFromPull() =
         runComposeUiTest {
-            val platform =
-                FakePlatform(token = "token-1") { request ->
-                    val body = request.body.toByteArray().decodeToString()
-                    when {
-                        request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
-                        "isGenerated" in body -> respond(GENERATED)
-                        "changeType" in body -> respond(ENTRIES)
-                        else -> respond(PULL)
-                    }
-                }
+            val platform = platformWithDiff()
             val container = AppContainer(platform)
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42")
@@ -138,6 +130,43 @@ abstract class AppTest {
             waitUntilExactlyOneExists(hasText("    val hanging = 2"))
             onNodeWithContentDescription("PR の概要に戻る").performClick()
             waitUntilExactlyOneExists(hasText("本文の文章"))
+        }
+
+    @Test
+    fun copiesNotesForClaude() =
+        runComposeUiTest {
+            val platform = platformWithDiff()
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42/files")
+            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+
+            onNodeWithText("    val hanging = 2").performClick()
+            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
+            onNodeWithText("追加").performClick()
+            waitUntilExactlyOneExists(hasText("Claude 1"))
+            onNodeWithText("Claude 1").performClick()
+            onNodeWithText("コピーして Claude へ").performClick()
+
+            assertEquals(
+                listOf("In `DiffLine.kt` at line 2:\n```kt\n    val hanging = 2\n```\n名前で保存して。"),
+                platform.copied,
+            )
+            onNodeWithContentDescription("閉じて差分に戻る").performClick()
+            // 渡したコメントは数えないが、差分には残す
+            waitUntilExactlyOneExists(hasText("Claude"))
+            onNodeWithText("名前で保存して。").assertExists()
+        }
+
+    private fun platformWithDiff() =
+        FakePlatform(token = "token-1") { request ->
+            val body = request.body.toByteArray().decodeToString()
+            when {
+                request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
+                "isGenerated" in body -> respond(GENERATED)
+                "changeType" in body -> respond(ENTRIES)
+                else -> respond(PULL)
+            }
         }
 
     @Test
