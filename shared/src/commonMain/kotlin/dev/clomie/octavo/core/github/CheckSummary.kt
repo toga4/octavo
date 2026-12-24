@@ -117,7 +117,6 @@ class CommitNode(
 ) {
     @Serializable
     class Commit(
-        val committedDate: Instant? = null,
         val statusCheckRollup: Rollup? = null,
     )
 

@@ -55,6 +55,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.ReviewerAvatar
+import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
@@ -138,7 +139,7 @@ private fun Content(
         BranchLine(pull, navigation::copyText)
         ChecksLine(pull) { navigation.openInBrowser("${pull.ref.url}/checks") }
         HorizontalDivider(color = OctavoTheme.colors.line)
-        PeopleLine(pull, navigation, now)
+        PeopleLine(pull, navigation)
         HorizontalDivider(color = OctavoTheme.colors.line)
         if (pull.labels.isNotEmpty()) {
             LabelsLine(pull.labels)
@@ -418,42 +419,54 @@ private fun IconAndText(
     }
 }
 
-/** レビュアー・未解決の会話・コミットを 1 行で見せる */
+/** レビュアー・未解決の会話・コミット。レビュアーが多ければ、右の 2 つを残して折り返す */
 @Composable
 private fun PeopleLine(
     pull: Pull,
     navigation: PullNavigation,
-    now: Instant,
 ) {
     val colors = OctavoTheme.colors
-    val type = OctavoTheme.type
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        val reviewTint =
-            when (pull.isReviewSatisfied) {
-                true -> colors.added
-                false -> colors.removed
-                null -> colors.subtle
-            }
-        GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
-        Row(Modifier.padding(start = 9.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            pull.reviewers.take(MAX_REVIEWERS).forEach { ReviewerAvatar(it, size = 20.dp) }
+    val count = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
+    Row(modifier = Modifier.fillMaxWidth()) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 6.dp),
+        ) {
+            val reviewTint =
+                when (pull.isReviewSatisfied) {
+                    true -> colors.added
+                    false -> colors.removed
+                    null -> colors.subtle
+                }
+            GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
+            pull.reviewers.forEach { ReviewerName(it) }
         }
-        Spacer(Modifier.weight(1f))
         LinkCell("未解決の会話", { navigation.openInBrowser(pull.ref.url) }) {
             GlyphIcon(Glyph.Talk, null, tint = if (pull.unresolvedThreads > 0) colors.removed else colors.added)
-            Text("${pull.unresolvedThreads}", style = type.body.copy(fontWeight = FontWeight.SemiBold))
+            Text("${pull.unresolvedThreads}", style = count)
         }
         LinkCell("コミット", { navigation.openInBrowser("${pull.ref.url}/commits") }) {
             GlyphIcon(Glyph.Commit, null, tint = colors.subtle)
-            Text("${pull.commits}", style = type.body.copy(fontWeight = FontWeight.SemiBold))
-            if (pull.committedAt != null) {
-                Text(
-                    (now - pull.committedAt).toShortText(),
-                    style = type.body.copy(fontSize = 12.sp),
-                    color = colors.subtle,
-                )
-            }
+            Text("${pull.commits}", style = count)
         }
+    }
+}
+
+@Composable
+private fun ReviewerName(reviewer: Reviewer) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ReviewerAvatar(reviewer, size = 20.dp)
+        Text(
+            reviewer.actor.name,
+            style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -532,4 +545,3 @@ private fun BottomBar(
 }
 
 private const val MAX_FAILED = 2
-private const val MAX_REVIEWERS = 6
