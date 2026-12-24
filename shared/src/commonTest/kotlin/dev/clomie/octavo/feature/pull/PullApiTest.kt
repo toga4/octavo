@@ -111,7 +111,7 @@ class PullApiTest {
           "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
           "reviewDecision": ${reviewDecision?.let { "\"$it\"" }},
           "commits": {"totalCount": 3},
-          "lastCommit": {"nodes": [{"commit": {"committedDate": "2026-01-02T03:04:05Z", "statusCheckRollup": {
+          "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {
             "contexts": {
               "pageInfo": {"hasNextPage": ${nextPage != null}, "endCursor": ${nextPage?.let { "\"$it\"" }}},
               "nodes": [$checks]

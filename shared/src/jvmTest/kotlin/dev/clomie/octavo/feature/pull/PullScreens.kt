@@ -7,7 +7,6 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class PullScreens {
@@ -35,7 +34,6 @@ class PullScreens {
             isReviewSatisfied = false,
             unresolvedThreads = 2,
             commits = 3,
-            committedAt = now - 8.minutes,
             labels = listOf("差分", "設定"),
             canChangeState = true,
         )
@@ -58,6 +56,7 @@ class PullScreens {
                     listOf(
                         Reviewer(hana, Reviewer.State.Approved),
                         Reviewer(bot, Reviewer.State.Pending),
+                        Reviewer(hana.copy(name = "a-reviewer-with-a-long-name"), Reviewer.State.ChangesRequested),
                     ),
                 isReviewSatisfied = true,
                 unresolvedThreads = 0,

@@ -35,7 +35,6 @@ data class Pull(
     val isReviewSatisfied: Boolean?,
     val unresolvedThreads: Int,
     val commits: Int,
-    val committedAt: Instant?,
     val labels: List<String>,
     val canChangeState: Boolean,
 )
@@ -112,7 +111,6 @@ class PullApi(
                   lastCommit: commits(last: 1) {
                     nodes {
                       commit {
-                        committedDate
                         statusCheckRollup {
                           contexts(first: 100, after: ${'$'}after) {
                             pageInfo { hasNextPage endCursor }
@@ -192,11 +190,6 @@ private class PullNode(
         isReviewSatisfied = reviewDecision?.let { it == "APPROVED" },
         unresolvedThreads = reviewThreads.values.count { !it.isResolved },
         commits = commits.totalCount,
-        committedAt =
-            lastCommit.values
-                .firstOrNull()
-                ?.commit
-                ?.committedDate,
         labels = labels.values.map { it.name },
         canChangeState = viewerCanUpdate,
     )
