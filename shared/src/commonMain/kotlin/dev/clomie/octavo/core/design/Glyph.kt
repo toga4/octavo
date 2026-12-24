@@ -32,7 +32,6 @@ enum class Glyph(
     Close("M6 6l12 12M18 6L6 18"),
     Commit("M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"),
     Copy("M9 9h11v11H9zM5 15H4V4h11v1"),
-    Dot("M12 12h.01"),
     Down("M6 9l6 6 6-6"),
     Draft(
         "M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z" +
@@ -40,6 +39,7 @@ enum class Glyph(
             "M18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z" +
             "M18 11.5v.01M18 6v.01",
     ),
+    Edit("M4 20h4L19 9l-4-4L4 16zM13 7l4 4"),
     External("M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"),
     File("M6 3h8l5 5v13H6zM14 3v5h5"),
     Files("M5 4v13a2 2 0 0 0 2 2h4M5 9h6M14 6h6v6h-6zM14 16h6v5h-6z"),
