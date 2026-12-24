@@ -40,7 +40,7 @@ fun registerScriptLint(
 val scriptLints =
     listOf(
         registerScriptLint("actionlint", "actionlint"),
-        registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh"),
+        registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
         registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
     )
 

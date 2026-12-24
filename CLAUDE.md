@@ -1,6 +1,20 @@
 # Octavo
 
-作る機能と設計の決まりは [README.md](README.md) にある。
+作る機能と設計の決まりは [README.md](README.md) に、画面のデザインは [design](design) にある。
+
+## 進め方
+
+持ち主は、このリポジトリの設計からマージまでを Claude に任せている。
+会話の記録が無くても続きから始められるように、決めたことと残った作業は、すべてリポジトリと Issue に残す。
+
+- 作業は Issue で管理する。[GitHub の公式モバイルアプリから移行する](https://github.com/toga4/octavo/issues/26) の sub-issue を、並んでいる順に作る。`gh api repos/toga4/octavo/issues/26/sub_issues --jq '.[] | "\(.number) \(.state) \(.title)"'` で一覧を見る
+- 始める前に、開いている PR を見る。途中の作業は、Draft PR と、その Issue のコメントにある
+- PR の本文に `Closes #番号` を書き、マージしたときに Issue が閉じるようにする
+- 画面の見た目と要件は、作る前にデザインを持ち主に見せて決める。決めたことは、Issue と README に書く
+- 実装のしかたは持ち主に確かめずに決める。PR は Draft で作り、CI が成功したら承認を待たずにマージする。`.github/scripts/land.sh <PR の番号>` で、CI を待ち、マージし、新しい版ができるまで待つ
+- 途中でやめるときは、書いたコードを push し、残りの作業と分かったことを Issue のコメントに書く
+- 作業中に見つけた、別の不具合や足りない機能は、新しい Issue にする
+- `owner` ラベルの Issue は、持ち主にしかできない作業である
 
 ## 品質
 
