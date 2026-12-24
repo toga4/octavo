@@ -41,7 +41,7 @@ sealed interface DiffAction {
 
 /** 自分のコメントの操作 */
 sealed interface NoteAction : DiffAction {
-    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    /** 行を選ぶ。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
     data class SelectLine(
         val path: String,
         val row: DiffRow.Line,

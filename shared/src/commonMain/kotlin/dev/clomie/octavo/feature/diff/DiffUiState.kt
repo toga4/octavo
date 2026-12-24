@@ -44,7 +44,7 @@ data class DiffUiState(
 
     fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
 
-    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    /** 行を選ぶ。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
     fun select(
         path: String,
         row: DiffRow.Line,
