@@ -12,9 +12,9 @@ adb install octavo.apk
 
 # PR のリンクだけを受け取り、ログインの画面などはブラウザに任せる
 handlers() { adb shell pm query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1"; }
-handlers https://github.com/toga4/octavo/pull/42 | grep -q dev.clomie.octavo
+[[ $(handlers https://github.com/toga4/octavo/pull/42) == *dev.clomie.octavo* ]]
 for url in https://github.com/login/device https://github.com/toga4/octavo/pull/42/checks; do
-  if handlers "$url" | grep dev.clomie.octavo; then exit 1; fi
+  if [[ $(handlers "$url") == *dev.clomie.octavo* ]]; then exit 1; fi
 done
 
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
