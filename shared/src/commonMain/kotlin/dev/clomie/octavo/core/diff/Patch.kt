@@ -6,6 +6,8 @@ data class DiffLine(
     val oldNumber: Int?,
     val newNumber: Int?,
     val text: String,
+    /** ファイルの最後の行で、行末に改行が無いときに false */
+    val hasNewline: Boolean = true,
 ) {
     enum class Kind { Context, Added, Removed }
 }
@@ -45,9 +47,14 @@ private class HunkBuilder(
     fun add(raw: String) {
         when (raw.firstOrNull()) {
             '+' -> lines += DiffLine(DiffLine.Kind.Added, null, new++, raw.content())
+
             '-' -> lines += DiffLine(DiffLine.Kind.Removed, old++, null, raw.content())
+
             ' ' -> lines += DiffLine(DiffLine.Kind.Context, old++, new++, raw.content())
-            // 残りは「\ No newline at end of file」と、patch の末尾の空行
+
+            // 「\ No newline at end of file」は、すぐ前の行に付く
+            '\\' -> lines.removeLastOrNull()?.let { lines += it.copy(hasNewline = false) }
+            // 残りは、patch の末尾の空行
         }
     }
 
