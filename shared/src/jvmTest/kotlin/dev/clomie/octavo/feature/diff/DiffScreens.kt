@@ -38,6 +38,18 @@ class DiffScreens {
     @Test
     fun viewed() = render("diff-viewed", viewedState())
 
+    @Test
+    fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
+
+    @Test
+    fun editor() {
+        val file = state.files.first()
+
+        fun line(number: Int) =
+            file.content.rows.first { it is DiffRow.Line && it.line.newNumber == number } as DiffRow.Line
+        render("diff-editor", state.select(file.file.path, line(25)).select(file.file.path, line(27)))
+    }
+
     private fun viewedState() =
         state
             .copy(

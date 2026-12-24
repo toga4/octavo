@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +24,7 @@ class DiffViewModel(
     private val ref: PullRequestRef,
     private val api: DiffApi,
     private val settings: JsonFile<DisplaySettings>,
+    private val notes: JsonFile<Notes>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DiffUiState(ref, settings.state.value))
@@ -47,20 +48,45 @@ class DiffViewModel(
         viewModelScope.launch {
             settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
         }
+        viewModelScope.launch {
+            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+        }
         load()
     }
 
     fun perform(action: DiffAction) =
         when (action) {
             DiffAction.Load -> load()
-            is DiffAction.ToggleKind -> toggleKind(action.kind)
+            is DiffAction.ToggleKind -> mutableState.update { it.toggle(action.kind) }
             is DiffAction.ToggleFile -> updateFile(action.path) { it.copy(isOpen = !it.isOpen) }
             is DiffAction.ToggleViewed -> toggleViewed(action.path)
             is DiffAction.Show -> show(action.path)
             DiffAction.TargetShown -> mutableState.update { it.copy(target = null) }
             is DiffAction.Reveal -> reveal(action.path, action.gap)
             is DiffAction.SetCodeSize -> setCodeSize(action.size)
+            is NoteAction -> performOnNotes(action)
         }
+
+    private fun performOnNotes(action: NoteAction) {
+        when (action) {
+            is NoteAction.SelectLine -> mutableState.update { it.select(action.path, action.row) }
+            is NoteAction.MoveSelection -> mutableState.update { it.moveSelection(action.edge, action.step) }
+            is NoteAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
+            is NoteAction.Add -> addNote(action.text)
+            is NoteAction.Remove -> updateNotes { it.remove(action.id) }
+        }
+    }
+
+    private fun addNote(text: String) {
+        val path = mutableState.value.selection?.path ?: return
+        val anchor = mutableState.value.selectionAnchor ?: return
+        mutableState.update { it.copy(selection = null) }
+        updateNotes { it.add(ref, path, anchor, text.trim()) }
+    }
+
+    private fun updateNotes(transform: (Notes) -> Notes) {
+        tasks.runAlongside { notes.update(transform) }
+    }
 
     private fun load() =
         tasks.load(isShown = true) {
@@ -83,26 +109,14 @@ class DiffViewModel(
                     files = files,
                     omittedFiles = diff.omittedFiles,
                     openKinds = initialKinds(diff.files),
+                    selection = null,
                 )
             }
         }
 
-    /** 種類ごとに分けて折りたたむが、初めの種類は開いておく */
-    private fun initialKinds(files: List<DiffFile>): Set<FileKind> =
-        setOfNotNull(FileKind.entries.firstOrNull { kind -> files.any { it.kind == kind } })
-
-    private fun toggleKind(kind: FileKind) {
-        mutableState.update {
-            it.copy(openKinds = if (kind in it.openKinds) it.openKinds - kind else it.openKinds + kind)
-        }
-    }
-
     /** 差分の画面が [path] の場所へ移れるように、折りたたみを開く */
     private fun show(path: String) {
-        val file =
-            mutableState.value.files
-                .find { it.file.path == path }
-                ?.file ?: return
+        val file = mutableState.value.find(path)?.file ?: return
         updateFile(path) { it.copy(isOpen = true) }
         mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = path) }
     }
@@ -114,7 +128,7 @@ class DiffViewModel(
             // 前の送信を待つ間に押し直していれば、最後に選んだ状態だけを送る
             viewedChanges.withLock {
                 val isViewed = path in viewedPaths
-                val wanted = mutableState.value.files.any { it.file.path == path && it.isViewed }
+                val wanted = mutableState.value.find(path)?.isViewed == true
                 if (wanted == isViewed) return@withLock
                 try {
                     api.setViewed(pullId, path, wanted)
@@ -132,7 +146,7 @@ class DiffViewModel(
         path: String,
         gap: DiffRow.Gap,
     ) {
-        if (mutableState.value.files.any { it.file.path == path && it.loadingGap != null }) return
+        if (mutableState.value.find(path)?.loadingGap != null) return
         updateFile(path) { it.copy(loadingGap = gap.index) }
         tasks.runAlongside {
             try {
@@ -168,29 +182,6 @@ class DiffViewModel(
     }
 }
 
-data class DiffUiState(
-    val ref: PullRequestRef,
-    val display: DisplaySettings = DisplaySettings(),
-    val title: String = "",
-    val files: List<DiffFileState> = emptyList(),
-    val openKinds: Set<FileKind> = emptySet(),
-    val omittedFiles: Int = 0,
-    val progress: Progress = Progress(),
-    /** 表示する位置を移す先のファイル。移し終えたら null に戻す */
-    val target: String? = null,
-) {
-    /** 確認済みのファイルの数と、全体の数 */
-    val viewedCount: String get() = "${files.count { it.isViewed }}/${files.size}"
-}
-
-data class DiffFileState(
-    val file: DiffFile,
-    val content: DiffRowList,
-    val isOpen: Boolean = true,
-    val isViewed: Boolean = false,
-    /** 読んでいる途中の [DiffRow.Gap] の番号 */
-    val loadingGap: Int? = null,
-) {
-    /** 確認済みにしたファイルは折りたたみ、外したファイルは開く */
-    fun view(isViewed: Boolean) = copy(isViewed = isViewed, isOpen = !isViewed)
-}
+/** 種類ごとに分けて折りたたむが、初めの種類は開いておく */
+private fun initialKinds(files: List<DiffFile>): Set<FileKind> =
+    setOfNotNull(FileKind.entries.firstOrNull { kind -> files.any { it.kind == kind } })

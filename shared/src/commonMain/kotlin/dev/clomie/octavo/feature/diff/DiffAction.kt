@@ -37,3 +37,29 @@ sealed interface DiffAction {
         val size: Int,
     ) : DiffAction
 }
+
+/** 自分のコメントの操作 */
+sealed interface NoteAction : DiffAction {
+    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    data class SelectLine(
+        val path: String,
+        val row: DiffRow.Line,
+    ) : NoteAction
+
+    /** 選んだ範囲の [edge] を [step] 行動かす */
+    data class MoveSelection(
+        val edge: SelectionEdge,
+        val step: Int,
+    ) : NoteAction
+
+    data object ClearSelection : NoteAction
+
+    /** 選んだ行にコメントを付けて、端末に保存する */
+    data class Add(
+        val text: String,
+    ) : NoteAction
+
+    data class Remove(
+        val id: Int,
+    ) : NoteAction
+}

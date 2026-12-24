@@ -6,6 +6,9 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.nodes
@@ -26,11 +29,15 @@ import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiffViewModelTest : ViewModelTest() {
+    private val ref = PullRequestRef("toga4", "octavo", 42)
     private val requests = mutableListOf<String>()
+    private val fileSystem = FakeFileSystem()
+    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
     private var viewedPaths = emptySet<String>()
@@ -169,6 +176,53 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals(listOf(true, true), state.files.map { it.isOpen })
         }
 
+    @Test
+    fun savesNoteOnSelectedLines() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val file = viewModel.loaded().files.single()
+            val line = file.content.rows.first { it is DiffRow.Line && it.text == "line 51" } as DiffRow.Line
+
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+            viewModel.perform(NoteAction.MoveSelection(SelectionEdge.Last, 1))
+            assertEquals(
+                listOf("line 51", "line 52"),
+                viewModel.state.value.selectionAnchor
+                    ?.code,
+            )
+            viewModel.perform(NoteAction.Add(" ここを直して\n"))
+
+            val state = viewModel.state.first { it.notes.isNotEmpty() }
+            val note = state.notes.single()
+            assertEquals("ここを直して", note.text)
+            assertEquals("51–52", note.range)
+            assertNull(state.selection)
+        }
+
+    @Test
+    fun showsAndRemovesNotesOfThisPull() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            notes.update { it.add(ref, "a.kt", anchor, "この PR") }
+            notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", anchor, "別の PR") }
+            val note =
+                viewModel.state
+                    .first { it.notes.isNotEmpty() }
+                    .notes
+                    .single()
+            assertEquals("この PR", note.text)
+
+            viewModel.perform(NoteAction.Remove(note.id))
+
+            viewModel.state.first { it.notes.isEmpty() }
+            assertEquals(
+                listOf("別の PR"),
+                notes.state.value.items
+                    .map { it.text },
+            )
+        }
+
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
 
     private fun DiffViewModel.viewedToOpen() =
@@ -233,16 +287,17 @@ class DiffViewModelTest : ViewModelTest() {
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
         val settings =
             JsonFile(
-                FakeFileSystem(),
+                fileSystem,
                 "/data".toPath(),
                 "display.json",
                 DisplaySettings.serializer(),
                 DisplaySettings(),
             )
         return DiffViewModel(
-            PullRequestRef("toga4", "octavo", 42),
+            ref,
             DiffApi(GitHubClient(engine, session)),
             settings,
+            notes,
             UnconfinedTestDispatcher(testScheduler),
         )
     }

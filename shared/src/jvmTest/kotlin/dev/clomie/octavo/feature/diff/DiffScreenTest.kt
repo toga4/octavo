@@ -4,26 +4,35 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 一覧の位置を動かす操作を確かめる */
 @OptIn(ExperimentalTestApi::class)
 class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
+    private val added = mutableListOf<String>()
 
     private fun perform(action: DiffAction) {
         when (action) {
@@ -43,8 +52,25 @@ class DiffScreenTest {
                 state = state.copy(target = null)
             }
 
+            is NoteAction.SelectLine -> {
+                state = state.select(action.path, action.row)
+            }
+
+            is NoteAction.ClearSelection -> {
+                state = state.copy(selection = null)
+            }
+
+            is NoteAction.Add -> {
+                addNote(action.text)
+            }
+
             else -> {}
         }
+    }
+
+    private fun addNote(text: String) {
+        added += text
+        perform(NoteAction.ClearSelection)
     }
 
     private fun update(
@@ -82,6 +108,44 @@ class DiffScreenTest {
             waitForIdle()
             assertEquals(HEADER_TOP, top("Feature30.kt"))
             onNodeWithText("Feature31.kt", substring = true).assertExists()
+        }
+
+    @Test
+    fun keepsSelectedLineAboveEditor() =
+        runComposeUiTest {
+            showDiff()
+            val line = onAllNodes(isSelectable() and hasText("val item", substring = true)).onLast()
+            val text =
+                line
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.Text]
+                    .last()
+                    .text
+            line.performClick()
+
+            waitForIdle()
+            val selected = onNode(isSelected() and hasText(text)).fetchSemanticsNode().boundsInRoot
+            val editor = onNodeWithContentDescription("コメント").fetchSemanticsNode().boundsInRoot
+            assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
+        }
+
+    @Test
+    fun keepsDraftWhileSelectionChanges() =
+        runComposeUiTest {
+            showDiff()
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("追加").assertIsNotEnabled()
+            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            runOnIdle { perform(NoteAction.ClearSelection) }
+            onNodeWithContentDescription("コメント").assertDoesNotExist()
+
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("追加").performClick()
+
+            assertEquals(listOf("ここを直して"), added)
+            // 追加した文は、次のコメントに残さない
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("ここを直して").assertDoesNotExist()
         }
 
     private fun ComposeUiTest.showDiff() =

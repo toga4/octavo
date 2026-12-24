@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -11,12 +13,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,8 +33,9 @@ internal fun FileList(
 ) {
     val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
-    val sections = remember(state.files, state.openKinds) { state.sections() }
+    val sections = remember(state.files, state.openKinds, state.notes) { state.sections() }
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
+    KeepSelectionVisible(state.selection, sections, listState.lazy)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         LazyColumn(
@@ -62,7 +65,8 @@ internal fun FileList(
                             )
                         }
                         fileContent(
-                            state = section.state,
+                            section = section,
+                            selection = state.selection,
                             layout = section.state.layout(metrics, width, listState),
                             onPerform = onPerform,
                             onOpenInBrowser = { onOpenInBrowser("${state.ref.url}/files") },
@@ -119,28 +123,68 @@ private fun listPadding(): PaddingValues {
 }
 
 private fun LazyListScope.fileContent(
-    state: DiffFileState,
+    section: DiffSection.File,
+    selection: LineSelection?,
     layout: FileLayout,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
-    if (!state.isOpen) return
+    if (!section.isOpen) return
+    val state = section.state
     val path = state.file.path
+    if (section.notes.detached.isNotEmpty()) {
+        item(key = "detached:$path", contentType = "detached") {
+            DetachedNotes(section.notes.detached, layout, onRemove = { onPerform(NoteAction.Remove(it)) })
+        }
+    }
     if (state.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
             BrowserRow("大きいファイルかバイナリ", onOpenInBrowser)
         }
         return
     }
-    items(state.content.rows, key = { "$path:${it.key}" }, contentType = { it::class }) { row ->
-        when (row) {
+    val rows = state.content.rows
+    val selected = selection?.takeIf { it.path == path }?.let(state.content::indicesOf) ?: IntRange.EMPTY
+    items(rows.size, key = { "$path:${rows[it].key}" }, contentType = { rows[it]::class }) { index ->
+        when (val row = rows[index]) {
             is DiffRow.Line -> {
-                CodeLine(row, layout)
+                Column {
+                    CodeLine(row, layout, index in selected, { onPerform(NoteAction.SelectLine(path, row)) })
+                    section.notes.byRow[row.key]?.forEach { note ->
+                        NoteBubble(note, { onPerform(NoteAction.Remove(note.id)) }, Modifier.besideGutter(layout))
+                    }
+                }
             }
 
             is DiffRow.Gap -> {
                 GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
             }
         }
+    }
+}
+
+/** 入力欄やキーボードで一覧が短くなっても、選んだ行が隠れないように送る */
+@Composable
+private fun KeepSelectionVisible(
+    selection: LineSelection?,
+    sections: List<DiffSection>,
+    lazy: LazyListState,
+) {
+    LaunchedEffect(selection, lazy) {
+        if (selection == null) return@LaunchedEffect
+        val section = sections.findFile(selection.path) ?: return@LaunchedEffect
+        val index = sections.indexOfHeader(section) + (section.offsetOfRow(selection.last) ?: return@LaunchedEffect)
+        snapshotFlow { lazy.layoutInfo.viewportSize.height }.collect { lazy.showWholeItem(index) }
+    }
+}
+
+/** [index] の項目の下の端が隠れていたら、見えるまで送る */
+private suspend fun LazyListState.showWholeItem(index: Int) {
+    if (layoutInfo.visibleItemsInfo.isEmpty()) return
+    val item = layoutInfo.visibleItemsInfo.find { it.index == index }
+    val bottom = layoutInfo.viewportEndOffset
+    when {
+        item != null -> scrollBy((item.offset + item.size - bottom).coerceAtLeast(0).toFloat())
+        index > firstVisibleItemIndex -> scrollToItem(index, -bottom / 2)
     }
 }

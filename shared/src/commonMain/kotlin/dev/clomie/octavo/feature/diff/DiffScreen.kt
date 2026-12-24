@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +58,8 @@ fun DiffScreen(
     var showsFiles by rememberSaveable { mutableStateOf(false) }
     // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
     val listState = rememberDiffListState(state.display.lineDisplay)
+    // 選ぶ行を変えても、書きかけの文を残す
+    val draft = rememberTextFieldState()
     if (showsFiles) {
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
@@ -74,6 +77,7 @@ fun DiffScreen(
         )
         return
     }
+    val anchor = state.selectionAnchor
     Column(
         modifier
             .fillMaxSize()
@@ -85,11 +89,14 @@ fun DiffScreen(
         Box(Modifier.weight(1f)) {
             FileList(state, listState, onPerform, onOpenInBrowser)
             if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-            Toolbar(Modifier.align(Alignment.BottomEnd)) {
-                FilesButton(state.viewedCount, onClick = { showsFiles = true })
-                LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+            if (anchor == null) {
+                Toolbar(Modifier.align(Alignment.BottomEnd)) {
+                    FilesButton(state.viewedCount, onClick = { showsFiles = true })
+                    LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+                }
             }
         }
+        if (anchor != null) NoteEditor(anchor, draft, onPerform)
     }
 }
 

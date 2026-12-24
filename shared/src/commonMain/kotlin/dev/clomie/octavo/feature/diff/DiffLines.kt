@@ -18,10 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -51,54 +55,36 @@ class FileLayout(
 fun CodeLine(
     row: DiffRow.Line,
     layout: FileLayout,
+    isSelected: Boolean,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
     val kind = row.line.kind
     val text =
-        remember(row, layout.columns, colors) {
+        remember(row, layout.columns, isSelected, colors) {
             val columns = if (row.line.hasNewline) layout.columns else layout.columns?.minus(NO_NEWLINE_COLUMNS)
-            row.toAnnotatedString(columns, colors)
+            row.toAnnotatedString(columns, showsEmphasis = !isSelected, colors)
         }
-    Row(modifier.fillMaxWidth().background(kind.background(colors))) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(if (isSelected) colors.markBackground else kind.background(colors))
+            .drawBehind {
+                if (isSelected) drawRect(colors.mark, size = Size(layout.gutterWidth.toPx(), size.height))
+            }.clickable(onClickLabel = "行を選ぶ", onClick = onClick)
+            .semantics { selected = isSelected },
+    ) {
         Text(
             text = "${row.line.newNumber ?: row.line.oldNumber}${kind.sign}",
             style = layout.metrics.style,
-            color = kind.gutterColor(colors),
+            color = if (isSelected) colors.onMark else kind.gutterColor(colors),
             textAlign = TextAlign.End,
             softWrap = false,
             maxLines = 1,
             modifier = Modifier.width(layout.gutterWidth).padding(end = 4.dp),
         )
-        val offset = layout.offset
-        if (offset == null) {
-            Text(
-                text = text,
-                style = layout.metrics.style,
-                color = colors.text,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clipToBounds()
-                    .onSizeChanged { offset.updateBounds(layout.contentWidth, it.width.toFloat()) }
-                    .scrollable(offset.scrollable, Orientation.Horizontal),
-            ) {
-                Text(
-                    text = text,
-                    style = layout.metrics.style,
-                    color = colors.text,
-                    softWrap = false,
-                    maxLines = 1,
-                    modifier =
-                        Modifier
-                            .wrapContentWidth(Alignment.Start, unbounded = true)
-                            .graphicsLayer { translationX = -offset.value },
-                )
-            }
-        }
+        CodeText(text, layout, Modifier.weight(1f))
         if (!row.line.hasNewline) {
             GlyphIcon(
                 Glyph.NoNewline,
@@ -108,6 +94,37 @@ fun CodeLine(
                 tint = colors.subtle,
             )
         }
+    }
+}
+
+@Composable
+private fun CodeText(
+    text: AnnotatedString,
+    layout: FileLayout,
+    modifier: Modifier = Modifier,
+) {
+    val offset = layout.offset
+    if (offset == null) {
+        Text(text, modifier, OctavoTheme.colors.text, style = layout.metrics.style)
+        return
+    }
+    Box(
+        modifier
+            .clipToBounds()
+            .onSizeChanged { offset.updateBounds(layout.contentWidth, it.width.toFloat()) }
+            .scrollable(offset.scrollable, Orientation.Horizontal),
+    ) {
+        Text(
+            text = text,
+            style = layout.metrics.style,
+            color = OctavoTheme.colors.text,
+            softWrap = false,
+            maxLines = 1,
+            modifier =
+                Modifier
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .graphicsLayer { translationX = -offset.value },
+        )
     }
 }
 
@@ -168,6 +185,7 @@ private fun DiffLine.Kind.gutterColor(colors: OctavoColors): Color =
 
 private fun DiffRow.Line.toAnnotatedString(
     columns: Int?,
+    showsEmphasis: Boolean,
     colors: OctavoColors,
 ): AnnotatedString {
     // 1 行に全部を書いた生成物などで、描画が止まらないようにする
@@ -176,7 +194,7 @@ private fun DiffRow.Line.toAnnotatedString(
     val emphasisColor = if (line.kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis
     return buildAnnotatedString {
         append(wrapped.text)
-        emphasis.forEach { range ->
+        emphasis.takeIf { showsEmphasis }.orEmpty().forEach { range ->
             wrapped.ranges(range.first, range.last + 1).forEach {
                 addStyle(SpanStyle(background = emphasisColor), it.first, it.last + 1)
             }
