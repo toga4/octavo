@@ -8,16 +8,22 @@ import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
@@ -50,6 +56,23 @@ class GitHubClient(
             defaultRequest {
                 url("https://api.github.com/")
                 header("X-GitHub-Api-Version", "2022-11-28")
+            }
+        }
+
+    /** 転送先を自分で読む要求に使う。ktor が転送をたどると、転送先に送る項目を ktor の実装に任せることになる */
+    private val noRedirect = http.config { followRedirects = false }
+
+    /**
+     * GitHub が転送するファイル (Actions のログなど) の取得に使う。
+     *
+     * 転送先は GitHub の API とは別のホストなので、トークンを送らないように、認証と既定の項目を持たせない。
+     */
+    private val bare =
+        HttpClient(engine) {
+            followRedirects = false
+            install(HttpTimeout) {
+                connectTimeoutMillis = CONNECT_TIMEOUT_MILLIS
+                requestTimeoutMillis = REQUEST_TIMEOUT_MILLIS
             }
         }
 
@@ -132,6 +155,91 @@ class GitHubClient(
             headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
         }
 
+    /** REST API の POST で、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
+    suspend fun post(vararg path: String) {
+        val _ = send(HttpMethod.Post, path.asList()) {}
+    }
+
+    /**
+     * GitHub が別のホストへ転送するファイル (Actions のジョブのログなど) の、後ろの [maxBytes] バイトまでを返す。
+     *
+     * ファイルは数 MB から数十 MB になることがある。
+     * 転送先が範囲の指定に応じれば後ろだけを読み、応じなければ、読みながら後ろだけを残す。
+     * 転送先のホストにはトークンを送らない。転送先の URL は署名を含むため、失敗の文にも含めない。
+     * 始まりが途中で切れた最初の行は捨てる。
+     */
+    suspend fun downloadTail(
+        vararg path: String,
+        maxBytes: Int,
+    ): String {
+        val location = locate(path.asList())
+        try {
+            // 転送先が使う Azure Blob は、末尾からの範囲 (`bytes=-N`) を無視するため、大きさを先に調べる
+            val probe =
+                permits.withPermit {
+                    bare.prepareGet(location) { header(HttpHeaders.Range, "bytes=0-0") }.execute { response ->
+                        if (response.status == HttpStatusCode.PartialContent) {
+                            Probe(
+                                size = response.headers[HttpHeaders.ContentRange]?.substringAfter('/')?.toLongOrNull(),
+                            )
+                        } else {
+                            failUnlessSuccess(response.status, "")
+                            // 範囲の指定を無視した応答は、ファイル全体である
+                            Probe(whole = response.bodyAsChannel().readTail(maxBytes))
+                        }
+                    }
+                }
+            val start = maxOf(0L, (probe.size ?: 0L) - maxBytes)
+            val tail =
+                probe.whole
+                    ?: permits.withPermit {
+                        bare.prepareGet(location) { header(HttpHeaders.Range, "bytes=$start-") }.execute { response ->
+                            failUnlessSuccess(response.status, "")
+                            response.bodyAsChannel().readTail(maxBytes)
+                        }
+                    }
+            val text = tail.toByteArray().decodeToString()
+            return (if (start > 0 || tail.isCut) text.substringAfter('\n', "") else text).removePrefix(BOM)
+        } catch (e: IOException) {
+            // 時間切れの例外は、署名つきの URL を文に含む
+            throw GitHubException.Offline(IOException("ファイルを取得できない (${e::class.simpleName})"))
+        }
+    }
+
+    /**
+     * [path] のファイルの転送先を返す。
+     *
+     * リポジトリの名前を変えた後は、GitHub の API が別のパスの API へ転送する。
+     * その転送先は、トークンを付けて読み直す。
+     */
+    private suspend fun locate(path: List<String>): String {
+        var current = path
+        repeat(MAX_API_REDIRECTS) { _ ->
+            val reply = call(noRedirect, HttpMethod.Get, current) {}
+            if (reply.status.value !in REDIRECT_STATUSES) failUnlessSuccess(reply.status, reply.text)
+            // 転送先が https でなければ、署名つきの URL を暗号化せずに送ることになる
+            val location =
+                reply.headers[HttpHeaders.Location]?.takeIf { it.startsWith("https://") }
+                    ?: throw GitHubException.Unreadable(IllegalArgumentException("転送先が無い"))
+            val url = Url(location)
+            if (url.host != API_HOST) return location
+            current = url.segments
+        }
+        throw GitHubException.Unreadable(IllegalArgumentException("転送が続く"))
+    }
+
+    /** 範囲を指定した問い合わせの応答。範囲を無視した転送先は、ファイル全体を [whole] に残す */
+    private class Probe(
+        val size: Long? = null,
+        val whole: TailBuffer? = null,
+    )
+
+    private class Reply(
+        val status: HttpStatusCode,
+        val headers: Headers,
+        val text: String,
+    )
+
     /**
      * 同時に送る要求の数を絞る。
      *
@@ -145,48 +253,50 @@ class GitHubClient(
         path: List<String>,
         configure: HttpRequestBuilder.() -> Unit,
     ): String {
+        val reply = call(http, method, path, configure)
+        failUnlessSuccess(reply.status, reply.text)
+        return reply.text
+    }
+
+    /** 利用者のトークンを付けて GitHub の API を呼ぶ。応答が成功かどうかは確かめない */
+    private suspend fun call(
+        client: HttpClient,
+        method: HttpMethod,
+        path: List<String>,
+        configure: HttpRequestBuilder.() -> Unit,
+    ): Reply {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
         try {
-            val (status, text) =
+            val reply =
                 permits.withPermit {
                     val response =
-                        http.request {
+                        client.request {
                             this.method = method
                             url { appendPathSegments(path) }
                             header(HttpHeaders.Accept, "application/vnd.github+json")
                             bearerAuth(signedIn.token)
                             configure()
                         }
-                    response.status to response.bodyAsText()
+                    Reply(response.status, response.headers, response.bodyAsText())
                 }
-            if (status == HttpStatusCode.Unauthorized) {
+            if (reply.status == HttpStatusCode.Unauthorized) {
                 session.expire(signedIn.token)
                 throw GitHubException.SignedOut()
             }
-            if (!status.isSuccess()) {
-                throw GitHubException.BadStatus(status.value, errorMessage(text) ?: status.toString())
-            }
-            return text
+            return reply
         } catch (e: IOException) {
             throw GitHubException.Offline(e)
         }
     }
 
-    private fun errorMessage(body: String): String? =
-        try {
-            GitHubJson
-                .parseToJsonElement(body)
-                .jsonObject["message"]
-                ?.jsonPrimitive
-                ?.contentOrNull
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 10_000L
         const val REQUEST_TIMEOUT_MILLIS = 30_000L
         const val MAX_CONCURRENT_REQUESTS = 5
+        val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
+        const val MAX_API_REDIRECTS = 3
+        const val API_HOST = "api.github.com"
+        const val BOM = "\uFEFF"
     }
 }
 
@@ -199,3 +309,33 @@ internal inline fun <T> readingResponse(block: () -> T): T =
     } catch (e: IllegalArgumentException) {
         throw GitHubException.Unreadable(e)
     }
+
+private fun failUnlessSuccess(
+    status: HttpStatusCode,
+    body: String,
+) {
+    if (!status.isSuccess()) throw GitHubException.BadStatus(status.value, errorMessage(body) ?: status.toString())
+}
+
+private fun errorMessage(body: String): String? =
+    try {
+        GitHubJson
+            .parseToJsonElement(body)
+            .jsonObject["message"]
+            ?.jsonPrimitive
+            ?.contentOrNull
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+private suspend fun ByteReadChannel.readTail(maxBytes: Int): TailBuffer {
+    val tail = TailBuffer(maxBytes)
+    val chunk = ByteArray(CHUNK_BYTES)
+    while (true) {
+        val count = readAvailable(chunk)
+        if (count < 0) return tail
+        tail.append(chunk, count)
+    }
+}
+
+private const val CHUNK_BYTES = 8192
