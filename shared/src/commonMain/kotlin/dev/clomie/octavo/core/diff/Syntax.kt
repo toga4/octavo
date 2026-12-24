@@ -26,64 +26,75 @@ class Syntax internal constructor(
 ) {
     /** [lines] を続いたコードとして読み、行ごとの範囲を返す */
     fun highlight(lines: List<String>): List<List<SyntaxSpan>> {
-        // 前の行から続いているコメントか文字列の、終わりの記号
         var open: Open? = null
         return lines.map { line ->
             if (line.length > MAX_LENGTH) return@map emptyList()
             val spans = mutableListOf<SyntaxSpan>()
             var index = 0
             while (index < line.length) {
-                val current = open
-                if (current != null) {
-                    val end = line.indexOf(current.terminator, index)
-                    val next = if (end < 0) line.length else end + current.terminator.length
-                    if (current.isComment) spans += SyntaxSpan(index, next, SyntaxSpan.Kind.Comment)
-                    index = next
-                    if (end >= 0) open = null
-                    continue
-                }
-                val comment = lineComments.firstOrNull { line.startsWith(it, index) && startsComment(line, index) }
-                val quote = multilineQuotes.firstOrNull { line.startsWith(it, index) }
-                val char = line[index]
-                when {
-                    blockComment != null && line.startsWith(blockComment.first, index) -> {
-                        spans += SyntaxSpan(index, index + blockComment.first.length, SyntaxSpan.Kind.Comment)
-                        index += blockComment.first.length
-                        open = Open(blockComment.second, isComment = true)
-                    }
-
-                    comment != null -> {
-                        spans += SyntaxSpan(index, line.length, SyntaxSpan.Kind.Comment)
-                        index = line.length
-                    }
-
-                    quote != null -> {
-                        index += quote.length
-                        open = Open(quote, isComment = false)
-                    }
-
-                    quotes.any { line.startsWith(it, index) } -> {
-                        index = endOfString(line, index)
-                    }
-
-                    char.isWordStart() -> {
-                        var end = index + 1
-                        while (end < line.length && line[end].isWordPart()) end++
-                        kindOf(line.substring(index, end))?.let { spans += SyntaxSpan(index, end, it) }
-                        index = end
-                    }
-
-                    // 数の後ろに続く文字 (0xFF など) を、名前として読まない
-                    char.isDigit() -> {
-                        while (index < line.length && line[index].isWordPart()) index++
-                    }
-
-                    else -> {
-                        index++
-                    }
-                }
+                val token = open?.let { readOpen(line, index, it) } ?: readToken(line, index)
+                if (token.kind != null) spans += SyntaxSpan(index, token.end, token.kind)
+                open = token.open
+                index = token.end
             }
             spans.joinComments()
+        }
+    }
+
+    /** 前から続いているコメントか文字列の残りを読む */
+    private fun readOpen(
+        line: String,
+        start: Int,
+        open: Open,
+    ): Token {
+        val kind = if (open.isComment) SyntaxSpan.Kind.Comment else null
+        val end = line.indexOf(open.terminator, start)
+        return if (end < 0) Token(line.length, kind, open) else Token(end + open.terminator.length, kind)
+    }
+
+    private fun readToken(
+        line: String,
+        start: Int,
+    ): Token {
+        val char = line[start]
+        return readComment(line, start) ?: readString(line, start) ?: when {
+            char.isWordStart() -> {
+                val end = line.endOfWord(start)
+                Token(end, kindOf(line.substring(start, end)))
+            }
+
+            // 数の後ろに続く文字 (0xFF など) を、名前として読まない
+            char.isDigit() -> {
+                Token(line.endOfWord(start))
+            }
+
+            else -> {
+                Token(start + 1)
+            }
+        }
+    }
+
+    private fun readComment(
+        line: String,
+        start: Int,
+    ): Token? {
+        if (blockComment != null && line.startsWith(blockComment.first, start)) {
+            val open = Open(blockComment.second, isComment = true)
+            return Token(start + blockComment.first.length, SyntaxSpan.Kind.Comment, open)
+        }
+        val isComment = lineComments.any { line.startsWith(it, start) } && startsComment(line, start)
+        return if (isComment) Token(line.length, SyntaxSpan.Kind.Comment) else null
+    }
+
+    private fun readString(
+        line: String,
+        start: Int,
+    ): Token? {
+        val multiline = multilineQuotes.firstOrNull { line.startsWith(it, start) }
+        return when {
+            multiline != null -> Token(start + multiline.length, open = Open(multiline, isComment = false))
+            quotes.any { line.startsWith(it, start) } -> Token(endOfString(line, start))
+            else -> null
         }
     }
 
@@ -129,6 +140,14 @@ class Syntax internal constructor(
             joined
         }
 
+    /** 色分けの単位。[open] は、[end] より後ろにも続くコメントか文字列 */
+    private class Token(
+        val end: Int,
+        val kind: SyntaxSpan.Kind? = null,
+        val open: Open? = null,
+    )
+
+    /** 終わりの記号まで続くコメントか文字列 */
     private class Open(
         val terminator: String,
         val isComment: Boolean,
@@ -149,3 +168,9 @@ class Syntax internal constructor(
 private fun Char.isWordStart() = isLetter() || this == '_' || this == '@'
 
 private fun Char.isWordPart() = isLetterOrDigit() || this == '_'
+
+private fun String.endOfWord(start: Int): Int {
+    var end = start + 1
+    while (end < length && this[end].isWordPart()) end++
+    return end
+}

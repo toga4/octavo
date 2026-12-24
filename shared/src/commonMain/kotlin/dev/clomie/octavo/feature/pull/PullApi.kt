@@ -2,15 +2,18 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
-import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
+import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.github.allChecks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
@@ -33,10 +36,12 @@ data class Pull(
     val reviewers: List<Reviewer>,
     /** レビューの承認が要らないときは null */
     val isReviewSatisfied: Boolean?,
-    val unresolvedThreads: Int,
+    val unresolvedThreads: PartialCount,
     val commits: Int,
     val labels: List<String>,
     val canChangeState: Boolean,
+    /** 読めない項目があったときの、GitHub の説明 */
+    val error: String? = null,
 )
 
 enum class PullState { Draft, Open, Merged, Closed }
@@ -64,65 +69,41 @@ class PullApi(
     private val gitHub: GitHubClient,
 ) {
     suspend fun load(ref: PullRequestRef): Pull {
-        val checks = mutableListOf<CheckNode>()
-        var after: String? = null
-        while (true) {
-            val node =
-                gitHub
-                    .graphql<PullData>(PULL_QUERY, allowPartial = true) {
-                        put("owner", ref.owner)
-                        put("repo", ref.repo)
-                        put("number", ref.number)
-                        put("after", after)
-                    }.repository.pullRequest
-            val contexts =
-                node.lastCommit.values
-                    .firstOrNull()
-                    ?.commit
-                    ?.statusCheckRollup
-                    ?.contexts
-            checks += contexts?.values.orEmpty()
-            if (contexts?.pageInfo?.hasNextPage != true) return node.toPull(ref, CheckSummary.of(checks))
-            after = contexts.pageInfo.endCursor
-        }
+        val response =
+            gitHub.graphql<PullData>(PULL_QUERY) {
+                put("owner", ref.owner)
+                put("repo", ref.repo)
+                put("number", ref.number)
+            }
+        val node = response.readable.repository.pullRequest
+        val checks = node.lastCommit.allChecks(gitHub, node.id)
+        return node.toPull(ref, CheckSummary.of(checks)).copy(error = response.error)
     }
 
     suspend fun perform(
         action: PullAction,
         pull: Pull,
     ) {
-        gitHub.graphql<Map<String, JsonElement>>(
-            "mutation(\$id: ID!) { ${action.mutation}(input: {pullRequestId: \$id}) { clientMutationId } }",
-        ) { put("id", pull.id) }
+        gitHub
+            .graphql<Map<String, JsonElement>>(
+                "mutation(\$id: ID!) { ${action.mutation}(input: {pullRequestId: \$id}) { clientMutationId } }",
+            ) { put("id", pull.id) }
+            .complete()
     }
 
     private companion object {
         const val PULL_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
+            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
                   id title body state isDraft createdAt additions deletions changedFiles
                   headRefName baseRefName reviewDecision viewerCanUpdate
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
-                  reviewThreads(first: 100) { nodes { isResolved } }
-                  labels(first: 20) { nodes { name } }
+                  ${ReviewThreadNode.FIELDS}
+                  labels(first: 100) { ${Nodes.PAGE_INFO} nodes { name } }
                   commits { totalCount }
-                  lastCommit: commits(last: 1) {
-                    nodes {
-                      commit {
-                        statusCheckRollup {
-                          contexts(first: 100, after: ${'$'}after) {
-                            pageInfo { hasNextPage endCursor }
-                            nodes {
-                              ${CheckNode.FIELDS}
-                              ... on RequirableByPullRequest { isRequired(pullRequestNumber: ${'$'}number) }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
+                  lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
               }
             }
@@ -156,12 +137,12 @@ private class PullNode(
     val reviewDecision: String? = null,
     val viewerCanUpdate: Boolean,
     val author: ActorNode? = null,
-    val reviewRequests: Nodes<ReviewRequestNode> = Nodes(),
-    val latestOpinionatedReviews: Nodes<ReviewNode> = Nodes(),
-    val reviewThreads: Nodes<ThreadNode> = Nodes(),
-    val labels: Nodes<LabelNode> = Nodes(),
+    val reviewRequests: Nodes<ReviewRequestNode>? = null,
+    val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
+    val reviewThreads: Nodes<ReviewThreadNode>,
+    val labels: Nodes<LabelNode>? = null,
     val commits: Count,
-    val lastCommit: Nodes<CommitNode>,
+    val lastCommit: Last<CommitNode>,
 ) {
     fun toPull(
         ref: PullRequestRef,
@@ -188,17 +169,13 @@ private class PullNode(
         checks = checks,
         reviewers = Reviewer.of(reviewRequests, latestOpinionatedReviews),
         isReviewSatisfied = reviewDecision?.let { it == "APPROVED" },
-        unresolvedThreads = reviewThreads.values.count { !it.isResolved },
+        unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
         commits = commits.totalCount,
-        labels = labels.values.map { it.name },
+        // 1 ページに収まらないほど多いラベルは、並べても読めないため捨てる
+        labels = labels?.firstPage().orEmpty().map { it.name },
         canChangeState = viewerCanUpdate,
     )
 }
-
-@Serializable
-private class ThreadNode(
-    val isResolved: Boolean,
-)
 
 @Serializable
 private class LabelNode(

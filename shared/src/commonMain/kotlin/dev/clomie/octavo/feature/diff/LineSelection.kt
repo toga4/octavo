@@ -67,21 +67,21 @@ private fun List<DiffRow>.linesAround(index: Int): IntRange {
 
 /** 選んだ行を、コメントの場所に直す。変更後の行を 1 つでも含むなら、変更後の行番号で示す */
 internal fun DiffRowList.anchorOf(selection: LineSelection): NoteAnchor? {
-    val lines = indicesOf(selection)?.map { (rows[it] as DiffRow.Line).line } ?: return null
-    val after = lines.filter { it.newNumber != null }
-    return if (after.isNotEmpty()) {
-        NoteAnchor(
-            Note.Side.After,
-            after.first().newNumber!!,
-            after.last().newNumber!!,
-            after.map { it.text },
-        )
-    } else {
-        NoteAnchor(
-            Note.Side.Before,
-            lines.first().oldNumber!!,
-            lines.last().oldNumber!!,
-            lines.map { it.text },
-        )
-    }
+    val selected = indicesOf(selection)?.mapNotNull { rows[it] as? DiffRow.Line } ?: return null
+    val side = if (selected.any { it.line.newNumber != null }) Note.Side.After else Note.Side.Before
+    val lines = selected.numberedIn(side)
+    return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.text })
 }
+
+/** 変更前か変更後の片方の版での行番号を付けた行 */
+internal class NumberedLine(
+    val number: Int,
+    val row: DiffRow.Line,
+)
+
+/** [side] の版にある行 */
+internal fun List<DiffRow.Line>.numberedIn(side: Note.Side): List<NumberedLine> =
+    mapNotNull { row ->
+        val number = if (side == Note.Side.After) row.line.newNumber else row.line.oldNumber
+        number?.let { NumberedLine(it, row) }
+    }

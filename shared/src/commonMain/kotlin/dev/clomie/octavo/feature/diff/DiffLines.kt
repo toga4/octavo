@@ -63,7 +63,8 @@ fun CodeLine(
     val kind = row.line.kind
     val text =
         remember(row, layout.columns, isSelected, colors) {
-            row.toAnnotatedString(layout.columns, showsEmphasis = !isSelected, colors)
+            val columns = if (row.line.hasNewline) layout.columns else layout.columns?.minus(NO_NEWLINE_COLUMNS)
+            row.toAnnotatedString(columns, showsEmphasis = !isSelected, colors)
         }
     Row(
         modifier
@@ -81,40 +82,49 @@ fun CodeLine(
             textAlign = TextAlign.End,
             softWrap = false,
             maxLines = 1,
+            modifier = Modifier.width(layout.gutterWidth).padding(end = 4.dp),
+        )
+        CodeText(text, layout, Modifier.weight(1f))
+        if (!row.line.hasNewline) {
+            GlyphIcon(
+                Glyph.NoNewline,
+                "末尾に改行が無い",
+                Modifier.align(Alignment.Bottom),
+                size = 14.dp,
+                tint = colors.subtle,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CodeText(
+    text: AnnotatedString,
+    layout: FileLayout,
+    modifier: Modifier = Modifier,
+) {
+    val offset = layout.offset
+    if (offset == null) {
+        Text(text, modifier, OctavoTheme.colors.text, style = layout.metrics.style)
+        return
+    }
+    Box(
+        modifier
+            .clipToBounds()
+            .onSizeChanged { offset.updateBounds(layout.contentWidth, it.width.toFloat()) }
+            .scrollable(offset.scrollable, Orientation.Horizontal),
+    ) {
+        Text(
+            text = text,
+            style = layout.metrics.style,
+            color = OctavoTheme.colors.text,
+            softWrap = false,
+            maxLines = 1,
             modifier =
                 Modifier
-                    .width(layout.gutterWidth)
-                    .padding(end = 4.dp),
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .graphicsLayer { translationX = -offset.value },
         )
-        val offset = layout.offset
-        if (offset == null) {
-            Text(
-                text = text,
-                style = layout.metrics.style,
-                color = colors.text,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clipToBounds()
-                    .onSizeChanged { offset.updateBounds(layout.contentWidth, it.width.toFloat()) }
-                    .scrollable(offset.scrollable, Orientation.Horizontal),
-            ) {
-                Text(
-                    text = text,
-                    style = layout.metrics.style,
-                    color = colors.text,
-                    softWrap = false,
-                    maxLines = 1,
-                    modifier =
-                        Modifier
-                            .wrapContentWidth(Alignment.Start, unbounded = true)
-                            .graphicsLayer { translationX = -offset.value },
-                )
-            }
-        }
     }
 }
 
@@ -184,11 +194,9 @@ private fun DiffRow.Line.toAnnotatedString(
     val emphasisColor = if (line.kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis
     return buildAnnotatedString {
         append(wrapped.text)
-        if (showsEmphasis) {
-            emphasis.forEach { range ->
-                wrapped.ranges(range.first, range.last + 1).forEach {
-                    addStyle(SpanStyle(background = emphasisColor), it.first, it.last + 1)
-                }
+        emphasis.takeIf { showsEmphasis }.orEmpty().forEach { range ->
+            wrapped.ranges(range.first, range.last + 1).forEach {
+                addStyle(SpanStyle(background = emphasisColor), it.first, it.last + 1)
             }
         }
         syntax.forEach { span ->
@@ -205,6 +213,9 @@ private fun SyntaxSpan.Kind.color(colors: OctavoColors): Color =
         SyntaxSpan.Kind.Type -> colors.type
         SyntaxSpan.Kind.Comment -> colors.comment
     }
+
+/** [Glyph.NoNewline] を置くために空ける文字数 */
+private const val NO_NEWLINE_COLUMNS = 3
 
 /** 色分けと強調は、これより長い行には付かない */
 private const val MAX_SHOWN = 3000

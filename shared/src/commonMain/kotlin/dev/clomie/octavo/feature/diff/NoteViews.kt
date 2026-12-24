@@ -63,6 +63,27 @@ internal fun NoteBubble(
     }
 }
 
+/** 書いた行が見つからないコメント。何について書いたかが分かるように、書いた時点のコードも見せる */
+@Composable
+internal fun DetachedNotes(
+    notes: List<Note>,
+    layout: FileLayout,
+    onRemove: (Int) -> Unit,
+) {
+    Column {
+        notes.forEach { note ->
+            Column(Modifier.besideGutter(layout), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                NoteCode(note, layout.metrics.style)
+                NoteBubble(note, { onRemove(note.id) }, showsRange = true)
+            }
+        }
+    }
+}
+
+/** 行番号の列を空けて、コードの幅に置く */
+internal fun Modifier.besideGutter(layout: FileLayout): Modifier =
+    padding(start = layout.gutterWidth, top = 4.dp, end = 8.dp, bottom = 6.dp)
+
 /** コメントを付けた行の、書いた時点のコード */
 @Composable
 internal fun NoteCode(

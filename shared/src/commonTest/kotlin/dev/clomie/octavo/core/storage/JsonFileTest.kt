@@ -10,7 +10,8 @@ import kotlin.test.assertEquals
 
 class JsonFileTest {
     private val fileSystem = FakeFileSystem()
-    private val path = "/data/names.json".toPath()
+    private val directory = "/data".toPath()
+    private val path = directory / "names.json"
 
     @Test
     fun keepsValueAfterRestart() =
@@ -24,13 +25,13 @@ class JsonFileTest {
 
             assertEquals(listOf("a", "b"), file.state.value)
             assertEquals(listOf("a", "b"), reopened.state.value)
-            assertEquals(listOf(path), fileSystem.list(path.parent!!))
+            assertEquals(listOf(path), fileSystem.list(directory))
         }
 
     @Test
     fun usesDefaultWhenFileIsBroken() =
         runTest {
-            fileSystem.createDirectories(path.parent!!)
+            fileSystem.createDirectories(directory)
             fileSystem.write(path) { writeUtf8("[1") }
 
             val file = newFile()
@@ -39,5 +40,6 @@ class JsonFileTest {
             assertEquals(listOf("a"), file.state.value)
         }
 
-    private fun newFile() = JsonFile(fileSystem, path, ListSerializer(String.serializer()), listOf("a"))
+    private fun newFile() =
+        JsonFile(fileSystem, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
 }

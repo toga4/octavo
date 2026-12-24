@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.notes.Note
+import kotlin.math.abs
 
 /** 1 つのファイルのコメントを見せる場所 */
 internal class NotePlacement(
@@ -32,14 +33,16 @@ internal fun DiffRowList.place(notes: List<Note>): NotePlacement {
 
 /** [note] の最後の行 */
 private fun DiffRowList.findRow(note: Note): DiffRow.Line? {
-    fun DiffRow.Line.number() = if (note.side == Note.Side.After) line.newNumber else line.oldNumber
-    val lines = rows.filterIsInstance<DiffRow.Line>().filter { it.number() != null }
     val size = note.code.size
-    return (0..lines.size - size)
-        .filter { start ->
-            (0 until size).all { lines[start + it].line.text == note.code[it] } &&
-                // 省いた所をまたぐ並びは、続いた行ではない
-                lines[start + size - 1].number()!! - lines[start].number()!! == size - 1
-        }.minByOrNull { kotlin.math.abs(lines[it].number()!! - note.start) }
-        ?.let { lines[it + size - 1] }
+    return rows
+        .filterIsInstance<DiffRow.Line>()
+        .numberedIn(note.side)
+        .windowed(size)
+        .filter { lines ->
+            // 省いた所をまたぐ並びは、続いた行ではない
+            lines.last().number - lines.first().number == size - 1 &&
+                lines.indices.all { lines[it].row.line.text == note.code[it] }
+        }.minByOrNull { abs(it.first().number - note.start) }
+        ?.last()
+        ?.row
 }

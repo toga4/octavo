@@ -34,45 +34,52 @@ import kotlin.test.assertTrue
 class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
     private val added = mutableListOf<String>()
-    private val actions =
-        object : DiffActions by NoDiffActions {
-            override fun toggleFile(path: String) = update(path) { it.copy(isOpen = !it.isOpen) }
 
-            override fun toggleViewed(path: String) =
-                update(path) { it.copy(isViewed = !it.isViewed, isOpen = it.isViewed) }
-
-            override fun show(path: String) {
-                state = state.copy(target = path)
+    private fun perform(action: DiffAction) {
+        when (action) {
+            is DiffAction.ToggleFile -> {
+                update(action.path) { it.copy(isOpen = !it.isOpen) }
             }
 
-            override fun onTargetShown() {
+            is DiffAction.ToggleViewed -> {
+                update(action.path) { it.copy(isViewed = !it.isViewed, isOpen = it.isViewed) }
+            }
+
+            is DiffAction.Show -> {
+                state = state.copy(target = action.path)
+            }
+
+            is DiffAction.TargetShown -> {
                 state = state.copy(target = null)
             }
 
-            override fun selectLine(
-                path: String,
-                row: DiffRow.Line,
-            ) {
-                val file = state.files.single { it.file.path == path }
-                state = state.copy(selection = file.select(row, state.selection))
+            is NoteAction.SelectLine -> {
+                state = state.select(action.path, action.row)
             }
 
-            override fun clearSelection() {
+            is NoteAction.ClearSelection -> {
                 state = state.copy(selection = null)
             }
 
-            override fun addNote(text: String) {
-                added += text
-                clearSelection()
+            is NoteAction.Add -> {
+                addNote(action.text)
             }
 
-            private fun update(
-                path: String,
-                transform: (DiffFileState) -> DiffFileState,
-            ) {
-                state = state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
-            }
+            else -> {}
         }
+    }
+
+    private fun addNote(text: String) {
+        added += text
+        perform(NoteAction.ClearSelection)
+    }
+
+    private fun update(
+        path: String,
+        transform: (DiffFileState) -> DiffFileState,
+    ) {
+        state = state.copy(files = state.files.map { if (it.file.path == path) transform(it) else it })
+    }
 
     @Test
     fun movesToSelectedFile() =
@@ -93,7 +100,8 @@ class DiffScreenTest {
             showDiff()
             val path = state.files[29].file.path
             // ファイルの途中まで進む
-            list().performScrollToIndex(checkNotNull(state.sections().indexOfFile(path)) + 5)
+            val sections = state.sections()
+            list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
             assertEquals(HEADER_TOP, top("Feature30.kt"))
 
             onNode(hasContentDescription("確認済み") and isToggleable() and isInHeaderOf("Feature30.kt")).performClick()
@@ -129,7 +137,7 @@ class DiffScreenTest {
             onAllNodes(isSelectable()).onFirst().performClick()
             onNodeWithText("追加").assertIsNotEnabled()
             onNodeWithContentDescription("コメント").performTextInput("ここを直して")
-            runOnIdle { actions.clearSelection() }
+            runOnIdle { perform(NoteAction.ClearSelection) }
             onNodeWithContentDescription("コメント").assertDoesNotExist()
 
             onAllNodes(isSelectable()).onFirst().performClick()
@@ -141,7 +149,10 @@ class DiffScreenTest {
             onNodeWithText("ここを直して").assertDoesNotExist()
         }
 
-    private fun ComposeUiTest.showDiff() = setContent { OctavoTheme { DiffScreen(state, DisplaySettings(), actions) } }
+    private fun ComposeUiTest.showDiff() =
+        setContent {
+            OctavoTheme { DiffScreen(state, DisplaySettings(), ::perform, onBack = {}, onOpenInBrowser = {}) }
+        }
 
     private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
 

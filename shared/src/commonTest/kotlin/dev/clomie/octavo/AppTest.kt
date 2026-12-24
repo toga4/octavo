@@ -43,6 +43,47 @@ abstract class AppTest {
         }
 
     @Test
+    fun requestsNewCodeAfterSigningOut() =
+        runComposeUiTest {
+            var codes = 0
+            val platform =
+                FakePlatform { request ->
+                    when (request.url.encodedPath) {
+                        "/login/device/code" -> {
+                            codes++
+                            respond(
+                                """{"device_code":"d","user_code":"CODE-$codes","verification_uri":"https://github.com/login/device","interval":0}""",
+                            )
+                        }
+
+                        // 1 つ目のコードだけを承認する
+                        "/login/oauth/access_token" -> {
+                            val answer =
+                                if (codes ==
+                                    1
+                                ) {
+                                    """"access_token":"token-1""""
+                                } else {
+                                    """"error":"slow_down","interval":60"""
+                                }
+                            respond("{$answer}")
+                        }
+
+                        else -> {
+                            respond("{}")
+                        }
+                    }
+                }
+            setContent { App(AppContainer(platform)) }
+            waitUntilExactlyOneExists(hasText("自分の PR", substring = true))
+            onNodeWithContentDescription("設定").performClick()
+
+            onNodeWithText("ログアウト").performClick()
+
+            waitUntilExactlyOneExists(hasText("CODE-2"))
+        }
+
+    @Test
     fun signsOut() =
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
@@ -126,17 +167,18 @@ abstract class AppTest {
 
     private companion object {
         const val PULLS = """
-            {"data": {"requested": {"nodes": []}, "nodes": [], "mine": {"nodes": [{
+            {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{
               "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
               "updatedAt": "2026-01-02T03:04:05Z",
-              "repository": {"name": "octavo", "owner": {"login": "toga4"}}
-            }]}}}
+              "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+              "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
+            }]}, "nodes": []}}
         """
         const val ENTRIES = """
             {"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",
               "changedFiles": 1,
-              "files": {"nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
+              "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}
         """
         const val GENERATED = """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
@@ -149,6 +191,7 @@ abstract class AppTest {
               "id": "a", "title": "差分を読みやすくする", "body": "本文の文章", "state": "OPEN", "isDraft": true,
               "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
               "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
+              "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},
               "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
             }}}}
         """

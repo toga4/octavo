@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +27,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -37,12 +41,14 @@ import dev.clomie.octavo.core.notes.NoteAnchor
 internal fun NoteEditor(
     anchor: NoteAnchor,
     draft: TextFieldState,
-    onMove: (SelectionEdge, Int) -> Unit,
-    onCancel: () -> Unit,
-    onAdd: () -> Unit,
+    onPerform: (NoteAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = { onPerform(NoteAction.ClearSelection) },
+    )
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier =
@@ -58,38 +64,29 @@ internal fun NoteEditor(
                 style = OctavoTheme.type.label,
                 modifier = Modifier.weight(1f),
             )
-            EdgeButtons("始", "始まり") { onMove(SelectionEdge.First, it) }
-            EdgeButtons("終", "終わり") { onMove(SelectionEdge.Last, it) }
+            EdgeButtons("始", "始まり") { onPerform(NoteAction.MoveSelection(SelectionEdge.First, it)) }
+            EdgeButtons("終", "終わり") { onPerform(NoteAction.MoveSelection(SelectionEdge.Last, it)) }
         }
-        BasicTextField(
-            state = draft,
-            textStyle = OctavoTheme.type.body.copy(color = colors.text),
-            cursorBrush = SolidColor(colors.mark),
-            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "コメント" },
-            decorator = { field ->
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(colors.background, FieldShape)
-                        .border(1.dp, colors.line, FieldShape)
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                ) {
-                    if (draft.text.isEmpty()) {
-                        Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
-                    }
-                    field()
-                }
-            },
-        )
+        NoteField(draft)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            GlyphButton(Glyph.Close, "やめる", onCancel, glyphSize = 17.dp)
+            GlyphButton(
+                Glyph.Close,
+                "やめる",
+                onClick = {
+                    draft.clearText()
+                    onPerform(NoteAction.ClearSelection)
+                },
+                glyphSize = 17.dp,
+            )
             PillButton(
-                onClick = onAdd,
+                onClick = {
+                    onPerform(NoteAction.Add(draft.text.toString()))
+                    draft.clearText()
+                },
                 enabled = draft.text.isNotBlank(),
                 color = colors.mark,
                 contentColor = colors.onMark,
@@ -97,6 +94,32 @@ internal fun NoteEditor(
             ) { Text("追加", fontSize = 13.sp) }
         }
     }
+}
+
+@Composable
+private fun NoteField(draft: TextFieldState) {
+    val colors = OctavoTheme.colors
+    BasicTextField(
+        state = draft,
+        textStyle = OctavoTheme.type.body.copy(color = colors.text),
+        cursorBrush = SolidColor(colors.mark),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "コメント" },
+        decorator = { field ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.background, FieldShape)
+                    .border(1.dp, colors.line, FieldShape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+            ) {
+                if (draft.text.isEmpty()) {
+                    Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
+                }
+                field()
+            }
+        },
+    )
 }
 
 @Composable

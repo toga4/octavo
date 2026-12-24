@@ -24,6 +24,7 @@ class DiffScreens {
             "diff-folded",
             state
                 .copy(
+                    omittedFiles = 120,
                     files =
                         state.files.map {
                             it.copy(isOpen = it.file.kind != FileKind.Source || it.file.hunks == null)
@@ -46,58 +47,19 @@ class DiffScreens {
 
         fun line(number: Int) =
             file.content.rows.first { it is DiffRow.Line && it.line.newNumber == number } as DiffRow.Line
-        val selection = file.select(line(27), file.select(line(25), null))
-        render("diff-editor", state.copy(selection = selection))
+        render("diff-editor", state.select(file.file.path, line(25)).select(file.file.path, line(27)))
     }
 
     private fun viewedState() =
-        state.copy(files = state.files.mapIndexed { index, it -> it.copy(isViewed = index == 0, isOpen = index > 0) })
+        state
+            .copy(
+                files = state.files.mapIndexed { index, file -> file.copy(isViewed = index == 0, isOpen = index > 0) },
+            )
 
     private fun render(
         name: String,
         state: DiffUiState,
         settings: DisplaySettings = DisplaySettings(),
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, NoDiffActions) }
-}
-
-internal object NoDiffActions : DiffActions {
-    override fun back() = Unit
-
-    override fun retry() = Unit
-
-    override fun toggleKind(kind: FileKind) = Unit
-
-    override fun toggleFile(path: String) = Unit
-
-    override fun toggleViewed(path: String) = Unit
-
-    override fun show(path: String) = Unit
-
-    override fun onTargetShown() = Unit
-
-    override fun reveal(
-        path: String,
-        gap: DiffRow.Gap,
-    ) = Unit
-
-    override fun selectLine(
-        path: String,
-        row: DiffRow.Line,
-    ) = Unit
-
-    override fun moveSelection(
-        edge: SelectionEdge,
-        step: Int,
-    ) = Unit
-
-    override fun clearSelection() = Unit
-
-    override fun addNote(text: String) = Unit
-
-    override fun removeNote(id: Int) = Unit
-
-    override fun setCodeSize(size: Int) = Unit
-
-    override fun openInBrowser(url: String) = Unit
+    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, onPerform = {}, onBack = {}, onOpenInBrowser = {}) }
 }

@@ -61,7 +61,9 @@ object DiffSamples {
             +            lineDisplay = LineDisplay.entries.getOrElse(p[LINE_DISPLAY] ?: 0) { LineDisplay.Wrap },
                      )
                  }
-             }
+            -}
+            \ No newline at end of file
+            +}
             """,
         )
 
