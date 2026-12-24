@@ -1,0 +1,153 @@
+package dev.clomie.octavo.feature.diff
+
+import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.Session
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class DiffApiTest {
+    private val ref = PullRequestRef("toga4", "octavo", 42)
+
+    @Test
+    fun readsFiles() =
+        runTest {
+            val diff = api(FakeDiff(PATCHES, CHANGE_TYPES, generated = setOf("api/Client.kt"))).load(ref)
+
+            assertEquals("題名", diff.title)
+            assertEquals(
+                listOf(
+                    "src/Line.kt" to FileKind.Source,
+                    "src/LineTest.kt" to FileKind.Test,
+                    "api/Client.kt" to FileKind.Generated,
+                    "src/New.kt" to FileKind.Source,
+                    "logo.png" to FileKind.Source,
+                ),
+                diff.files.map { it.path to it.kind },
+            )
+            val (changed, added, _, renamed, binary) = diff.files
+            assertEquals(1, changed.hunks?.size)
+            assertEquals(listOf(false, true), listOf(changed.isWhole, added.isWhole))
+            assertEquals("src/Old.kt", renamed.previousPath)
+            assertEquals(emptyList(), renamed.hunks)
+            assertNull(binary.hunks)
+        }
+
+    @Test
+    fun readsAllPages() =
+        runTest {
+            val paths = (1..250).map { "src/File$it.kt" }
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+
+            val diff =
+                api(FakeDiff(patches, paths.associateWith { "MODIFIED" }, generated = setOf(paths.last()))).load(ref)
+
+            assertEquals(paths, diff.files.map { it.path })
+            assertEquals(listOf(paths.last()), diff.files.filter { it.kind == FileKind.Generated }.map { it.path })
+        }
+
+    @Test
+    fun readsLinesOfFile() =
+        runTest {
+            val engine = MockEngine { respond("a\r\nb\n\n") }
+
+            val lines = DiffApi(GitHubClient(engine, session())).lines(ref, "abc", "src/a file.kt")
+
+            assertEquals(listOf("a", "b", ""), lines)
+            assertEquals(
+                "https://api.github.com/repos/toga4/octavo/contents/src/a%20file.kt?ref=abc",
+                engine.requestHistory
+                    .single()
+                    .url
+                    .toString(),
+            )
+        }
+
+    private suspend fun api(diff: FakeDiff) = DiffApi(GitHubClient(diff.engine(), session()))
+
+    private suspend fun session() = Session(FakeTokenStore("token-1")).apply { restore() }
+
+    /** 1 ページの大きさや、まとめて問い合わせる数に合わせて答える GitHub */
+    private class FakeDiff(
+        private val patches: List<String>,
+        private val changeTypes: Map<String, String>,
+        private val generated: Set<String>,
+    ) {
+        fun engine() =
+            MockEngine { request ->
+                val body = request.body.toByteArray().decodeToString()
+                val page = request.url.parameters["page"]?.toInt()
+                when {
+                    page != null -> {
+                        respond(patches.chunked(100)[page - 1].joinToString(",", "[", "]"))
+                    }
+
+                    "isGenerated" in body -> {
+                        val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }
+                        val files =
+                            paths.joinToString { (index, path) ->
+                                """"f$index": {"isGenerated": ${path in generated}}"""
+                            }
+                        respond("""{"data": {"repository": {"object": {$files}}}}""")
+                    }
+
+                    else -> {
+                        val start =
+                            After
+                                .find(body)
+                                ?.groupValues
+                                ?.get(1)
+                                ?.toInt() ?: 0
+                        val entries = changeTypes.entries.drop(start).take(100)
+                        val nodes = entries.joinToString { """{"path": "${it.key}", "changeType": "${it.value}"}""" }
+                        val hasNext = start + 100 < changeTypes.size
+                        respond(
+                            """{"data": {"repository": {"pullRequest": {
+                                "title": "題名", "headRefOid": "head", "baseRefOid": "base",
+                                "changedFiles": ${changeTypes.size},
+                                "files": {
+                                  "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},
+                                  "nodes": [$nodes]
+                                }
+                            }}}}""",
+                        )
+                    }
+                }
+            }
+
+        private companion object {
+            val PathVariable = Regex(""""p(\d+)":"([^"]+)"""")
+            val After = Regex(""""after":"(\d+)"""")
+        }
+    }
+
+    private companion object {
+        val CHANGE_TYPES =
+            mapOf(
+                "src/Line.kt" to "MODIFIED",
+                "src/LineTest.kt" to "ADDED",
+                "api/Client.kt" to "DELETED",
+                "src/New.kt" to "RENAMED",
+                "logo.png" to "ADDED",
+            )
+        val PATCHES =
+            listOf(
+                """{"filename": "src/Line.kt", "status": "modified", "additions": 1, "deletions": 1,
+                    "patch": "@@ -1 +1 @@\n-a\n+b"}""",
+                """{"filename": "src/LineTest.kt", "status": "added", "additions": 1, "deletions": 0,
+                    "patch": "@@ -0,0 +1 @@\n+a"}""",
+                """{"filename": "api/Client.kt", "status": "removed", "additions": 0, "deletions": 1,
+                    "patch": "@@ -1 +0,0 @@\n-a"}""",
+                """{"filename": "src/New.kt", "status": "renamed", "additions": 0, "deletions": 0,
+                    "previous_filename": "src/Old.kt"}""",
+                """{"filename": "logo.png", "status": "added", "additions": 0, "deletions": 0}""",
+            )
+    }
+}
