@@ -16,6 +16,9 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo.app/pull/42#issuecomment-1",
             "差分を読みやすくする https://github.com/toga4/octavo.app/pull/42 を見て",
             "[#42](https://github.com/toga4/octavo.app/pull/42)。",
+            "See https://github.com/toga4/octavo.app/pull/42.",
+            "https://github.com/toga4/octavo.app/pull/42, please!",
+            "見た? https://github.com/toga4/octavo.app/pull/42?!",
             "https://example.com/ https://github.com/toga4/octavo.app/pull/42",
         ).forEach { assertEquals(pull, GitHubLink.find(it), it) }
     }

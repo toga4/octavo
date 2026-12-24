@@ -30,12 +30,7 @@ class DeviceFlow(
 
     /** GitHub の画面に入力するコードを受け取る */
     suspend fun requestCode(): DeviceCode {
-        val body =
-            try {
-                post("https://github.com/login/device/code", "scope" to SCOPES)
-            } catch (e: IOException) {
-                throw GitHubException.Offline(e)
-            }
+        val body = post("https://github.com/login/device/code", "scope" to SCOPES)
         return readingResponse { GitHubJson.decodeFromString(body) }
     }
 
@@ -44,48 +39,50 @@ class DeviceFlow(
         var interval = code.interval
         while (true) {
             delay(interval.seconds)
-            val body =
-                try {
-                    post(
-                        "https://github.com/login/oauth/access_token",
-                        "device_code" to code.deviceCode,
-                        "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
-                    )
-                } catch (_: IOException) {
-                    // ブラウザで操作している間は、OS がアプリの通信を止めることがある
-                    continue
-                }
-            val response = readingResponse { GitHubJson.decodeFromString<TokenResponse>(body) }
+            val response = poll(code)
             if (response.accessToken != null) return Answer.Approved(response.accessToken)
             when (response.error) {
                 "authorization_pending" -> Unit
                 "slow_down" -> interval = response.interval ?: (interval + SLOW_DOWN_SECONDS)
                 "expired_token" -> return Answer.Expired
                 "access_denied" -> return Answer.Denied
-                else -> throw GitHubException.Failed(0, response.errorDescription ?: response.error.orEmpty())
+                else -> throw GitHubException.Refused(response.reason)
             }
         }
     }
+
+    /** 一時的な失敗は、まだ答えていないものとして扱う。ブラウザで操作している間は、OS がアプリの通信を止めることがある */
+    private suspend fun poll(code: DeviceCode): TokenResponse =
+        try {
+            val body =
+                post(
+                    "https://github.com/login/oauth/access_token",
+                    "device_code" to code.deviceCode,
+                    "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
+                )
+            readingResponse { GitHubJson.decodeFromString(body) }
+        } catch (e: GitHubException) {
+            if (e.isTemporary) TokenResponse(error = "authorization_pending") else throw e
+        }
 
     private suspend fun post(
         url: String,
         vararg values: Pair<String, String>,
     ): String {
-        val response =
-            http.submitForm(
-                url = url,
-                formParameters =
-                    parameters {
-                        append("client_id", clientId)
-                        values.forEach { (name, value) -> append(name, value) }
-                    },
-            ) {
-                accept(ContentType.Application.Json)
+        val form =
+            parameters {
+                append("client_id", clientId)
+                values.forEach { (name, value) -> append(name, value) }
             }
-        if (!response.status.isSuccess()) {
-            throw GitHubException.Failed(response.status.value, response.status.toString())
+        try {
+            val response = http.submitForm(url, form) { accept(ContentType.Application.Json) }
+            if (!response.status.isSuccess()) {
+                throw GitHubException.BadStatus(response.status.value, response.status.toString())
+            }
+            return response.bodyAsText()
+        } catch (e: IOException) {
+            throw GitHubException.Offline(e)
         }
-        return response.bodyAsText()
     }
 
     sealed interface Answer {
@@ -103,9 +100,11 @@ class DeviceFlow(
     private class TokenResponse(
         @SerialName("access_token") val accessToken: String? = null,
         val error: String? = null,
-        @SerialName("error_description") val errorDescription: String? = null,
+        @SerialName("error_description") private val errorDescription: String? = null,
         val interval: Int? = null,
-    )
+    ) {
+        val reason get() = errorDescription ?: error ?: "GitHub の応答にトークンが無い"
+    }
 
     private companion object {
         /** 非公開のリポジトリの読み書きと、チームへのレビュー依頼を読むための権限 */

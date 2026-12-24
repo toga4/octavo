@@ -12,10 +12,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -23,8 +27,28 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
 @Composable
+fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onOpenLinkSettings: () -> Unit,
+    onOpenOrganizationAccess: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    SettingsScreen(
+        state = state,
+        onBack = onBack,
+        onOpenLinkSettings = onOpenLinkSettings,
+        onOpenOrganizationAccess = onOpenOrganizationAccess,
+        onSignOut = viewModel::signOut,
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun SettingsScreen(
-    opensLinks: Boolean,
+    state: SettingsUiState,
     onBack: () -> Unit,
     onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
@@ -40,7 +64,7 @@ fun SettingsScreen(
         ActionRow(
             Glyph.Link,
             "PR のリンクを Octavo で開く",
-            trailing = { CheckMark(opensLinks) },
+            trailing = { CheckMark(state.opensLinks) },
             onClick = onOpenLinkSettings,
         )
         HorizontalDivider(color = OctavoTheme.colors.line)

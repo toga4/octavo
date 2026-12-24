@@ -2,17 +2,62 @@ package dev.clomie.octavo.core.github
 
 import kotlinx.serialization.Serializable
 
-/** GraphQL の `nodes` を持つ一覧。読む権限の無い要素は null になるため、[values] で除く */
+/**
+ * GraphQL の一覧の 1 ページ。
+ *
+ * 1 回に読める件数には上限があるため、続きがあることに気付かずに捨てないように、要素は続きの扱いを選ぶ関数で読む。
+ * 問い合わせには [PAGE_INFO] を必ず含める。
+ */
 @Serializable
 class Nodes<T>(
-    private val nodes: List<T?> = emptyList(),
-    val pageInfo: PageInfo = PageInfo(),
+    private val nodes: List<T?>,
+    private val pageInfo: PageInfo,
 ) {
-    val values: List<T> get() = nodes.filterNotNull()
+    // 読む権限の無い要素は null になる
+    private val readable get() = nodes.filterNotNull()
+
+    /** 最後のページまでの、すべての要素。[loadNext] で、渡した位置の次のページを読む */
+    suspend fun all(loadNext: suspend (after: String) -> Nodes<T>): List<T> {
+        val values = readable.toMutableList()
+        var page = this
+        while (page.pageInfo.hasNextPage) {
+            page = loadNext(page.pageInfo.endCursor ?: break)
+            values += page.readable
+        }
+        return values
+    }
+
+    /** このページで [predicate] を満たす数。続きがあれば、欠けていることも伝える */
+    fun count(predicate: (T) -> Boolean) = PartialCount(readable.count(predicate), hasMore = pageInfo.hasNextPage)
+
+    /** このページの要素。続きを捨ててよいときだけに使う */
+    fun firstPage(): List<T> = readable
+
+    companion object {
+        const val PAGE_INFO = "pageInfo { hasNextPage endCursor }"
+
+        fun <T> none() = Nodes<T>(emptyList(), PageInfo(hasNextPage = false))
+    }
 }
 
 @Serializable
 class PageInfo(
-    val hasNextPage: Boolean = false,
+    val hasNextPage: Boolean,
     val endCursor: String? = null,
 )
+
+/** GraphQL の一覧から `last: 1` で読んだ、最後の要素 */
+@Serializable
+class Last<T>(
+    private val nodes: List<T?>,
+) {
+    val value: T? get() = nodes.lastOrNull()
+}
+
+/** 途中まで数えた数。[hasMore] なら、実際にはもっと多いことがある */
+data class PartialCount(
+    val value: Int,
+    val hasMore: Boolean = false,
+) {
+    override fun toString() = if (hasMore) "$value+" else "$value"
+}
