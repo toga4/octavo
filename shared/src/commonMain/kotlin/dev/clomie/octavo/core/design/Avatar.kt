@@ -1,9 +1,9 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,48 +23,43 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.text.firstCharacter
 
-/**
- * 利用者のアイコン。人は丸、bot とチームは角の丸い四角で示す。
- *
- * [badge] を渡すと、右下にその色の点を付ける。
- */
+/** 利用者のアイコン。人は丸、bot とチームは角の丸い四角で示す */
 @Composable
 fun Avatar(
     actor: Actor,
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
-    badge: Color? = null,
 ) {
     val colors = OctavoTheme.colors
     val shape = if (actor.isPerson) CircleShape else RoundedCornerShape(size / 4.5f)
-    Box(modifier.size(size).clearAndSetSemantics { contentDescription = actor.name }) {
-        Box(Modifier.size(size).clip(shape).background(colors.line), contentAlignment = Alignment.Center) {
-            // 画像を読み終えるまでは、頭文字で見分ける
-            Text(
-                actor.name.firstCharacter().uppercase(),
-                style =
-                    OctavoTheme.type.label.copy(
-                        fontSize = (size.value * INITIAL_SCALE).sp,
-                        lineHeight = size.value.sp,
-                    ),
-                color = colors.text,
-            )
-            AsyncImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
-        }
-        if (badge != null) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 3.dp, y = 2.dp)
-                    .size(8.dp)
-                    .border(1.5.dp, colors.background, CircleShape)
-                    .background(badge, CircleShape),
-            )
-        }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(size)
+                .clip(shape)
+                .background(colors.line)
+                .clearAndSetSemantics { contentDescription = actor.name },
+    ) {
+        // 画像を読み終えるまでは、頭文字で見分ける
+        Text(
+            actor.name.firstCharacter().uppercase(),
+            style =
+                OctavoTheme.type.label.copy(
+                    fontSize = (size.value * INITIAL_SCALE).sp,
+                    lineHeight = size.value.sp,
+                ),
+            color = colors.text,
+        )
+        AsyncImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
     }
 }
 
-/** レビュアーのアイコン。右下の点の色で、承認したかどうかを示す */
+/**
+ * レビュアーのアイコン。右下の印の形と色で、承認したか、変更を要求したかを示す。
+ *
+ * まだレビューしていないレビュアーには、印を付けない。
+ */
 @Composable
 fun ReviewerAvatar(
     reviewer: Reviewer,
@@ -72,13 +67,50 @@ fun ReviewerAvatar(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    val badge =
-        when (reviewer.state) {
-            Reviewer.State.Pending -> colors.subtle
-            Reviewer.State.Approved -> colors.added
-            Reviewer.State.ChangesRequested -> colors.removed
+    val name = reviewer.actor.name
+    when (reviewer.state) {
+        Reviewer.State.Pending -> {
+            Avatar(reviewer.actor, modifier, size)
         }
-    Avatar(reviewer.actor, modifier, size, badge)
+
+        Reviewer.State.Approved -> {
+            BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "$name が承認", modifier)
+        }
+
+        Reviewer.State.ChangesRequested -> {
+            BadgedAvatar(reviewer.actor, size, Glyph.Changes, colors.removed, "$name が変更を要求", modifier)
+        }
+    }
+}
+
+@Composable
+private fun BadgedAvatar(
+    actor: Actor,
+    size: Dp,
+    glyph: Glyph,
+    color: Color,
+    description: String,
+    modifier: Modifier = Modifier,
+) {
+    val background = OctavoTheme.colors.background
+    // 印がはみ出す分だけ、右に続く文字を離す
+    Box(modifier.padding(end = 4.dp).clearAndSetSemantics { contentDescription = description }) {
+        Avatar(actor, size = size)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 5.dp, y = 4.dp)
+                    // アイコンの色に紛れないように、背景の色で縁を取る
+                    .background(background, CircleShape)
+                    .padding(1.5.dp)
+                    .size(11.dp)
+                    .background(color, CircleShape),
+        ) {
+            GlyphIcon(glyph, null, size = 9.dp, tint = background, strokeWidth = 4f)
+        }
+    }
 }
 
 private const val INITIAL_SCALE = 0.55f

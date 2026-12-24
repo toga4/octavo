@@ -27,6 +27,7 @@ enum class Glyph(
     Add("M12 5v14M5 12h14"),
     ArrowDown("M12 4v13M6 11l6 6 6-6"),
     Back("M15 5l-7 7 7 7"),
+    Changes("M12 4.500v9M7.500 9h9M7.500 18.500h9"),
     Check("M5 12.5l4.5 4.5L19 7.5"),
     Close("M6 6l12 12M18 6L6 18"),
     Commit("M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"),
