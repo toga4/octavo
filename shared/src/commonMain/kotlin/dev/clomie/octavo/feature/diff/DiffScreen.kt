@@ -48,6 +48,7 @@ fun DiffRoute(
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 画面に戻ったときに読み直さない。読み直すと、読んでいる位置と開いた行が消える
     val state by viewModel.state.collectAsStateWithLifecycle()
     DiffScreen(state, viewModel::perform, onBack, onOpenInBrowser, onCopy, modifier)
 }
