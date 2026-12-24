@@ -7,18 +7,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -26,12 +33,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
@@ -43,6 +53,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.saveFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** 一覧の位置を動かす操作を確かめる */
@@ -54,6 +65,7 @@ class DiffScreenTest {
     private var bottomInset by mutableStateOf(0.dp)
     private val added = mutableListOf<String>()
     private val moves = mutableListOf<NoteAction.MoveSelection>()
+    private val copied = mutableListOf<String>()
 
     /** 「戻る」の操作を送る入力 */
     private val back = DirectNavigationEventInput()
@@ -218,7 +230,7 @@ class DiffScreenTest {
                     .config[SemanticsProperties.Text]
                     .last()
                     .text
-            line.performClick()
+            tap(line)
 
             waitForIdle()
             val selected = onNode(isSelected() and hasText(text)).fetchSemanticsNode().boundsInRoot
@@ -230,18 +242,18 @@ class DiffScreenTest {
     fun keepsDraftWhileSelectionChanges() =
         runComposeUiTest {
             showDiff()
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("追加").assertIsNotEnabled()
             onNodeWithContentDescription("コメント").performTextInput("ここを直して")
             runOnIdle { perform(NoteAction.ClearSelection) }
             onNodeWithContentDescription("コメント").assertDoesNotExist()
 
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("追加").performClick()
 
             assertEquals(listOf("ここを直して"), added)
             // 追加した文は、次のコメントに残さない
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("ここを直して").assertDoesNotExist()
         }
 
@@ -250,7 +262,7 @@ class DiffScreenTest {
         runComposeUiTest {
             showDiff()
             failsToSave = true
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithContentDescription("コメント").performTextInput("ここを直して")
 
             onNodeWithText("追加").performClick()
@@ -358,7 +370,7 @@ class DiffScreenTest {
     fun widensAndNarrowsRangeWithHandles() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
             assertEquals(listOf(8), selectedItems())
 
@@ -377,7 +389,7 @@ class DiffScreenTest {
     fun stopsAtOneLineWhenHandleCrossesOtherEdge() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
 
             dragHandle("範囲の始まり", toItem = 10)
@@ -390,7 +402,7 @@ class DiffScreenTest {
     fun stopsAtGapAndOtherFile() =
         runComposeUiTest {
             showDiff()
-            row(1).performClick()
+            tap(row(1))
             waitForIdle()
 
             // 差分の先頭の行の上には、省いた行がある。それを越えて、見出しの方へ引く
@@ -423,7 +435,7 @@ class DiffScreenTest {
     fun grabsBothHandlesOfOneLine() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
             val first = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot
             val last = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot
@@ -432,7 +444,8 @@ class DiffScreenTest {
             dragHandle("範囲の終わり", toItem = 9)
             assertEquals(listOf(8, 9), selectedItems())
             runOnIdle { perform(NoteAction.ClearSelection) }
-            row(8).performClick()
+            tap(row(8))
+            waitForIdle()
             dragHandle("範囲の始まり", toItem = 6)
             assertEquals(listOf(6, 7, 8), selectedItems())
         }
@@ -441,7 +454,7 @@ class DiffScreenTest {
     fun movesHandleByAccessibilityAction() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
 
             assertTrue(performAction("範囲の終わり", "1 行下へ"))
@@ -460,7 +473,7 @@ class DiffScreenTest {
         runComposeUiTest {
             state = DiffSamples.state(DiffSamples.tall)
             showDiff()
-            tallRow(3).performClick()
+            tap(tallRow(3))
             waitForIdle()
             val list = list().fetchSemanticsNode().boundsInRoot
             val before = scrollOffset()
@@ -526,7 +539,7 @@ class DiffScreenTest {
         runComposeUiTest {
             state = DiffSamples.state(DiffSamples.tall)
             showDiff()
-            tallRow(3).performClick()
+            tap(tallRow(3))
             waitForIdle()
             val header = HEADER_TOP + 40f
             val top = tallRow(3).fetchSemanticsNode().boundsInRoot.top
@@ -544,7 +557,7 @@ class DiffScreenTest {
     fun passesTapOnHandleZoneToRow() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
             val zone = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
 
@@ -559,7 +572,7 @@ class DiffScreenTest {
     fun ignoresPinchWhileHandleIsDragged() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
             val size = state.display.codeSize
             val handle = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot.center
@@ -588,10 +601,102 @@ class DiffScreenTest {
         }
 
     @Test
+    fun onlyClearsTextSelectionOnTap() =
+        runComposeUiTest {
+            showDiff()
+            longPress(row(8), WORD_X)
+            waitForIdle()
+            assertNull(state.selection)
+
+            // 文字を選んでいる間のタップは、選択の解除だけをする
+            tap(row(12))
+            assertNull(state.selection)
+            onNodeWithContentDescription("コメント").assertDoesNotExist()
+
+            // 解除したあとのタップは、行を選ぶ
+            tap(row(12))
+            assertEquals(listOf(12), selectedItems())
+        }
+
+    @Test
+    fun copiesSelectedTextAsWritten() =
+        runComposeUiTest {
+            showDiff()
+            longPress(row(8), WORD_X)
+            waitForIdle()
+
+            copySelection()
+
+            assertEquals(listOf("val"), copied.distinct())
+        }
+
+    @Test
+    fun keepsTextSelectionWhenScrolledAway() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tall)
+            showDiff()
+            longPress(tallRow(3), WORD_X)
+            waitForIdle()
+
+            // 選んだ行が画面から出ても、選択を残してコピーできる
+            list().performScrollToIndex(120)
+            waitForIdle()
+            copySelection()
+
+            assertEquals(listOf("val"), copied.distinct())
+        }
+
+    @Test
+    fun survivesRebuildingRowsWhileSelectingText() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tall)
+            showDiff()
+            longPress(tallRow(3), WORD_X)
+            waitForIdle()
+
+            onNodeWithContentDescription("折り返して表示中").performClick()
+            waitForIdle()
+            runOnIdle { state = state.copy(display = state.display.withCodeSize(14)) }
+            waitForIdle()
+            // 差分を読み直して、行を作り直す
+            runOnIdle { state = DiffSamples.state(DiffSamples.tall) }
+            waitForIdle()
+
+            // 作り直したあとも、選び直して、コピーできる
+            copied.clear()
+            longPress(tallRow(5), WORD_X)
+            waitForIdle()
+            copySelection()
+            assertEquals(listOf("val"), copied.distinct())
+        }
+
+    private fun ComposeUiTest.copySelection() {
+        // 選ぶと、メニューを別のウィンドウに出すため、根が複数ある。画面の根は、その先頭
+        onAllNodes(isRoot()).onFirst().performKeyInput {
+            // コピーのキーは、OS によって Ctrl + C か Command + C になる
+            keyDown(Key.CtrlLeft)
+            keyDown(Key.MetaLeft)
+            keyDown(Key.C)
+            keyUp(Key.C)
+            keyUp(Key.MetaLeft)
+            keyUp(Key.CtrlLeft)
+        }
+        waitForIdle()
+    }
+
+    /** 長押しで、行の [x] の位置の単語を選ぶ */
+    private fun longPress(
+        node: SemanticsNodeInteraction,
+        x: Float,
+    ) {
+        val _ = node.performTouchInput { longClick(Offset(x, center.y)) }
+    }
+
+    @Test
     fun keepsEditorLow() =
         runComposeUiTest {
             showDiff()
-            row(8).performClick()
+            tap(row(8))
             waitForIdle()
 
             // 範囲を調整するボタンをつまみに移す前は 160 dp あり、キーボードを出したときに差分が狭くなっていた
@@ -599,6 +704,16 @@ class DiffScreenTest {
                 onRoot().fetchSemanticsNode().boundsInRoot.height - list().fetchSemanticsNode().boundsInRoot.bottom
             assertTrue(editor <= 140f, "入力欄の高さが $editor dp ある")
         }
+
+    /**
+     * スマートフォンの操作に合わせて、タッチで押す。
+     *
+     * 前のタップから間を空ける。同じ所を素早く 2 回押すと、ダブルタップとして単語を選ぶ。
+     */
+    private fun ComposeUiTest.tap(node: SemanticsNodeInteraction) {
+        val _ = node.performTouchInput { click() }
+        mainClock.advanceTimeBy(TAP_INTERVAL)
+    }
 
     private fun ComposeUiTest.performAction(
         description: String,
@@ -678,7 +793,7 @@ class DiffScreenTest {
                     ::perform,
                     onBack = {},
                     onOpenInBrowser = {},
-                    onCopy = {},
+                    onCopy = { copied += it },
                     modifier = Modifier.padding(bottom = bottomInset),
                 )
             }
@@ -700,6 +815,12 @@ class DiffScreenTest {
     private companion object {
         /** 題名の行と区切り線の下 */
         const val HEADER_TOP = 42f
+
+        /** 「val item8 = ...」の行の「val」の中 (px) */
+        const val WORD_X = 100f
+
+        /** ダブルタップの間隔 (ms) より長い */
+        const val TAP_INTERVAL = 1000L
 
         /** touch slop より長い距離 */
         const val SLOP = 40f

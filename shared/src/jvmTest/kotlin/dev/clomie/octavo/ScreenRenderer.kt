@@ -12,6 +12,9 @@ import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import dev.clomie.octavo.core.design.OctavoTheme
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -27,29 +30,34 @@ import javax.swing.SwingUtilities
 fun renderScreen(
     name: String,
     darkTheme: Boolean = true,
+    interact: Stage.() -> Unit = {},
     content: @Composable () -> Unit,
 ) = stage(darkTheme, content) {
     // 効果とアニメーションが落ち着くまで、時刻を進めて描き直す
     advance(SETTLE_MILLIS)
+    interact()
     save(name)
 }
 
 /**
- * 時刻を自分で進めながら画面を描く場。画面の遷移の途中を描くときに使う。
+ * 時刻を自分で進めながら画面を描く場。画面の遷移の途中や、指で操作した後の画面を描くときに使う。
  *
  * 画像はヒープの外のメモリを使い、GC が動くまで残るため、使い終えたらすぐに解放する。
  * 画面の遷移は、Android のメインスレッドと同じく、Swing のイベントスレッドでだけ状態を変えられるため、[block] はそのスレッドで動く。
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class Stage internal constructor(
     private val scene: ImageComposeScene,
+    private val scheduler: TestCoroutineScheduler,
 ) {
-    private var millis = 0L
+    private val millis get() = scheduler.currentTime
 
-    /** 時刻を [duration] ミリ秒進める。途中のコマも描き、アニメーションを進める */
+    /** 時刻を [duration] ミリ秒進める。途中のコマも描き、アニメーションと長押しなどの待ち時間を進める */
     fun advance(duration: Long) {
         val end = millis + duration
         while (millis < end) {
-            millis = minOf(millis + FRAME_MILLIS, end)
+            scheduler.advanceTimeBy(minOf(FRAME_MILLIS, end - millis))
+            scheduler.runCurrent()
             scene.render(millis * NANOS_PER_MILLI).close()
         }
     }
@@ -74,24 +82,43 @@ class Stage internal constructor(
             }
         }
 
-    /** 画面の [fromX] から [toX] (幅に対する割合) まで、高さ [y] (高さに対する割合) で、指を離さずに引く */
+    /** 指を [x] と [y] (dp) に置く */
+    fun down(
+        x: Float,
+        y: Float,
+    ) = touch(PointerEventType.Press, x, y)
+
+    /** 置いた指を [x] と [y] (dp) へ動かす */
+    fun move(
+        x: Float,
+        y: Float,
+    ) = touch(PointerEventType.Move, x, y)
+
+    /** 指を [x] と [y] (dp) で離す */
+    fun up(
+        x: Float,
+        y: Float,
+    ) = touch(PointerEventType.Release, x, y)
+
+    /** 高さ [y] (dp) で、[fromX] から [toX] (dp) まで、指を離さずに引く */
     fun drag(
         fromX: Float,
         toX: Float,
         y: Float,
     ) {
-        fun at(x: Float) = Offset(x * WIDTH * SCALE, y * HEIGHT * SCALE)
-        scene.sendPointerEvent(PointerEventType.Press, at(fromX), type = PointerType.Touch)
+        down(fromX, y)
         for (step in 1..DRAG_STEPS) {
             advance(FRAME_MILLIS)
-            scene.sendPointerEvent(
-                PointerEventType.Move,
-                at(fromX + (toX - fromX) * step / DRAG_STEPS),
-                type = PointerType.Touch,
-            )
+            move(fromX + (toX - fromX) * step / DRAG_STEPS, y)
         }
         advance(FRAME_MILLIS)
     }
+
+    private fun touch(
+        type: PointerEventType,
+        x: Float,
+        y: Float,
+    ) = scene.sendPointerEvent(type, Offset(x * SCALE, y * SCALE), timeMillis = millis, type = PointerType.Touch)
 
     fun save(name: String) {
         val png = frame { image -> checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { it.bytes } }
@@ -99,16 +126,24 @@ class Stage internal constructor(
     }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 fun stage(
     darkTheme: Boolean = true,
     content: @Composable () -> Unit,
     block: Stage.() -> Unit,
 ) = onMainThread {
-    ImageComposeScene(width = WIDTH * SCALE, height = HEIGHT * SCALE, density = Density(SCALE.toFloat())) {
+    // 長押しなどの待ち時間も、描く時刻と同じ仮想の時計で数える
+    val scheduler = TestCoroutineScheduler()
+    ImageComposeScene(
+        width = WIDTH * SCALE,
+        height = HEIGHT * SCALE,
+        density = Density(SCALE.toFloat()),
+        coroutineContext = UnconfinedTestDispatcher(scheduler),
+    ) {
         OctavoTheme(darkTheme = darkTheme) {
             Box(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) { content() }
         }
-    }.use { Stage(it).block() }
+    }.use { Stage(it, scheduler).block() }
 }
 
 private fun onMainThread(block: () -> Unit) {

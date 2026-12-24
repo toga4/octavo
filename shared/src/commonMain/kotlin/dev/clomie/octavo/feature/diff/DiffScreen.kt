@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +81,16 @@ fun DiffScreen(
     ScreenNavDisplay(layers, onBack = { panel = null }, modifier) { layer ->
         when (layer) {
             DiffLayer.Lines -> {
-                DiffBody(state, listState, draft, onPerform, onBack, onOpenInBrowser, onOpenPanel = { panel = it })
+                DiffBody(
+                    state,
+                    listState,
+                    draft,
+                    onPerform,
+                    onBack,
+                    onOpenInBrowser,
+                    onCopy,
+                    onOpenPanel = { panel = it },
+                )
             }
 
             is DiffLayer.Panel -> {
@@ -121,9 +131,12 @@ private fun DiffBody(
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
 ) {
     val anchor = state.selectionAnchor
+    // 一覧に戻るたびに、新しい選択を始める
+    val textSelection = remember { SelectionState() }
     Column(
         Modifier
             .fillMaxSize()
@@ -133,7 +146,7 @@ private fun DiffBody(
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
-            FileList(state, listState, onPerform, onOpenInBrowser)
+            FileList(state, listState, textSelection, onPerform, onOpenInBrowser, onCopy)
             if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
             if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
         }

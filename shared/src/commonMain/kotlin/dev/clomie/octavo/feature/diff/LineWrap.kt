@@ -27,6 +27,13 @@ class WrappedText(
             append(source, start, source.length)
         }
 
+    /** [text] の中で、折り返しのために入れた改行と空白の範囲 */
+    val inserted: List<IntRange> =
+        breaks.mapIndexed { index, position ->
+            val start = position + index * (hanging + 1)
+            start until start + hanging + 1
+        }
+
     /** 元の文字の範囲 [start] 以上 [end] 未満を、[text] の中の範囲に直す。折り返しをまたぐ範囲は分ける */
     fun ranges(
         start: Int,
