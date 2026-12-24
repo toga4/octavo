@@ -166,7 +166,12 @@ private fun LazyListScope.fileContent(
             }
 
             is DiffRow.Gap -> {
-                GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+                Column {
+                    GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+                    section.notes.byRow[row.key]?.forEach { note ->
+                        NoteWithCode(note, layout, onRemove = { onPerform(NoteAction.Remove(note.id)) })
+                    }
+                }
             }
         }
     }

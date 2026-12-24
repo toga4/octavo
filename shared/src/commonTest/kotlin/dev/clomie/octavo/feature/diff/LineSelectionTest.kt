@@ -74,7 +74,7 @@ class LineSelectionTest {
 
     @Test
     fun followsLinesMovedByPush() {
-        val moved = fileOf("@@ -1,6 +1,7 @@\n }\n+new\n p\n }\n q\n B\n }")
+        val moved = fileOf("@@ -1,6 +1,7 @@\n x\n+new\n p\n x\n q\n B\n x")
 
         fun keyOf(note: Note) =
             moved.content
@@ -84,8 +84,8 @@ class LineSelectionTest {
 
         assertEquals("5-6", keyOf(note(3, listOf("B"))))
         // 同じ文の行がいくつもあれば、元の行番号に近い行を選ぶ
-        assertEquals("3-4", keyOf(note(5, listOf("}"))))
-        assertEquals("6-7", keyOf(note(20, listOf("}"))))
+        assertEquals("3-4", keyOf(note(5, listOf("x"))))
+        assertEquals("6-7", keyOf(note(20, listOf("x"))))
     }
 
     @Test

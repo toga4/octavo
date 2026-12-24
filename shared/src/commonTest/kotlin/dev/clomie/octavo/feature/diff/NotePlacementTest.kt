@@ -1,0 +1,197 @@
+package dev.clomie.octavo.feature.diff
+
+import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.diff.parsePatch
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+
+class NotePlacementTest {
+    /** 100 行のファイルで、11 行目を消し、51 行目の後ろに 1 行足した差分。省いた所は 0 から 2 の番号を持つ */
+    private val file =
+        DiffFile(
+            path = "a.kt",
+            previousPath = null,
+            kind = FileKind.Source,
+            additions = 0,
+            deletions = 0,
+            isWhole = false,
+            hunks =
+                parsePatch(
+                    "@@ -8,7 +8,6 @@\n l8\n l9\n l10\n-l11\n l12\n l13\n l14\n" +
+                        "@@ -49,6 +48,7 @@\n l49\n l50\n l51\n+new\n l52\n l53\n l54",
+                ),
+        )
+    private val content =
+        DiffContent(
+            "a.kt",
+            (1..100)
+                .map { "l$it" }
+                .filter { it != "l11" }
+                .toMutableList()
+                .apply { add(50, "new") },
+        )
+
+    @Test
+    fun placesNoteWrittenInHiddenLinesBelowGap() {
+        val before = note(4, listOf("l4", "l5"))
+        val between = note(20, listOf("l20", "l21"))
+        val removedSide = note(30, listOf("l30"), DiffSide.Before)
+        val last = note(90, listOf("l90"))
+
+        val placement = DiffRows(file).build().place(listOf(before, between, removedSide, last))
+
+        assertEquals(
+            mapOf("gap-0" to listOf(before), "gap-1" to listOf(between, removedSide), "gap-2" to listOf(last)),
+            placement.byRow,
+        )
+        assertEquals(emptyList(), placement.detached)
+    }
+
+    @Test
+    fun placesNoteOnLineWhenLinesAreOpen() {
+        val note = note(20, listOf("l20", "l21"))
+
+        val rows = DiffRows(file).build(content, mapOf(1 to Revealed(top = 20, bottom = 0)))
+        val placement = rows.place(listOf(note))
+
+        assertEquals(mapOf("21-20" to listOf(note)), placement.byRow)
+    }
+
+    @Test
+    fun detachesNoteOutsideGaps() {
+        // 差分の中で、書いた時点のコードと違う行になった
+        val changed = note(9, listOf("l9", "other"))
+
+        val placement = DiffRows(file).build().place(listOf(changed))
+
+        assertEquals(emptyMap(), placement.byRow)
+        assertEquals(listOf(changed), placement.detached)
+    }
+
+    @Test
+    fun placesNoteInGapOnlyWhenGapCoversItsLines() {
+        // 省いた所に入る行番号は、前後の行の番号から決まり、先頭と末尾の省いた所も同じ
+        val inFirst = note(7, listOf("l7"))
+        val inHunk = note(8, listOf("x8"))
+
+        val placement = DiffRows(file).build().place(listOf(inFirst, inHunk))
+
+        assertEquals(mapOf("gap-0" to listOf(inFirst)), placement.byRow)
+        assertEquals(listOf(inHunk), placement.detached)
+    }
+
+    @Test
+    fun matchesPlainCodeOnlyAtSameNumberOrWhenUnique() {
+        val repeated = DiffRows(fileOf("@@ -1,5 +1,6 @@\n }\n a\n }\n b\n }\n+c")).build()
+
+        fun keyOf(note: Note) =
+            repeated
+                .place(listOf(note))
+                .byRow.keys
+                .singleOrNull()
+
+        assertEquals("3-3", keyOf(note(3, listOf("}"))))
+        // 近い行が 2 つあっても、遠くの別の行に付けない
+        assertEquals(null, keyOf(note(20, listOf("}"))))
+        assertEquals(null, keyOf(note(2, listOf("}"))))
+        // 候補が 1 つだけなら、遠くても付ける
+        assertEquals("2-2", keyOf(note(20, listOf("a"))))
+        assertEquals("4-4", keyOf(note(20, listOf("b"))))
+        val single = DiffRows(fileOf("@@ -1,3 +1,3 @@\n a\n \n b")).build()
+        assertEquals(
+            "2-2",
+            single
+                .place(listOf(note(9, listOf(""))))
+                .byRow.keys
+                .single(),
+        )
+    }
+
+    @Test
+    fun choosesNearestLineForCodeWithWords() {
+        val repeated = DiffRows(fileOf("@@ -1,5 +1,5 @@\n x\n a\n x\n b\n x")).build()
+
+        assertEquals(
+            "3-3",
+            repeated
+                .place(listOf(note(4, listOf("x"))))
+                .byRow.keys
+                .single(),
+        )
+        assertEquals(
+            "5-5",
+            repeated
+                .place(listOf(note(40, listOf("x"))))
+                .byRow.keys
+                .single(),
+        )
+    }
+
+    @Test
+    fun detachesNoteWithoutCode() {
+        val empty = note(9, emptyList())
+
+        val placement = DiffRows(file).build().place(listOf(empty))
+
+        assertEquals(listOf(empty), placement.detached)
+    }
+
+    @Test
+    fun reusesPlacementWhileNotesAndRowsStay() {
+        val rows = DiffRows(file).build()
+        val notes = listOf(note(20, listOf("l20")))
+
+        val placed = rows.place(notes)
+
+        assertSame(placed, rows.place(notes.toList()))
+        assertNotSame(placed, rows.place(listOf(note(21, listOf("l21")))))
+    }
+
+    @Test
+    fun doesNotPlaceAgainWhenOtherStateChanges() {
+        val note = note(20, listOf("l20"))
+        val state =
+            DiffUiState(
+                PullRequestRef("toga4", "octavo", 42),
+                files = listOf(DiffFileState(file, DiffRows(file).build())),
+                openKinds = setOf(FileKind.Source),
+                notes = listOf(note),
+            )
+        val loading = state.copy(files = state.files.map { it.copy(loadingGap = 1, isViewed = true) })
+
+        fun placement(state: DiffUiState) = (state.sections().single() as DiffSection.File).notes
+
+        assertSame(placement(state), placement(loading))
+    }
+
+    private fun note(
+        start: Int,
+        code: List<String>,
+        side: DiffSide = DiffSide.After,
+    ) = Note(
+        1,
+        PullRequestRef("toga4", "octavo", 42),
+        "a.kt",
+        side,
+        start,
+        start + maxOf(code.size, 1) - 1,
+        code,
+        "直して",
+    )
+
+    private fun fileOf(patch: String) =
+        DiffFile(
+            path = "a.kt",
+            previousPath = null,
+            kind = FileKind.Source,
+            additions = 0,
+            deletions = 0,
+            isWhole = false,
+            hunks = parsePatch(patch),
+        )
+}

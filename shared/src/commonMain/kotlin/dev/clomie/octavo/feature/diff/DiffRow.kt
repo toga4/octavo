@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.emphasize
 import dev.clomie.octavo.core.diff.expandTabs
+import dev.clomie.octavo.core.notes.Note
 
 /** ファイルの差分の中で、画面に並べる 1 行 */
 sealed interface DiffRow {
@@ -46,6 +47,18 @@ class DiffRowList(
         val lines = rows.filterIsInstance<DiffRow.Line>()
         maxNumber = lines.maxOfOrNull { maxOf(it.line.newNumber ?: 0, it.line.oldNumber ?: 0) } ?: 0
         maxColumns = lines.maxOfOrNull { it.text.columns() } ?: 0
+    }
+
+    private var placed: Pair<List<Note>, NotePlacement>? = null
+
+    /**
+     * [notes] を付けた行を探す。
+     *
+     * 行の並びも [notes] も変わらない間は、ほかの状態が変わるたびに探し直さないように、前の結果を返す。
+     */
+    internal fun place(notes: List<Note>): NotePlacement {
+        placed?.takeIf { it.first == notes }?.let { return it.second }
+        return placeNotes(rows, notes).also { placed = notes to it }
     }
 }
 
