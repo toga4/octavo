@@ -1,0 +1,133 @@
+package dev.clomie.octavo.core.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** アイコンだけのボタン */
+@Composable
+fun GlyphButton(
+    glyph: Glyph,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    glyphSize: Dp = 18.dp,
+    tint: Color = LocalContentColor.current,
+    strokeWidth: Float = 2f,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+    ) {
+        GlyphIcon(glyph, contentDescription, size = glyphSize, tint = tint, strokeWidth = strokeWidth)
+    }
+}
+
+/** 画面の下に置く、色で塗ったボタン */
+@Composable
+fun PillButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    color: Color = OctavoTheme.colors.text,
+    contentColor: Color = OctavoTheme.colors.background,
+    minHeight: Dp = 42.dp,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .background(if (enabled) color else colors.surface)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = minHeight)
+                .padding(horizontal = 18.dp),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides if (enabled) contentColor else colors.subtle) {
+            ProvideTextStyle(OctavoTheme.type.label.copy(fontSize = 13.5.sp)) { content() }
+        }
+    }
+}
+
+/** 並べた選択肢から 1 つを選ぶ */
+@Composable
+fun <T> SegmentedChoice(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val colors = OctavoTheme.colors
+    Row(
+        modifier =
+            modifier
+                .background(colors.surface, CircleShape)
+                .padding(2.dp)
+                .selectableGroup(),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .background(if (on) colors.line else Color.Transparent)
+                        .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(value) }
+                        .heightIn(min = 32.dp)
+                        .padding(horizontal = 14.dp),
+            ) {
+                Text(label, style = OctavoTheme.type.label, color = if (on) colors.text else colors.subtle)
+            }
+        }
+    }
+}
+
+/** 確認済みを示す四角い印 */
+@Composable
+fun CheckMark(
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = OctavoTheme.colors.subtle,
+    tickColor: Color = OctavoTheme.colors.background,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .size(17.dp)
+                .background(color, RoundedCornerShape(5.dp))
+                .padding(1.5.dp)
+                .background(if (checked) color else OctavoTheme.colors.background, RoundedCornerShape(3.5.dp)),
+    ) {
+        if (checked) GlyphIcon(Glyph.Check, null, size = 11.dp, tint = tickColor, strokeWidth = 4f)
+    }
+}
