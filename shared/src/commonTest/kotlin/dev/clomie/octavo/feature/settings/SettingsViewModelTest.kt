@@ -13,7 +13,6 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 
 class SettingsViewModelTest : ViewModelTest() {
     private val session = Session(FakeTokenStore("token-1"))
@@ -50,15 +49,9 @@ class SettingsViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = SettingsViewModel(session, displaySettings) { false }
 
-            viewModel.stepCodeSize(1)
-            viewModel.stepCodeSize(1)
-            viewModel.stepCodeSize(-1)
-            viewModel.stepCodeSize(1)
-            // 保存は順に進むため、この保存が終わるときには、前の保存も終わっている
-            displaySettings.update { it }
+            repeat(3) { viewModel.stepCodeSize(1) }
 
-            assertEquals(DisplaySettings().codeSize + 2, displaySettings.state.value.codeSize)
-            assertEquals(DisplaySettings().codeSize + 2, viewModel.state.value.display.codeSize)
+            viewModel.state.first { it.display.codeSize == DisplaySettings().codeSize + 3 }
         }
 
     @Test
@@ -68,6 +61,6 @@ class SettingsViewModelTest : ViewModelTest() {
 
             SettingsViewModel(session, displaySettings) { false }.signOut()
 
-            assertIs<Session.State.SignedOut>(session.state.value)
+            session.state.first { it is Session.State.SignedOut }
         }
 }

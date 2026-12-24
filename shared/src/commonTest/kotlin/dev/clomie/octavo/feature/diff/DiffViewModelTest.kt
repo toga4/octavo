@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
@@ -131,6 +132,7 @@ class DiffViewModelTest : ViewModelTest() {
             // 応答を待たずに見た目を変える
             viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
             assertEquals(true to false, viewModel.viewedToOpen())
+            runCurrent()
             viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
             assertEquals(false to true, viewModel.viewedToOpen())
 
@@ -202,6 +204,7 @@ class DiffViewModelTest : ViewModelTest() {
             viewResponse = CompletableDeferred()
 
             viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            runCurrent()
             viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
             viewResponse.complete(Unit)
             viewModel.state.first { it.progress.error != null }

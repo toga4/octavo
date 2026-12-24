@@ -62,6 +62,18 @@ class ArchitectureTest {
         assertEquals(listOf("ListViewModelTest", "ListScreens"), missingTests(setOf("ListViewModel", "ListScreen")))
     }
 
+    @Test
+    fun runsEveryViewModelTestOnSingleThread() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { it.name.endsWith("ViewModelTest.kt") && it.name != "ViewModelTest.kt" }
+                .filter { ": ViewModelTest()" !in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     /** ViewModel のテストと、画面の描画のうち、無いもの */
     private fun missingTests(names: Set<String>): List<String> =
         names
