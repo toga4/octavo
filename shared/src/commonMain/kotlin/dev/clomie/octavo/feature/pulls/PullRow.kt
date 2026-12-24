@@ -25,13 +25,12 @@ import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
-/** PR の一覧の 1 行。左端のアイコンは PR の状態で、CI の結果は題名の下の行に示す */
+/** PR の一覧の 1 行。左端のアイコンは PR の状態で、CI の失敗は題名の下の行に示す */
 @Composable
 internal fun PullRow(
     item: PullItem,
@@ -64,30 +63,6 @@ internal fun PullRow(
     }
 }
 
-/** CI の結果の印と、失敗したチェックの名前。チェックが無いときは、何も出さない */
-@Composable
-private fun CheckResult(
-    checks: CheckSummary,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    val (glyph, description, tint) =
-        when (checks.state) {
-            CheckSummary.State.Failed -> Triple(Glyph.Close, "CI が失敗", colors.removed)
-            CheckSummary.State.Running -> Triple(Glyph.Running, "CI が実行中", colors.subtle)
-            CheckSummary.State.Passed -> Triple(Glyph.Check, "CI が成功", colors.added)
-            CheckSummary.State.None -> return
-        }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
-        GlyphIcon(glyph, description, size = CHECK_SIZE, tint = tint, strokeWidth = 3f)
-        if (checks.failed.isNotEmpty()) FailedChecks(checks.failed, Modifier.weight(1f, fill = false))
-    }
-}
-
 @Composable
 private fun DetailLine(
     item: PullItem,
@@ -105,10 +80,10 @@ private fun DetailLine(
             modifier = Modifier.weight(1f).padding(end = 9.dp),
         ) {
             Text("${item.ref.repo} #${item.ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
-            if (status != null) {
-                // CI の結果と失敗したチェックの名前は、リポジトリの名前のすぐ後ろに続ける。長い名前は、後ろの項目に場所を空けて省く
-                CheckResult(status.checks, Modifier.weight(1f, fill = false))
-            }
+            // CI は、対応が要る失敗だけを示す。成功の印は、レビューの承認と見間違える
+            val failed = status?.checks?.failed.orEmpty()
+            // 長い名前は、後ろの項目に場所を空けて省く
+            if (failed.isNotEmpty()) FailedChecks(failed, Modifier.weight(1f, fill = false))
             if (showAuthor) {
                 Author(item.author)
             } else if (item.reviewers.isNotEmpty()) {
@@ -137,19 +112,28 @@ private fun Author(author: Actor) {
     }
 }
 
+/** 失敗した CI のチェックの印と名前。2 つ以上あれば、最初の名前と残りの数を示す */
 @Composable
 private fun FailedChecks(
     names: List<String>,
     modifier: Modifier = Modifier,
 ) {
-    Text(
-        if (names.size > 1) "${names.first()} 他 ${names.size - 1}" else names.first(),
-        style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
-        color = OctavoTheme.colors.removed,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+    val color = OctavoTheme.colors.removed
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
-    )
+    ) {
+        GlyphIcon(Glyph.Close, "CI が失敗", size = 12.dp, tint = color, strokeWidth = 3f)
+        Text(
+            if (names.size > 1) "${names.first()} 他 ${names.size - 1}" else names.first(),
+            style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
 }
 
 @Composable
@@ -173,4 +157,3 @@ private fun UnresolvedThreads(count: PartialCount) {
 }
 
 private const val MAX_REVIEWERS = 3
-private val CHECK_SIZE = 12.dp
