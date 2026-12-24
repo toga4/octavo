@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,15 +21,15 @@ class SettingsViewModel(
     private val mutableState = MutableStateFlow(SettingsUiState(displaySettings.state.value, opensGitHubLinks()))
     val state: StateFlow<SettingsUiState> = mutableState.asStateFlow()
 
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
     init {
         viewModelScope.launch {
             displaySettings.state.collect { display -> mutableState.update { it.copy(display = display) } }
         }
     }
 
-    fun changeDisplay(display: DisplaySettings) {
-        viewModelScope.launch { displaySettings.update { display } }
-    }
+    fun changeDisplay(display: DisplaySettings) = tasks.runAlongside { displaySettings.update { display } }
 
     /** OS の設定で変わる項目を読み直す */
     fun refresh() = mutableState.update { it.copy(opensLinks = opensGitHubLinks()) }
@@ -41,4 +43,5 @@ data class SettingsUiState(
     val display: DisplaySettings = DisplaySettings(),
     /** PR のリンクを、このアプリで開くかどうか */
     val opensLinks: Boolean = false,
+    val progress: Progress = Progress(),
 )
