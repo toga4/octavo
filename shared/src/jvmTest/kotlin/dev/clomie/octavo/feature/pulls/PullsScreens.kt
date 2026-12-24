@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
+import dev.clomie.octavo.stage
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -25,14 +26,36 @@ class PullsScreens {
     fun light() = render("pulls-light", darkTheme = false)
 
     @Test
+    fun requested() = render("pulls-requested", darkTheme = true, initialTab = PullsTab.Requested)
+
+    /** 指でスライドしている途中。下線が、2 つのタブの間にある */
+    @Test
+    fun swiping() =
+        stage(
+            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, now = now) },
+        ) {
+            advance(100)
+            drag(fromX = 0.8f, toX = 0.5f, y = 0.4f)
+            save("pulls-swiping")
+        }
+
+    @Test
     fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "GitHub に接続できない")))
 
     private fun render(
         name: String,
         darkTheme: Boolean,
         state: PullsUiState = this.state,
+        initialTab: PullsTab = PullsTab.Mine,
     ) = renderScreen(name, darkTheme) {
-        PullsScreen(state.copy(notes = notes), onRefresh = {}, onOpenPull = {}, onOpenSettings = {}, now = now)
+        PullsScreen(
+            state.copy(notes = notes),
+            onRefresh = {},
+            onOpenPull = {},
+            onOpenSettings = {},
+            initialTab = initialTab,
+            now = now,
+        )
     }
 
     private val notes =

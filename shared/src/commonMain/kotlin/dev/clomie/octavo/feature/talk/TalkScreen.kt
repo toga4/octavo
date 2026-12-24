@@ -18,9 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -37,7 +34,10 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPager
+import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -68,20 +68,22 @@ fun TalkScreen(
     initialTab: TalkTab = TalkTab.Unresolved,
     now: Instant = Clock.System.now(),
 ) {
-    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    val tabs = rememberTabPagerState(TalkTab.entries, initialTab)
     // 種類を切り替えて戻ったときに、見ていた位置を保つ
     val listStates = TalkTab.entries.associateWith { rememberLazyListState() }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Header(state, tab, onSelect = { tab = it }, onBack)
+        Header(state, tabs, onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
-            LazyColumn(
-                state = listStates.getValue(tab),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, now) }
+            TabPager(tabs, Modifier.fillMaxSize()) { tab ->
+                LazyColumn(
+                    state = listStates.getValue(tab),
+                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, now) }
+                }
             }
         }
     }
@@ -98,8 +100,7 @@ private fun TalkUiState.of(tab: TalkTab) =
 @Composable
 private fun Header(
     state: TalkUiState,
-    tab: TalkTab,
-    onSelect: (TalkTab) -> Unit,
+    tabs: TabPagerState<TalkTab>,
     onBack: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -118,8 +119,7 @@ private fun Header(
                     TabItem(TalkTab.Unresolved, "未解決", unresolved, Glyph.Talk, tint),
                     TabItem(TalkTab.All, "すべて", state.talks?.size, Glyph.Talk, colors.subtle),
                 ),
-            selected = tab,
-            onSelect = onSelect,
+            state = tabs,
             modifier = Modifier.weight(1f),
         )
         Text(

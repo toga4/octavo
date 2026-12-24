@@ -7,12 +7,16 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -20,19 +24,58 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 
-/** 画面の見出しに並べる、一覧の切り替え */
+/**
+ * 画面の見出しに並べる、一覧の切り替え。
+ *
+ * 選んだタブの下線は、[state] のページの動きに合わせて、隣のタブへ動く。
+ */
 @Composable
 fun <T> TabStrip(
     tabs: List<TabItem<T>>,
-    selected: T,
-    onSelect: (T) -> Unit,
+    state: TabPagerState<T>,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        tabs.forEach { TabButton(it, it.value == selected, onClick = { onSelect(it.value) }) }
+    val colors = OctavoTheme.colors
+    // 下線を描くために測る、各タブの左端と幅
+    val starts = rememberFloats(tabs.size)
+    val widths = rememberFloats(tabs.size)
+    Row(
+        modifier
+            .selectableGroup()
+            .drawBehind {
+                val position = state.position.coerceIn(0f, (tabs.size - 1).toFloat())
+                val from = position.toInt()
+                val to = minOf(from + 1, tabs.size - 1)
+                val fraction = position - from
+                val thickness = 2.dp.toPx()
+                drawRect(
+                    colors.text,
+                    topLeft = Offset(lerp(starts[from], starts[to], fraction), size.height - thickness),
+                    size = Size(lerp(widths[from], widths[to], fraction), thickness),
+                )
+            },
+        horizontalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        tabs.forEachIndexed { index, tab ->
+            TabButton(
+                tab,
+                isSelected = tab.value == state.selected,
+                onClick = { state.select(tab.value) },
+                modifier =
+                    Modifier.onPlaced {
+                        starts[index] = it.positionInParent().x
+                        widths[index] = it.size.width.toFloat()
+                    },
+            )
+        }
     }
 }
+
+@Composable
+private fun rememberFloats(size: Int) =
+    remember(size) { mutableStateListOf<Float>().apply { repeat(size) { add(0f) } } }
 
 class TabItem<T>(
     val value: T,
@@ -48,25 +91,16 @@ private fun TabButton(
     tab: TabItem<*>,
     isSelected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
-            Modifier
+            modifier
                 .height(42.dp)
-                .selectable(isSelected, role = Role.Tab, onClick = onClick)
-                .drawBehind {
-                    if (isSelected) {
-                        val thickness = 2.dp.toPx()
-                        drawRect(
-                            colors.text,
-                            topLeft = Offset(0f, size.height - thickness),
-                            size = Size(size.width, thickness),
-                        )
-                    }
-                },
+                .selectable(isSelected, role = Role.Tab, onClick = onClick),
     ) {
         if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 14.dp, tint = tab.glyphTint, strokeWidth = 2.4f)
         Text(
