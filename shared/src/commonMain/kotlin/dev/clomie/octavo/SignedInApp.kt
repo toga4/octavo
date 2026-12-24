@@ -10,7 +10,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.feature.checks.ChecksRoute
+import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
@@ -31,7 +32,8 @@ internal fun SignedInApp(container: AppContainer) {
         container.links.collect { link ->
             when (link) {
                 is GitHubLink.Pull -> navigator.open(Route.Pull(link.ref))
-                is GitHubLink.Diff -> navigator.openDiff(link.ref)
+                is GitHubLink.Diff -> navigator.openInPull(Route.Diff(link.ref))
+                is GitHubLink.Checks -> navigator.openInPull(Route.Checks(link.ref))
                 is GitHubLink.Unsupported -> container.platform.openInBrowser(link.url)
             }
         }
@@ -50,6 +52,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Pull -> PullEntry(route, container, navigator)
             is Route.Diff -> DiffEntry(route, container, navigator)
             is Route.Talk -> TalkEntry(route, container, navigator)
+            is Route.Checks -> ChecksEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
         }
     }
@@ -68,11 +71,12 @@ private class Navigator(
         if (backStack.lastOrNull() != route) backStack.add(route)
     }
 
-    /** 差分から戻ると、同じ PR の概要が出るようにする */
-    fun openDiff(ref: PullRequestRef) {
-        if ((backStack.lastOrNull() as? Route.Diff)?.ref == ref) return
-        open(Route.Pull(ref))
-        open(Route.Diff(ref))
+    /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
+    fun openInPull(page: Route.InPull) {
+        val current = backStack.lastOrNull()
+        if (current is Route.InPull && current::class == page::class && current.ref == page.ref) return
+        open(Route.Pull(page.ref))
+        open(page)
     }
 }
 
@@ -97,8 +101,9 @@ private fun PullEntry(
     PullRoute(
         viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
         onBack = navigator::back,
-        onOpenDiff = { navigator.openDiff(route.ref) },
+        onOpenDiff = { navigator.openInPull(Route.Diff(route.ref)) },
         onOpenTalk = { navigator.open(Route.Talk(route.ref)) },
+        onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
     )
@@ -137,6 +142,21 @@ private fun TalkEntry(
         viewModel = viewModel { TalkViewModel(route.ref, container.talkApi) },
         onBack = navigator::back,
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
+    )
+}
+
+@Composable
+private fun ChecksEntry(
+    route: Route.Checks,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    ChecksRoute(
+        viewModel = viewModel { ChecksViewModel(route.ref, container.checksApi) },
+        onBack = navigator::back,
+        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
     )
 }
 

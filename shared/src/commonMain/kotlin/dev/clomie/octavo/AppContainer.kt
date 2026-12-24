@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.feature.checks.ChecksApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
@@ -27,6 +28,7 @@ class AppContainer(
     val pullApi = PullApi(gitHub)
     val diffApi = DiffApi(gitHub)
     val talkApi = TalkApi(gitHub)
+    val checksApi = ChecksApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     val displaySettings =

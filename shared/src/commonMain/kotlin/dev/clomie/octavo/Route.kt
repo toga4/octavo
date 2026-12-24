@@ -21,17 +21,28 @@ sealed interface Route : NavKey {
         val ref: PullRequestRef,
     ) : Route
 
+    /** PR の概要から開く、同じ PR の画面 */
+    @Serializable
+    sealed interface InPull : Route {
+        val ref: PullRequestRef
+    }
+
     @Serializable
     data class Diff(
-        val ref: PullRequestRef,
+        override val ref: PullRequestRef,
         /** 初めに見せる場所 */
         val target: DiffPosition? = null,
-    ) : Route
+    ) : InPull
+
+    @Serializable
+    data class Checks(
+        override val ref: PullRequestRef,
+    ) : InPull
 
     @Serializable
     data class Talk(
-        val ref: PullRequestRef,
-    ) : Route
+        override val ref: PullRequestRef,
+    ) : InPull
 
     @Serializable
     data object Settings : Route
