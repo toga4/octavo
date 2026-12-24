@@ -28,7 +28,7 @@ class GitHubClientTest {
         runTest {
             val engine = engine { respond("""{"data":{"viewer":{"login":"octo"}}}""") }
 
-            val data: ViewerData = client(engine).graphql("query") { put("first", 3) }
+            val data = client(engine).graphql<ViewerData>("query") { put("first", 3) }.complete()
 
             val request = engine.requestHistory.single()
             val body = GitHubJson.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
@@ -47,12 +47,23 @@ class GitHubClientTest {
         }
 
     @Test
-    fun returnsReadablePartOnlyWhenAllowed() =
+    fun returnsReadablePartWithErrors() =
         runTest {
             val client = client(engine { respond("""{"data":{"viewer":null},"errors":[{"message":"no access"}]}""") })
 
-            assertNull(client.graphql<ViewerData>("query", allowPartial = true).viewer)
-            val error = assertFailsWith<GitHubException.Failed> { client.graphql<ViewerData>("query") }
+            val response = client.graphql<ViewerData>("query")
+
+            assertNull(response.readable().viewer)
+            assertEquals("no access", assertFailsWith<GitHubException.Refused> { response.complete() }.message)
+        }
+
+    @Test
+    fun reportsReasonWhenRequiredFieldIsMissing() =
+        runTest {
+            val client = client(engine { respond("""{"data":{"viewer":null},"errors":[{"message":"no access"}]}""") })
+
+            val error = assertFailsWith<GitHubException.Refused> { client.graphql<RequiredViewerData>("query") }
+
             assertEquals("no access", error.message)
         }
 
@@ -68,11 +79,28 @@ class GitHubClientTest {
         }
 
     @Test
+    fun keepsNewTokenWhenOldOneIsRevoked() =
+        runTest {
+            val client =
+                client(
+                    engine {
+                        session.signIn("token-2")
+                        respond("""{"message":"Bad credentials"}""", HttpStatusCode.Unauthorized)
+                    },
+                )
+
+            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>("query") }
+
+            assertEquals("token-2", assertIs<Session.State.SignedIn>(session.state.value).token)
+            assertEquals("token-2", store.token)
+        }
+
+    @Test
     fun reportsMessageFromGitHub() =
         runTest {
             val client = client(engine { respond("""{"message":"rate limited"}""", HttpStatusCode.Forbidden) })
 
-            val error = assertFailsWith<GitHubException.Failed> { client.graphql<ViewerData>("query") }
+            val error = assertFailsWith<GitHubException.BadStatus> { client.graphql<ViewerData>("query") }
 
             assertEquals(403, error.status)
             assertEquals("rate limited", error.message)
@@ -81,10 +109,10 @@ class GitHubClientTest {
     @Test
     fun reportsUnreadableResponse() =
         runTest {
-            for (response in listOf("<html>", "[]", """{"data":{}}""")) {
+            for (response in listOf("<html>", "[]", "{}", """{"data":{}}""")) {
                 val client = client(engine { respond(response) })
 
-                assertFailsWith<GitHubException.Failed>(response) { client.graphql<ViewerData>("query") }
+                assertFailsWith<GitHubException.Unreadable>(response) { client.graphql<ViewerData>("query") }
             }
         }
 
@@ -106,6 +134,11 @@ class GitHubClientTest {
     @Serializable
     private class ViewerData(
         val viewer: Viewer?,
+    )
+
+    @Serializable
+    private class RequiredViewerData(
+        val viewer: Viewer,
     )
 
     @Serializable

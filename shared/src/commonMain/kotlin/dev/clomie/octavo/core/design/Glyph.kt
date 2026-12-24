@@ -24,32 +24,21 @@ import androidx.compose.ui.unit.dp
 enum class Glyph(
     data: String,
 ) {
-    Add("M12 5v14M5 12h14"),
     Back("M15 5l-7 7 7 7"),
     Check("M5 12.5l4.5 4.5L19 7.5"),
     Close("M6 6l12 12M18 6L6 18"),
-    Commit("M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"),
-    Copy("M9 9h11v11H9zM5 15H4V4h11v1"),
-    Down("M6 9l6 6 6-6"),
     External("M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"),
-    Files("M4 6h16M4 12h16M4 18h10"),
     Lock("M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11"),
     Merge(
         "M7 8.5v7M7 8.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z" +
             "M7 20a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5z" +
             "M17 14.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM7 8.5c0 2.5 3 3.75 7.75 3.75",
     ),
-    Next("M9 5l7 7-7 7"),
-    Passed("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.5 12.3l2.5 2.5 4.5-5"),
     Person("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0"),
     Reload("M19 12a7 7 0 1 1-2-4.9M19 4v4.5h-4.5"),
     Running("M12 5a7 7 0 1 0 7 7"),
-    Scroll("M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"),
     Settings("M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"),
-    Tag("M4 4h8l8.5 8.5-7.5 7.5L4.5 11.5zM8 8h.01"),
     Talk("M4 5h16v11H11l-4 4v-4H4z"),
-    Up("M6 15l6-6 6 6"),
-    Wrap("M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4"),
     ;
 
     internal val path: Path by lazy { PathParser().parsePathString(data).toPath() }

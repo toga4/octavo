@@ -48,10 +48,11 @@ class PullsApi(
     suspend fun lists(): PullLists {
         // 読む権限の無い組織の PR が混ざっていても、読める PR は表示する
         val data =
-            gitHub.graphql<ListsData>(LISTS_QUERY, allowPartial = true) {
-                put("mine", "is:open is:pr archived:false author:@me sort:updated-desc")
-                put("requested", "is:open is:pr archived:false review-requested:@me sort:updated-desc")
-            }
+            gitHub
+                .graphql<ListsData>(LISTS_QUERY) {
+                    put("mine", "is:open is:pr archived:false author:@me sort:updated-desc")
+                    put("requested", "is:open is:pr archived:false review-requested:@me sort:updated-desc")
+                }.readable()
         return PullLists(
             mine = data.mine.values.map(ItemNode::toItem),
             requested = data.requested.values.map(ItemNode::toItem),
@@ -60,9 +61,10 @@ class PullsApi(
 
     suspend fun statuses(ids: List<String>): Map<String, PullStatus> {
         val data =
-            gitHub.graphql<StatusesData>(STATUSES_QUERY, allowPartial = true) {
-                putJsonArray("ids") { ids.forEach(::add) }
-            }
+            gitHub
+                .graphql<StatusesData>(STATUSES_QUERY) {
+                    putJsonArray("ids") { ids.forEach(::add) }
+                }.readable()
         return data.nodes.filterNotNull().associate { it.id to it.toStatus() }
     }
 

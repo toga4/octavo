@@ -4,25 +4,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
-import dev.clomie.octavo.feature.pulls.PullsRoute
-import dev.clomie.octavo.feature.pulls.PullsViewModel
-import dev.clomie.octavo.feature.settings.SettingsScreen
-import kotlinx.coroutines.launch
 
 @Composable
 fun App(
@@ -37,50 +30,25 @@ fun App(
                 Session.State.Restoring -> {}
 
                 Session.State.SignedOut -> {
-                    LoginRoute(
-                        viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
-                        onCopy = container.platform::copyText,
-                        onOpen = container.platform::openInBrowser,
-                    )
+                    ScreenScope {
+                        LoginRoute(
+                            viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
+                            onCopy = container.platform::copyText,
+                            onOpen = container.platform::openInBrowser,
+                        )
+                    }
                 }
 
                 is Session.State.SignedIn -> {
-                    SignedInApp(container)
+                    ScreenScope { SignedInApp(container) }
                 }
             }
         }
     }
 }
 
+/** [content] を表示しなくなったら、その中で作った ViewModel を破棄する。ログインし直したときに、前の状態を使わない */
 @Composable
-private fun SignedInApp(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
-    NavDisplay(
-        backStack = backStack,
-        entryDecorators =
-            listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-        entryProvider =
-            entryProvider {
-                entry<Route.Pulls> {
-                    PullsRoute(
-                        viewModel = viewModel { PullsViewModel(container.pullsApi) },
-                        onOpenPull = { pull -> container.platform.openInBrowser(pull.url) },
-                        onOpenSettings = { backStack.add(Route.Settings) },
-                    )
-                }
-                entry<Route.Settings> {
-                    SettingsScreen(
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenOrganizationAccess = {
-                            container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL)
-                        },
-                        onSignOut = { scope.launch { container.session.signOut() } },
-                    )
-                }
-            },
-    )
+private fun ScreenScope(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner(), content)
 }

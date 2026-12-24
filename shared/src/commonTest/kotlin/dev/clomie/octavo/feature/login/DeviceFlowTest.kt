@@ -1,8 +1,12 @@
 package dev.clomie.octavo.feature.login
 
+import dev.clomie.octavo.core.github.GitHubException
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.request.forms.FormDataContent
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -11,6 +15,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -35,33 +40,59 @@ class DeviceFlowTest {
         runTest {
             val answer =
                 await(
-                    """{"error":"authorization_pending"}""",
-                    // 通信できない間も待ち続ける
-                    null,
-                    """{"error":"slow_down","interval":10}""",
-                    """{"access_token":"token-1","token_type":"bearer","scope":"repo"}""",
+                    { respond("""{"error":"authorization_pending"}""") },
+                    { respond("""{"error":"slow_down","interval":10}""") },
+                    { respond("""{"access_token":"token-1","token_type":"bearer","scope":"repo"}""") },
                 )
 
             assertEquals("token-1", assertIs<DeviceFlow.Answer.Approved>(answer).token)
-            assertEquals((5 + 5 + 5 + 10) * 1000L, currentTime)
+            assertEquals((5 + 5 + 10) * 1000L, currentTime)
+        }
+
+    @Test
+    fun keepsWaitingThroughTemporaryFailures() =
+        runTest {
+            val answer =
+                await(
+                    { throw IOException("unreachable") },
+                    { respondError(HttpStatusCode.BadGateway) },
+                    { respondError(HttpStatusCode.TooManyRequests) },
+                    { respond("""{"access_token":"token-1"}""") },
+                )
+
+            assertIs<DeviceFlow.Answer.Approved>(answer)
+        }
+
+    @Test
+    fun failsWhenGitHubRefuses() =
+        runTest {
+            val error =
+                assertFailsWith<GitHubException.Refused> {
+                    await({ respond("""{"error":"device_flow_disabled","error_description":"Device Flow is off"}""") })
+                }
+            assertEquals("Device Flow is off", error.message)
+            assertFailsWith<GitHubException.BadStatus> { await({ respondError(HttpStatusCode.NotFound) }) }
         }
 
     @Test
     fun stopsWhenUserDenies() =
         runTest {
-            assertIs<DeviceFlow.Answer.Denied>(await("""{"error":"access_denied"}"""))
+            assertIs<DeviceFlow.Answer.Denied>(await({ respond("""{"error":"access_denied"}""") }))
         }
 
     @Test
     fun stopsWhenCodeExpires() =
         runTest {
-            assertIs<DeviceFlow.Answer.Expired>(await("""{"error":"expired_token"}"""))
+            assertIs<DeviceFlow.Answer.Expired>(await({ respond("""{"error":"expired_token"}""") }))
         }
 
-    /** コードを受け取った後、GitHub が [answers] を順に返したときの結果。null は通信の失敗 */
-    private suspend fun TestScope.await(vararg answers: String?): DeviceFlow.Answer {
-        val responses = ArrayDeque(listOf<String?>(CODE) + answers)
-        val engine = MockEngine { respond(responses.removeFirst() ?: throw IOException("unreachable")) }
+    /** コードを受け取った後、GitHub が [answers] を順に返したときの結果 */
+    private suspend fun TestScope.await(vararg answers: MockRequestHandler): DeviceFlow.Answer {
+        val handlers = ArrayDeque(answers.toList())
+        val engine =
+            MockEngine { request ->
+                if (request.url.encodedPath == "/login/device/code") respond(CODE) else handlers.removeFirst()(request)
+            }
         engine.config.dispatcher = StandardTestDispatcher(testScheduler)
         val flow = DeviceFlow(engine, "client-1")
         return flow.awaitAnswer(flow.requestCode())

@@ -5,13 +5,13 @@ import kotlin.test.Test
 
 class LoginScreens {
     @Test
-    fun waiting() = render("login", LoginState.Waiting("WDJB-MJHT", "https://github.com/login/device"))
+    fun waiting() = render("login", LoginUiState.Waiting("WDJB-MJHT", "https://github.com/login/device"))
 
     @Test
-    fun expired() = render("login-expired", LoginState.Failed("期限切れ"))
+    fun expired() = render("login-expired", LoginUiState.Failed("期限切れ"))
 
     private fun render(
         name: String,
-        state: LoginState,
+        state: LoginUiState,
     ) = renderScreen(name) { LoginScreen(state, onOpen = {}, onRetry = {}) }
 }
