@@ -96,10 +96,8 @@ fun PullScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             ) {
-                if (pull !=
-                    null
-                ) {
-                    Content(pull, state.progress.isChanging, onPerform, onOpenTalk, onOpenInBrowser, onCopy, now)
+                pull?.let {
+                    Content(it, state.progress.isChanging, onPerform, onOpenTalk, onOpenInBrowser, onCopy, now)
                 }
             }
         }

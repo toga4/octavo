@@ -60,6 +60,8 @@ class LoginViewModelTest : ViewModelTest() {
             assertNull(store.token)
         }
 
+    /** [T] の状態になるまで待つ */
+    @IgnorableReturnValue
     private suspend inline fun <reified T : LoginUiState> LoginViewModel.first(): T = assertIs(state.first { it is T })
 
     private fun viewModel(): LoginViewModel {

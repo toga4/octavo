@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.diff
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class LineWrapTest {
     @Test
@@ -53,4 +55,52 @@ class LineWrapTest {
         assertEquals(listOf("load"), texts(13..16))
         assertEquals(listOf("name = ", "load"), texts(6..16))
     }
+
+    @Test
+    fun doesNotBreakInsideSurrogatePair() {
+        assertEquals("abcdefgh😀\n  😀😀", wrapLine("abcdefgh😀😀😀", columns = 10).text)
+        assertEquals("𠮷𠮷𠮷𠮷\n  𠮷𠮷", wrapLine("𠮷𠮷𠮷𠮷𠮷𠮷", columns = 8).text)
+
+        val random = Random(1)
+        val pieces = listOf("a", "b", " ", "𠮷", "😀", "漢", "é", "e\u0301", ".")
+        repeat(500) { _ ->
+            val source = (1..random.nextInt(1, 60)).joinToString("") { pieces.random(random) }
+            val wrapped = wrapLine(source, columns = random.nextInt(8, 30))
+
+            assertTrue(wrapped.text.hasOnlyWholePairs(), "$source を折り返すと、サロゲートペアが割れる")
+            assertEquals(
+                source.filter { it != ' ' },
+                wrapped.text.filter { it != ' ' && it != '\n' },
+                "$source の文字が変わる",
+            )
+        }
+    }
+
+    @Test
+    fun keepsCombiningMarkWithItsLetter() {
+        assertEquals("abcdefghe\u0301\n  f", wrapLine("abcdefghe\u0301f", columns = 9).text)
+    }
+
+    @Test
+    fun countsColumnsOfCharactersInFont() {
+        // 書体で半角の記号とラテン文字
+        assertEquals(10, "…—’•─│≠≤×ễ".columns())
+        assertEquals(4, "あ漢".columns())
+        // 結合文字は幅が無く、補助平面の文字は 1 文字として数える
+        assertEquals(1, "e\u0301".columns())
+        assertEquals(2, "𠮷".columns())
+        assertEquals(6, "𠮷😀漢".columns())
+        // 書体に無く、代わりの書体で描く文字は全角と数える
+        assertEquals(8, "→✓■①".columns())
+    }
+
+    private fun String.hasOnlyWholePairs() =
+        indices.all { index ->
+            val char = this[index]
+            when {
+                char.isHighSurrogate() -> index + 1 < length && this[index + 1].isLowSurrogate()
+                char.isLowSurrogate() -> index > 0 && this[index - 1].isHighSurrogate()
+                else -> true
+            }
+        }
 }

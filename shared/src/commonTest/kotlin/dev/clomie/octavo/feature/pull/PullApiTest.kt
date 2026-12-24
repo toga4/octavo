@@ -96,8 +96,8 @@ class PullApiTest {
 
             api.perform(PullAction.Close, api.load(ref))
 
-            assertContains(bodies.last(), "closePullRequest(input: {pullRequestId: \$id})")
-            assertContains(bodies.last(), "\"id\":\"pull-1\"")
+            assertContains(bodies.last(), "closePullRequest(input: \$input)")
+            assertContains(bodies.last(), """"input":{"pullRequestId":"pull-1"}""")
         }
 
     private suspend fun load(answer: suspend (String) -> String): Pull = PullApi(fakeGitHub(answer)).load(ref)

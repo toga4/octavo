@@ -1,4 +1,6 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -42,6 +44,8 @@ kotlin {
     compilerOptions {
         allWarningsAsErrors = true
     }
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    returnValueCheckerMode = ReturnValueCheckerMode.Full
 
     sourceSets {
         commonMain.dependencies {

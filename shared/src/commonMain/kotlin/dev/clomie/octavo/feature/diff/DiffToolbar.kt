@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.unhanded
 import dev.clomie.octavo.core.settings.LineDisplay
 
 /** 差分の右下に浮かせる操作 */
@@ -95,7 +96,7 @@ private fun NotesButton(
     onClick: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val count = notes.count { !it.isHanded }
+    val count = notes.unhanded().size
     Box(
         contentAlignment = Alignment.Center,
         modifier =

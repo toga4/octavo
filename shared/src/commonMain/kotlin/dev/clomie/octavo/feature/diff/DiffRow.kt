@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.emphasize
 import dev.clomie.octavo.core.diff.expandTabs
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.text.takeWhole
 
 /** ファイルの差分の中で、画面に並べる 1 行 */
 sealed interface DiffRow {
@@ -24,6 +26,13 @@ sealed interface DiffRow {
         val emphasis: List<IntRange>,
     ) : DiffRow {
         override val key get() = "${line.oldNumber}-${line.newNumber}"
+
+        /**
+         * 画面に見せる文字。
+         *
+         * 1 行に全部を書いた生成物などで描画が止まらないように、長い行は [MAX_SHOWN] 文字で切って「…」を付ける。
+         */
+        fun shownText(): String = if (text.length > MAX_SHOWN) text.takeWhole(MAX_SHOWN) + "…" else text
     }
 
     /** 差分に含まれない行を省いた所。[hidden] は省いた行数で、ファイルの長さが分からない間は null */
@@ -45,9 +54,23 @@ class DiffRowList(
     init {
         val lines = rows.filterIsInstance<DiffRow.Line>()
         maxNumber = lines.maxOfOrNull { maxOf(it.line.newNumber ?: 0, it.line.oldNumber ?: 0) } ?: 0
-        maxColumns = lines.maxOfOrNull { it.text.columns() } ?: 0
+        maxColumns = lines.maxOfOrNull { it.shownText().columns() } ?: 0
+    }
+
+    private var placed: Pair<List<Note>, NotePlacement>? = null
+
+    /**
+     * [notes] を付けた行を探す。
+     *
+     * 行の並びも [notes] も変わらない間は、ほかの状態が変わるたびに探し直さないように、前の結果を返す。
+     */
+    internal fun place(notes: List<Note>): NotePlacement {
+        placed?.takeIf { it.first == notes }?.let { return it.second }
+        return placeNotes(rows, notes).also { placed = notes to it }
     }
 }
+
+private const val MAX_SHOWN = 3000
 
 /** 省いた所の、上端と下端から開いた行数 */
 data class Revealed(

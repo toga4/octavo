@@ -1,0 +1,34 @@
+package dev.clomie.octavo
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** ソースの書き方のうち、整形ツールが直せないものを確かめる */
+class SourceStyleTest {
+    /**
+     * ktlint は、1 行が長すぎる条件を `==` の後ろで割る (`if (a ==` の次の行に `null`)。
+     * 読めない形になるため、条件を変数に切り出すなどして、長い行を作らない。
+     */
+    @Test
+    fun doesNotBreakComparisons() {
+        val sources = File("src").walk().filter { it.extension == "kt" }.toList()
+
+        assertEquals(emptyList(), sources.flatMap { brokenComparisons(it.path, it.readText()) })
+        assertEquals(listOf("A.kt:1"), brokenComparisons("A.kt", "if (a ==\n    null\n) {"))
+        assertEquals(listOf("A.kt:2"), brokenComparisons("A.kt", "val a = 1\nval b = c !=\n    d"))
+        assertEquals(emptyList(), brokenComparisons("A.kt", "val ok = a == b &&\n    c"))
+    }
+
+    private fun brokenComparisons(
+        path: String,
+        source: String,
+    ): List<String> =
+        source.lines().withIndex().filter { (_, line) -> BrokenComparison.containsMatchIn(line) }.map { (index, _) ->
+            "$path:${index + 1}"
+        }
+
+    private companion object {
+        val BrokenComparison = Regex("""(==|!=)\s*$""")
+    }
+}

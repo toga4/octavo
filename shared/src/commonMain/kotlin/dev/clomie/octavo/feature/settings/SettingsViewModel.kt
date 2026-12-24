@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -29,7 +30,11 @@ class SettingsViewModel(
         }
     }
 
-    fun changeDisplay(display: DisplaySettings) = tasks.runAlongside { displaySettings.update { display } }
+    /** 続けて押しても、押した回数ぶん進めるように、画面が持つ値ではなく保存してある値を変える */
+    fun selectLineDisplay(lineDisplay: LineDisplay) =
+        tasks.runAlongside { displaySettings.update { it.copy(lineDisplay = lineDisplay) } }
+
+    fun stepCodeSize(step: Int) = tasks.runAlongside { displaySettings.update { it.withCodeSize(it.codeSize + step) } }
 
     /** OS の設定で変わる項目を読み直す */
     fun refresh() = mutableState.update { it.copy(opensLinks = opensGitHubLinks()) }

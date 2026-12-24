@@ -16,7 +16,11 @@ class TalkApiTest {
         runTest {
             val talks =
                 load(
-                    threads = nodes(thread("thread", comments = nodes(threadComment("質問", minute = 2)))),
+                    threads =
+                        nodes(
+                            thread("thread", comments = nodes(threadComment("質問", minute = 2))),
+                            thread("spam", comments = nodes(threadComment("宣伝", minute = 0, isMinimized = true))),
+                        ),
                     comments = nodes(comment("late", minute = 3), comment("hidden", minute = 0, isMinimized = true)),
                     // 承認だけのレビューは、文を持たない
                     reviews = nodes(comment("review", minute = 1), comment("approval", minute = 0, body = "")),
@@ -103,7 +107,9 @@ class TalkApiTest {
         body: String,
         minute: Int = 0,
         login: String? = "hana-k",
+        isMinimized: Boolean = false,
     ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "body": "$body",
+        "isMinimized": $isMinimized,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
     private fun comment(

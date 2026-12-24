@@ -15,6 +15,7 @@ import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.serialization.serializer
 
 /** アプリが動いている間、1 つだけ作って使い回すもの */
 class AppContainer(
@@ -33,12 +34,12 @@ class AppContainer(
             platform.fileSystem,
             platform.dataDirectory,
             "display.json",
-            DisplaySettings.serializer(),
+            serializer<DisplaySettings>(),
             default = DisplaySettings(),
         )
 
     val notes =
-        JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", Notes.serializer(), default = Notes())
+        JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", serializer<Notes>(), default = Notes())
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 

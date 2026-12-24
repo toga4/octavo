@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.toMessage
+import dev.clomie.octavo.core.notes.unhanded
 
 /** 書いたコメントを、まとめてコピーして Claude に渡す */
 @Composable
@@ -93,7 +94,7 @@ fun NotesPanel(
 }
 
 /** まだ渡していないコメント。すべて渡した後は、もう一度渡せるようにすべてを返す */
-internal fun List<Note>.toHand(): List<Note> = filterNot { it.isHanded }.ifEmpty { this }
+internal fun List<Note>.toHand(): List<Note> = unhanded().ifEmpty { this }
 
 @Composable
 private fun NoteItem(

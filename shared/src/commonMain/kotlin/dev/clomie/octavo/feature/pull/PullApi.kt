@@ -15,7 +15,6 @@ import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
@@ -83,13 +82,7 @@ class PullApi(
     suspend fun perform(
         action: PullAction,
         pull: Pull,
-    ) {
-        gitHub
-            .graphql<Map<String, JsonElement>>(
-                "mutation(\$id: ID!) { ${action.mutation}(input: {pullRequestId: \$id}) { clientMutationId } }",
-            ) { put("id", pull.id) }
-            .complete()
-    }
+    ) = gitHub.mutate(action.mutation) { put("pullRequestId", pull.id) }
 
     private companion object {
         const val PULL_QUERY = """

@@ -71,12 +71,20 @@ internal fun DetachedNotes(
     onRemove: (Int) -> Unit,
 ) {
     Column {
-        notes.forEach { note ->
-            Column(Modifier.besideGutter(layout), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                CodeSnippet(note.code, note.side, layout.metrics.style)
-                NoteBubble(note, { onRemove(note.id) }, showsRange = true)
-            }
-        }
+        notes.forEach { note -> NoteWithCode(note, layout, onRemove = { onRemove(note.id) }) }
+    }
+}
+
+/** 書いた時点のコードと、そのコメント。その行が今の差分に出ていない所に置く */
+@Composable
+internal fun NoteWithCode(
+    note: Note,
+    layout: FileLayout,
+    onRemove: () -> Unit,
+) {
+    Column(Modifier.besideGutter(layout), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        CodeSnippet(note.code, note.side, layout.metrics.style)
+        NoteBubble(note, onRemove, showsRange = true)
     }
 }
 

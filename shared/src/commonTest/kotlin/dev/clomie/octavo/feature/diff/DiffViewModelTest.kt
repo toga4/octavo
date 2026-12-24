@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -22,13 +23,16 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -39,13 +43,17 @@ class DiffViewModelTest : ViewModelTest() {
     private val requests = mutableListOf<String>()
     private val fileSystem = FakeFileSystem()
     private val settings =
-        JsonFile(fileSystem, "/data".toPath(), "display.json", DisplaySettings.serializer(), DisplaySettings())
-    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
+        JsonFile(fileSystem, "/data".toPath(), "display.json", serializer<DisplaySettings>(), DisplaySettings())
+    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", serializer<Notes>(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
+    private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
     private var viewedPaths = emptySet<String>()
     private var initialTarget: DiffPosition? = null
     private val viewRequests = Channel<String>(Channel.UNLIMITED)
+
+    /** ファイルの中身を問い合わせても、完了するまで応答を返さない */
+    private var contentResponse = CompletableDeferred(Unit)
 
     /** 確認済みを送っても、完了するまで応答を返さない */
     private var viewResponse = CompletableDeferred(Unit)
@@ -147,6 +155,45 @@ class DiffViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun restoresViewedMarkWhenGitHubRefuses() =
+        runTest {
+            viewAnswer = """{"data": {"markFileAsViewed": null}, "errors": [{"message": "no access"}]}"""
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+
+            assertEquals(
+                "no access",
+                viewModel.state
+                    .first { it.progress.error != null }
+                    .progress.error,
+            )
+            assertEquals(false to true, viewModel.viewedToOpen())
+        }
+
+    @Test
+    fun discardsLinesReadForPreviousDiff() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+            contentResponse = CompletableDeferred()
+            val jobs = viewModel.viewModelScope.coroutineContext.job.children
+            val running = jobs.toSet()
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
+            val reading = jobs.single { it !in running }
+
+            // 行を読んでいる間に、差分を読み直す
+            viewModel.perform(DiffAction.Load)
+            viewModel.loaded()
+            contentResponse.complete(Unit)
+            reading.join()
+
+            assertEquals(listOf<Int?>(49, null), viewModel.gaps())
+            assertNull(viewModel.state.value.progress.error)
+        }
+
+    @Test
     fun matchesGitHubWhenSendingFailsAfterSecondToggle() =
         runTest {
             viewStatus = HttpStatusCode.InternalServerError
@@ -204,6 +251,100 @@ class DiffViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun keepsSelectionWhenSavingNoteFails() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+            // ディレクトリを作る場所に、ファイルがある
+            fileSystem.write("/data".toPath()) {}
+
+            viewModel.perform(NoteAction.Add("ここを直して"))
+
+            val state = viewModel.state.first { it.progress.error != null }
+            assertFalse(state.isSavingNote)
+            assertEquals("端末に保存できない", state.progress.error)
+            assertNotNull(state.selection)
+            assertFalse(state.isNoteSaved)
+            assertEquals(emptyList(), notes.state.value.items)
+        }
+
+    @Test
+    fun tellsDraftToClearAfterSavingNote() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add("ここを直して"))
+
+            val saved = viewModel.state.first { it.isNoteSaved }
+            assertNull(saved.selection)
+            viewModel.perform(NoteAction.DraftCleared)
+            assertFalse(viewModel.state.value.isNoteSaved)
+        }
+
+    @Test
+    fun savesOnlyNotesWithText() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add(" \n\t"))
+
+            assertFalse(viewModel.state.value.isSavingNote)
+            assertNotNull(viewModel.state.value.selection)
+            assertEquals(emptyList(), notes.state.value.items)
+        }
+
+    @Test
+    fun ignoresAddWhileSavingNote() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val line =
+                viewModel
+                    .loaded()
+                    .files
+                    .single()
+                    .content.rows
+                    .filterIsInstance<DiffRow.Line>()
+                    .first()
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+
+            viewModel.perform(NoteAction.Add("1 つ目"))
+            viewModel.perform(NoteAction.Add("2 つ目"))
+
+            viewModel.state.first { it.isNoteSaved }
+            assertEquals(
+                listOf("1 つ目"),
+                notes.state.value.items
+                    .map { it.text },
+            )
+        }
+
+    @Test
     fun showsAndRemovesNotesOfThisPull() =
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
@@ -244,6 +385,8 @@ class DiffViewModelTest : ViewModelTest() {
             assertNull(viewModel.loaded().target)
         }
 
+    /** 読み終わるまで待つ */
+    @IgnorableReturnValue
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
 
     private fun DiffViewModel.viewedToOpen() =
@@ -265,6 +408,7 @@ class DiffViewModelTest : ViewModelTest() {
                 requests += request.url.encodedPath
                 when {
                     "/contents/" in request.url.encodedPath -> {
+                        contentResponse.await()
                         if (contentStatus == HttpStatusCode.OK) {
                             respond((1..100).joinToString("\n") { "line $it" })
                         } else {
@@ -280,7 +424,7 @@ class DiffViewModelTest : ViewModelTest() {
                         viewRequests.send(body)
                         viewResponse.await()
                         if (viewStatus == HttpStatusCode.OK) {
-                            respond("""{"data": {"markFileAsViewed": {}}}""")
+                            respond(viewAnswer)
                         } else {
                             respondError(viewStatus)
                         }

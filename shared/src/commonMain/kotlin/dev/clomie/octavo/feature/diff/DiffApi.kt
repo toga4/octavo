@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.Hunk
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.coroutines.async
@@ -11,7 +12,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
 
 data class Diff(
@@ -49,10 +49,12 @@ class DiffApi(
         coroutineScope {
             val firstPage = async { patches(ref, page = 1) }
             val pull = pull(ref)
-            val entries = pull.files.all { after -> pull(ref, after).files }
-            val generated = async { generatedPaths(ref, pull, entries) }
+            // 2 ページ目からは、GraphQL の続きを待たずに読み始める
             val lastPage = ((pull.changedFiles + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtMost(MAX_PAGES)
             val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
+            val entries = pull.files.all { after -> pull(ref, after).files }
+            // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
+            val generated = async { generatedPaths(ref, pull, entries.take(MAX_PAGES * PAGE_SIZE)) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
@@ -70,15 +72,9 @@ class DiffApi(
         pullId: String,
         path: String,
         isViewed: Boolean,
-    ) {
-        val mutation = if (isViewed) "markFileAsViewed" else "unmarkFileAsViewed"
-        gitHub.graphql<Map<String, JsonElement>>(
-            "mutation(\$id: ID!, \$path: String!) { " +
-                "$mutation(input: {pullRequestId: \$id, path: \$path}) { clientMutationId } }",
-        ) {
-            put("id", pullId)
-            put("path", path)
-        }
+    ) = gitHub.mutate(if (isViewed) "markFileAsViewed" else "unmarkFileAsViewed") {
+        put("pullRequestId", pullId)
+        put("path", path)
     }
 
     /** 変更後のファイルの行を返す */
@@ -120,20 +116,32 @@ class DiffApi(
             }.complete()
             .repository.pullRequest
 
-    /** GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。判定を読めないファイルは含めない */
+    /**
+     * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
+     *
+     * 判定は補助の情報で、読めなくても差分は読めるため、GitHub が返せなければ空にして、ファイル名だけで種類を決める。
+     * 判定を読めないファイルは含めない。
+     */
     private suspend fun generatedPaths(
         ref: PullRequestRef,
         pull: PullNode,
         entries: List<EntryNode>,
     ): Set<String> =
-        coroutineScope {
-            entries
-                .groupBy { if (it.changeType == "DELETED") pull.baseRefOid else pull.headRefOid }
-                .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
-                .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
-                .awaitAll()
-                .flatten()
-                .toSet()
+        try {
+            coroutineScope {
+                entries
+                    .groupBy { if (it.changeType == "DELETED") pull.baseRefOid else pull.headRefOid }
+                    .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
+                    .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
+                    .awaitAll()
+                    .flatten()
+                    .toSet()
+            }
+        } catch (e: GitHubException.SignedOut) {
+            // ログインが切れたときは、差分の読み込みも同じ理由で失敗するため、ここで隠さない
+            throw e
+        } catch (_: GitHubException) {
+            emptySet()
         }
 
     private suspend fun generatedPaths(
@@ -191,8 +199,18 @@ private class PatchNode(
     val additions: Int,
     val deletions: Int,
     val patch: String? = null,
+    /** ファイルの中身の blob の SHA。実行権限だけを変えたファイルには無い */
+    val sha: String? = null,
     @SerialName("previous_filename") val previousFilename: String? = null,
 ) {
+    /**
+     * 変えた行が無く、GitHub が patch を返さない理由が、中身を変えていないことだけのファイル。
+     *
+     * バイナリも、変えた行の数は 0 で patch が無いが、sha が中身を指すため見分けられる。
+     */
+    private val hasSameContent: Boolean
+        get() = additions + deletions == 0 && (status == "renamed" || sha == null || sha == EMPTY_BLOB)
+
     fun toFile(isGenerated: Boolean) =
         DiffFile(
             path = filename,
@@ -201,12 +219,12 @@ private class PatchNode(
             additions = additions,
             deletions = deletions,
             isWhole = status == "added" || status == "removed",
-            // 中身を変えずに名前だけを変えたファイルにも patch が無い
-            hunks =
-                patch?.let(::parsePatch)
-                    ?: emptyList<Hunk>().takeIf { status == "renamed" && additions + deletions == 0 },
+            hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
         )
 }
+
+/** 空のファイルの blob の SHA。どのリポジトリでも同じになる */
+private const val EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
 @Serializable
 private class EntriesData(

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.Actor
@@ -173,28 +174,6 @@ private fun UnresolvedThreads(count: PartialCount) {
     ) {
         GlyphIcon(Glyph.Talk, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
         Text("$count", style = OctavoTheme.type.meta, color = colors.subtle)
-    }
-}
-
-/** 自分が書いて、まだ渡していないコメントの数 */
-@Composable
-private fun NoteCount(count: Int) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .background(colors.mark, CircleShape)
-                .padding(horizontal = 7.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "渡していないコメント $count" },
-    ) {
-        GlyphIcon(Glyph.Talk, null, size = 11.dp, tint = colors.onMark, strokeWidth = 2.8f)
-        Text(
-            "$count",
-            style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.onMark,
-        )
     }
 }
 

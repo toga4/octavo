@@ -188,8 +188,7 @@ private fun DiffRow.Line.toAnnotatedString(
     showsEmphasis: Boolean,
     colors: OctavoColors,
 ): AnnotatedString {
-    // 1 行に全部を書いた生成物などで、描画が止まらないようにする
-    val shown = if (text.length > MAX_SHOWN) text.take(MAX_SHOWN) + "…" else text
+    val shown = shownText()
     val wrapped = if (columns == null) WrappedText(shown, emptyList(), 0) else wrapLine(shown, columns)
     val emphasisColor = if (line.kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis
     return buildAnnotatedString {
@@ -216,6 +215,3 @@ private fun SyntaxSpan.Kind.color(colors: OctavoColors): Color =
 
 /** [Glyph.NoNewline] を置くために空ける文字数 */
 private const val NO_NEWLINE_COLUMNS = 3
-
-/** 色分けと強調は、これより長い行には付かない */
-private const val MAX_SHOWN = 3000

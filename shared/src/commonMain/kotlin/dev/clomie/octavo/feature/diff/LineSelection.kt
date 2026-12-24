@@ -25,7 +25,7 @@ internal fun DiffRowList.indicesOf(selection: LineSelection): IntRange? {
     return if (first < 0 || last < 0) null else first..last
 }
 
-/** 行を押したときの選び方。選んだ行から続く行なら範囲を広げ、離れた行なら選び直す */
+/** 行を押したときの選び方。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
 internal fun DiffFileState.select(
     row: DiffRow.Line,
     current: LineSelection?,

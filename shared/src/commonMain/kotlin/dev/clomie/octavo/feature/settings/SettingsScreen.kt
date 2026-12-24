@@ -29,7 +29,6 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SegmentedChoice
-import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 
 @Composable
@@ -44,7 +43,8 @@ fun SettingsRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     SettingsScreen(
         state = state,
-        onChangeDisplay = viewModel::changeDisplay,
+        onSelectLineDisplay = viewModel::selectLineDisplay,
+        onStepCodeSize = viewModel::stepCodeSize,
         onBack = onBack,
         onOpenLinkSettings = onOpenLinkSettings,
         onOpenOrganizationAccess = onOpenOrganizationAccess,
@@ -56,7 +56,8 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
-    onChangeDisplay: (DisplaySettings) -> Unit,
+    onSelectLineDisplay: (LineDisplay) -> Unit,
+    onStepCodeSize: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
@@ -75,14 +76,14 @@ fun SettingsScreen(
             SegmentedChoice(
                 options = listOf(LineDisplay.Wrap to "折り返し", LineDisplay.Scroll to "横送り"),
                 selected = display.lineDisplay,
-                onSelect = { onChangeDisplay(display.copy(lineDisplay = it)) },
+                onSelect = onSelectLineDisplay,
             )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         SettingRow(Glyph.Letters, "コードの文字") {
-            GlyphButton(Glyph.Minus, "小さく", { onChangeDisplay(display.withCodeSize(display.codeSize - 1)) })
+            GlyphButton(Glyph.Minus, "小さく", { onStepCodeSize(-1) })
             Text("${display.codeSize}", style = OctavoTheme.type.code(display.codeSize.sp))
-            GlyphButton(Glyph.Add, "大きく", { onChangeDisplay(display.withCodeSize(display.codeSize + 1)) })
+            GlyphButton(Glyph.Add, "大きく", { onStepCodeSize(1) })
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         ActionRow(

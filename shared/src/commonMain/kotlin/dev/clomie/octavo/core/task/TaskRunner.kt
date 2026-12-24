@@ -3,8 +3,10 @@ package dev.clomie.octavo.core.task
 import dev.clomie.octavo.core.github.GitHubException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import okio.IOException
 
 /** 画面に見せる、GitHub や端末のファイルとのやり取りの進み具合 */
@@ -20,6 +22,7 @@ data class Progress(
  * GitHub や端末のファイルとのやり取りを実行し、進み具合を [onProgress] に渡す。
  *
  * 読み込みと変更は 1 つずつ実行する。変更より前に始めた読み込みの結果で、変更した後の状態を上書きしない。
+ * 画面を閉じると、読み込みはやめるが、利用者が頼んだことは最後まで進める。
  */
 class TaskRunner(
     private val scope: CoroutineScope,
@@ -52,15 +55,19 @@ class TaskRunner(
         show { it.copy(isChanging = true) }
         changing =
             start({
-                stale?.cancelAndJoin()
-                block()
+                finishing {
+                    stale?.cancelAndJoin()
+                    block()
+                }
             }) { it.copy(isChanging = false) }
     }
 
-    /** ほかのやり取りを待たせずに実行し、失敗だけを見せる。読み込みの失敗は、読み直せるように残す */
+    /** 利用者が頼んだことを、ほかのやり取りを待たせずに実行し、失敗だけを見せる。読み込みの失敗は、読み直せるように残す */
     fun runAlongside(block: suspend () -> Unit) {
-        start(block, clearsError = !isLoadFailed) { it }
+        val _ = start({ finishing(block) }, clearsError = !isLoadFailed) { it }
     }
+
+    private suspend fun finishing(block: suspend () -> Unit) = withContext(NonCancellable) { block() }
 
     private fun start(
         block: suspend () -> Unit,

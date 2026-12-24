@@ -18,6 +18,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
@@ -31,6 +33,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
 
 /** api.github.com を、ログイン中の利用者として呼ぶ */
@@ -80,6 +83,17 @@ class GitHubClient(
         }
     }
 
+    /** GraphQL の mutation の [name] を呼び、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
+    suspend fun mutate(
+        name: String,
+        input: JsonObjectBuilder.() -> Unit,
+    ) {
+        // GitHub の mutation の入力の型は、どれも mutation の名前から決まる
+        val type = name.replaceFirstChar(Char::uppercaseChar) + "Input"
+        val query = "mutation(\$input: $type!) { $name(input: \$input) { clientMutationId } }"
+        val _ = graphql<JsonObject>(query) { putJsonObject("input", input) }.complete()
+    }
+
     @Serializable
     private class Envelope(
         val data: JsonElement = JsonNull,
@@ -118,6 +132,14 @@ class GitHubClient(
             headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
         }
 
+    /**
+     * 同時に送る要求の数を絞る。
+     *
+     * OkHttp は同じホストへの同時の要求を 5 つまでにして、残りを待たせる。
+     * 待つ時間を [HttpTimeout] の時間切れに数えないように、要求を [http] に渡す前に、ここで順番を待つ。
+     */
+    private val permits = Semaphore(MAX_CONCURRENT_REQUESTS)
+
     private suspend fun send(
         method: HttpMethod,
         path: List<String>,
@@ -125,21 +147,24 @@ class GitHubClient(
     ): String {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
         try {
-            val response =
-                http.request {
-                    this.method = method
-                    url { appendPathSegments(path) }
-                    header(HttpHeaders.Accept, "application/vnd.github+json")
-                    bearerAuth(signedIn.token)
-                    configure()
+            val (status, text) =
+                permits.withPermit {
+                    val response =
+                        http.request {
+                            this.method = method
+                            url { appendPathSegments(path) }
+                            header(HttpHeaders.Accept, "application/vnd.github+json")
+                            bearerAuth(signedIn.token)
+                            configure()
+                        }
+                    response.status to response.bodyAsText()
                 }
-            val text = response.bodyAsText()
-            if (response.status == HttpStatusCode.Unauthorized) {
+            if (status == HttpStatusCode.Unauthorized) {
                 session.expire(signedIn.token)
                 throw GitHubException.SignedOut()
             }
-            if (!response.status.isSuccess()) {
-                throw GitHubException.BadStatus(response.status.value, errorMessage(text) ?: response.status.toString())
+            if (!status.isSuccess()) {
+                throw GitHubException.BadStatus(status.value, errorMessage(text) ?: status.toString())
             }
             return text
         } catch (e: IOException) {
@@ -161,6 +186,7 @@ class GitHubClient(
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 10_000L
         const val REQUEST_TIMEOUT_MILLIS = 30_000L
+        const val MAX_CONCURRENT_REQUESTS = 5
     }
 }
 

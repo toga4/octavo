@@ -166,7 +166,12 @@ private fun LazyListScope.fileContent(
             }
 
             is DiffRow.Gap -> {
-                GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+                Column {
+                    GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+                    section.notes.byRow[row.key]?.forEach { note ->
+                        NoteWithCode(note, layout, onRemove = { onPerform(NoteAction.Remove(note.id)) })
+                    }
+                }
             }
         }
     }
@@ -179,11 +184,15 @@ private fun KeepSelectionVisible(
     sections: List<DiffSection>,
     lazy: LazyListState,
 ) {
+    // 省いた行を開くと選んだ行の位置が変わるため、一覧の高さが変わるたびに、そのときの並びで位置を求める
+    val currentSections by rememberUpdatedState(sections)
     LaunchedEffect(selection, lazy) {
         if (selection == null) return@LaunchedEffect
-        val section = sections.findFile(selection.path) ?: return@LaunchedEffect
-        val index = sections.indexOfHeader(section) + (section.offsetOfRow(selection.last) ?: return@LaunchedEffect)
-        snapshotFlow { lazy.layoutInfo.viewportSize.height }.collect { lazy.showWholeItem(index) }
+        snapshotFlow { lazy.layoutInfo.viewportSize.height }.collect {
+            val section = currentSections.findFile(selection.path) ?: return@collect
+            val offset = section.offsetOfRow(selection.last) ?: return@collect
+            lazy.showWholeItem(currentSections.indexOfHeader(section) + offset)
+        }
     }
 }
 

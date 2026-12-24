@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.text.firstCharacter
 
 /**
  * 利用者のアイコン。人は丸、bot とチームは角の丸い四角で示す。
@@ -40,7 +41,7 @@ fun Avatar(
         Box(Modifier.size(size).clip(shape).background(colors.line), contentAlignment = Alignment.Center) {
             // 画像を読み終えるまでは、頭文字で見分ける
             Text(
-                actor.name.take(1).uppercase(),
+                actor.name.firstCharacter().uppercase(),
                 style =
                     OctavoTheme.type.label.copy(
                         fontSize = (size.value * INITIAL_SCALE).sp,

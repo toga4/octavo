@@ -63,14 +63,9 @@ abstract class AppTest {
 
                         // 1 つ目のコードだけを承認する
                         "/login/oauth/access_token" -> {
-                            val answer =
-                                if (codes ==
-                                    1
-                                ) {
-                                    """"access_token":"token-1""""
-                                } else {
-                                    """"error":"slow_down","interval":60"""
-                                }
+                            val approved = """"access_token":"token-1""""
+                            val slowDown = """"error":"slow_down","interval":60"""
+                            val answer = if (codes == 1) approved else slowDown
                             respond("{$answer}")
                         }
 
@@ -235,7 +230,7 @@ abstract class AppTest {
           "id": "thread", "isResolved": false, "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
           "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
             "createdAt": "2026-01-02T03:04:05Z", "body": "定数にしませんか?",
-            "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
+            "isMinimized": false, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
           }]}
         }"""
         const val ENTRIES = """

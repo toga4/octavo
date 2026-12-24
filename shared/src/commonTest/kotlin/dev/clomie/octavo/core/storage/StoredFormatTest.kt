@@ -1,0 +1,100 @@
+package dev.clomie.octavo.core.storage
+
+import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.serializer
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * 端末に保存する形を、実際に書いてあるファイルの文字列で固定する。
+ *
+ * 保存する形を変えて、前の版が書いたファイルを読めなくなると、利用者が書いたコメントと設定が消える。
+ * このテストが落ちたときは、前の版のファイルも読めるように直す。
+ */
+class StoredFormatTest {
+    @Test
+    fun readsNotesWrittenByPreviousVersion() =
+        runTest {
+            val notes =
+                read(
+                    "notes.json",
+                    serializer<Notes>(),
+                    """
+                    {"items":[
+                      {"id":1,"pull":{"owner":"toga4","repo":"octavo","number":42},"path":"src/Line.kt","side":"After",
+                       "start":3,"end":4,"code":["val a = 1","val b = 2"],"text":"名前を直す","isHanded":true},
+                      {"id":2,"pull":{"owner":"toga4","repo":"octavo","number":42},"path":"src/Old.kt","side":"Before",
+                       "start":7,"end":7,"code":["}"],"text":"消してよいか"}
+                    ]}
+                    """.trimIndent(),
+                    default = Notes(),
+                )
+
+            val pull = PullRequestRef("toga4", "octavo", 42)
+            assertEquals(
+                Notes(
+                    listOf(
+                        Note(
+                            1,
+                            pull,
+                            "src/Line.kt",
+                            DiffSide.After,
+                            3,
+                            4,
+                            listOf("val a = 1", "val b = 2"),
+                            "名前を直す",
+                            true,
+                        ),
+                        Note(2, pull, "src/Old.kt", DiffSide.Before, 7, 7, listOf("}"), "消してよいか"),
+                    ),
+                ),
+                notes,
+            )
+        }
+
+    @Test
+    fun readsDisplaySettingsWrittenByPreviousVersion() =
+        runTest {
+            val settings =
+                read(
+                    "display.json",
+                    serializer<DisplaySettings>(),
+                    """{"lineDisplay":"Scroll","codeSize":13}""",
+                    default = DisplaySettings(),
+                )
+            val wrapped =
+                read(
+                    "display.json",
+                    serializer<DisplaySettings>(),
+                    """{"lineDisplay":"Wrap","codeSize":9}""",
+                    default = DisplaySettings(LineDisplay.Scroll, 14),
+                )
+
+            assertEquals(DisplaySettings(LineDisplay.Scroll, 13), settings)
+            assertEquals(DisplaySettings(LineDisplay.Wrap, 9), wrapped)
+        }
+
+    private suspend fun <T> read(
+        name: String,
+        serializer: KSerializer<T>,
+        content: String,
+        default: T,
+    ): T {
+        val fileSystem = FakeFileSystem()
+        val directory = "/data".toPath()
+        fileSystem.createDirectories(directory)
+        fileSystem.write(directory / name) { writeUtf8(content) }
+        val file = JsonFile(fileSystem, directory, name, serializer, default)
+        file.load()
+        return file.state.value
+    }
+}

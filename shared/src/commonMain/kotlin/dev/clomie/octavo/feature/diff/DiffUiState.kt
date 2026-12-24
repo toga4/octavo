@@ -19,6 +19,10 @@ data class DiffUiState(
     /** 表示する位置を移す先。移し終えたら null に戻す */
     val target: DiffPosition? = null,
     val selection: LineSelection? = null,
+    /** 選んだ行へのコメントを、端末に保存している */
+    val isSavingNote: Boolean = false,
+    /** コメントを保存できたため、書きかけの文を空にしてよい。空にし終えたら false に戻す */
+    val isNoteSaved: Boolean = false,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
 ) {
@@ -38,13 +42,22 @@ data class DiffUiState(
 
     fun find(path: String): DiffFileState? = files.find { it.file.path == path }
 
+    /** [path] のファイルの状態を [transform] で変える */
+    fun update(
+        path: String,
+        transform: (DiffFileState) -> DiffFileState,
+    ) = copy(files = files.map { if (it.file.path == path) transform(it) else it })
+
     fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
 
-    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    /** 行を選ぶ。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
     fun select(
         path: String,
         row: DiffRow.Line,
     ) = copy(selection = find(path)?.select(row, selection) ?: selection)
+
+    /** コメントを保存できたため、選んだ行を外し、書きかけの文を空にするよう伝える */
+    fun noteSaved() = copy(selection = null, isNoteSaved = true)
 
     /** 選んだ範囲の [edge] を動かす。動かせなければ、そのままにする */
     fun moveSelection(
@@ -61,6 +74,10 @@ data class DiffFileState(
     /** 読んでいる途中の [DiffRow.Gap] の番号 */
     val loadingGap: Int? = null,
 ) {
+    fun toggleOpen() = copy(isOpen = !isOpen)
+
     /** 確認済みにしたファイルは折りたたみ、外したファイルは開く */
     fun view(isViewed: Boolean) = copy(isViewed = isViewed, isOpen = !isViewed)
+
+    fun toggleView() = view(!isViewed)
 }
