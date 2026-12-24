@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
@@ -49,16 +50,28 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.ui)
             implementation(libs.compose.components.resources)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
+            implementation(libs.lifecycle.runtime.compose)
+            implementation(libs.lifecycle.viewmodel.compose)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
+            implementation(libs.compose.ui.test)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.browser)
+            implementation(libs.ktor.client.okhttp)
         }
         jvmTest.dependencies {
-            implementation(libs.compose.ui.test)
+            // Dispatchers.Main の実装
+            implementation(libs.kotlinx.coroutines.swing)
         }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation(libs.compose.ui.test)
             implementation(libs.androidx.compose.ui.test.manifest)
             implementation(libs.robolectric)
         }

@@ -1,0 +1,65 @@
+package dev.clomie.octavo.feature.login
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.Session
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.io.IOException
+
+class LoginViewModel(
+    private val deviceFlow: DeviceFlow,
+    private val session: Session,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow<LoginUiState>(LoginUiState.Requesting)
+    val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
+
+    init {
+        start()
+    }
+
+    fun start() {
+        mutableState.value = LoginUiState.Requesting
+        viewModelScope.launch {
+            mutableState.value =
+                try {
+                    val code = deviceFlow.requestCode()
+                    mutableState.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
+                    when (val answer = deviceFlow.awaitAnswer(code)) {
+                        is DeviceFlow.Answer.Approved -> {
+                            session.signIn(answer.token)
+                            return@launch
+                        }
+
+                        DeviceFlow.Answer.Denied -> {
+                            LoginUiState.Failed("拒否された")
+                        }
+
+                        DeviceFlow.Answer.Expired -> {
+                            LoginUiState.Failed("期限切れ")
+                        }
+                    }
+                } catch (e: GitHubException) {
+                    LoginUiState.Failed(e.message)
+                } catch (_: IOException) {
+                    LoginUiState.Failed("ログインを保存できない")
+                }
+        }
+    }
+}
+
+sealed interface LoginUiState {
+    data object Requesting : LoginUiState
+
+    data class Waiting(
+        val userCode: String,
+        val verificationUri: String,
+    ) : LoginUiState
+
+    data class Failed(
+        val reason: String,
+    ) : LoginUiState
+}

@@ -25,6 +25,20 @@
 - `iosArm64` と `iosSimulatorArm64` は、共通のコードが Android に依存していないことを CI で確かめるために宣言している。iOS のアプリはまだ無い
 - `jvm` は、Android SDK の無い環境でテストと画面の描画を動かすためのターゲットで、アプリは無い
 
+## 画面の書き方
+
+1 つの画面を、次の 4 つに分ける。
+
+| 名前 | 役割 |
+|---|---|
+| `XxxUiState` | 画面に見せる状態 |
+| `XxxViewModel` | 状態を持ち、操作で変える |
+| `XxxScreen` | 状態と、操作のラムダだけを受け取って描く |
+| `XxxRoute` | `XxxViewModel` と `XxxScreen` をつなぐ |
+
+- 別の画面への移動・ブラウザ・クリップボードは、`XxxRoute` がラムダで受け取る。`App.kt` は画面をつなぐだけにし、画面の状態を持たない
+- `XxxViewModel` には `commonTest` のテストを、`XxxScreen` には `jvmTest` の描画を付ける
+
 ## ビルドとテスト
 
 push する前に、CI と同じ検査をすべて実行する。
