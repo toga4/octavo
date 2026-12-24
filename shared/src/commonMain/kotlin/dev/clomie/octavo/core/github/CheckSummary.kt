@@ -104,19 +104,3 @@ class CheckNode(
                 "... on StatusContext { context state }"
     }
 }
-
-/** GraphQL の `commits(last: 1)` から、最新のコミットのチェックを読む形 */
-@Serializable
-class CommitNode(
-    val commit: Commit,
-) {
-    @Serializable
-    class Commit(
-        val statusCheckRollup: Rollup? = null,
-    )
-
-    @Serializable
-    class Rollup(
-        val contexts: Nodes<CheckNode>,
-    )
-}

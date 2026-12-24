@@ -103,11 +103,12 @@ abstract class AppTest {
                 FakePlatform(token = "token-1") {
                     respond(
                         """
-                        {"data": {"requested": {"nodes": []}, "nodes": [], "mine": {"nodes": [{
+                        {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{
                           "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
                           "updatedAt": "2026-01-02T03:04:05Z",
-                          "repository": {"name": "octavo", "owner": {"login": "toga4"}}
-                        }]}}}
+                          "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+                          "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
+                        }]}, "nodes": []}}
                         """,
                     )
                 }
