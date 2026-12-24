@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
@@ -13,6 +14,11 @@ import kotlinx.serialization.modules.subclassesOfSealed
 sealed interface Route : NavKey {
     @Serializable
     data object Pulls : Route
+
+    @Serializable
+    data class Pull(
+        val ref: PullRequestRef,
+    ) : Route
 
     @Serializable
     data object Settings : Route

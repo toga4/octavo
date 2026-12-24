@@ -14,6 +14,8 @@ data class CheckSummary(
     val failed: List<String>,
     val running: Int,
     val passed: Int,
+    /** マージに必須のチェックが失敗している */
+    val isBlocking: Boolean = false,
 ) {
     val state: State
         get() =
@@ -35,8 +37,10 @@ data class CheckSummary(
                     // まだ始まっていないチェックは startedAt が無く、始まっているものより新しい
                     .map { runs -> runs.maxBy { it.startedAt ?: Instant.DISTANT_FUTURE } }
                     .groupBy { it.result }
+            val failed = results[CheckNode.Result.Failed].orEmpty().sortedByDescending { it.isRequired }
             return CheckSummary(
-                failed = results[CheckNode.Result.Failed].orEmpty().map { it.label }.distinct(),
+                failed = failed.map { it.label }.distinct(),
+                isBlocking = failed.any { it.isRequired },
                 running = results[CheckNode.Result.Running].orEmpty().size,
                 passed = results[CheckNode.Result.Passed].orEmpty().size,
             )
@@ -52,6 +56,7 @@ class CheckNode(
     private val status: String? = null,
     private val conclusion: String? = null,
     internal val startedAt: Instant? = null,
+    internal val isRequired: Boolean = false,
     private val checkSuite: Suite? = null,
     private val context: String? = null,
     private val state: String? = null,

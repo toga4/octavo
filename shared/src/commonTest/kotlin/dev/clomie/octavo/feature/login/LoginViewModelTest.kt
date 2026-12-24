@@ -1,37 +1,24 @@
 package dev.clomie.octavo.feature.login
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Session
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class LoginViewModelTest {
+class LoginViewModelTest : ViewModelTest() {
     private val store = FakeTokenStore()
     private val session = Session(store)
     private var codeStatus = HttpStatusCode.OK
     private var answer = """{"access_token":"token-1"}"""
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun signsInAfterApproval() =

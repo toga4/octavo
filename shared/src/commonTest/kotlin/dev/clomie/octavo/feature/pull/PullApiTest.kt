@@ -1,0 +1,111 @@
+package dev.clomie.octavo.feature.pull
+
+import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class PullApiTest {
+    private val ref = PullRequestRef("toga4", "octavo", 42)
+
+    @Test
+    fun readsEveryPageOfChecks() =
+        runTest {
+            val pull =
+                load {
+                    if ("cursor-1" in it) {
+                        val checks = nodes(check("lint", "FAILURE", isRequired = true))
+                        """{"data": {"node": {"commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}}}}"""
+                    } else {
+                        pullResponse(checks = nodes(check("test", "SUCCESS"), next = "cursor-1"))
+                    }
+                }
+
+            assertEquals(CheckSummary(listOf("lint"), running = 0, passed = 1, isBlocking = true), pull.checks)
+        }
+
+    @Test
+    fun readsState() =
+        runTest {
+            suspend fun stateOf(
+                state: String,
+                isDraft: Boolean,
+            ) = load { pullResponse(state = state, isDraft = isDraft) }.state
+
+            assertEquals(PullState.Draft, stateOf("OPEN", isDraft = true))
+            assertEquals(PullState.Open, stateOf("OPEN", isDraft = false))
+            assertEquals(PullState.Closed, stateOf("CLOSED", isDraft = true))
+            assertEquals(PullState.Merged, stateOf("MERGED", isDraft = false))
+        }
+
+    @Test
+    fun readsWhetherApprovalIsNeeded() =
+        runTest {
+            suspend fun satisfied(decision: String?) =
+                load { pullResponse(reviewDecision = decision) }.isReviewSatisfied
+
+            assertEquals(null, satisfied(null))
+            assertEquals(true, satisfied("APPROVED"))
+            assertEquals(false, satisfied("REVIEW_REQUIRED"))
+        }
+
+    @Test
+    fun reportsWhyPullIsMissing() =
+        runTest {
+            val missing = "Could not resolve to a PullRequest with the number of 42."
+            val restricted = "Although you appear to have the correct authorization credentials, access is restricted."
+
+            for ((data, message) in listOf(
+                """{"repository": {"pullRequest": null}}""" to missing,
+                """{"repository": null}""" to restricted,
+            )) {
+                val error =
+                    assertFailsWith<GitHubException.Refused> {
+                        load { """{"data": $data, "errors": [{"message": "$message"}]}""" }
+                    }
+                assertEquals(message, error.message)
+            }
+        }
+
+    @Test
+    fun keepsReadablePartWithReason() =
+        runTest {
+            val pull = load { pullResponse(error = "Resource not accessible") }
+
+            assertEquals("差分を読みやすくする", pull.title)
+            assertEquals("Resource not accessible", pull.error)
+        }
+
+    @Test
+    fun changesState() =
+        runTest {
+            val bodies = mutableListOf<String>()
+            val api =
+                PullApi(
+                    fakeGitHub {
+                        bodies += it
+                        if ("mutation" in it) """{"data":{"closePullRequest":{}}}""" else pullResponse()
+                    },
+                )
+
+            api.perform(PullAction.Close, api.load(ref))
+
+            assertContains(bodies.last(), "closePullRequest(input: {pullRequestId: \$id})")
+            assertContains(bodies.last(), "\"id\":\"pull-1\"")
+        }
+
+    private suspend fun load(answer: suspend (String) -> String): Pull = PullApi(fakeGitHub(answer)).load(ref)
+
+    private fun check(
+        name: String,
+        conclusion: String,
+        isRequired: Boolean = false,
+    ) = """{"__typename":"CheckRun","name":"$name","status":"COMPLETED","conclusion":"$conclusion",
+        "startedAt":"2026-01-01T00:00:00Z","isRequired":$isRequired}"""
+}

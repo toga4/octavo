@@ -1,0 +1,162 @@
+package dev.clomie.octavo.feature.pull
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.OutlinedPillButton
+import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.markdown.MarkdownView
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@Composable
+fun PullRoute(
+    viewModel: PullViewModel,
+    onBack: () -> Unit,
+    onOpenDiff: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    PullScreen(
+        state = state,
+        onRefresh = { viewModel.refresh(byUser = true) },
+        onPerform = viewModel::perform,
+        onBack = onBack,
+        onOpenDiff = onOpenDiff,
+        onOpenInBrowser = onOpenInBrowser,
+        onCopy = onCopy,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PullScreen(
+    state: PullUiState,
+    onRefresh: () -> Unit,
+    onPerform: (PullAction) -> Unit,
+    onBack: () -> Unit,
+    onOpenDiff: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+) {
+    val pull = state.pull
+    Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            Text(
+                "${state.ref.owner}/${state.ref.repo} #${state.ref.number}",
+                style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
+                color = OctavoTheme.colors.subtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.ref.url) }, glyphSize = 17.dp)
+        }
+        state.error?.let { ErrorRow(it, onRefresh) }
+        PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            ) {
+                if (pull != null) Content(pull, state.progress.isChanging, onPerform, onOpenInBrowser, onCopy, now)
+            }
+        }
+        if (pull != null) {
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            BottomBar(pull, state.progress.isChanging, onOpenDiff, onPerform)
+        }
+    }
+}
+
+@Composable
+private fun Content(
+    pull: Pull,
+    isChanging: Boolean,
+    onPerform: (PullAction) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    now: Instant,
+) {
+    Column {
+        Text(pull.title, style = OctavoTheme.type.title)
+        IdentityLine(pull, isChanging, onPerform, now)
+        BranchLine(pull, onCopy)
+        ChecksLine(pull) { onOpenInBrowser("${pull.ref.url}/checks") }
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        PeopleLine(
+            pull = pull,
+            onOpenThreads = { onOpenInBrowser(pull.ref.url) },
+            onOpenCommits = { onOpenInBrowser("${pull.ref.url}/commits") },
+        )
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        if (pull.labels.isNotEmpty()) {
+            LabelsLine(pull.labels)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
+        MarkdownView(pull.body, Modifier.padding(top = 10.dp, bottom = 14.dp))
+    }
+}
+
+@Composable
+private fun BottomBar(
+    pull: Pull,
+    isChanging: Boolean,
+    onOpenDiff: () -> Unit,
+    onPerform: (PullAction) -> Unit,
+) {
+    val next =
+        when (pull.state) {
+            PullState.Draft -> PullAction.Ready
+            PullState.Closed -> PullAction.Reopen
+            PullState.Open, PullState.Merged -> null
+        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        if (next != null && pull.canChangeState) {
+            OutlinedPillButton(onClick = { onPerform(next) }, enabled = !isChanging) {
+                GlyphIcon(next.glyph, null, strokeWidth = 2.2f)
+                Text(next.label)
+            }
+        }
+        PillButton(onClick = onOpenDiff, modifier = Modifier.weight(1f)) {
+            Text("差分")
+        }
+    }
+}

@@ -1,7 +1,5 @@
 package dev.clomie.octavo.feature.pulls
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +36,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -48,9 +45,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -185,26 +182,5 @@ private fun Header(
             }
         }
         GlyphButton(Glyph.Settings, "設定", onOpenSettings)
-    }
-}
-
-@Composable
-private fun ErrorRow(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.removedBackground)
-                .clickable(onClickLabel = "もう一度", role = Role.Button, onClick = onRetry)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-    ) {
-        Text(message, style = OctavoTheme.type.body, color = colors.removed, modifier = Modifier.weight(1f))
-        GlyphIcon(Glyph.Reload, contentDescription = null, tint = colors.removed)
     }
 }

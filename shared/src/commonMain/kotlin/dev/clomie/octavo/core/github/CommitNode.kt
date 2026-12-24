@@ -24,6 +24,12 @@ class CommitNode(
         const val FIELDS =
             "nodes { commit { statusCheckRollup { " +
                 "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } } } } }"
+
+        /** マージに必須のチェックかどうかも読む。問い合わせの変数に、PR の番号の `number` が要る */
+        const val FIELDS_WITH_REQUIRED =
+            "nodes { commit { statusCheckRollup { " +
+                "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} " +
+                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
     }
 }
 
@@ -62,7 +68,10 @@ private const val NEXT_CHECKS_QUERY = """
         ... on PullRequest {
           commits(last: 1) {
             nodes { commit { statusCheckRollup {
-              contexts(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } }
+              contexts(first: 100, after: ${'$'}after) {
+                ${Nodes.PAGE_INFO}
+                nodes { ${CheckNode.FIELDS} ... on RequirableByPullRequest { isRequired(pullRequestId: ${'$'}id) } }
+              }
             } } }
           }
         }

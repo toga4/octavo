@@ -22,7 +22,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 - ほかのアプリからの起動。PR のリンクと、Android の共有メニューから PR を開く
 - PR の差分の表示
 - 差分へのコメントを端末に書きため、Claude に貼る文にまとめてコピーする
-- Draft と Ready for review の切り替え
+- PR の状態の変更。Draft・Open・Closed を、GitHub と同じ表記と色の印で示し、押して切り替える
 
 ### その次に作る範囲
 

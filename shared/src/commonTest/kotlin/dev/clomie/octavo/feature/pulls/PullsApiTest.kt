@@ -1,14 +1,10 @@
 package dev.clomie.octavo.feature.pulls
 
-import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.core.github.CheckSummary
-import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,12 +106,7 @@ class PullsApiTest {
             assertEquals(CheckSummary(failed = listOf("lint"), running = 0, passed = 1), checks)
         }
 
-    /** 問い合わせの本文から [answer] が決めた応答を返す GitHub につなぐ */
-    private suspend fun api(answer: (String) -> String): PullsApi {
-        val session = Session(FakeTokenStore("token-1")).apply { restore() }
-        val engine = MockEngine { respond(answer(it.body.toByteArray().decodeToString())) }
-        return PullsApi(GitHubClient(engine, session))
-    }
+    private suspend fun api(answer: suspend (String) -> String) = PullsApi(fakeGitHub(answer))
 
     private fun page(
         vararg items: String,
@@ -123,7 +114,7 @@ class PullsApiTest {
         error: String? = null,
     ): String {
         val errors = error?.let { """, "errors": [{"message": "$it"}]""" }.orEmpty()
-        return """{"data": {"search": {${pageInfo(next)}, "nodes": [${items.joinToString()}]}}$errors}"""
+        return """{"data": {"search": ${nodes(*items, next = next)}}$errors}"""
     }
 
     private fun item(
@@ -134,26 +125,24 @@ class PullsApiTest {
           "updatedAt": "2026-01-02T03:04:05Z",
           "repository": {"name": "octavo", "owner": {"login": "toga4"}},
           "author": {"__typename": "User", "login": "toga4", "avatarUrl": "https://example.com/a.png"},
-          "reviewRequests": {${pageInfo()}, "nodes": [
-            {"requestedReviewer": {"__typename": "User", "login": "hana-k"}}
-          ]},
+          "reviewRequests": ${nodes("""{"requestedReviewer": {"__typename": "User", "login": "hana-k"}}""")},
           "latestOpinionatedReviews": null,
-          "reviewThreads": {
-            ${pageInfo("cursor-1".takeIf { hasMoreThreads })},
-            "nodes": [{"isResolved": true}, {"isResolved": false}]
-          }
+          "reviewThreads": ${
+        nodes(
+            """{"isResolved": true}""",
+            """{"isResolved": false}""",
+            next = "cursor-1".takeIf { hasMoreThreads },
+        )
+    }
         }"""
 
     private fun commit(
         check: String,
         next: String? = null,
-    ) = """{"commit": {"statusCheckRollup": {"contexts": {${pageInfo(next)}, "nodes": [$check]}}}}"""
+    ) = """{"commit": {"statusCheckRollup": {"contexts": ${nodes(check, next = next)}}}}"""
 
     private fun check(
         name: String,
         conclusion: String,
     ) = """{"__typename": "CheckRun", "name": "$name", "status": "COMPLETED", "conclusion": "$conclusion"}"""
-
-    private fun pageInfo(next: String? = null) =
-        """"pageInfo": {"hasNextPage": ${next != null}, "endCursor": ${next?.let { "\"$it\"" }}}"""
 }

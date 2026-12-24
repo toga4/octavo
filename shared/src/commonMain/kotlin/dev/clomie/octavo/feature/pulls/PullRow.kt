@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -131,7 +131,7 @@ private fun DetailLine(
 @Composable
 private fun Author(author: Actor) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(author.name, author.avatarUrl, author.isPerson, size = 15.dp)
+        Avatar(author, size = 15.dp)
         Text(author.name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
     }
 }
@@ -153,17 +153,8 @@ private fun FailedChecks(
 
 @Composable
 private fun Reviewers(reviewers: List<Reviewer>) {
-    val colors = OctavoTheme.colors
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        reviewers.take(MAX_REVIEWERS).forEach { reviewer ->
-            Avatar(
-                reviewer.actor.name,
-                reviewer.actor.avatarUrl,
-                reviewer.actor.isPerson,
-                size = 15.dp,
-                badge = reviewer.state.color(colors),
-            )
-        }
+        reviewers.take(MAX_REVIEWERS).forEach { reviewer -> ReviewerAvatar(reviewer, size = 15.dp) }
     }
 }
 
@@ -179,12 +170,5 @@ private fun UnresolvedThreads(count: PartialCount) {
         Text("$count", style = OctavoTheme.type.meta, color = colors.subtle)
     }
 }
-
-private fun Reviewer.State.color(colors: OctavoColors) =
-    when (this) {
-        Reviewer.State.Pending -> colors.subtle
-        Reviewer.State.Approved -> colors.added
-        Reviewer.State.ChangesRequested -> colors.removed
-    }
 
 private const val MAX_REVIEWERS = 3

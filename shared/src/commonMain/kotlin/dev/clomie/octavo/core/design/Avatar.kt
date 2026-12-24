@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.Reviewer
 
 /**
  * 利用者のアイコン。人は丸、bot とチームは角の丸い四角で示す。
@@ -27,20 +29,18 @@ import coil3.compose.AsyncImage
  */
 @Composable
 fun Avatar(
-    name: String,
-    url: String?,
-    isPerson: Boolean,
+    actor: Actor,
     modifier: Modifier = Modifier,
     size: Dp = 18.dp,
     badge: Color? = null,
 ) {
     val colors = OctavoTheme.colors
-    val shape = if (isPerson) CircleShape else RoundedCornerShape(size / 4.5f)
-    Box(modifier.size(size).clearAndSetSemantics { contentDescription = name }) {
+    val shape = if (actor.isPerson) CircleShape else RoundedCornerShape(size / 4.5f)
+    Box(modifier.size(size).clearAndSetSemantics { contentDescription = actor.name }) {
         Box(Modifier.size(size).clip(shape).background(colors.line), contentAlignment = Alignment.Center) {
             // 画像を読み終えるまでは、頭文字で見分ける
             Text(
-                name.take(1).uppercase(),
+                actor.name.take(1).uppercase(),
                 style =
                     OctavoTheme.type.label.copy(
                         fontSize = (size.value * INITIAL_SCALE).sp,
@@ -48,7 +48,7 @@ fun Avatar(
                     ),
                 color = colors.text,
             )
-            AsyncImage(model = url, contentDescription = null, modifier = Modifier.size(size))
+            AsyncImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
         }
         if (badge != null) {
             Box(
@@ -61,6 +61,23 @@ fun Avatar(
             )
         }
     }
+}
+
+/** レビュアーのアイコン。右下の点の色で、承認したかどうかを示す */
+@Composable
+fun ReviewerAvatar(
+    reviewer: Reviewer,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    val badge =
+        when (reviewer.state) {
+            Reviewer.State.Pending -> colors.subtle
+            Reviewer.State.Approved -> colors.added
+            Reviewer.State.ChangesRequested -> colors.removed
+        }
+    Avatar(reviewer.actor, modifier, size, badge)
 }
 
 private const val INITIAL_SCALE = 0.55f

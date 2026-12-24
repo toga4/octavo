@@ -1,35 +1,18 @@
 package dev.clomie.octavo.feature.pulls
 
-import dev.clomie.octavo.FakeTokenStore
-import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.task.Progress
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class PullsViewModelTest {
-    private var lists = """{"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [$ITEM]}}}"""
+class PullsViewModelTest : ViewModelTest() {
+    private var lists = """{"data": {"search": ${nodes(ITEM)}}}"""
     private var statuses = CompletableDeferred("""{"data": {"nodes": [$STATUS]}}""")
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun showsListsBeforeStatuses() =
@@ -76,15 +59,8 @@ class PullsViewModelTest {
             assertEquals(1, state.lists?.mine?.size)
         }
 
-    private suspend fun viewModel(): PullsViewModel {
-        val session = Session(FakeTokenStore("token-1")).apply { restore() }
-        val engine =
-            MockEngine { request ->
-                val isSearch = "search(" in request.body.toByteArray().decodeToString()
-                respond(if (isSearch) lists else statuses.await())
-            }
-        return PullsViewModel(PullsApi(GitHubClient(engine, session)))
-    }
+    private suspend fun viewModel() =
+        PullsViewModel(PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }))
 
     private companion object {
         const val ITEM = """{

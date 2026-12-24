@@ -9,6 +9,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.clomie.octavo.feature.pull.PullRoute
+import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
@@ -29,6 +31,7 @@ internal fun SignedInApp(container: AppContainer) {
         entryProvider =
             entryProvider {
                 entry<Route.Pulls> { PullsEntry(container, navigator) }
+                entry<Route.Pull> { route -> PullEntry(route, container, navigator) }
                 entry<Route.Settings> { SettingsEntry(container, navigator) }
             },
     )
@@ -55,8 +58,23 @@ private fun PullsEntry(
 ) {
     PullsRoute(
         viewModel = viewModel { PullsViewModel(container.pullsApi) },
-        onOpenPull = { container.platform.openInBrowser(it.url) },
+        onOpenPull = { navigator.open(Route.Pull(it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
+    )
+}
+
+@Composable
+private fun PullEntry(
+    route: Route.Pull,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    PullRoute(
+        viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
+        onBack = navigator::back,
+        onOpenDiff = { container.platform.openInBrowser("${route.ref.url}/files") },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
     )
 }
 
