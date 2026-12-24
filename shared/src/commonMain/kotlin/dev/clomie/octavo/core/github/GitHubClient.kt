@@ -7,6 +7,7 @@ import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.header
+import io.ktor.client.request.parameter
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -14,6 +15,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
@@ -65,7 +67,7 @@ class GitHubClient(
                 put("variables", variables)
             }
         val response =
-            send(HttpMethod.Post, "graphql") {
+            send(HttpMethod.Post, listOf("graphql")) {
                 contentType(ContentType.Application.Json)
                 setBody(body.toString())
             }
@@ -89,16 +91,44 @@ class GitHubClient(
         )
     }
 
+    /** REST API を読み、応答を [T] として返す */
+    suspend inline fun <reified T> get(
+        vararg path: String,
+        query: Map<String, String> = emptyMap(),
+    ): T = get(path.asList(), query, serializer<T>())
+
+    suspend fun <T> get(
+        path: List<String>,
+        query: Map<String, String>,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
+        val response = send(HttpMethod.Get, path) { query.forEach { (name, value) -> parameter(name, value) } }
+        return readingResponse { GitHubJson.decodeFromString(deserializer, response) }
+    }
+
+    /** [commit] の時点の [path] の中身を返す */
+    suspend fun fileContent(
+        owner: String,
+        repo: String,
+        path: String,
+        commit: String,
+    ): String =
+        send(HttpMethod.Get, listOf("repos", owner, repo, "contents") + path.split('/')) {
+            parameter("ref", commit)
+            headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
+        }
+
     private suspend fun send(
         method: HttpMethod,
-        path: String,
+        path: List<String>,
         configure: HttpRequestBuilder.() -> Unit,
     ): String {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
         try {
             val response =
-                http.request(path) {
+                http.request {
                     this.method = method
+                    url { appendPathSegments(path) }
                     header(HttpHeaders.Accept, "application/vnd.github+json")
                     bearerAuth(signedIn.token)
                     configure()
