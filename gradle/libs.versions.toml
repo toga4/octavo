@@ -10,6 +10,8 @@ androidx-compose = "1.13.0"
 compose-multiplatform = "1.13.0"
 compose-rules = "0.7.0"
 coroutines = "1.11.0"
+# Kotlin 2.5 に対応する版は、2.0 の試験版だけにある
+detekt = "2.0.0-alpha.8"
 kotlinter = "6.0.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.3"
@@ -43,6 +45,7 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlinter = { id = "org.jmailen.kotlinter", version.ref = "kotlinter" }
