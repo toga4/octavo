@@ -19,6 +19,7 @@ class EmphasisTest {
     @Test
     fun ignoresRewrittenLines() {
         assertNull(changedRanges("val a = 1", "fun load(): List<String> {"))
+        assertNull(changedRanges("return nil, err", "if err := s.db.Find(ctx, &items, limit); err != nil {"))
         assertNull(changedRanges("", "a"))
         assertNull(changedRanges("a".repeat(1000), "a".repeat(1001)))
     }
