@@ -7,7 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -24,6 +27,12 @@ fun App(
 ) {
     val session by container.session.state.collectAsStateWithLifecycle()
     LaunchedEffect(container) { container.session.restore() }
+    val uriHandler =
+        remember(container) {
+            object : UriHandler {
+                override fun openUri(uri: String) = container.openLink(uri)
+            }
+        }
     OctavoTheme {
         Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
             when (session) {
@@ -40,7 +49,9 @@ fun App(
                 }
 
                 is Session.State.SignedIn -> {
-                    ScreenScope { SignedInApp(container) }
+                    ScreenScope {
+                        CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
+                    }
                 }
             }
         }

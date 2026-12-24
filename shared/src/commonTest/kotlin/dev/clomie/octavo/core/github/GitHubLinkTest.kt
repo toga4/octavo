@@ -1,0 +1,44 @@
+package dev.clomie.octavo.core.github
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class GitHubLinkTest {
+    private val pull = GitHubLink.Pull(PullRequestRef("toga4", "octavo.app", 42))
+
+    @Test
+    fun findsPull() {
+        listOf(
+            "https://github.com/toga4/octavo.app/pull/42",
+            "http://www.github.com/toga4/octavo.app/pull/42/",
+            "https://GitHub.com/toga4/octavo.app/pull/42?notification_referrer_id=1",
+            "https://github.com/toga4/octavo.app/pull/42#issuecomment-1",
+            "差分を読みやすくする https://github.com/toga4/octavo.app/pull/42 を見て",
+            "[#42](https://github.com/toga4/octavo.app/pull/42)。",
+            "See https://github.com/toga4/octavo.app/pull/42.",
+            "https://github.com/toga4/octavo.app/pull/42, please!",
+            "見た? https://github.com/toga4/octavo.app/pull/42?!",
+            "https://example.com/ https://github.com/toga4/octavo.app/pull/42",
+        ).forEach { assertEquals(pull, GitHubLink.find(it), it) }
+    }
+
+    @Test
+    fun leavesOtherPagesToBrowser() {
+        listOf(
+            "https://github.com/login/device",
+            "https://github.com/toga4/octavo",
+            "https://github.com/toga4/octavo/pulls",
+            "https://github.com/toga4/octavo/pull/42/checks",
+            "https://github.com/toga4/octavo/pull/42/commits/abc1234",
+            "https://github.com/toga4/octavo/pull/99999999999",
+            "https://github.com.example.com/toga4/octavo/pull/42",
+            "https://example.com/?u=github.com/toga4/octavo/pull/42",
+        ).forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.find(it), it) }
+    }
+
+    @Test
+    fun ignoresTextWithoutUrl() {
+        assertNull(GitHubLink.find("toga4/octavo#42"))
+    }
+}

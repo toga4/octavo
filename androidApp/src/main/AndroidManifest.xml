@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
   <uses-permission android:name="android.permission.INTERNET" />
 
@@ -25,10 +26,29 @@
       android:theme="@style/Theme.Octavo">
     <activity
         android:name=".MainActivity"
-        android:exported="true">
+        android:exported="true"
+        android:launchMode="singleTask">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!--
+        対応する画面のある URL だけを受け取り、ほかはブラウザに任せる。
+        github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する。
+      -->
+      <intent-filter tools:ignore="AppLinkWarning">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="https" />
+        <data android:host="github.com" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/" />
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
       </intent-filter>
     </activity>
   </application>

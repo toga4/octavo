@@ -115,6 +115,31 @@ abstract class AppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.opened)
         }
 
+    @Test
+    fun opensLinkAfterSigningIn() =
+        runComposeUiTest {
+            val platform = FakePlatform { respond(PULL) }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            container.session.signIn("token-1")
+
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+        }
+
+    @Test
+    fun opensUnsupportedLinkInBrowser() =
+        runComposeUiTest {
+            val platform = FakePlatform(token = "token-1") { respond("{}") }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+
+            container.openLink("https://github.com/toga4/octavo/issues/1")
+
+            waitUntil { platform.opened == listOf("https://github.com/toga4/octavo/issues/1") }
+        }
+
     private companion object {
         const val PULLS = """
             {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{

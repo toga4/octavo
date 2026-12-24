@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -9,6 +10,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
@@ -21,6 +23,14 @@ import dev.clomie.octavo.feature.settings.SettingsViewModel
 internal fun SignedInApp(container: AppContainer) {
     val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
     val navigator = remember(backStack) { Navigator(backStack) }
+    LaunchedEffect(container, navigator) {
+        container.links.collect { link ->
+            when (link) {
+                is GitHubLink.Pull -> navigator.open(Route.Pull(link.ref))
+                is GitHubLink.Unsupported -> container.platform.openInBrowser(link.url)
+            }
+        }
+    }
     NavDisplay(
         backStack = backStack,
         entryDecorators =
@@ -84,8 +94,9 @@ private fun SettingsEntry(
     navigator: Navigator,
 ) {
     SettingsRoute(
-        viewModel = viewModel { SettingsViewModel(container.session) },
+        viewModel = viewModel { SettingsViewModel(container.session, container.platform::opensGitHubLinks) },
         onBack = navigator::back,
+        onOpenLinkSettings = container.platform::openLinkSettings,
         onOpenOrganizationAccess = { container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL) },
     )
 }
