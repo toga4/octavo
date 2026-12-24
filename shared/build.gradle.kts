@@ -14,7 +14,7 @@ kotlin {
         compileSdk {
             version = release(37) { minorApiLevel = 2 }
         }
-        minSdk = 36
+        minSdk = 37
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17

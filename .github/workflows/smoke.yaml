@@ -19,7 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-provider: basic
-      - run: ./gradlew :androidApp:assembleRelease
+      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleRelease
       - run: |
           keytool -genkeypair -keystore t.p12 -storetype PKCS12 -alias t -keyalg RSA -keysize 2048 -dname CN=t -storepass testtest
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
@@ -41,7 +41,7 @@ jobs:
           S
       - uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with:
-          api-level: 36
+          api-level: '37.0'
           target: google_apis
           arch: x86_64
           script: bash smoke.sh
@@ -50,6 +50,7 @@ jobs:
         with:
           name: smoke
           path: |
+            shared/build/test-results/
             ui.xml
             screen.png
             crash.txt
