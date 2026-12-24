@@ -136,6 +136,25 @@ class DiffViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun matchesGitHubWhenSendingFailsAfterSecondToggle() =
+        runTest {
+            viewStatus = HttpStatusCode.InternalServerError
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+            viewResponse = CompletableDeferred()
+
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            viewResponse.complete(Unit)
+            viewModel.state.first { it.progress.error != null }
+            assertEquals(false to true, viewModel.viewedToOpen())
+
+            // 1 つ目が失敗すると GitHub の状態は初めのままなので、2 つ目は送らない
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            repeat(2) { assertTrue("unmarkFileAsViewed" !in viewRequests.receive()) }
+        }
+
+    @Test
     fun opensFoldsOfTarget() =
         runTest {
             viewedPaths = setOf("src/LineTest.kt")
