@@ -8,11 +8,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
@@ -34,23 +35,31 @@ fun App(
         }
     OctavoTheme {
         Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
-            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
-                when (session) {
-                    Session.State.Restoring -> {}
+            when (session) {
+                Session.State.Restoring -> {}
 
-                    Session.State.SignedOut -> {
+                Session.State.SignedOut -> {
+                    ScreenScope {
                         LoginRoute(
                             viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
                             onCopy = container.platform::copyText,
                             onOpen = container.platform::openInBrowser,
                         )
                     }
+                }
 
-                    is Session.State.SignedIn -> {
-                        SignedInApp(container)
+                is Session.State.SignedIn -> {
+                    ScreenScope {
+                        CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
                     }
                 }
             }
         }
     }
+}
+
+/** [content] を表示しなくなったら、その中で作った ViewModel を破棄する。ログインし直したときに、前の状態を使わない */
+@Composable
+private fun ScreenScope(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner(), content)
 }

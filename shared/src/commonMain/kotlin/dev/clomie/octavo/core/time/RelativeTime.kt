@@ -16,3 +16,6 @@ fun Duration.toShortText(): String =
         this < 365.days -> "${inWholeDays / 30} か月"
         else -> "${inWholeDays / 365} 年"
     }
+
+/** [toShortText] を、過ぎた時点を指す言い方にする */
+fun Duration.toAgoText(): String = if (this < 1.minutes) toShortText() else "${toShortText()}前"

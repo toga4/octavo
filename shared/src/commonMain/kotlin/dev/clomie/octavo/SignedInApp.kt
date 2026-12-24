@@ -2,14 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -19,16 +12,14 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.feature.diff.DiffNavigation
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffViewModel
-import dev.clomie.octavo.feature.pull.PullNavigation
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
-import dev.clomie.octavo.feature.settings.SettingsScreen
-import kotlinx.coroutines.launch
+import dev.clomie.octavo.feature.settings.SettingsRoute
+import dev.clomie.octavo.feature.settings.SettingsViewModel
 
 /** ログインした後の画面 */
 @Composable
@@ -102,16 +93,10 @@ private fun PullEntry(
 ) {
     PullRoute(
         viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
-        navigation =
-            object : PullNavigation {
-                override fun back() = navigator.back()
-
-                override fun openDiff() = navigator.openDiff(route.ref)
-
-                override fun openInBrowser(url: String) = container.platform.openInBrowser(url)
-
-                override fun copyText(text: String) = container.platform.copyText(text)
-            },
+        onBack = navigator::back,
+        onOpenDiff = { navigator.openDiff(route.ref) },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
     )
 }
 
@@ -123,12 +108,8 @@ private fun DiffEntry(
 ) {
     DiffRoute(
         viewModel = viewModel { DiffViewModel(route.ref, container.diffApi, container.displaySettings) },
-        navigation =
-            object : DiffNavigation {
-                override fun back() = navigator.back()
-
-                override fun openInBrowser(url: String) = container.platform.openInBrowser(url)
-            },
+        onBack = navigator::back,
+        onOpenInBrowser = container.platform::openInBrowser,
     )
 }
 
@@ -137,18 +118,13 @@ private fun SettingsEntry(
     container: AppContainer,
     navigator: Navigator,
 ) {
-    val scope = rememberCoroutineScope()
-    val display by container.displaySettings.state.collectAsStateWithLifecycle()
-    var opensLinks by remember { mutableStateOf(container.platform.opensGitHubLinks()) }
-    // OS の設定で切り替えて戻ったときに読み直す
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { opensLinks = container.platform.opensGitHubLinks() }
-    SettingsScreen(
-        display = display,
-        onChangeDisplay = { changed -> scope.launch { container.displaySettings.update { changed } } },
-        opensLinks = opensLinks,
+    SettingsRoute(
+        viewModel =
+            viewModel {
+                SettingsViewModel(container.session, container.displaySettings, container.platform::opensGitHubLinks)
+            },
         onBack = navigator::back,
         onOpenLinkSettings = container.platform::openLinkSettings,
         onOpenOrganizationAccess = { container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL) },
-        onSignOut = { scope.launch { container.session.signOut() } },
     )
 }

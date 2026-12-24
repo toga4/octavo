@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** パッケージの依存の向きを確かめる。決まりは CLAUDE.md の「構成」にある */
+/** パッケージの依存の向きと、画面に付けるテストを確かめる。決まりは CLAUDE.md の「構成」と「画面の書き方」にある */
 class ArchitectureTest {
     @Test
     fun followsDependencyRules() {
@@ -32,6 +32,30 @@ class ArchitectureTest {
         assertEquals(1, violations("$SOURCES/core/design/Avatar.kt", source).size)
         assertEquals(emptyList(), violations("$SOURCES/App.kt", source))
     }
+
+    @Test
+    fun testsEveryScreen() {
+        val names =
+            File("src")
+                .walk()
+                .filter { it.extension == "kt" }
+                .map { it.nameWithoutExtension }
+                .toSet()
+
+        assertEquals(emptyList(), missingTests(names))
+        assertEquals(listOf("ListViewModelTest", "ListScreens"), missingTests(setOf("ListViewModel", "ListScreen")))
+    }
+
+    /** ViewModel のテストと、画面の描画のうち、無いもの */
+    private fun missingTests(names: Set<String>): List<String> =
+        names
+            .mapNotNull {
+                when {
+                    it.endsWith("ViewModel") -> "${it}Test"
+                    it.endsWith("Screen") -> "${it}s"
+                    else -> null
+                }
+            }.filter { it !in names }
 
     /** 機能のパッケージは自分の機能だけを参照し、共通の部品は機能を参照しない */
     private fun violations(

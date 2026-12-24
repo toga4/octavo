@@ -31,49 +31,27 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.settings.DisplaySettings
-
-/** 差分から移る先 */
-interface DiffNavigation {
-    fun back()
-
-    fun openInBrowser(url: String)
-}
-
-/** 差分の画面でできる操作 */
-interface DiffActions {
-    fun load()
-
-    fun toggleKind(kind: FileKind)
-
-    fun toggleFile(path: String)
-
-    fun reveal(
-        path: String,
-        gap: DiffRow.Gap,
-    )
-
-    fun setCodeSize(size: Int)
-}
 
 @Composable
 fun DiffRoute(
     viewModel: DiffViewModel,
-    navigation: DiffNavigation,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.displaySettings.collectAsStateWithLifecycle()
-    DiffScreen(state, settings, viewModel, navigation, modifier)
+    DiffScreen(state, settings, viewModel::perform, onBack, onOpenInBrowser, modifier)
 }
 
 @Composable
 fun DiffScreen(
     state: DiffUiState,
     settings: DisplaySettings,
-    actions: DiffActions,
-    navigation: DiffNavigation,
+    onPerform: (DiffAction) -> Unit,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var lineDisplay by rememberSaveable { mutableStateOf(settings.lineDisplay) }
@@ -82,12 +60,12 @@ fun DiffScreen(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        TitleBar(state, navigation::back)
+        TitleBar(state, onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
-        if (state.error != null) ErrorRow(state.error, actions::load)
+        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
-            FileList(state, lineDisplay, settings.codeSize, actions, navigation::openInBrowser)
-            if (state.isLoading) {
+            FileList(state, lineDisplay, settings.codeSize, onPerform, onOpenInBrowser)
+            if (state.progress.isLoading) {
                 GlyphIcon(
                     Glyph.Running,
                     "読み込み中",

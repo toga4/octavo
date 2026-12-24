@@ -24,7 +24,7 @@ internal fun FileList(
     state: DiffUiState,
     lineDisplay: LineDisplay,
     codeSize: Int,
-    actions: DiffActions,
+    onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
 ) {
     val metrics = rememberCodeMetrics(codeSize)
@@ -34,7 +34,7 @@ internal fun FileList(
         LazyColumn(
             state = rememberLazyListState(),
             contentPadding = listPadding(),
-            modifier = Modifier.fillMaxSize().pinchToResize(codeSize, actions::setCodeSize),
+            modifier = Modifier.fillMaxSize().pinchToResize(codeSize) { onPerform(DiffAction.SetCodeSize(it)) },
         ) {
             for (kind in FileKind.entries) {
                 val files = state.files.filter { it.file.kind == kind }
@@ -42,7 +42,12 @@ internal fun FileList(
                 // 種類が 1 つだけなら、分ける見出しは要らない
                 if (files.size < state.files.size && kind != FileKind.Source) {
                     stickyHeader(key = "kind:$kind", contentType = "kind") {
-                        KindRow(kind, files, isOpen = kind in state.openKinds, onClick = { actions.toggleKind(kind) })
+                        KindRow(
+                            kind = kind,
+                            files = files,
+                            isOpen = kind in state.openKinds,
+                            onClick = { onPerform(DiffAction.ToggleKind(kind)) },
+                        )
                     }
                 }
                 if (kind in state.openKinds) {
@@ -60,11 +65,15 @@ internal fun FileList(
                         file(
                             state = file,
                             layout = layout,
-                            onToggle = { actions.toggleFile(file.file.path) },
-                            onReveal = { gap -> actions.reveal(file.file.path, gap) },
+                            onPerform = onPerform,
                             onOpenInBrowser = { onOpenInBrowser("${state.ref.url}/files") },
                         )
                     }
+                }
+            }
+            if (state.omittedFiles > 0) {
+                item(key = "omitted", contentType = "omitted") {
+                    BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser("${state.ref.url}/files") }
                 }
             }
         }
@@ -81,25 +90,29 @@ private fun listPadding(): PaddingValues {
 private fun LazyListScope.file(
     state: DiffFileState,
     layout: FileLayout,
-    onToggle: () -> Unit,
-    onReveal: (DiffRow.Gap) -> Unit,
+    onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
     val path = state.file.path
     stickyHeader(key = "file:$path", contentType = "file") {
-        FileHeader(state, onClick = onToggle)
+        FileHeader(state, onClick = { onPerform(DiffAction.ToggleFile(path)) })
     }
     if (!state.isOpen) return
     if (state.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            NoDiffRow(onOpenInBrowser)
+            BrowserRow("大きいファイルかバイナリ", onOpenInBrowser)
         }
         return
     }
     items(state.content.rows, key = { "$path:${it.key}" }, contentType = { it::class }) { row ->
         when (row) {
-            is DiffRow.Line -> CodeLine(row, layout)
-            is DiffRow.Gap -> GapLine(row, state.loadingGap == row.index, layout, { onReveal(row) })
+            is DiffRow.Line -> {
+                CodeLine(row, layout)
+            }
+
+            is DiffRow.Gap -> {
+                GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+            }
         }
     }
 }

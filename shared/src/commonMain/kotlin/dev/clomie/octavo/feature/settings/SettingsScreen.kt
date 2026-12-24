@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -28,16 +32,37 @@ import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 
 @Composable
+fun SettingsRoute(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit,
+    onOpenLinkSettings: () -> Unit,
+    onOpenOrganizationAccess: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    SettingsScreen(
+        state = state,
+        onChangeDisplay = viewModel::changeDisplay,
+        onBack = onBack,
+        onOpenLinkSettings = onOpenLinkSettings,
+        onOpenOrganizationAccess = onOpenOrganizationAccess,
+        onSignOut = viewModel::signOut,
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun SettingsScreen(
-    display: DisplaySettings,
+    state: SettingsUiState,
     onChangeDisplay: (DisplaySettings) -> Unit,
-    opensLinks: Boolean,
     onBack: () -> Unit,
     onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val display = state.display
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(Glyph.Back, "戻る", onBack)
@@ -61,7 +86,7 @@ fun SettingsScreen(
         ActionRow(
             Glyph.Link,
             "PR のリンクを Octavo で開く",
-            trailing = { CheckMark(opensLinks) },
+            trailing = { CheckMark(state.opensLinks) },
             onClick = onOpenLinkSettings,
         )
         HorizontalDivider(color = OctavoTheme.colors.line)

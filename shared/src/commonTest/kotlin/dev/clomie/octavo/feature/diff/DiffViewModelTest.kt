@@ -1,43 +1,34 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.nodes
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DiffViewModelTest {
+class DiffViewModelTest : ViewModelTest() {
     private val requests = mutableListOf<String>()
     private var contentStatus = HttpStatusCode.OK
-
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
 
     @Test
     fun opensOnlySourceFilesAtFirst() =
@@ -62,12 +53,12 @@ class DiffViewModelTest {
             viewModel.loaded()
             assertEquals(listOf<Int?>(49, null), viewModel.gaps())
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
             viewModel.state.first { it.files.single().loadingGap == null }
             // 終わりの行数も分かる
             assertEquals(listOf<Int?>(29, 46), viewModel.gaps())
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 29))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 29)))
             viewModel.state.first { it.files.single().loadingGap == null }
             assertEquals(listOf<Int?>(9, 46), viewModel.gaps())
             assertEquals(1, requests.count { "/contents/" in it })
@@ -80,14 +71,18 @@ class DiffViewModelTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             viewModel.loaded()
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
 
-            assertNotNull(viewModel.state.first { it.error != null }.error)
+            assertNotNull(
+                viewModel.state
+                    .first { it.progress.error != null }
+                    .progress.error,
+            )
             viewModel.state.first { it.files.single().loadingGap == null }
             assertEquals(listOf<Int?>(49, null), viewModel.gaps())
         }
 
-    private suspend fun DiffViewModel.loaded() = state.first { !it.isLoading && it.files.isNotEmpty() }
+    private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
 
     private fun DiffViewModel.gaps() =
         state.value.files
@@ -119,11 +114,11 @@ class DiffViewModelTest {
                     }
 
                     else -> {
-                        val nodes = paths.joinToString { """{"path": "$it", "changeType": "MODIFIED"}""" }
+                        val files = paths.map { """{"path": "$it", "changeType": "MODIFIED"}""" }.toTypedArray()
                         respond(
                             """{"data": {"repository": {"pullRequest": {
                                 "title": "題名", "headRefOid": "head", "baseRefOid": "base",
-                                "changedFiles": ${paths.size}, "files": {"nodes": [$nodes]}
+                                "changedFiles": ${paths.size}, "files": ${nodes(*files)}
                             }}}}""",
                         )
                     }

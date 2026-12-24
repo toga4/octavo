@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.renderScreen
@@ -32,7 +33,7 @@ class PullScreens {
             checks = CheckSummary(listOf("lint", "test"), running = 2, passed = 9, isBlocking = true),
             reviewers = emptyList(),
             isReviewSatisfied = false,
-            unresolvedThreads = 2,
+            unresolvedThreads = PartialCount(2),
             commits = 3,
             labels = listOf("差分", "設定"),
             canChangeState = true,
@@ -59,7 +60,7 @@ class PullScreens {
                         Reviewer(hana.copy(name = "a-reviewer-with-a-long-name"), Reviewer.State.ChangesRequested),
                     ),
                 isReviewSatisfied = true,
-                unresolvedThreads = 0,
+                unresolvedThreads = PartialCount(0),
                 labels = emptyList(),
             ),
             darkTheme = false,
@@ -88,17 +89,16 @@ class PullScreens {
         pull: Pull,
         darkTheme: Boolean = true,
     ) = renderScreen(name, darkTheme) {
-        PullScreen(PullUiState(pull.ref, pull), NoNavigation, onRefresh = {}, onPerform = {}, now = now)
-    }
-
-    private object NoNavigation : PullNavigation {
-        override fun back() = Unit
-
-        override fun openDiff() = Unit
-
-        override fun openInBrowser(url: String) = Unit
-
-        override fun copyText(text: String) = Unit
+        PullScreen(
+            state = PullUiState(pull.ref, pull),
+            onRefresh = {},
+            onPerform = {},
+            onBack = {},
+            onOpenDiff = {},
+            onOpenInBrowser = {},
+            onCopy = {},
+            now = now,
+        )
     }
 
     private companion object {

@@ -48,8 +48,8 @@ fun LoginRoute(
 
 @Composable
 fun LoginScreen(
-    state: LoginState,
-    onOpen: (LoginState.Waiting) -> Unit,
+    state: LoginUiState,
+    onOpen: (LoginUiState.Waiting) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -72,33 +72,33 @@ fun LoginScreen(
                     .heightIn(min = 80.dp),
         ) {
             when (state) {
-                LoginState.Requesting -> {
+                LoginUiState.Requesting -> {
                     GlyphIcon(Glyph.Running, "コードを取得中", size = 22.dp, tint = colors.subtle)
                 }
 
-                is LoginState.Waiting -> {
+                is LoginUiState.Waiting -> {
                     Text(state.userCode, style = type.code(30.sp, FontWeight.SemiBold).copy(letterSpacing = 0.06.em))
                 }
 
-                is LoginState.Failed -> {
+                is LoginUiState.Failed -> {
                     Text(state.reason, style = type.item, color = colors.removed)
                 }
             }
         }
         when (state) {
-            LoginState.Requesting -> {
+            LoginUiState.Requesting -> {
                 PillButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
                     Text("コピーして GitHub へ")
                 }
             }
 
-            is LoginState.Waiting -> {
+            is LoginUiState.Waiting -> {
                 PillButton(onClick = { onOpen(state) }, modifier = Modifier.fillMaxWidth()) {
                     Text("コピーして GitHub へ")
                 }
             }
 
-            is LoginState.Failed -> {
+            is LoginUiState.Failed -> {
                 PillButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
                     GlyphIcon(Glyph.Reload, contentDescription = null)
                     Text("もう一度")

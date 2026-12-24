@@ -105,7 +105,8 @@ private fun IconAndText(
 @Composable
 internal fun PeopleLine(
     pull: Pull,
-    navigation: PullNavigation,
+    onOpenThreads: () -> Unit,
+    onOpenCommits: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
     val count = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
@@ -125,11 +126,11 @@ internal fun PeopleLine(
             GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
             pull.reviewers.forEach { ReviewerName(it) }
         }
-        LinkCell("未解決の会話", { navigation.openInBrowser(pull.ref.url) }) {
-            GlyphIcon(Glyph.Talk, null, tint = if (pull.unresolvedThreads > 0) colors.removed else colors.added)
+        LinkCell("未解決の会話", onOpenThreads) {
+            GlyphIcon(Glyph.Talk, null, tint = if (pull.unresolvedThreads.value > 0) colors.removed else colors.added)
             Text("${pull.unresolvedThreads}", style = count)
         }
-        LinkCell("コミット", { navigation.openInBrowser("${pull.ref.url}/commits") }) {
+        LinkCell("コミット", onOpenCommits) {
             GlyphIcon(Glyph.Commit, null, tint = colors.subtle)
             Text("${pull.commits}", style = count)
         }

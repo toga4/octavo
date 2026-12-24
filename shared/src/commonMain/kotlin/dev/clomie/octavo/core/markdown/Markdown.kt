@@ -152,7 +152,7 @@ private fun MatchResult.toSpans(outer: MarkdownSpan): List<MarkdownSpan> {
     return when {
         code != null -> listOf(outer.copy(text = code, isCode = true))
 
-        image != null -> listOf(outer.copy(text = group("alt").orEmpty().ifEmpty { "画像" }, url = image))
+        image != null -> listOf(outer.copy(text = group("alt").orEmpty().ifEmpty { "画像" }, url = outer.url ?: image))
 
         link != null -> parseSpans(group("label").orEmpty(), outer.copy(url = link))
 
@@ -171,7 +171,7 @@ private val Comment = Regex("""<!--[\s\S]*?-->""")
 private val Fence = Regex("""^\s*(```|~~~)""")
 private val TableRule = Regex("""\s*\|[\s:|-]+\|?\s*""")
 private val Rule = Regex("""\s{0,3}([-*_])(\s*\1){2,}\s*""")
-private val Heading = Regex("""\s{0,3}(#{1,6})\s+(.*?)\s*#*""")
+private val Heading = Regex("""\s{0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*""")
 private val Item = Regex("""(\s*)([-*+]|\d+[.)])\s+(\[[ xX]]\s+)?(.*)""")
 private val Quote = Regex("""\s{0,3}>\s?(.*)""")
 private val Inline =
@@ -179,7 +179,7 @@ private val Inline =
         listOf(
             """(?<ticks>`+)(?<code>.+?)\k<ticks>""",
             """!\[(?<alt>[^\]]*)]\((?<image>[^)\s]+)[^)]*\)""",
-            """\[(?<label>[^\]]+)]\((?<link>[^)\s]+)[^)]*\)""",
+            """\[(?<label>(?:!\[[^\]]*]\([^)]*\)|[^\]])+)]\((?<link>[^)\s]+)[^)]*\)""",
             """\*\*(?<bold>.+?)\*\*""",
             """~~(?<struck>.+?)~~""",
             """(?<url>https?://[^\s<>()]+)""",

@@ -17,4 +17,10 @@ class RelativeTimeTest {
                 .map { it.toShortText() },
         )
     }
+
+    @Test
+    fun pointsToPastTime() {
+        assertEquals("今", 59.seconds.toAgoText())
+        assertEquals("1 分前", 60.seconds.toAgoText())
+    }
 }

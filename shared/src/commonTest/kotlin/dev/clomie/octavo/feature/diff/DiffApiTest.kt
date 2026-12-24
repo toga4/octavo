@@ -54,6 +54,14 @@ class DiffApiTest {
         }
 
     @Test
+    fun countsFilesThatGitHubOmits() =
+        runTest {
+            val diff = api(FakeDiff(PATCHES.dropLast(1), CHANGE_TYPES, generated = emptySet())).load(ref)
+
+            assertEquals(1, diff.omittedFiles)
+        }
+
+    @Test
     fun readsLinesOfFile() =
         runTest {
             val engine = MockEngine { respond("a\r\nb\n\n") }

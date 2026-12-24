@@ -140,9 +140,12 @@ internal fun ChangeCount(file: DiffFile) {
     )
 }
 
-/** GitHub が差分を返さないファイル */
+/** GitHub が差分を返さず、ブラウザで見るしかないファイル */
 @Composable
-internal fun NoDiffRow(onClick: () -> Unit) {
+internal fun BrowserRow(
+    label: String,
+    onClick: () -> Unit,
+) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -154,7 +157,7 @@ internal fun NoDiffRow(onClick: () -> Unit) {
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 10.dp),
     ) {
-        Text("大きいファイルかバイナリ", style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
+        Text(label, style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
         GlyphIcon(Glyph.External, "ブラウザで開く", tint = colors.subtle)
     }
 }

@@ -55,7 +55,11 @@ fun CodeLine(
 ) {
     val colors = OctavoTheme.colors
     val kind = row.line.kind
-    val text = remember(row, layout.columns, colors) { row.toAnnotatedString(layout.columns, colors) }
+    val text =
+        remember(row, layout.columns, colors) {
+            val columns = if (row.line.hasNewline) layout.columns else layout.columns?.minus(NO_NEWLINE_COLUMNS)
+            row.toAnnotatedString(columns, colors)
+        }
     Row(modifier.fillMaxWidth().background(kind.background(colors))) {
         Text(
             text = "${row.line.newNumber ?: row.line.oldNumber}${kind.sign}",
@@ -94,6 +98,15 @@ fun CodeLine(
                             .graphicsLayer { translationX = -offset.value },
                 )
             }
+        }
+        if (!row.line.hasNewline) {
+            GlyphIcon(
+                Glyph.NoNewline,
+                "末尾に改行が無い",
+                Modifier.align(Alignment.Bottom),
+                size = 14.dp,
+                tint = colors.subtle,
+            )
         }
     }
 }
@@ -182,6 +195,9 @@ private fun SyntaxSpan.Kind.color(colors: OctavoColors): Color =
         SyntaxSpan.Kind.Type -> colors.type
         SyntaxSpan.Kind.Comment -> colors.comment
     }
+
+/** [Glyph.NoNewline] を置くために空ける文字数 */
+private const val NO_NEWLINE_COLUMNS = 3
 
 /** 色分けと強調は、これより長い行には付かない */
 private const val MAX_SHOWN = 3000
