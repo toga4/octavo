@@ -75,7 +75,7 @@ class TalkApi(
             }
         return Talk(
             id = thread.id,
-            posts = comments.map { it.toPost() },
+            posts = comments.filter { !it.isMinimized }.map { it.toPost() },
             place = thread.toPlace(comments.firstOrNull()?.diffHunk),
             isResolved = thread.isResolved,
         )
@@ -146,12 +146,13 @@ private class ThreadCommentNode(
     val author: ActorNode? = null,
     val createdAt: Instant,
     val body: String,
+    val isMinimized: Boolean,
     val diffHunk: String,
 ) {
     fun toPost() = Post(author?.toActor() ?: Actor.Ghost, createdAt, body)
 
     companion object {
-        const val FIELDS = "author { ${ActorNode.FIELDS} } createdAt body diffHunk"
+        const val FIELDS = "author { ${ActorNode.FIELDS} } createdAt body isMinimized diffHunk"
     }
 }
 
