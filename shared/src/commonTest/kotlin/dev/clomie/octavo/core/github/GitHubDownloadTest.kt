@@ -1,6 +1,10 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.BLOB_HOST
+import dev.clomie.octavo.BLOB_URL
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.redirectToBlob
+import dev.clomie.octavo.serveFile
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -23,10 +27,6 @@ import kotlin.test.assertTrue
 class GitHubDownloadTest {
     private val session = Session(FakeTokenStore("token-1"))
 
-    /** 署名を含む転送先。この文字列は、ログにも失敗の文にも出てはならない */
-    private val signature = "sig=SECRET-SIGNATURE"
-    private val blob = "https://$BLOB_HOST/logs/1?$signature"
-
     @Test
     fun readsOnlyEndOfLargeFile() =
         runTest {
@@ -40,6 +40,58 @@ class GitHubDownloadTest {
                 listOf("bytes=0-0", "bytes=856-"),
                 engine.requestHistory.filter { it.url.host == BLOB_HOST }.map { it.headers[HttpHeaders.Range] },
             )
+        }
+
+    @Test
+    fun sendsSignedUrlOfRedirectTargetAsGitHubWroteIt() =
+        runTest {
+            val engine = engineServing(numbered(10))
+
+            val _ = client(engine).downloadTail("logs", maxBytes = 1000)
+
+            // 署名の `%2F`・`%2B`・`%3D`・`%3A` を、ktor が `/`・`+` などへ書き換えると、署名が合わなくなる
+            val sent = engine.requestHistory.filter { it.url.host == BLOB_HOST }.map { it.url.toString() }
+            assertEquals(listOf(BLOB_URL, BLOB_URL), sent)
+        }
+
+    @Test
+    fun followsMovedRepositoryWithTokenBeforeLeavingGitHub() =
+        runTest {
+            val engine =
+                MockEngine { request ->
+                    when {
+                        request.url.encodedPath == "/repos/old/name/actions/jobs/7/logs" -> {
+                            respond(
+                                "",
+                                HttpStatusCode.MovedPermanently,
+                                headersOf(
+                                    HttpHeaders.Location,
+                                    "https://api.github.com/repositories/1/actions/jobs/7/logs",
+                                ),
+                            )
+                        }
+
+                        request.url.host == API_HOST -> {
+                            redirectToBlob()
+                        }
+
+                        else -> {
+                            serveFile(request, "a\nb\n".encodeToByteArray())
+                        }
+                    }
+                }
+
+            val text =
+                client(engine).downloadTail("repos", "old", "name", "actions", "jobs", "7", "logs", maxBytes = 100)
+
+            assertEquals("a\nb\n", text)
+            val (api, targets) = engine.requestHistory.partition { it.url.host == API_HOST }
+            assertEquals(
+                listOf("/repos/old/name/actions/jobs/7/logs", "/repositories/1/actions/jobs/7/logs"),
+                api.map { it.url.encodedPath },
+            )
+            assertTrue(api.all { it.headers[HttpHeaders.Authorization] == "Bearer token-1" })
+            assertTrue(targets.all { it.headers[HttpHeaders.Authorization] == null })
         }
 
     @Test
@@ -81,15 +133,7 @@ class GitHubDownloadTest {
         runTest {
             val client =
                 client(
-                    MockEngine {
-                        if (it.url.host ==
-                            API_HOST
-                        ) {
-                            redirect()
-                        } else {
-                            respond("", HttpStatusCode.Unauthorized)
-                        }
-                    },
+                    redirectingEngine { respond("", HttpStatusCode.Unauthorized) },
                 )
 
             val error = assertFailsWith<GitHubException.BadStatus> { client.downloadTail("logs", maxBytes = 100) }
@@ -106,15 +150,7 @@ class GitHubDownloadTest {
                 client(MockEngine { respond("""{"message": "Must have admin rights"}""", HttpStatusCode.Forbidden) })
             val blobMissing =
                 client(
-                    MockEngine {
-                        if (it.url.host ==
-                            API_HOST
-                        ) {
-                            redirect()
-                        } else {
-                            respond("<Error>BlobNotFound</Error>", HttpStatusCode.NotFound)
-                        }
-                    },
+                    redirectingEngine { respond("<Error>BlobNotFound</Error>", HttpStatusCode.NotFound) },
                 )
 
             val errors =
@@ -131,21 +167,13 @@ class GitHubDownloadTest {
         runTest {
             val client =
                 client(
-                    MockEngine {
-                        if (it.url.host ==
-                            API_HOST
-                        ) {
-                            redirect()
-                        } else {
-                            throw IOException("timeout [url=$blob]")
-                        }
-                    },
+                    redirectingEngine { throw IOException("timeout [url=$BLOB_URL]") },
                 )
 
             val error = assertFailsWith<GitHubException.Offline> { client.downloadTail("logs", maxBytes = 9) }
 
             val chain = generateSequence<Throwable>(error) { it.cause }.map { it.message.orEmpty() }.toList()
-            assertTrue(chain.none { "SECRET" in it || BLOB_HOST in it }, "$chain")
+            assertTrue(chain.none { "SECRET" in it || "sig=" in it || BLOB_HOST in it }, "$chain")
         }
 
     @Test
@@ -194,36 +222,21 @@ class GitHubDownloadTest {
             assertNull(error.cause)
         }
 
-    /** API は [blob] へ転送し、[blob] は範囲の指定に応じて [file] を返す */
+    /** API は [BLOB_URL] へ転送し、[BLOB_URL] は範囲の指定に応じて [file] を返す */
     private fun engineServing(
         file: String,
         supportsRange: Boolean = true,
     ) = MockEngine { request ->
         if (request.url.host == API_HOST) {
-            redirect()
+            redirectToBlob()
         } else {
-            serve(request, file.encodeToByteArray(), supportsRange)
+            serveFile(request, file.encodeToByteArray(), supportsRange)
         }
     }
 
-    private fun MockRequestHandleScope.redirect(): HttpResponseData =
-        respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, blob))
-
-    private fun MockRequestHandleScope.serve(
-        request: HttpRequestData,
-        file: ByteArray,
-        supportsRange: Boolean,
-    ): HttpResponseData {
-        val range = request.headers[HttpHeaders.Range]?.removePrefix("bytes=")
-        if (range == null || !supportsRange) return respond(file, HttpStatusCode.OK)
-        val (from, to) = range.split('-')
-        val end = if (to.isEmpty()) file.size - 1 else to.toInt()
-        return respond(
-            file.copyOfRange(from.toInt(), end + 1),
-            HttpStatusCode.PartialContent,
-            headersOf(HttpHeaders.ContentRange, "bytes $from-$end/${file.size}"),
-        )
-    }
+    /** API は [BLOB_URL] へ転送し、転送先は [blob] の応答を返す */
+    private fun redirectingEngine(blob: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        MockEngine { if (it.url.host == API_HOST) redirectToBlob() else blob(it) }
 
     private suspend fun client(engine: MockEngine): GitHubClient {
         session.restore()
@@ -235,6 +248,5 @@ class GitHubDownloadTest {
 
     private companion object {
         const val API_HOST = "api.github.com"
-        const val BLOB_HOST = "blob.example.net"
     }
 }

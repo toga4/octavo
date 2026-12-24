@@ -61,7 +61,7 @@ class CheckNode(
     internal val description: String? = null,
     internal val targetUrl: String? = null,
 ) {
-    internal enum class Result { Passed, Failed, Running, Skipped }
+    enum class Result { Passed, Failed, Running, Skipped }
 
     internal val label: String get() = name ?: context.orEmpty()
 
