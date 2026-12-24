@@ -204,7 +204,15 @@ private fun BranchLine(
                 .clip(RoundedCornerShape(6.dp))
                 .clickable(onClickLabel = "ブランチ名をコピー", role = Role.Button) { onCopy(pull.head) },
         ) { GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.keyword, strokeWidth = 2.2f) }
-        Row(Modifier.padding(start = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 4.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlyphIcon(Glyph.File, "変更したファイル", size = 12.dp, tint = colors.subtle, strokeWidth = 2.2f)
+                Text("${pull.changedFiles}", style = count, color = colors.subtle, maxLines = 1)
+            }
             Text("+${pull.additions}", style = count, color = colors.added, maxLines = 1)
             Text("−${pull.deletions}", style = count, color = colors.removed, maxLines = 1)
         }
@@ -519,10 +527,6 @@ private fun BottomBar(
         }
         PillButton(onClick = onOpenDiff, modifier = Modifier.weight(1f)) {
             Text("差分")
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.File, "変更したファイル", size = 14.dp, strokeWidth = 2.2f)
-                Text("${pull.changedFiles}", style = OctavoTheme.type.code(12.sp, FontWeight.Medium))
-            }
         }
     }
 }
