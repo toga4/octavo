@@ -1,24 +1,32 @@
 package dev.clomie.octavo.feature.diff
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.settings.LineDisplay
 
@@ -40,6 +48,27 @@ internal fun Toolbar(
                 .background(OctavoTheme.colors.raised, CircleShape)
                 .padding(3.dp),
     )
+}
+
+/** ファイルの一覧を開く。確認済みの数で、進み具合も見せる */
+@Composable
+internal fun FilesButton(
+    viewedCount: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = "ファイルの一覧を開く", role = Role.Button, onClick = onClick)
+                .heightIn(min = 40.dp)
+                .padding(start = 13.dp, end = 10.dp),
+    ) {
+        GlyphIcon(Glyph.Files, "ファイル", size = 16.dp)
+        Text(viewedCount, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
+    }
 }
 
 @Composable

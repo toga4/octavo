@@ -10,61 +10,60 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.settings.LineDisplay
 
 @Composable
 internal fun FileList(
     state: DiffUiState,
-    lineDisplay: LineDisplay,
+    listState: DiffListState,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
 ) {
     val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
-    val offsets = remember { mutableMapOf<String, HorizontalOffset>() }
+    val sections = remember(state.files, state.openKinds) { state.sections() }
+    ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         LazyColumn(
-            state = rememberLazyListState(),
+            state = listState.lazy,
             contentPadding = listPadding(),
             modifier = Modifier.fillMaxSize().pinchToResize(codeSize) { onPerform(DiffAction.SetCodeSize(it)) },
         ) {
-            for (kind in FileKind.entries) {
-                val files = state.files.filter { it.file.kind == kind }
-                if (files.isEmpty()) continue
-                // 種類が 1 つだけなら、分ける見出しは要らない
-                if (files.size < state.files.size && kind != FileKind.Source) {
-                    stickyHeader(key = "kind:$kind", contentType = "kind") {
-                        KindRow(
-                            kind = kind,
-                            files = files,
-                            isOpen = kind in state.openKinds,
-                            onClick = { onPerform(DiffAction.ToggleKind(kind)) },
-                        )
-                    }
+            for (section in sections) {
+                val onFold = { action: DiffAction ->
+                    listState.keepHeader(section, sections)
+                    onPerform(action)
                 }
-                if (kind in state.openKinds) {
-                    files.forEach { file ->
-                        val gutterWidth = metrics.gutterWidth(file.content.maxNumber)
-                        val isWrapped = lineDisplay == LineDisplay.Wrap
-                        val layout =
-                            FileLayout(
-                                metrics = metrics,
-                                gutterWidth = gutterWidth,
-                                contentWidth = (file.content.maxColumns + 1) * metrics.charWidth,
-                                columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
-                                offset = if (isWrapped) null else offsets.getOrPut(file.file.path, ::HorizontalOffset),
+                when (section) {
+                    is DiffSection.Kind -> {
+                        stickyHeader(key = "kind:${section.kind}", contentType = "kind") {
+                            KindRow(section, onClick = { onFold(DiffAction.ToggleKind(section.kind)) })
+                        }
+                    }
+
+                    is DiffSection.File -> {
+                        val path = section.state.file.path
+                        stickyHeader(key = "file:$path", contentType = "file") {
+                            FileHeader(
+                                state = section.state,
+                                onClick = { onFold(DiffAction.ToggleFile(path)) },
+                                onToggleView = { onFold(DiffAction.ToggleViewed(path)) },
                             )
-                        file(
-                            state = file,
-                            layout = layout,
+                        }
+                        fileContent(
+                            state = section.state,
+                            layout = section.state.layout(metrics, width, listState),
                             onPerform = onPerform,
                             onOpenInBrowser = { onOpenInBrowser("${state.ref.url}/files") },
                         )
@@ -80,6 +79,38 @@ internal fun FileList(
     }
 }
 
+/** [target] のファイルの見出しへ移る */
+@Composable
+private fun ShowTarget(
+    target: String?,
+    sections: List<DiffSection>,
+    lazy: LazyListState,
+    onShow: () -> Unit,
+) {
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(target, sections) {
+        if (target == null) return@LaunchedEffect
+        sections.findFile(target)?.let { lazy.requestScrollToItem(sections.indexOfHeader(it)) }
+        currentOnShow()
+    }
+}
+
+private fun DiffFileState.layout(
+    metrics: CodeMetrics,
+    width: Dp,
+    listState: DiffListState,
+): FileLayout {
+    val gutterWidth = metrics.gutterWidth(content.maxNumber)
+    val isWrapped = listState.lineDisplay == LineDisplay.Wrap
+    return FileLayout(
+        metrics = metrics,
+        gutterWidth = gutterWidth,
+        contentWidth = (content.maxColumns + 1) * metrics.charWidth,
+        columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
+        offset = if (isWrapped) null else listState.offsetOf(file.path),
+    )
+}
+
 @Composable
 private fun listPadding(): PaddingValues {
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
@@ -87,17 +118,14 @@ private fun listPadding(): PaddingValues {
     return PaddingValues(bottom = bottom.calculateBottomPadding() + 64.dp)
 }
 
-private fun LazyListScope.file(
+private fun LazyListScope.fileContent(
     state: DiffFileState,
     layout: FileLayout,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
-    val path = state.file.path
-    stickyHeader(key = "file:$path", contentType = "file") {
-        FileHeader(state, onClick = { onPerform(DiffAction.ToggleFile(path)) })
-    }
     if (!state.isOpen) return
+    val path = state.file.path
     if (state.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
             BrowserRow("大きいファイルかバイナリ", onOpenInBrowser)

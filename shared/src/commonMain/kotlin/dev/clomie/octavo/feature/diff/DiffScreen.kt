@@ -26,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -51,7 +54,26 @@ fun DiffScreen(
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var lineDisplay by rememberSaveable { mutableStateOf(state.display.lineDisplay) }
+    var showsFiles by rememberSaveable { mutableStateOf(false) }
+    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
+    val listState = rememberDiffListState(state.display.lineDisplay)
+    if (showsFiles) {
+        NavigationBackHandler(
+            rememberNavigationEventState(NavigationEventInfo.None),
+            onBackCompleted = { showsFiles = false },
+        )
+        DiffFilesPanel(
+            state = state,
+            onSelect = {
+                onPerform(DiffAction.Show(it))
+                showsFiles = false
+            },
+            onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
+            onClose = { showsFiles = false },
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -61,21 +83,19 @@ fun DiffScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
-            FileList(state, lineDisplay, onPerform, onOpenInBrowser)
-            if (state.progress.isLoading) {
-                GlyphIcon(
-                    Glyph.Running,
-                    "読み込み中",
-                    Modifier.align(Alignment.Center),
-                    size = 24.dp,
-                    tint = OctavoTheme.colors.subtle,
-                )
-            }
+            FileList(state, listState, onPerform, onOpenInBrowser)
+            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
             Toolbar(Modifier.align(Alignment.BottomEnd)) {
-                LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
+                FilesButton(state.viewedCount, onClick = { showsFiles = true })
+                LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
             }
         }
     }
+}
+
+@Composable
+private fun LoadingIcon(modifier: Modifier = Modifier) {
+    GlyphIcon(Glyph.Running, "読み込み中", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
 }
 
 @Composable

@@ -32,6 +32,18 @@ class DiffScreens {
                 ),
         )
 
+    @Test
+    fun files() = renderScreen("diff-files") { DiffFilesPanel(viewedState(), {}, {}, {}) }
+
+    @Test
+    fun viewed() = render("diff-viewed", viewedState())
+
+    private fun viewedState() =
+        state
+            .copy(
+                files = state.files.mapIndexed { index, file -> file.copy(isViewed = index == 0, isOpen = index > 0) },
+            )
+
     private fun render(
         name: String,
         state: DiffUiState,

@@ -3,24 +3,31 @@ package dev.clomie.octavo.feature.diff
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -28,12 +35,11 @@ import dev.clomie.octavo.core.diff.FileKind
 
 @Composable
 internal fun KindRow(
-    kind: FileKind,
-    files: List<DiffFileState>,
-    isOpen: Boolean,
+    section: DiffSection.Kind,
     onClick: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
+    val files = section.files
     Column(Modifier.background(colors.background)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -46,15 +52,15 @@ internal fun KindRow(
                     .padding(horizontal = 10.dp),
         ) {
             GlyphIcon(
-                if (isOpen) Glyph.Down else Glyph.Next,
-                if (isOpen) "閉じる" else "開く",
+                if (section.isOpen) Glyph.Down else Glyph.Next,
+                if (section.isOpen) "閉じる" else "開く",
                 size = 14.dp,
                 tint = colors.subtle,
                 strokeWidth = 2.4f,
             )
             Text(
                 buildAnnotatedString {
-                    append(kind.label)
+                    append(section.kind.label)
                     withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
                         append(" ${files.size}")
                     }
@@ -76,34 +82,56 @@ internal fun KindRow(
 internal fun FileHeader(
     state: DiffFileState,
     onClick: () -> Unit,
+    onToggleView: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val file = state.file
     Column(Modifier.background(colors.surface)) {
         HorizontalDivider(color = colors.line)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
-                    .heightIn(min = 34.dp)
-                    .padding(horizontal = 10.dp),
-        ) {
-            FileName(file, Modifier.weight(1f))
-            if (file.additions + file.deletions > 0) ChangeCount(file)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
+                        .heightIn(min = 34.dp)
+                        .padding(start = 10.dp),
+            ) {
+                FileName(state, Modifier.weight(1f))
+                ChangeCount(state.file)
+            }
+            ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
         }
     }
+}
+
+/** 確認済みの印 */
+@Composable
+internal fun ViewedCheck(
+    isViewed: Boolean,
+    onToggle: () -> Unit,
+    height: Dp,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .size(width = 42.dp, height = height)
+                .toggleable(isViewed, role = Role.Checkbox) { onToggle() }
+                .semantics { contentDescription = "確認済み" },
+    ) { CheckMark(isViewed) }
 }
 
 /** ファイルの名前とディレクトリ。名前を変えたファイルでは、前の場所も見せる */
 @Composable
 internal fun FileName(
-    file: DiffFile,
+    state: DiffFileState,
     modifier: Modifier = Modifier,
+    weight: FontWeight = FontWeight.SemiBold,
 ) {
     val colors = OctavoTheme.colors
+    val file = state.file
     Text(
         buildAnnotatedString {
             append(file.name)
@@ -112,7 +140,8 @@ internal fun FileName(
                 file.previousPath?.let { append(" ← $it") }
             }
         },
-        style = OctavoTheme.type.label,
+        style = OctavoTheme.type.label.copy(fontWeight = weight),
+        color = if (state.isViewed) colors.subtle else colors.text,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
@@ -129,6 +158,7 @@ internal val FileKind.label: String
 
 @Composable
 internal fun ChangeCount(file: DiffFile) {
+    if (file.additions + file.deletions == 0) return
     val colors = OctavoTheme.colors
     Text(
         buildAnnotatedString {

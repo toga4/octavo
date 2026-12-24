@@ -11,12 +11,17 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
 
 data class Diff(
+    /** GitHub の GraphQL の ID */
+    val id: String,
     val title: String,
     val headCommit: String,
     val files: List<DiffFile>,
+    /** 確認済みにした後に変わっていないファイル */
+    val viewedPaths: Set<String>,
     /** GitHub が一度に返せる数を超えて、[files] に含まれないファイルの数 */
     val omittedFiles: Int = 0,
 )
@@ -51,12 +56,30 @@ class DiffApi(
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
+                id = pull.id,
                 title = pull.title,
                 headCommit = pull.headRefOid,
                 files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) },
+                viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
                 omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
             )
         }
+
+    /** GitHub の「Viewed」を付け外しする */
+    suspend fun setViewed(
+        pullId: String,
+        path: String,
+        isViewed: Boolean,
+    ) {
+        val mutation = if (isViewed) "markFileAsViewed" else "unmarkFileAsViewed"
+        gitHub.graphql<Map<String, JsonElement>>(
+            "mutation(\$id: ID!, \$path: String!) { " +
+                "$mutation(input: {pullRequestId: \$id, path: \$path}) { clientMutationId } }",
+        ) {
+            put("id", pullId)
+            put("path", path)
+        }
+    }
 
     /** 変更後のファイルの行を返す */
     suspend fun lines(
@@ -149,10 +172,10 @@ class DiffApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
-                  title headRefOid baseRefOid changedFiles
+                  id title headRefOid baseRefOid changedFiles
                   files(first: 100, after: ${'$'}after) {
                     ${Nodes.PAGE_INFO}
-                    nodes { path changeType }
+                    nodes { path changeType viewerViewedState }
                   }
                 }
               }
@@ -197,6 +220,7 @@ private class PullRepositoryNode(
 
 @Serializable
 private class PullNode(
+    val id: String,
     val title: String,
     val headRefOid: String,
     val baseRefOid: String,
@@ -208,6 +232,7 @@ private class PullNode(
 private class EntryNode(
     val path: String,
     val changeType: String,
+    val viewerViewedState: String? = null,
 )
 
 @Serializable

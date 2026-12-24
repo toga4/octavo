@@ -39,6 +39,7 @@ enum class Glyph(
     ),
     External("M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"),
     File("M6 3h8l5 5v13H6zM14 3v5h5"),
+    Files("M4 6h16M4 12h16M4 18h10"),
     Into("M20 12H5M11 6l-6 6 6 6"),
     Letters("M3 18l5-12 5 12M5 14h6M15 18l3-8 3 8M16 15.500h4"),
     Link("M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700L12 17"),
