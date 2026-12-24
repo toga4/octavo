@@ -1,0 +1,40 @@
+# 既定の設定から変える所だけを書く。指摘を baseline にためず、コードを直すか、ここで規則を外して理由を書く
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+  # ktlint の filename と重なる
+  MatchingDeclarationName:
+    active: false
+
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true
+    # Composable は状態と操作を引数で受け取り、Serializable は応答の形をそのまま写す
+    ignoreAnnotated:
+      - Composable
+      - Serializable
+
+style:
+  # ktlint の max-line-length と no-unused-imports と重なる
+  MaxLineLength:
+    active: false
+  UnusedImport:
+    active: false
+  # 条件を満たさないときに早く返す書き方を使う
+  ReturnCount:
+    active: false
+  # 状態コードごとに例外を投げ分ける関数を分割しても、読みやすくならない
+  ThrowsCount:
+    active: false
+  # 画面の寸法や割合は、使う場所に書くほうが読みやすい
+  MagicNumber:
+    active: false
+  # 1 行の文字列では、エスケープのほうが短い
+  StringShouldBeRawString:
+    active: false
+  # Android と JVM の両方で動かすテストは、基底のクラスだけでは動かさない
+  AbstractClassCanBeConcreteClass:
+    excludes:
+      - "**/*Test/**"

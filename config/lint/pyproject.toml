@@ -1,0 +1,13 @@
+# CI の設定とシェルスクリプトを検査する道具。版は Dependabot が uv.lock と一緒に上げる
+[project]
+name = "octavo-lint"
+version = "0"
+requires-python = ">=3.12"
+dependencies = [
+  "actionlint-py==1.7.12.25",
+  "shellcheck-py==0.12.0.1",
+  "zizmor==1.33.1",
+]
+
+[tool.uv]
+package = false
