@@ -1,0 +1,29 @@
+package dev.clomie.octavo
+
+import androidx.navigation3.runtime.NavKey
+import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclassesOfSealed
+
+/** 画面の場所。アプリを閉じても開いていた画面に戻れるように、保存できる値だけを持つ */
+@Serializable
+sealed interface Route : NavKey {
+    @Serializable
+    data object Pulls : Route
+
+    @Serializable
+    data object Settings : Route
+}
+
+/** iOS では、NavKey を実装した型をリフレクションで探せないため、型を登録する */
+@OptIn(ExperimentalSerializationApi::class)
+internal val RouteConfiguration =
+    SavedStateConfiguration {
+        serializersModule =
+            SerializersModule {
+                polymorphic(NavKey::class) { subclassesOfSealed<Route>() }
+            }
+    }

@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -73,7 +74,8 @@ abstract class AppTest {
                     }
                 }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("ログアウト"))
+            waitUntilExactlyOneExists(hasText("自分の PR", substring = true))
+            onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
 
@@ -85,11 +87,36 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("ログアウト"))
+            waitUntilExactlyOneExists(hasText("自分の PR", substring = true))
+            onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
 
             waitUntilExactlyOneExists(hasText("Octavo"))
             assertNull(platform.tokenStore.token)
+        }
+
+    @Test
+    fun opensPull() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") {
+                    respond(
+                        """
+                        {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{
+                          "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
+                          "updatedAt": "2026-01-02T03:04:05Z",
+                          "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+                          "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
+                        }]}, "nodes": []}}
+                        """,
+                    )
+                }
+            setContent { App(AppContainer(platform)) }
+            waitUntilExactlyOneExists(hasText("差分を読みやすくする"))
+
+            onNodeWithText("差分を読みやすくする").performClick()
+
+            assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.opened)
         }
 }

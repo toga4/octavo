@@ -45,6 +45,8 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.coil.compose)
+            implementation(libs.coil.network.ktor)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -55,6 +57,8 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.lifecycle.viewmodel.compose)
+            implementation(libs.lifecycle.viewmodel.navigation3)
+            implementation(libs.navigation3.ui)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

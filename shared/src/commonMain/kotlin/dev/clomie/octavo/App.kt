@@ -16,8 +16,6 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
-import dev.clomie.octavo.feature.settings.SettingsRoute
-import dev.clomie.octavo.feature.settings.SettingsViewModel
 
 @Composable
 fun App(
@@ -42,14 +40,7 @@ fun App(
                 }
 
                 is Session.State.SignedIn -> {
-                    ScreenScope {
-                        SettingsRoute(
-                            viewModel = viewModel { SettingsViewModel(container.session) },
-                            onOpenOrganizationAccess = {
-                                container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL)
-                            },
-                        )
-                    }
+                    ScreenScope { SignedInApp(container) }
                 }
             }
         }

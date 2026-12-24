@@ -4,13 +4,15 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.feature.login.DeviceFlow
+import dev.clomie.octavo.feature.pulls.PullsApi
 
 /** アプリが動いている間、1 つだけ作って使い回すもの */
 class AppContainer(
     val platform: Platform,
 ) {
     val session = Session(platform.tokenStore)
-    val gitHub = GitHubClient(platform.httpEngine, session)
+    private val gitHub = GitHubClient(platform.httpEngine, session)
+    val pullsApi = PullsApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     companion object {

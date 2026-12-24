@@ -17,25 +17,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
 @Composable
 fun SettingsRoute(
     viewModel: SettingsViewModel,
+    onBack: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SettingsScreen(onOpenOrganizationAccess, viewModel::signOut, modifier)
+    SettingsScreen(onBack, onOpenOrganizationAccess, viewModel::signOut, modifier)
 }
 
 @Composable
 fun SettingsScreen(
+    onBack: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton(Glyph.Back, "戻る", onBack)
+            Text("設定", style = OctavoTheme.type.heading)
+        }
+        HorizontalDivider(color = OctavoTheme.colors.line)
         ActionRow(Glyph.Lock, "組織のアクセス", Glyph.External, onOpenOrganizationAccess)
         HorizontalDivider(color = OctavoTheme.colors.line)
         ActionRow(Glyph.Person, "ログアウト", trailing = null, onSignOut)
