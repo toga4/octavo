@@ -26,6 +26,7 @@ class DiffViewModel(
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
     val displaySettings: StateFlow<DisplaySettings> = settings.state
 
+    private var pullId = ""
     private var headCommit = ""
     private var builders = emptyMap<String, DiffRows>()
     private val contents = mutableMapOf<String, DiffContent>()
@@ -42,8 +43,12 @@ class DiffViewModel(
             val files =
                 withContext(computation) {
                     builders = diff.files.associate { it.path to DiffRows(it) }
-                    diff.files.map { DiffFileState(it, builders.getValue(it.path).build()) }
+                    diff.files.map {
+                        val isViewed = it.path in diff.viewedPaths
+                        DiffFileState(it, builders.getValue(it.path).build(), isOpen = !isViewed, isViewed = isViewed)
+                    }
                 }
+            pullId = diff.id
             headCommit = diff.headCommit
             contents.clear()
             revealed.clear()
@@ -62,6 +67,35 @@ class DiffViewModel(
     }
 
     fun toggleFile(path: String) = updateFile(path) { it.copy(isOpen = !it.isOpen) }
+
+    /** 差分の画面が [path] の場所へ移れるように、折りたたみを開く */
+    fun show(path: String) {
+        updateFile(path) { it.copy(isOpen = true) }
+        mutableState.update { state ->
+            val kind =
+                state.files
+                    .find { it.file.path == path }
+                    ?.file
+                    ?.kind ?: return
+            state.copy(openKinds = state.openKinds + kind, target = path)
+        }
+    }
+
+    fun onTargetShown() = mutableState.update { it.copy(target = null) }
+
+    /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ戻す */
+    fun toggleViewed(path: String) {
+        val isViewed = !(mutableState.value.files.find { it.file.path == path } ?: return).isViewed
+        updateFile(path) { it.copy(isViewed = isViewed, isOpen = !isViewed) }
+        launchReporting {
+            try {
+                api.setViewed(pullId, path, isViewed)
+            } catch (e: GitHubException) {
+                updateFile(path) { it.copy(isViewed = !isViewed, isOpen = isViewed) }
+                throw e
+            }
+        }
+    }
 
     /** 省いた行を開く。変更後のファイルを、初めて開くときに読む */
     fun reveal(
@@ -123,12 +157,18 @@ data class DiffUiState(
     val openKinds: Set<FileKind> = emptySet(),
     val isLoading: Boolean = false,
     val error: String? = null,
-)
+    /** 表示する位置を移す先のファイル。移し終えたら null に戻す */
+    val target: String? = null,
+) {
+    /** 確認済みのファイルの数と、全体の数 */
+    val progress: String get() = "${files.count { it.isViewed }}/${files.size}"
+}
 
 data class DiffFileState(
     val file: DiffFile,
     val content: DiffRowList,
     val isOpen: Boolean = true,
+    val isViewed: Boolean = false,
     /** 読んでいる途中の [DiffRow.Gap] の番号 */
     val loadingGap: Int? = null,
 )

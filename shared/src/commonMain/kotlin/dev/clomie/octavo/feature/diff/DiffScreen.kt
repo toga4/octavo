@@ -19,39 +19,53 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 
@@ -64,6 +78,13 @@ interface DiffActions {
     fun toggleKind(kind: FileKind)
 
     fun toggleFile(path: String)
+
+    fun toggleViewed(path: String)
+
+    /** [path] のファイルの場所へ移る */
+    fun show(path: String)
+
+    fun onTargetShown()
 
     fun reveal(
         path: String,
@@ -95,6 +116,12 @@ fun DiffRoute(
 
                 override fun toggleFile(path: String) = viewModel.toggleFile(path)
 
+                override fun toggleViewed(path: String) = viewModel.toggleViewed(path)
+
+                override fun show(path: String) = viewModel.show(path)
+
+                override fun onTargetShown() = viewModel.onTargetShown()
+
                 override fun reveal(
                     path: String,
                     gap: DiffRow.Gap,
@@ -116,6 +143,27 @@ fun DiffScreen(
     modifier: Modifier = Modifier,
 ) {
     var lineDisplay by rememberSaveable { mutableStateOf(settings.lineDisplay) }
+    var showsFiles by rememberSaveable { mutableStateOf(false) }
+    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
+    val listState = rememberLazyListState()
+    val offsets = remember { HorizontalOffsets() }
+    if (showsFiles) {
+        NavigationBackHandler(
+            rememberNavigationEventState(NavigationEventInfo.None),
+            onBackCompleted = { showsFiles = false },
+        )
+        DiffFilesPanel(
+            state = state,
+            onSelect = {
+                actions.show(it)
+                showsFiles = false
+            },
+            onToggleView = actions::toggleViewed,
+            onClose = { showsFiles = false },
+            modifier = modifier,
+        )
+        return
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -125,7 +173,7 @@ fun DiffScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         if (state.error != null) ErrorRow(state.error, actions::retry)
         Box(Modifier.weight(1f)) {
-            FileList(state, lineDisplay, settings.codeSize, actions)
+            FileList(state, lineDisplay, settings.codeSize, listState, offsets, actions)
             if (state.isLoading) {
                 GlyphIcon(
                     Glyph.Running,
@@ -136,6 +184,7 @@ fun DiffScreen(
                 )
             }
             Toolbar(Modifier.align(Alignment.BottomEnd)) {
+                FilesButton(state.progress, onClick = { showsFiles = true })
                 LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
             }
         }
@@ -168,28 +217,44 @@ private fun FileList(
     state: DiffUiState,
     lineDisplay: LineDisplay,
     codeSize: Int,
+    listState: LazyListState,
+    offsets: HorizontalOffsets,
     actions: DiffActions,
 ) {
     val metrics = rememberCodeMetrics(codeSize)
-    val offsets = remember { mutableMapOf<String, HorizontalOffset>() }
+    val sections = remember(state.files, state.openKinds) { state.sections() }
+    val currentActions by rememberUpdatedState(actions)
+    LaunchedEffect(state.target, sections) {
+        val target = state.target ?: return@LaunchedEffect
+        sections.indexOfFile(target)?.let { listState.requestScrollToItem(it) }
+        currentActions.onTargetShown()
+    }
+
+    /** 途中まで見ているまとまりを閉じるときに、後ろのまとまりまで飛ばないように、見出しへ戻す */
+    fun keepHeader(index: Int?) {
+        if (index != null && listState.firstVisibleItemIndex > index) listState.requestScrollToItem(index)
+    }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         LazyColumn(
-            state = rememberLazyListState(),
+            state = listState,
             contentPadding = listPadding(),
             modifier = Modifier.fillMaxSize().pinchToResize(codeSize, actions::setCodeSize),
         ) {
-            for (kind in FileKind.entries) {
-                val files = state.files.filter { it.file.kind == kind }
-                if (files.isEmpty()) continue
-                // 種類が 1 つだけなら、分ける見出しは要らない
-                if (files.size < state.files.size && kind != FileKind.Source) {
-                    stickyHeader(key = "kind:$kind", contentType = "kind") {
-                        KindRow(kind, files, isOpen = kind in state.openKinds, onClick = { actions.toggleKind(kind) })
+            for (section in sections) {
+                when (section) {
+                    is DiffSection.Kind -> {
+                        stickyHeader(key = "kind:${section.kind}", contentType = "kind") {
+                            KindRow(section) {
+                                if (section.isOpen) keepHeader(sections.indexOfKind(section.kind))
+                                actions.toggleKind(section.kind)
+                            }
+                        }
                     }
-                }
-                if (kind in state.openKinds) {
-                    files.forEach { file ->
+
+                    is DiffSection.File -> {
+                        val file = section.state
+                        val path = file.file.path
                         val gutterWidth = metrics.gutterWidth(file.content.maxNumber)
                         val isWrapped = lineDisplay == LineDisplay.Wrap
                         val layout =
@@ -198,9 +263,22 @@ private fun FileList(
                                 gutterWidth = gutterWidth,
                                 contentWidth = (file.content.maxColumns + 1) * metrics.charWidth,
                                 columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
-                                offset = if (isWrapped) null else offsets.getOrPut(file.file.path, ::HorizontalOffset),
+                                offset = if (isWrapped) null else offsets.of(path),
                             )
-                        file(file, layout, state, actions)
+                        stickyHeader(key = "file:$path", contentType = "file") {
+                            FileHeader(
+                                file,
+                                onClick = {
+                                    if (file.isOpen) keepHeader(sections.indexOfFile(path))
+                                    actions.toggleFile(path)
+                                },
+                                onToggleView = {
+                                    if (file.isOpen) keepHeader(sections.indexOfFile(path))
+                                    actions.toggleViewed(path)
+                                },
+                            )
+                        }
+                        if (file.isOpen) fileContent(file, layout, state.ref, actions)
                     }
                 }
             }
@@ -215,20 +293,16 @@ private fun listPadding(): PaddingValues {
     return PaddingValues(bottom = bottom.calculateBottomPadding() + 64.dp)
 }
 
-private fun LazyListScope.file(
+private fun LazyListScope.fileContent(
     state: DiffFileState,
     layout: FileLayout,
-    diff: DiffUiState,
+    ref: PullRequestRef,
     actions: DiffActions,
 ) {
     val path = state.file.path
-    stickyHeader(key = "file:$path", contentType = "file") {
-        FileHeader(state, onClick = { actions.toggleFile(path) })
-    }
-    if (!state.isOpen) return
     if (state.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            NoDiffRow { actions.openInBrowser("${diff.ref.url}/files") }
+            NoDiffRow { actions.openInBrowser("${ref.url}/files") }
         }
         return
     }
@@ -242,12 +316,11 @@ private fun LazyListScope.file(
 
 @Composable
 private fun KindRow(
-    kind: FileKind,
-    files: List<DiffFileState>,
-    isOpen: Boolean,
+    section: DiffSection.Kind,
     onClick: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
+    val files = section.files
     Column(Modifier.background(colors.background)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -260,15 +333,15 @@ private fun KindRow(
                     .padding(horizontal = 10.dp),
         ) {
             GlyphIcon(
-                if (isOpen) Glyph.Down else Glyph.Next,
-                if (isOpen) "閉じる" else "開く",
+                if (section.isOpen) Glyph.Down else Glyph.Next,
+                if (section.isOpen) "閉じる" else "開く",
                 size = 14.dp,
                 tint = colors.subtle,
                 strokeWidth = 2.4f,
             )
             Text(
                 buildAnnotatedString {
-                    append(kind.label)
+                    append(section.kind.label)
                     withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
                         append(" ${files.size}")
                     }
@@ -298,34 +371,56 @@ internal val FileKind.label: String
 private fun FileHeader(
     state: DiffFileState,
     onClick: () -> Unit,
+    onToggleView: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val file = state.file
     Column(Modifier.background(colors.surface)) {
         HorizontalDivider(color = colors.line)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
-                    .heightIn(min = 34.dp)
-                    .padding(horizontal = 10.dp),
-        ) {
-            FileName(file, Modifier.weight(1f))
-            if (file.additions + file.deletions > 0) ChangeCount(file)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
+                        .heightIn(min = 34.dp)
+                        .padding(start = 10.dp),
+            ) {
+                FileName(state, Modifier.weight(1f))
+                ChangeCount(state.file)
+            }
+            ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
         }
     }
+}
+
+/** 確認済みの印 */
+@Composable
+internal fun ViewedCheck(
+    isViewed: Boolean,
+    onToggle: () -> Unit,
+    height: Dp,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .size(width = 42.dp, height = height)
+                .toggleable(isViewed, role = Role.Checkbox) { onToggle() }
+                .semantics { contentDescription = "確認済み" },
+    ) { CheckMark(isViewed) }
 }
 
 /** ファイルの名前とディレクトリ。名前を変えたファイルでは、前の場所も見せる */
 @Composable
 internal fun FileName(
-    file: DiffFile,
+    state: DiffFileState,
     modifier: Modifier = Modifier,
+    weight: FontWeight = FontWeight.SemiBold,
 ) {
     val colors = OctavoTheme.colors
+    val file = state.file
     Text(
         buildAnnotatedString {
             append(file.name)
@@ -334,7 +429,8 @@ internal fun FileName(
                 file.previousPath?.let { append(" ← $it") }
             }
         },
-        style = OctavoTheme.type.label,
+        style = OctavoTheme.type.label.copy(fontWeight = weight),
+        color = if (state.isViewed) colors.subtle else colors.text,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
@@ -343,6 +439,7 @@ internal fun FileName(
 
 @Composable
 internal fun ChangeCount(file: DiffFile) {
+    if (file.additions + file.deletions == 0) return
     val colors = OctavoTheme.colors
     Text(
         buildAnnotatedString {
@@ -391,6 +488,27 @@ private fun Toolbar(
                 .background(OctavoTheme.colors.raised, CircleShape)
                 .padding(3.dp),
     )
+}
+
+/** ファイルの一覧を開く。確認済みの数で、進み具合も見せる */
+@Composable
+private fun FilesButton(
+    progress: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .clickable(onClickLabel = "ファイルの一覧を開く", role = Role.Button, onClick = onClick)
+                .heightIn(min = 40.dp)
+                .padding(start = 13.dp, end = 10.dp),
+    ) {
+        GlyphIcon(Glyph.Files, "ファイル", size = 16.dp)
+        Text(progress, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
+    }
 }
 
 @Composable

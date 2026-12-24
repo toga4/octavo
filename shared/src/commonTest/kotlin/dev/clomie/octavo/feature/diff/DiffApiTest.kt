@@ -38,6 +38,8 @@ class DiffApiTest {
             assertEquals("src/Old.kt", renamed.previousPath)
             assertEquals(emptyList(), renamed.hunks)
             assertNull(binary.hunks)
+            // 見た後に変わったファイル (DISMISSED) は、確認済みに数えない
+            assertEquals(setOf("src/Line.kt"), diff.viewedPaths)
         }
 
     @Test
@@ -106,11 +108,15 @@ class DiffApiTest {
                                 ?.get(1)
                                 ?.toInt() ?: 0
                         val entries = changeTypes.entries.drop(start).take(100)
-                        val nodes = entries.joinToString { """{"path": "${it.key}", "changeType": "${it.value}"}""" }
+                        val nodes =
+                            entries.joinToString {
+                                """{"path": "${it.key}", "changeType": "${it.value}",
+                                    "viewerViewedState": "${ViewedStates[it.key] ?: "UNVIEWED"}"}"""
+                            }
                         val hasNext = start + 100 < changeTypes.size
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "title": "題名", "headRefOid": "head", "baseRefOid": "base",
+                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base",
                                 "changedFiles": ${changeTypes.size},
                                 "files": {
                                   "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},
@@ -123,6 +129,7 @@ class DiffApiTest {
             }
 
         private companion object {
+            val ViewedStates = mapOf("src/Line.kt" to "VIEWED", "src/New.kt" to "DISMISSED")
             val PathVariable = Regex(""""p(\d+)":"([^"]+)"""")
             val After = Regex(""""after":"(\d+)"""")
         }

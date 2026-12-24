@@ -31,6 +31,15 @@ class DiffScreens {
                 ),
         )
 
+    @Test
+    fun files() = renderScreen("diff-files") { DiffFilesPanel(viewedState(), {}, {}, {}) }
+
+    @Test
+    fun viewed() = render("diff-viewed", viewedState())
+
+    private fun viewedState() =
+        state.copy(files = state.files.mapIndexed { index, it -> it.copy(isViewed = index == 0, isOpen = index > 0) })
+
     private fun render(
         name: String,
         state: DiffUiState,
@@ -47,6 +56,12 @@ internal object NoDiffActions : DiffActions {
     override fun toggleKind(kind: FileKind) = Unit
 
     override fun toggleFile(path: String) = Unit
+
+    override fun toggleViewed(path: String) = Unit
+
+    override fun show(path: String) = Unit
+
+    override fun onTargetShown() = Unit
 
     override fun reveal(
         path: String,

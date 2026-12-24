@@ -27,11 +27,15 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiffViewModelTest {
     private val requests = mutableListOf<String>()
     private var contentStatus = HttpStatusCode.OK
+    private var viewStatus = HttpStatusCode.OK
+    private var viewedPaths = emptySet<String>()
+    private val viewRequests = mutableListOf<String>()
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -87,6 +91,74 @@ class DiffViewModelTest {
             assertEquals(listOf<Int?>(49, null), viewModel.gaps())
         }
 
+    @Test
+    fun foldsViewedFiles() =
+        runTest {
+            viewedPaths = setOf("src/Line.kt")
+
+            val state = viewModel(listOf("src/Line.kt", "src/Row.kt")).loaded()
+
+            assertEquals(listOf(false, true), state.files.map { it.isOpen })
+            assertEquals("1/2", state.progress)
+        }
+
+    @Test
+    fun sendsViewedMark() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+
+            viewModel.toggleViewed("src/Line.kt")
+            // 応答を待たずに見た目を変える
+            assertEquals(
+                true to false,
+                viewModel.state.value.files
+                    .single()
+                    .let { it.isViewed to it.isOpen },
+            )
+            viewModel.toggleViewed("src/Line.kt")
+
+            assertEquals(
+                false to true,
+                viewModel.state.value.files
+                    .single()
+                    .let { it.isViewed to it.isOpen },
+            )
+        }
+
+    @Test
+    fun restoresViewedMarkWhenSendingFails() =
+        runTest {
+            viewStatus = HttpStatusCode.InternalServerError
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+
+            viewModel.toggleViewed("src/Line.kt")
+
+            val file =
+                viewModel.state
+                    .first { it.error != null }
+                    .files
+                    .single()
+            assertEquals(false to true, file.isViewed to file.isOpen)
+            assertTrue(viewRequests.single().let { "pull-1" in it && "src/Line.kt" in it })
+        }
+
+    @Test
+    fun opensFoldsOfTarget() =
+        runTest {
+            viewedPaths = setOf("src/LineTest.kt")
+            val viewModel = viewModel(listOf("src/Line.kt", "src/LineTest.kt"))
+            viewModel.loaded()
+
+            viewModel.show("src/LineTest.kt")
+
+            val state = viewModel.state.value
+            assertEquals("src/LineTest.kt", state.target)
+            assertEquals(setOf(FileKind.Source, FileKind.Test), state.openKinds)
+            assertEquals(listOf(true, true), state.files.map { it.isOpen })
+        }
+
     private suspend fun DiffViewModel.loaded() = state.first { !it.isLoading && it.files.isNotEmpty() }
 
     private fun DiffViewModel.gaps() =
@@ -114,15 +186,28 @@ class DiffViewModelTest {
                         respond(paths.joinToString(",", "[", "]", transform = ::patch))
                     }
 
+                    "FileAsViewed" in body -> {
+                        viewRequests += body
+                        if (viewStatus == HttpStatusCode.OK) {
+                            respond("""{"data": {"markFileAsViewed": {}}}""")
+                        } else {
+                            respondError(viewStatus)
+                        }
+                    }
+
                     "isGenerated" in body -> {
                         respond("""{"data": {"repository": {"object": {}}}}""")
                     }
 
                     else -> {
-                        val nodes = paths.joinToString { """{"path": "$it", "changeType": "MODIFIED"}""" }
+                        val nodes =
+                            paths.joinToString {
+                                val viewed = if (it in viewedPaths) "VIEWED" else "UNVIEWED"
+                                """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
+                            }
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "title": "題名", "headRefOid": "head", "baseRefOid": "base",
+                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base",
                                 "changedFiles": ${paths.size}, "files": {"nodes": [$nodes]}
                             }}}}""",
                         )

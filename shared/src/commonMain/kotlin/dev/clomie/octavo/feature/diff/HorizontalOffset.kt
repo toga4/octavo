@@ -33,3 +33,11 @@ class HorizontalOffset {
         value = value.coerceAtMost(max)
     }
 }
+
+/** ファイルごとの [HorizontalOffset] */
+@Stable
+class HorizontalOffsets {
+    private val offsets = mutableMapOf<String, HorizontalOffset>()
+
+    fun of(path: String): HorizontalOffset = offsets.getOrPut(path, ::HorizontalOffset)
+}
