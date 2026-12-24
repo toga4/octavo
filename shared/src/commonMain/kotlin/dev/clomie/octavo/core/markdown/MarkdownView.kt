@@ -1,138 +1,171 @@
 package dev.clomie.octavo.core.markdown
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.CheckMark
-import dev.clomie.octavo.core.design.OctavoColors
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
+/** [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる */
 @Composable
 fun MarkdownView(
-    source: String,
+    blocks: List<MarkdownBlock>,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val blocks = remember(source) { parseMarkdown(source) }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        blocks.forEach { Block(it) }
-    }
+    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), onCopy, modifier)
 }
 
 @Composable
-private fun Block(block: MarkdownBlock) {
-    val colors = OctavoTheme.colors
-    val type = OctavoTheme.type
-    val body = type.body.copy(lineHeight = 21.sp)
-    when (block) {
-        is MarkdownBlock.Heading -> {
-            Spans(
-                block.content,
-                if (block.level <= 2) type.heading.copy(fontSize = 15.sp) else type.heading,
-                Modifier.padding(top = 5.dp),
-            )
-        }
-
-        is MarkdownBlock.Paragraph -> {
-            Spans(block.content, body)
-        }
-
-        is MarkdownBlock.ListItem -> {
-            Row(Modifier.padding(start = 14.dp * block.depth)) {
-                if (block.marker == null) {
-                    CheckMark(block.isDone, Modifier.padding(top = 2.dp, end = 7.dp))
-                } else {
-                    Text(block.marker, style = body, modifier = Modifier.widthIn(min = 17.dp).padding(end = 5.dp))
-                }
-                Spans(block.content, body)
-            }
-        }
-
-        is MarkdownBlock.Quote -> {
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                Box(Modifier.width(3.dp).fillMaxHeight().background(colors.line))
-                Spans(block.content, body.copy(color = colors.subtle), Modifier.padding(start = 9.dp))
-            }
-        }
-
-        is MarkdownBlock.Code -> {
-            Text(
-                block.text,
-                style = type.code(11.sp),
-                softWrap = false,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(colors.surface, RoundedCornerShape(6.dp))
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-            )
-        }
-
-        MarkdownBlock.Divider -> {
-            HorizontalDivider(Modifier.padding(vertical = 5.dp), color = colors.line)
-        }
-    }
-}
-
-@Composable
-private fun Spans(
-    spans: List<MarkdownSpan>,
+internal fun Blocks(
+    blocks: List<MarkdownBlock>,
     style: TextStyle,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
+    spacing: Dp = 7.dp,
 ) {
-    val colors = OctavoTheme.colors
-    val code = OctavoTheme.type.code(style.fontSize)
-    Text(remember(spans, colors, code) { spans.toAnnotatedString(colors, code) }, modifier, style = style)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
+        blocks.forEach { Block(it, style, onCopy) }
+    }
 }
 
-private fun List<MarkdownSpan>.toAnnotatedString(
-    colors: OctavoColors,
-    code: TextStyle,
-): AnnotatedString =
-    buildAnnotatedString {
-        for (span in this@toAnnotatedString) {
-            val style =
-                SpanStyle(
-                    color = if (span.url != null) colors.keyword else Color.Unspecified,
-                    fontWeight = if (span.isBold) FontWeight.SemiBold else null,
-                    fontFamily = if (span.isCode) code.fontFamily else null,
-                    background = if (span.isCode) colors.raised else Color.Unspecified,
-                    textDecoration = if (span.isStruck) TextDecoration.LineThrough else null,
-                )
-            val url = span.url
-            if (url == null) {
-                withStyle(style) { append(span.text) }
-            } else {
-                withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
-            }
+@Composable
+private fun Block(
+    block: MarkdownBlock,
+    style: TextStyle,
+    onCopy: (String) -> Unit,
+) {
+    when (block) {
+        is MarkdownBlock.Heading -> Heading(block)
+        is MarkdownBlock.Paragraph -> Paragraph(block, style)
+        is MarkdownBlock.Items -> Items(block, style, onCopy)
+        is MarkdownBlock.Table -> TableBlock(block, onCopy)
+        is MarkdownBlock.Quote -> Quote(block, style, onCopy)
+        is MarkdownBlock.Alert -> AlertBlock(block, style, onCopy)
+        is MarkdownBlock.Details -> DetailsBlock(block, style, onCopy)
+        is MarkdownBlock.Code -> CodeBlock(block, onCopy)
+        is MarkdownBlock.Footnotes -> Footnotes(block, style, onCopy)
+        MarkdownBlock.Divider -> HorizontalDivider(Modifier.padding(vertical = 5.dp), color = OctavoTheme.colors.line)
+    }
+}
+
+@Composable
+private fun Heading(heading: MarkdownBlock.Heading) {
+    val type = OctavoTheme.type
+    if (heading.level <= 2) {
+        Column(Modifier.padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Spans(heading.text, type.heading.copy(fontSize = 15.5.sp, lineHeight = 22.sp))
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
+    } else {
+        Spans(heading.text, type.heading.copy(fontSize = 13.5.sp), Modifier.padding(top = 4.dp))
+    }
+}
+
+@Composable
+private fun Paragraph(
+    paragraph: MarkdownBlock.Paragraph,
+    style: TextStyle,
+) {
+    when (paragraph.alignment) {
+        MarkdownAlignment.Start -> {
+            Spans(paragraph.text, style)
+        }
+
+        MarkdownAlignment.Center -> {
+            Spans(
+                paragraph.text,
+                style.copy(textAlign = TextAlign.Center),
+                Modifier.fillMaxWidth(),
+            )
+        }
+
+        MarkdownAlignment.End -> {
+            Spans(paragraph.text, style.copy(textAlign = TextAlign.End), Modifier.fillMaxWidth())
         }
     }
+}
+
+@Composable
+private fun Quote(
+    quote: MarkdownBlock.Quote,
+    style: TextStyle,
+    onCopy: (String) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Blocks(quote.content, style.copy(color = colors.subtle), onCopy, Modifier.besideBar(colors.line))
+}
+
+/** 左に縦の線を引き、その右に中身を置く */
+internal fun Modifier.besideBar(color: Color) =
+    drawBehind { drawRect(color, Offset.Zero, Size(3.dp.toPx(), size.height)) }.padding(start = 12.dp)
+
+/** 見出しの行のどこを押しても、開いて閉じる */
+@Composable
+private fun DetailsBlock(
+    details: MarkdownBlock.Details,
+    style: TextStyle,
+    onCopy: (String) -> Unit,
+) {
+    var isOpen by rememberSaveable { mutableStateOf(details.isOpen) }
+    Column {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button) { isOpen = !isOpen }
+                    .semantics { stateDescription = if (isOpen) "開いている" else "閉じている" }
+                    .heightIn(min = 34.dp),
+        ) {
+            GlyphIcon(Glyph.Next, null, Modifier.rotate(if (isOpen) 90f else 0f), size = 13.dp, strokeWidth = 2.6f)
+            Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold))
+        }
+        if (isOpen) Blocks(details.content, style, onCopy, Modifier.padding(start = 19.dp))
+    }
+}
+
+@Composable
+private fun Footnotes(
+    footnotes: MarkdownBlock.Footnotes,
+    style: TextStyle,
+    onCopy: (String) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        HorizontalDivider(color = colors.line)
+        Items(
+            MarkdownBlock.Items(footnotes.notes),
+            style.copy(fontSize = 11.5.sp, lineHeight = 18.sp, color = colors.subtle),
+            onCopy,
+        )
+    }
+}

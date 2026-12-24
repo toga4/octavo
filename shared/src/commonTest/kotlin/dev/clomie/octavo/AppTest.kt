@@ -284,7 +284,7 @@ abstract class AppTest {
         const val THREAD = """{
           "id": "thread", "isResolved": false, "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
           "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
-            "createdAt": "2026-01-02T03:04:05Z", "body": "定数にしませんか?",
+            "createdAt": "2026-01-02T03:04:05Z", "bodyHTML": "定数にしませんか?",
             "isMinimized": false, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
           }]}
         }"""
@@ -307,7 +307,7 @@ abstract class AppTest {
         """
         const val PULL = """
             {"data": {"repository": {"pullRequest": {
-              "id": "a", "title": "差分を読みやすくする", "body": "本文の文章", "state": "OPEN", "isDraft": true,
+              "id": "a", "title": "差分を読みやすくする", "bodyHTML": "本文の文章", "state": "OPEN", "isDraft": true,
               "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
               "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},

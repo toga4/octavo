@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
@@ -70,7 +71,7 @@ class TalkApiTest {
                 }
 
             assertEquals(
-                listOf(Actor.Ghost.name to "1", "hana-k" to "2"),
+                listOf(Actor.Ghost.name to readMarkdown("1"), "hana-k" to readMarkdown("2")),
                 talks.single().posts.map { it.author.name to it.body },
             )
         }
@@ -108,7 +109,7 @@ class TalkApiTest {
         minute: Int = 0,
         login: String? = "hana-k",
         isMinimized: Boolean = false,
-    ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "body": "$body",
+    ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
         "isMinimized": $isMinimized,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
@@ -117,7 +118,7 @@ class TalkApiTest {
         minute: Int,
         body: String = "本文",
         isMinimized: Boolean = false,
-    ) = """{"id": "$id", "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "body": "$body",
+    ) = """{"id": "$id", "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
         "isMinimized": $isMinimized}"""
 
     private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }

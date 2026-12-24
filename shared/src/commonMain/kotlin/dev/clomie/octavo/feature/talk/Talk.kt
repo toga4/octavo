@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.talk
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 import kotlin.time.Instant
 
 /** 返信をまとめた、1 つの会話 */
@@ -18,7 +19,7 @@ data class Talk(
 data class Post(
     val author: Actor,
     val createdAt: Instant,
-    val body: String,
+    val body: List<MarkdownBlock>,
 )
 
 /** コメントを付けたコード */

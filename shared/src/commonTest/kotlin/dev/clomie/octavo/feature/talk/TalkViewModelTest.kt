@@ -43,6 +43,6 @@ class TalkViewModelTest : ViewModelTest() {
 
     private companion object {
         const val COMMENT =
-            """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "body": "本文", "isMinimized": false}"""
+            """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "本文", "isMinimized": false}"""
     }
 }

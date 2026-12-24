@@ -28,6 +28,6 @@ fun String.tabRuns(): List<IntRange> {
 }
 
 /** 文字列の [column] 文字目にあるタブが、次の位置まで空ける空白の数 */
-private fun tabWidthAt(column: Int) = TAB_WIDTH - column % TAB_WIDTH
+internal fun tabWidthAt(column: Int) = TAB_WIDTH - column % TAB_WIDTH
 
 private const val TAB_WIDTH = 4

@@ -55,7 +55,12 @@ class AppContainer(
         session.restore()
     }
 
-    /** [text] が含む URL を開く */
+    /** 本文のリンクの [url] を開く */
+    fun openUrl(url: String) {
+        val _ = mutableLinks.trySend(GitHubLink.of(url))
+    }
+
+    /** ほかのアプリから渡された [text] が含む URL を開く */
     fun openLink(text: String) {
         GitHubLink.find(text)?.let(mutableLinks::trySend)
     }

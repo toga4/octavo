@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -35,6 +36,7 @@ class TalkScreens {
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
+            onCopy = {},
             initialTab = tab,
             now = now,
         )
@@ -57,7 +59,7 @@ class TalkScreens {
             ),
             Talk(
                 id = "2",
-                posts = listOf(post(ren, 1.hours, "ここで毎回 `filter` すると、ファイルが多い PR で重くなりそうです。")),
+                posts = listOf(post(ren, 1.hours, "ここで毎回 <code>filter</code> すると、ファイルが多い PR で重くなりそうです。")),
                 place = place("DiffList.kt", 88..88, "        val shown = files.filter { it.group in openGroups }"),
             ),
             Talk(
@@ -65,7 +67,11 @@ class TalkScreens {
                 posts =
                     listOf(
                         post(hana, 40.minutes, "選んだ行は、追加か削除かが色で分からなくなりませんか?"),
-                        post(me, 30.minutes, "行番号の列で分かるようにします。\n\n- 追加は `+`\n- 削除は `−`"),
+                        post(
+                            me,
+                            30.minutes,
+                            "<p>行番号の列で分かるようにします。</p><ul><li>追加は <code>+</code></li><li>削除は <code>−</code></li></ul>",
+                        ),
                     ),
                 place =
                     place(
@@ -90,7 +96,7 @@ class TalkScreens {
         author: Actor,
         age: Duration,
         body: String,
-    ) = Post(author, now - age, body)
+    ) = Post(author, now - age, readMarkdown(body))
 
     private fun place(
         name: String,

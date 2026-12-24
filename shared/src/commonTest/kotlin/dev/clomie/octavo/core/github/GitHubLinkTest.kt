@@ -23,6 +23,16 @@ class GitHubLinkTest {
         ).forEach { assertEquals(pull, GitHubLink.find(it), it) }
     }
 
+    /** 本文のリンクは、括弧などを含んでも途中で切らない */
+    @Test
+    fun opensWholeUrl() {
+        assertEquals(pull, GitHubLink.of("https://github.com/toga4/octavo.app/pull/42"))
+        assertEquals(
+            GitHubLink.Unsupported("https://ja.wikipedia.org/wiki/Octavo_(book)"),
+            GitHubLink.of("https://ja.wikipedia.org/wiki/Octavo_(book)"),
+        )
+    }
+
     @Test
     fun findsDiff() {
         listOf(
