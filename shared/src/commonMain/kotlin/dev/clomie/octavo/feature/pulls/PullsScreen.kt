@@ -51,15 +51,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.Logo
-import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -196,27 +196,6 @@ private fun Header(
 }
 
 @Composable
-private fun ErrorRow(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.removedBackground)
-                .clickable(onClickLabel = "もう一度", role = Role.Button, onClick = onRetry)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-    ) {
-        Text(message, style = OctavoTheme.type.body, color = colors.removed, modifier = Modifier.weight(1f))
-        GlyphIcon(Glyph.Reload, contentDescription = null, tint = colors.removed)
-    }
-}
-
-@Composable
 private fun PullRow(
     item: PullItem,
     status: PullStatus?,
@@ -287,7 +266,7 @@ private fun DetailLine(
         Text("${item.ref.repo} #${item.ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
         if (showAuthor) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(item.author.name, item.author.avatarUrl, item.author.isPerson, size = 15.dp)
+                Avatar(item.author, size = 15.dp)
                 Text(item.author.name, style = type.meta, color = colors.subtle, maxLines = 1)
             }
         } else {
@@ -295,13 +274,7 @@ private fun DetailLine(
             if (item.reviewers.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.reviewers.take(MAX_REVIEWERS).forEach { reviewer ->
-                        Avatar(
-                            reviewer.actor.name,
-                            reviewer.actor.avatarUrl,
-                            reviewer.actor.isPerson,
-                            size = 15.dp,
-                            badge = reviewer.state.color(colors),
-                        )
+                        ReviewerAvatar(reviewer, size = 15.dp)
                     }
                 }
             }
@@ -339,12 +312,5 @@ private fun DetailLine(
         Text((now - item.updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
     }
 }
-
-private fun Reviewer.State.color(colors: OctavoColors) =
-    when (this) {
-        Reviewer.State.Pending -> colors.subtle
-        Reviewer.State.Approved -> colors.added
-        Reviewer.State.ChangesRequested -> colors.removed
-    }
 
 private const val MAX_REVIEWERS = 3

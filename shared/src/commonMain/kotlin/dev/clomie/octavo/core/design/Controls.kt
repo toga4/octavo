@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,6 +75,25 @@ fun PillButton(
             ProvideTextStyle(OctavoTheme.type.label.copy(fontSize = 13.5.sp)) { content() }
         }
     }
+}
+
+/** [PillButton] の隣に置く、線で囲んだボタン */
+@Composable
+fun OutlinedPillButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    PillButton(
+        onClick = onClick,
+        modifier = modifier.border(1.5.dp, if (enabled) colors.subtle else colors.line, CircleShape),
+        enabled = enabled,
+        color = Color.Transparent,
+        contentColor = colors.text,
+        content = content,
+    )
 }
 
 /** 並べた選択肢から 1 つを選ぶ */

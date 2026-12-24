@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -59,22 +60,35 @@ abstract class AppTest {
     fun opensPull() =
         runComposeUiTest {
             val platform =
-                FakePlatform(token = "token-1") {
-                    respond(
-                        """
-                        {"data": {"requested": {"nodes": []}, "nodes": [], "mine": {"nodes": [{
-                          "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
-                          "updatedAt": "2026-01-02T03:04:05Z",
-                          "repository": {"name": "octavo", "owner": {"login": "toga4"}}
-                        }]}}}
-                        """,
-                    )
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(if ("pullRequest(number" in body) PULL else PULLS)
                 }
             setContent { App(AppContainer(platform)) }
             waitUntilExactlyOneExists(hasText("差分を読みやすくする"))
 
             onNodeWithText("差分を読みやすくする").performClick()
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.opened)
         }
+
+    private companion object {
+        const val PULLS = """
+            {"data": {"requested": {"nodes": []}, "nodes": [], "mine": {"nodes": [{
+              "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
+              "updatedAt": "2026-01-02T03:04:05Z",
+              "repository": {"name": "octavo", "owner": {"login": "toga4"}}
+            }]}}}
+        """
+        const val PULL = """
+            {"data": {"repository": {"pullRequest": {
+              "id": "a", "title": "差分を読みやすくする", "body": "本文の文章", "state": "OPEN", "isDraft": true,
+              "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
+              "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
+              "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
+            }}}}
+        """
+    }
 }

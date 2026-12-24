@@ -1,0 +1,126 @@
+package dev.clomie.octavo.feature.pull
+
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.renderScreen
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+class PullScreens {
+    private val now = Instant.parse("2026-01-10T00:00:00Z")
+    private val author = Actor("toga4", avatarUrl = null, isPerson = true)
+    private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
+    private val bot = Actor("review-bot", avatarUrl = null, isPerson = false)
+
+    private val draft =
+        Pull(
+            id = "1",
+            ref = PullRequestRef("toga4", "octavo", 42),
+            title = "長い行の見せ方を選べるようにする",
+            body = BODY,
+            state = PullState.Draft,
+            author = author,
+            createdAt = now - 3.hours,
+            head = "line-display",
+            base = "main",
+            additions = 866,
+            deletions = 88,
+            changedFiles = 24,
+            checks = CheckSummary(listOf("lint", "test"), running = 2, passed = 9, isBlocking = true),
+            reviewers = emptyList(),
+            isReviewSatisfied = false,
+            unresolvedThreads = 2,
+            commits = 3,
+            committedAt = now - 8.minutes,
+            labels = listOf("差分", "設定"),
+            canChangeState = true,
+        )
+
+    @Test
+    fun draft() = render("pull-draft", draft)
+
+    @Test
+    fun open() =
+        render(
+            "pull-open",
+            draft.copy(
+                state = PullState.Open,
+                head = "a-very-long-branch-name-that-does-not-fit-in-the-line",
+                base = "another-long-branch-name-of-the-stack",
+                additions = 12866,
+                deletions = 7088,
+                checks = CheckSummary(emptyList(), running = 0, passed = 13),
+                reviewers =
+                    listOf(
+                        Reviewer(hana, Reviewer.State.Approved),
+                        Reviewer(bot, Reviewer.State.Pending),
+                    ),
+                isReviewSatisfied = true,
+                unresolvedThreads = 0,
+                labels = emptyList(),
+            ),
+            darkTheme = false,
+        )
+
+    @Test
+    fun closed() =
+        render(
+            "pull-closed",
+            draft.copy(
+                state = PullState.Closed,
+                checks =
+                    CheckSummary(
+                        listOf("a check name that is long", "screenshot of all screens", "coverage", "x", "y"),
+                        running = 12,
+                        passed = 78,
+                    ),
+            ),
+        )
+
+    @Test
+    fun merged() = render("pull-merged", draft.copy(state = PullState.Merged))
+
+    private fun render(
+        name: String,
+        pull: Pull,
+        darkTheme: Boolean = true,
+    ) = renderScreen(name, darkTheme) {
+        PullScreen(PullUiState(pull.ref, pull), NoNavigation, onRefresh = {}, onPerform = {}, now = now)
+    }
+
+    private object NoNavigation : PullNavigation {
+        override fun back() = Unit
+
+        override fun openDiff() = Unit
+
+        override fun openInBrowser(url: String) = Unit
+
+        override fun copyText(text: String) = Unit
+    }
+
+    private companion object {
+        const val BODY = """## 背景
+スマートフォンの縦画面では、長い行が画面に収まらない。**折り返し**と横送りを切り替えられるようにし、`LineDisplay` で既定を選ぶ。
+
+- 折り返した続きの行は、元の字下げより深くする。画面の幅に収まらない項目は、行頭をそろえて折り返す
+  - 横送りでは、行番号を左端に残す
+- [x] 確かめた項目
+- [ ] まだの項目
+
+| 表示 | 既定 |
+|---|---|
+| 折り返し | はい |
+
+> 引用した文
+
+```kotlin
+val hanging = line.indent + 2
+```
+
+[仕様](https://example.com/spec) を参照。"""
+    }
+}
