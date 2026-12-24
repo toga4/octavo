@@ -52,7 +52,7 @@ class PullsApi(
                 .graphql<ListsData>(LISTS_QUERY) {
                     put("mine", "is:open is:pr archived:false author:@me sort:updated-desc")
                     put("requested", "is:open is:pr archived:false review-requested:@me sort:updated-desc")
-                }.readable()
+                }.readable
         return PullLists(
             mine = data.mine.values.map(ItemNode::toItem),
             requested = data.requested.values.map(ItemNode::toItem),
@@ -64,7 +64,7 @@ class PullsApi(
             gitHub
                 .graphql<StatusesData>(STATUSES_QUERY) {
                     putJsonArray("ids") { ids.forEach(::add) }
-                }.readable()
+                }.readable
         return data.nodes.filterNotNull().associate { it.id to it.toStatus() }
     }
 

@@ -70,11 +70,11 @@ class GitHubClient(
                 setBody(body.toString())
             }
         val envelope = readingResponse { GitHubJson.decodeFromString<Envelope>(response) }
-        val errors = envelope.errors.map { it.message }
+        val error = envelope.errors.firstOrNull()?.message
         try {
-            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), errors)
+            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), error)
         } catch (e: IllegalArgumentException) {
-            throw errors.firstOrNull()?.let(GitHubException::Refused) ?: GitHubException.Unreadable(e)
+            throw error?.let(GitHubException::Refused) ?: GitHubException.Unreadable(e)
         }
     }
 
