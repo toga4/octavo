@@ -27,9 +27,8 @@ class DiffViewModel(
     private val notes: JsonFile<Notes>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DiffUiState(ref))
+    private val mutableState = MutableStateFlow(DiffUiState(ref, settings.state.value))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
-    val displaySettings: StateFlow<DisplaySettings> = settings.state
 
     private var pullId = ""
     private var headCommit = ""
@@ -37,12 +36,18 @@ class DiffViewModel(
     private val contents = mutableMapOf<String, DiffContent>()
     private val revealed = mutableMapOf<String, Map<Int, Revealed>>()
 
-    /** 確認済みの印を、付け外しした順に送る */
+    /** GitHub で確認済みになっているファイル */
+    private var viewedPaths = emptySet<String>()
+
+    /** 確認済みの印は 1 つずつ送る */
     private val viewedChanges = Mutex()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
     init {
+        viewModelScope.launch {
+            settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+        }
         viewModelScope.launch {
             notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
         }
@@ -91,11 +96,11 @@ class DiffViewModel(
                 withContext(computation) {
                     builders = diff.files.associate { it.path to DiffRows(it) }
                     diff.files.map {
-                        val isViewed = it.path in diff.viewedPaths
-                        DiffFileState(it, builders.getValue(it.path).build(), isOpen = !isViewed, isViewed = isViewed)
+                        DiffFileState(it, builders.getValue(it.path).build()).view(it.path in diff.viewedPaths)
                     }
                 }
             pullId = diff.id
+            viewedPaths = diff.viewedPaths
             headCommit = diff.headCommit
             contents.clear()
             revealed.clear()
@@ -117,17 +122,22 @@ class DiffViewModel(
         mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = path) }
     }
 
-    /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ戻す */
+    /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ、GitHub の状態に戻す */
     private fun toggleViewed(path: String) {
-        val file = mutableState.value.find(path) ?: return
-        val isViewed = !file.isViewed
-        updateFile(path) { it.copy(isViewed = isViewed, isOpen = !isViewed) }
+        updateFile(path) { it.view(!it.isViewed) }
         tasks.runAlongside {
-            try {
-                viewedChanges.withLock { api.setViewed(pullId, path, isViewed) }
-            } catch (e: GitHubException) {
-                updateFile(path) { it.copy(isViewed = !isViewed, isOpen = isViewed) }
-                throw e
+            // 前の送信を待つ間に押し直していれば、最後に選んだ状態だけを送る
+            viewedChanges.withLock {
+                val isViewed = path in viewedPaths
+                val wanted = mutableState.value.find(path)?.isViewed == true
+                if (wanted == isViewed) return@withLock
+                try {
+                    api.setViewed(pullId, path, wanted)
+                    viewedPaths = if (wanted) viewedPaths + path else viewedPaths - path
+                } catch (e: GitHubException) {
+                    updateFile(path) { it.view(isViewed) }
+                    throw e
+                }
             }
         }
     }
