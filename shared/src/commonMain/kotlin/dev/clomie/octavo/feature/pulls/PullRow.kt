@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
@@ -124,7 +125,7 @@ private fun DetailLine(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (item.unresolvedThreads > 0) UnresolvedThreads(item.unresolvedThreads)
+        if (item.unresolvedThreads.value > 0) UnresolvedThreads(item.unresolvedThreads)
         Text((now - item.updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
     }
 }
@@ -137,7 +138,7 @@ private fun Reviewers(reviewers: List<Reviewer>) {
 }
 
 @Composable
-private fun UnresolvedThreads(count: Int) {
+private fun UnresolvedThreads(count: PartialCount) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),

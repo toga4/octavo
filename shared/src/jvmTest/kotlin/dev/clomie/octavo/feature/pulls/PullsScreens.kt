@@ -2,8 +2,10 @@ package dev.clomie.octavo.feature.pulls
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -20,12 +22,12 @@ class PullsScreens {
     fun light() = render("pulls-light", darkTheme = false)
 
     @Test
-    fun error() = render("pulls-error", darkTheme = true, state.copy(error = "GitHub に接続できない"))
+    fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "GitHub に接続できない")))
 
     private fun render(
         name: String,
         darkTheme: Boolean,
-        state: PullsState = this.state,
+        state: PullsUiState = this.state,
     ) = renderScreen(name, darkTheme) {
         PullsScreen(state, onRefresh = {}, onOpenPull = {}, onOpenSettings = {}, now = now)
     }
@@ -35,7 +37,7 @@ class PullsScreens {
     private val bot = Actor("review-bot", avatarUrl = null, isPerson = false)
 
     private val state =
-        PullsState(
+        PullsUiState(
             lists =
                 PullLists(
                     mine =
@@ -88,7 +90,7 @@ class PullsScreens {
         isDraft = isDraft,
         author = hana,
         reviewers = reviewers,
-        unresolvedThreads = threads,
+        unresolvedThreads = PartialCount(threads, hasMore = threads > 10),
         updatedAt = now - age,
     )
 

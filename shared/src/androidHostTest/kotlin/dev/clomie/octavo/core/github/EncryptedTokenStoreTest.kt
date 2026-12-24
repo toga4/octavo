@@ -5,10 +5,13 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
+import java.security.ProviderException
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
@@ -52,7 +55,7 @@ class EncryptedTokenStoreTest {
         runTest {
             EncryptedTokenStore(file) { key }.write("token-1")
 
-            assertNull(EncryptedTokenStore(file, ::newKey).read())
+            assertNull(EncryptedTokenStore(file, key = ::newKey).read())
         }
 
     @Test
@@ -61,6 +64,25 @@ class EncryptedTokenStoreTest {
             file.writeBytes(byteArrayOf(1, 2, 3))
 
             assertNull(EncryptedTokenStore(file) { key }.read())
+        }
+
+    @Test
+    fun returnsNothingWhenKeystoreFails() =
+        runTest {
+            EncryptedTokenStore(file) { key }.write("token-1")
+
+            assertNull(EncryptedTokenStore(file) { throw ProviderException("unavailable") }.read())
+        }
+
+    @Test
+    fun keepsSavedTokenWhenWritingFails() =
+        runTest {
+            EncryptedTokenStore(file) { key }.write("token-1")
+
+            assertFailsWith<IOException> {
+                EncryptedTokenStore(file) { throw ProviderException("unavailable") }.write("token-2")
+            }
+            assertEquals("token-1", EncryptedTokenStore(file) { key }.read())
         }
 
     private fun newKey(): SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
