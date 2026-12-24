@@ -26,7 +26,6 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
-import dev.clomie.octavo.core.settings.DisplaySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -168,7 +167,7 @@ class DiffScreenTest {
     private fun ComposeUiTest.showDiff() =
         setContent {
             OctavoTheme {
-                DiffScreen(state, DisplaySettings(), ::perform, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+                DiffScreen(state, ::perform, onBack = {}, onOpenInBrowser = {}, onCopy = {})
             }
         }
 

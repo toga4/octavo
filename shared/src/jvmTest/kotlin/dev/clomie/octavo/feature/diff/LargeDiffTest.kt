@@ -29,14 +29,16 @@ class LargeDiffTest {
 
     private fun scrollsToEnd(lineDisplay: LineDisplay) =
         runComposeUiTest {
-            var state = DiffSamples.state(emptyList())
-            val built = measureTime { state = DiffSamples.state(DiffSamples.large) }
-            var settings by mutableStateOf(DisplaySettings(lineDisplay))
+            var state by mutableStateOf(DiffSamples.state(emptyList()))
+            val built =
+                measureTime {
+                    state = DiffSamples.state(DiffSamples.large).copy(display = DisplaySettings(lineDisplay))
+                }
             val shown =
                 measureTime {
                     setContent {
                         OctavoTheme {
-                            DiffScreen(state, settings, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+                            DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
                         }
                     }
                     waitForIdle()
@@ -48,7 +50,7 @@ class LargeDiffTest {
                 }
             val resized =
                 measureTime {
-                    settings = settings.withCodeSize(9)
+                    state = state.copy(display = state.display.withCodeSize(9))
                     waitForIdle()
                 }
             println("large $lineDisplay: build $built, show $shown, scroll $scrolled, resize $resized")
