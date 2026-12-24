@@ -9,12 +9,6 @@ workflows:
         - 'actions/setup-java@v6.3.0'
         - 'actions/upload-artifact@v7.0.2'
         - 'gradle/actions@v6.5.0'
-    '.github/workflows/smoke.yaml':
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-java@v6.3.0'
-        - 'actions/upload-artifact@v7.0.2'
-        - 'gradle/actions@v6.5.0'
-        - 'reactivecircus/android-emulator-runner@v2.38.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
@@ -41,8 +35,3 @@ dependencies:
         commit: 'sha1-e8fca55a592a1b6a1217db26eec54c8faaf5aceb'
         owner_id: 124156
         repo_id: 743626948
-    'reactivecircus/android-emulator-runner@v2.38.0':
-        ref: 'v2.38.0'
-        commit: 'sha1-a421e43855164a8197daf9d8d40fe71c6996bb0d'
-        owner_id: 51352484
-        repo_id: 219782401
