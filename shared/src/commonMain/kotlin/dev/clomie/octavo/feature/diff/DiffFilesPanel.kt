@@ -42,8 +42,10 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.notes.unhanded
 
 /** 変更したファイルの一覧。押すと、差分のその場所へ移る */
 @Composable
@@ -85,7 +87,7 @@ fun DiffFilesPanel(
                 val isOpen = kind !in foldedKinds
                 val noteCounts =
                     state.notes
-                        .filterNot { it.isHanded }
+                        .unhanded()
                         .groupingBy { it.path }
                         .eachCount()
                 stickyHeader(key = kind, contentType = "kind") {
@@ -168,20 +170,4 @@ private fun FileRow(
         }
         ViewedCheck(state.isViewed, onToggleView, height = 32.dp)
     }
-}
-
-/** まだ渡していないコメントの数 */
-@Composable
-private fun NoteCount(count: Int) {
-    val colors = OctavoTheme.colors
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier
-                .height(17.dp)
-                .widthIn(min = 17.dp)
-                .background(colors.mark, CircleShape)
-                .padding(horizontal = 5.dp)
-                .semantics { contentDescription = "渡していないコメント" },
-    ) { Text("$count", style = OctavoTheme.type.label.copy(fontSize = 11.sp), color = colors.onMark) }
 }

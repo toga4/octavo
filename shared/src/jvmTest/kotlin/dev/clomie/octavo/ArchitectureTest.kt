@@ -34,6 +34,22 @@ class ArchitectureTest {
     }
 
     @Test
+    fun filtersUnhandedNotesInOnePlace() {
+        val sources =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" }
+                .toList()
+
+        assertEquals(emptyList(), sources.flatMap { unhandedViolations(it.path, it.readText()) })
+        assertEquals(1, unhandedViolations("$SOURCES/feature/x/X.kt", "notes.count { !it.isHanded }").size)
+        assertEquals(1, unhandedViolations("$SOURCES/feature/x/X.kt", "notes.filterNot { it.isHanded }").size)
+        assertEquals(1, unhandedViolations("$SOURCES/feature/x/X.kt", "notes.filter { it.isHanded == false }").size)
+        assertEquals(emptyList(), unhandedViolations("$SOURCES/core/notes/Notes.kt", "filterNot { it.isHanded }"))
+        assertEquals(emptyList(), unhandedViolations("$SOURCES/feature/x/X.kt", "if (note.isHanded) Check"))
+    }
+
+    @Test
     fun testsEveryScreen() {
         val names =
             File("src")
@@ -74,7 +90,19 @@ class ArchitectureTest {
             .toList()
     }
 
+    /** まだ渡していないコメントの選び方は、`core/notes` の `unhanded` だけに書く。数えるときと渡すときで、判定がずれないようにするため */
+    private fun unhandedViolations(
+        path: String,
+        source: String,
+    ): List<String> =
+        if ("/core/notes/" in path) {
+            emptyList()
+        } else {
+            Unhanded.findAll(source).map { "$path: ${it.value}" }.toList()
+        }
+
     private companion object {
+        val Unhanded = Regex("""!\s*\w+\.isHanded|\bfilterNot\s*\{\s*\w+\.isHanded|\.isHanded\s*==\s*false""")
         const val SOURCES = "src/commonMain/kotlin/dev/clomie/octavo"
         val FeaturePackage = Regex("""dev\.clomie\.octavo\.feature\.(\w+)""")
     }

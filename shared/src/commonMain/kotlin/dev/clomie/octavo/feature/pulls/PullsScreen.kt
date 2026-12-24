@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.unhanded
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -95,7 +96,11 @@ fun PullsScreen(
                         item = item,
                         status = state.statuses[item.id],
                         showAuthor = tab == PullsTab.Requested,
-                        noteCount = state.notes.of(item.ref).count { !it.isHanded },
+                        noteCount =
+                            state.notes
+                                .of(item.ref)
+                                .unhanded()
+                                .size,
                         now = now,
                         onClick = { onOpenPull(item.ref) },
                     )

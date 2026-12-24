@@ -46,6 +46,9 @@ data class Notes(
     fun remove(id: Int) = Notes(items.filter { it.id != id })
 }
 
+/** まだ渡していないコメント。数えるときも、渡すものを選ぶときも、この関数を使う */
+fun List<Note>.unhanded(): List<Note> = filterNot { it.isHanded }
+
 /** コメントを付ける行 */
 data class NoteAnchor(
     val side: DiffSide,
