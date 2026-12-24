@@ -53,8 +53,9 @@ class GitHubClientTest {
 
             val response = client.graphql<ViewerData>("query")
 
-            assertNull(response.readable().viewer)
-            assertEquals("no access", assertFailsWith<GitHubException.Refused> { response.complete() }.message)
+            assertNull(response.readable.viewer)
+            assertEquals("no access", response.error)
+            assertFailsWith<GitHubException.Refused> { response.complete() }
         }
 
     @Test
