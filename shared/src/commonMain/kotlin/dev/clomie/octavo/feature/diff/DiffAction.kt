@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 
 /** 差分の画面でできる操作 */
@@ -19,9 +20,9 @@ sealed interface DiffAction {
         val path: String,
     ) : DiffAction
 
-    /** ファイルの場所へ移る */
+    /** ファイルか行の場所へ移る */
     data class Show(
-        val path: String,
+        val target: DiffPosition,
     ) : DiffAction
 
     /** [Show] で移り終えた */

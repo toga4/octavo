@@ -109,7 +109,13 @@ private fun DiffEntry(
     DiffRoute(
         viewModel =
             viewModel {
-                DiffViewModel(route.ref, container.diffApi, container.displaySettings, container.notes)
+                DiffViewModel(
+                    ref = route.ref,
+                    api = container.diffApi,
+                    settings = container.displaySettings,
+                    notes = container.notes,
+                    initialTarget = route.target,
+                )
             },
         onBack = navigator::back,
         onOpenInBrowser = container.platform::openInBrowser,

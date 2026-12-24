@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.settings.DisplaySettings
 
 @Composable
@@ -76,7 +77,7 @@ fun DiffScreen(
             DiffFilesPanel(
                 state = state,
                 onSelect = {
-                    onPerform(DiffAction.Show(it))
+                    onPerform(DiffAction.Show(DiffPosition(it)))
                     panel = null
                 },
                 onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },

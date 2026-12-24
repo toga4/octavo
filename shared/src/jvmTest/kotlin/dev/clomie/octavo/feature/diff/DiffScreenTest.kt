@@ -24,6 +24,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.settings.DisplaySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,7 +48,7 @@ class DiffScreenTest {
             }
 
             is DiffAction.Show -> {
-                state = state.copy(target = action.path)
+                state = state.copy(target = action.target)
             }
 
             is DiffAction.TargetShown -> {
@@ -92,6 +94,20 @@ class DiffScreenTest {
 
             waitForIdle()
             assertEquals(HEADER_TOP, top("Feature200.kt"))
+        }
+
+    @Test
+    fun movesToLine() =
+        runComposeUiTest {
+            showDiff()
+            val file = state.files[99]
+            val line = file.content.rows[5] as DiffRow.Line
+
+            runOnIdle { state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber)) }
+
+            waitForIdle()
+            assertTrue(top(line.text.trim()) > HEADER_TOP * 2, "行がファイルの見出しに隠れている")
+            onNodeWithText("Feature100.kt", substring = true).assertExists()
         }
 
     @Test

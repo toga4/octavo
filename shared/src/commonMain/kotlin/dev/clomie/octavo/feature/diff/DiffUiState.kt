@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
@@ -13,8 +14,8 @@ data class DiffUiState(
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,
     val progress: Progress = Progress(),
-    /** 表示する位置を移す先のファイル。移し終えたら null に戻す */
-    val target: String? = null,
+    /** 表示する位置を移す先。移し終えたら null に戻す */
+    val target: DiffPosition? = null,
     val selection: LineSelection? = null,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),

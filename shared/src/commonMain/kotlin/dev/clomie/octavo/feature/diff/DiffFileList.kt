@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.settings.LineDisplay
 
 @Composable
@@ -83,10 +84,10 @@ internal fun FileList(
     }
 }
 
-/** [target] のファイルの見出しへ移る */
+/** [target] の行へ移る。行が差分に無ければ、ファイルの見出しへ移る */
 @Composable
 private fun ShowTarget(
-    target: String?,
+    target: DiffPosition?,
     sections: List<DiffSection>,
     lazy: LazyListState,
     onShow: () -> Unit,
@@ -94,7 +95,15 @@ private fun ShowTarget(
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(target, sections) {
         if (target == null) return@LaunchedEffect
-        sections.findFile(target)?.let { lazy.requestScrollToItem(sections.indexOfHeader(it)) }
+        sections.findFile(target.path)?.let { section ->
+            val header = sections.indexOfHeader(section)
+            when (val line = target.line?.let { section.offsetOfLine(target) }) {
+                null -> lazy.requestScrollToItem(header)
+
+                // 前の行も見えるように、画面の上から 3 分の 1 に置く
+                else -> lazy.requestScrollToItem(header + line, -lazy.layoutInfo.viewportSize.height / 3)
+            }
+        }
         currentOnShow()
     }
 }

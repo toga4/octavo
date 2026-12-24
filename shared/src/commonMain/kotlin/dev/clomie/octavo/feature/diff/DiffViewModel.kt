@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -25,6 +26,8 @@ class DiffViewModel(
     private val api: DiffApi,
     private val settings: JsonFile<DisplaySettings>,
     private val notes: JsonFile<Notes>,
+    /** 差分を初めて読んだときに移る場所 */
+    private var initialTarget: DiffPosition? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DiffUiState(ref))
@@ -55,7 +58,7 @@ class DiffViewModel(
             is DiffAction.ToggleKind -> mutableState.update { it.toggle(action.kind) }
             is DiffAction.ToggleFile -> updateFile(action.path) { it.copy(isOpen = !it.isOpen) }
             is DiffAction.ToggleViewed -> toggleViewed(action.path)
-            is DiffAction.Show -> show(action.path)
+            is DiffAction.Show -> show(action.target)
             DiffAction.TargetShown -> mutableState.update { it.copy(target = null) }
             is DiffAction.Reveal -> reveal(action.path, action.gap)
             is DiffAction.SetCodeSize -> setCodeSize(action.size)
@@ -108,13 +111,15 @@ class DiffViewModel(
                     selection = null,
                 )
             }
+            initialTarget?.let(::show)
+            initialTarget = null
         }
 
-    /** 差分の画面が [path] の場所へ移れるように、折りたたみを開く */
-    private fun show(path: String) {
-        val file = mutableState.value.find(path)?.file ?: return
-        updateFile(path) { it.copy(isOpen = true) }
-        mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = path) }
+    /** 差分の画面が [target] の場所へ移れるように、折りたたみを開く */
+    private fun show(target: DiffPosition) {
+        val file = mutableState.value.find(target.path)?.file ?: return
+        updateFile(target.path) { it.copy(isOpen = true) }
+        mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = target) }
     }
 
     /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ戻す */

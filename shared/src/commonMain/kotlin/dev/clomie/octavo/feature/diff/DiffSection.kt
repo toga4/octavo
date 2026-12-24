@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.diff.numberIn
 
 /** 差分の画面に縦に並べるまとまり。一覧の項目の番号を求めるために、並べる前に組み立てる */
 internal sealed interface DiffSection {
@@ -34,9 +36,15 @@ internal sealed interface DiffSection {
         private val detachedCount get() = if (notes.detached.isEmpty()) 0 else 1
 
         /** まとまりの中での、[key] の行の位置 */
-        fun offsetOfRow(key: String): Int? =
+        fun offsetOfRow(key: String): Int? = offsetOf { it.key == key }
+
+        /** まとまりの中での、[position] の行の位置 */
+        fun offsetOfLine(position: DiffPosition): Int? =
+            offsetOf { it is DiffRow.Line && position.line == it.line.numberIn(position.side) }
+
+        private fun offsetOf(predicate: (DiffRow) -> Boolean): Int? =
             state.content.rows
-                .indexOfFirst { it.key == key }
+                .indexOfFirst(predicate)
                 .takeIf { it >= 0 && isOpen }
                 ?.let { 1 + detachedCount + it }
     }
