@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
 
 object DiffSamples {
     val ref = PullRequestRef("toga4", "octavo", 42)
@@ -84,6 +85,32 @@ object DiffSamples {
             file("app/src/ui/diff/DiffLineTest.kt", 52, 8, "@@ -1 +1 @@\n-a\n+b", FileKind.Test),
             file("gradle/verification.lock", 393, 31, "@@ -1 +1 @@\n-a\n+b", FileKind.Generated),
         )
+
+    val notes: List<Note> =
+        listOf(
+            note(
+                1,
+                32,
+                32,
+                listOf("            style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),"),
+            ).copy(text = "hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。"),
+            note(2, 61, 62, diffLine.after(61..62)).copy(text = "色はここでまとめて決めて。", isHanded = true),
+            note(3, 40, 41, listOf("    val old = line.copy()", "    draw(old)")).copy(text = "この変数は要らないはず。"),
+        )
+
+    private fun DiffFile.after(numbers: IntRange) =
+        hunks
+            .orEmpty()
+            .flatMap { it.lines }
+            .filter { it.newNumber in numbers }
+            .map { it.text }
+
+    private fun note(
+        id: Int,
+        start: Int,
+        end: Int,
+        code: List<String>,
+    ) = Note(id, ref, diffLine.path, Note.Side.After, start, end, code, text = "")
 
     /** 233 ファイル・約 3,800 行の、大きい差分 */
     val large: List<DiffFile> =

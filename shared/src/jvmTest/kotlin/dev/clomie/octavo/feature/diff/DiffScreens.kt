@@ -37,6 +37,19 @@ class DiffScreens {
     @Test
     fun viewed() = render("diff-viewed", viewedState())
 
+    @Test
+    fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
+
+    @Test
+    fun editor() {
+        val file = state.files.first()
+
+        fun line(number: Int) =
+            file.content.rows.first { it is DiffRow.Line && it.line.newNumber == number } as DiffRow.Line
+        val selection = file.select(line(27), file.select(line(25), null))
+        render("diff-editor", state.copy(selection = selection))
+    }
+
     private fun viewedState() =
         state.copy(files = state.files.mapIndexed { index, it -> it.copy(isViewed = index == 0, isOpen = index > 0) })
 
@@ -67,6 +80,22 @@ internal object NoDiffActions : DiffActions {
         path: String,
         gap: DiffRow.Gap,
     ) = Unit
+
+    override fun selectLine(
+        path: String,
+        row: DiffRow.Line,
+    ) = Unit
+
+    override fun moveSelection(
+        edge: SelectionEdge,
+        step: Int,
+    ) = Unit
+
+    override fun clearSelection() = Unit
+
+    override fun addNote(text: String) = Unit
+
+    override fun removeNote(id: Int) = Unit
 
     override fun setCodeSize(size: Int) = Unit
 

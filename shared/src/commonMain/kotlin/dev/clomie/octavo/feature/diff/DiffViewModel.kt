@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,6 +23,7 @@ class DiffViewModel(
     private val ref: PullRequestRef,
     private val api: DiffApi,
     private val settings: JsonFile<DisplaySettings>,
+    private val notes: JsonFile<Notes>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DiffUiState(ref))
@@ -33,6 +37,9 @@ class DiffViewModel(
     private val revealed = mutableMapOf<String, Map<Int, Revealed>>()
 
     init {
+        viewModelScope.launch {
+            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+        }
         load()
     }
 
@@ -52,7 +59,14 @@ class DiffViewModel(
             headCommit = diff.headCommit
             contents.clear()
             revealed.clear()
-            mutableState.update { it.copy(title = diff.title, files = files, openKinds = initialKinds(diff.files)) }
+            mutableState.update {
+                it.copy(
+                    title = diff.title,
+                    files = files,
+                    openKinds = initialKinds(diff.files),
+                    selection = null,
+                )
+            }
         }
     }
 
@@ -123,6 +137,39 @@ class DiffViewModel(
         return withContext(computation) { DiffContent(path, lines) }
     }
 
+    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    fun selectLine(
+        path: String,
+        row: DiffRow.Line,
+    ) {
+        mutableState.update { state ->
+            val file = state.files.find { it.file.path == path } ?: return
+            state.copy(selection = file.select(row, state.selection))
+        }
+    }
+
+    fun moveSelection(
+        edge: SelectionEdge,
+        step: Int,
+    ) = mutableState.update { state ->
+        val moved = state.selection?.let { state.selectedFile?.move(it, edge, step) }
+        state.copy(selection = moved ?: state.selection)
+    }
+
+    fun clearSelection() = mutableState.update { it.copy(selection = null) }
+
+    /** 選んだ行にコメントを付けて、端末に保存する */
+    fun addNote(text: String) {
+        val path = mutableState.value.selection?.path ?: return
+        val anchor = mutableState.value.selectionAnchor ?: return
+        clearSelection()
+        viewModelScope.launch { notes.update { it.add(ref, path, anchor, text.trim()) } }
+    }
+
+    fun removeNote(id: Int) {
+        viewModelScope.launch { notes.update { it.remove(id) } }
+    }
+
     fun setCodeSize(size: Int) {
         if (settings.state.value.withCodeSize(size) == settings.state.value) return
         viewModelScope.launch { settings.update { it.withCodeSize(size) } }
@@ -159,9 +206,20 @@ data class DiffUiState(
     val error: String? = null,
     /** 表示する位置を移す先のファイル。移し終えたら null に戻す */
     val target: String? = null,
+    val selection: LineSelection? = null,
+    /** この PR に書いた、自分のコメント */
+    val notes: List<Note> = emptyList(),
 ) {
     /** 確認済みのファイルの数と、全体の数 */
     val progress: String get() = "${files.count { it.isViewed }}/${files.size}"
+
+    internal val selectedFile: DiffFileState? get() =
+        selection?.let {
+            files.find { file -> file.file.path == it.path }
+        }
+
+    /** 選んだ行を、コメントの場所に直したもの */
+    val selectionAnchor: NoteAnchor? get() = selection?.let { selectedFile?.content?.anchorOf(it) }
 }
 
 data class DiffFileState(

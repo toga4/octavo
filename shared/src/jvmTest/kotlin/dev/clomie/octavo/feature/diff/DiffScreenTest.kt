@@ -4,27 +4,36 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.settings.DisplaySettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** 一覧の位置を動かす操作を確かめる */
 @OptIn(ExperimentalTestApi::class)
 class DiffScreenTest {
     private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
+    private val added = mutableListOf<String>()
     private val actions =
         object : DiffActions by NoDiffActions {
             override fun toggleFile(path: String) = update(path) { it.copy(isOpen = !it.isOpen) }
@@ -38,6 +47,23 @@ class DiffScreenTest {
 
             override fun onTargetShown() {
                 state = state.copy(target = null)
+            }
+
+            override fun selectLine(
+                path: String,
+                row: DiffRow.Line,
+            ) {
+                val file = state.files.single { it.file.path == path }
+                state = state.copy(selection = file.select(row, state.selection))
+            }
+
+            override fun clearSelection() {
+                state = state.copy(selection = null)
+            }
+
+            override fun addNote(text: String) {
+                added += text
+                clearSelection()
             }
 
             private fun update(
@@ -75,6 +101,44 @@ class DiffScreenTest {
             waitForIdle()
             assertEquals(HEADER_TOP, top("Feature30.kt"))
             onNodeWithText("Feature31.kt", substring = true).assertExists()
+        }
+
+    @Test
+    fun keepsSelectedLineAboveEditor() =
+        runComposeUiTest {
+            showDiff()
+            val line = onAllNodes(isSelectable() and hasText("val item", substring = true)).onLast()
+            val text =
+                line
+                    .fetchSemanticsNode()
+                    .config[SemanticsProperties.Text]
+                    .last()
+                    .text
+            line.performClick()
+
+            waitForIdle()
+            val selected = onNode(isSelected() and hasText(text)).fetchSemanticsNode().boundsInRoot
+            val editor = onNodeWithContentDescription("コメント").fetchSemanticsNode().boundsInRoot
+            assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
+        }
+
+    @Test
+    fun keepsDraftWhileSelectionChanges() =
+        runComposeUiTest {
+            showDiff()
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("追加").assertIsNotEnabled()
+            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            runOnIdle { actions.clearSelection() }
+            onNodeWithContentDescription("コメント").assertDoesNotExist()
+
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("追加").performClick()
+
+            assertEquals(listOf("ここを直して"), added)
+            // 追加した文は、次のコメントに残さない
+            onAllNodes(isSelectable()).onFirst().performClick()
+            onNodeWithText("ここを直して").assertDoesNotExist()
         }
 
     private fun ComposeUiTest.showDiff() = setContent { OctavoTheme { DiffScreen(state, DisplaySettings(), actions) } }

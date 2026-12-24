@@ -138,7 +138,14 @@ private fun SignedInApp(container: AppContainer) {
                 entry<Route.Diff> { route ->
                     DiffRoute(
                         viewModel =
-                            viewModel { DiffViewModel(route.ref, container.diffApi, container.displaySettings) },
+                            viewModel {
+                                DiffViewModel(
+                                    route.ref,
+                                    container.diffApi,
+                                    container.displaySettings,
+                                    container.notes,
+                                )
+                            },
                         onBack = { backStack.removeLastOrNull() },
                         onOpenInBrowser = container.platform::openInBrowser,
                     )

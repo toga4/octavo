@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,6 +29,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,6 +70,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 
@@ -90,6 +95,22 @@ interface DiffActions {
         path: String,
         gap: DiffRow.Gap,
     )
+
+    fun selectLine(
+        path: String,
+        row: DiffRow.Line,
+    )
+
+    fun moveSelection(
+        edge: SelectionEdge,
+        step: Int,
+    )
+
+    fun clearSelection()
+
+    fun addNote(text: String)
+
+    fun removeNote(id: Int)
 
     fun setCodeSize(size: Int)
 
@@ -127,6 +148,22 @@ fun DiffRoute(
                     gap: DiffRow.Gap,
                 ) = viewModel.reveal(path, gap)
 
+                override fun selectLine(
+                    path: String,
+                    row: DiffRow.Line,
+                ) = viewModel.selectLine(path, row)
+
+                override fun moveSelection(
+                    edge: SelectionEdge,
+                    step: Int,
+                ) = viewModel.moveSelection(edge, step)
+
+                override fun clearSelection() = viewModel.clearSelection()
+
+                override fun addNote(text: String) = viewModel.addNote(text)
+
+                override fun removeNote(id: Int) = viewModel.removeNote(id)
+
                 override fun setCodeSize(size: Int) = viewModel.setCodeSize(size)
 
                 override fun openInBrowser(url: String) = onOpenInBrowser(url)
@@ -147,6 +184,8 @@ fun DiffScreen(
     // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
     val listState = rememberLazyListState()
     val offsets = remember { HorizontalOffsets() }
+    // 選ぶ行を変えても、書きかけの文を残す
+    val draft = rememberTextFieldState()
     if (showsFiles) {
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
@@ -164,6 +203,7 @@ fun DiffScreen(
         )
         return
     }
+    val anchor = state.selectionAnchor
     Column(
         modifier
             .fillMaxSize()
@@ -183,10 +223,31 @@ fun DiffScreen(
                     tint = OctavoTheme.colors.subtle,
                 )
             }
-            Toolbar(Modifier.align(Alignment.BottomEnd)) {
-                FilesButton(state.progress, onClick = { showsFiles = true })
-                LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
+            if (anchor == null) {
+                Toolbar(Modifier.align(Alignment.BottomEnd)) {
+                    FilesButton(state.progress, onClick = { showsFiles = true })
+                    LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
+                }
             }
+        }
+        if (anchor != null) {
+            NavigationBackHandler(
+                rememberNavigationEventState(NavigationEventInfo.None),
+                onBackCompleted = actions::clearSelection,
+            )
+            NoteEditor(
+                anchor = anchor,
+                draft = draft,
+                onMove = actions::moveSelection,
+                onCancel = {
+                    draft.clearText()
+                    actions.clearSelection()
+                },
+                onAdd = {
+                    actions.addNote(draft.text.toString())
+                    draft.clearText()
+                },
+            )
         }
     }
 }
@@ -222,13 +283,15 @@ private fun FileList(
     actions: DiffActions,
 ) {
     val metrics = rememberCodeMetrics(codeSize)
-    val sections = remember(state.files, state.openKinds) { state.sections() }
+    val sections = remember(state.files, state.openKinds, state.notes) { state.sections() }
     val currentActions by rememberUpdatedState(actions)
     LaunchedEffect(state.target, sections) {
         val target = state.target ?: return@LaunchedEffect
         sections.indexOfFile(target)?.let { listState.requestScrollToItem(it) }
         currentActions.onTargetShown()
     }
+
+    KeepSelectionVisible(state.selection, sections, listState)
 
     /** 途中まで見ているまとまりを閉じるときに、後ろのまとまりまで飛ばないように、見出しへ戻す */
     fun keepHeader(index: Int?) {
@@ -278,7 +341,7 @@ private fun FileList(
                                 },
                             )
                         }
-                        if (file.isOpen) fileContent(file, layout, state.ref, actions)
+                        if (file.isOpen) fileContent(section, layout, state.selection, state.ref, actions)
                     }
                 }
             }
@@ -294,22 +357,89 @@ private fun listPadding(): PaddingValues {
 }
 
 private fun LazyListScope.fileContent(
-    state: DiffFileState,
+    section: DiffSection.File,
     layout: FileLayout,
+    selection: LineSelection?,
     ref: PullRequestRef,
     actions: DiffActions,
 ) {
+    val state = section.state
     val path = state.file.path
+    if (section.notes.detached.isNotEmpty()) {
+        item(key = "detached:$path", contentType = "detached") {
+            DetachedNotes(section.notes.detached, layout, actions::removeNote)
+        }
+    }
     if (state.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
             NoDiffRow { actions.openInBrowser("${ref.url}/files") }
         }
         return
     }
-    items(state.content.rows, key = { "$path:${it.key}" }, contentType = { it::class }) { row ->
-        when (row) {
-            is DiffRow.Line -> CodeLine(row, layout)
-            is DiffRow.Gap -> GapLine(row, state.loadingGap == row.index, layout, { actions.reveal(path, row) })
+    val rows = state.content.rows
+    val selected = selection?.takeIf { it.path == path }?.let(state.content::indicesOf)
+    items(rows.size, key = { "$path:${rows[it].key}" }, contentType = { rows[it]::class }) { index ->
+        when (val row = rows[index]) {
+            is DiffRow.Line -> {
+                Column {
+                    CodeLine(
+                        row,
+                        layout,
+                        isSelected = selected != null && index in selected,
+                        onClick = { actions.selectLine(path, row) },
+                    )
+                    section.notes.byRow[row.key]?.forEach { note ->
+                        NoteBubble(note, { actions.removeNote(note.id) }, notePadding(layout))
+                    }
+                }
+            }
+
+            is DiffRow.Gap -> {
+                GapLine(row, state.loadingGap == row.index, layout, { actions.reveal(path, row) })
+            }
+        }
+    }
+}
+
+private fun notePadding(layout: FileLayout) =
+    Modifier.padding(start = layout.gutterWidth, top = 4.dp, end = 8.dp, bottom = 6.dp)
+
+/** 書いた行が見つからないコメント。何について書いたかが分かるように、書いた時点のコードも見せる */
+@Composable
+private fun DetachedNotes(
+    notes: List<Note>,
+    layout: FileLayout,
+    onRemove: (Int) -> Unit,
+) {
+    Column {
+        notes.forEach { note ->
+            Column(notePadding(layout), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                NoteCode(note, layout.metrics.style)
+                NoteBubble(note, { onRemove(note.id) }, showsRange = true)
+            }
+        }
+    }
+}
+
+/** 入力欄やキーボードで一覧が短くなっても、選んだ行が隠れないように送る */
+@Composable
+private fun KeepSelectionVisible(
+    selection: LineSelection?,
+    sections: List<DiffSection>,
+    listState: LazyListState,
+) {
+    LaunchedEffect(selection, listState) {
+        if (selection == null) return@LaunchedEffect
+        val index = sections.indexOfRow(selection.path, selection.last) ?: return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.collect {
+            val layout = listState.layoutInfo
+            if (layout.visibleItemsInfo.isEmpty()) return@collect
+            val item = layout.visibleItemsInfo.find { it.index == index }
+            val bottom = layout.viewportEndOffset
+            when {
+                item != null -> listState.scrollBy((item.offset + item.size - bottom).coerceAtLeast(0).toFloat())
+                index > listState.firstVisibleItemIndex -> listState.scrollToItem(index, -bottom / 2)
+            }
         }
     }
 }

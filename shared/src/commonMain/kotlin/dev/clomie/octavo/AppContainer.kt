@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
@@ -33,6 +34,9 @@ class AppContainer(
             default = DisplaySettings(),
         )
 
+    val notes =
+        JsonFile(platform.fileSystem, platform.dataDirectory / "notes.json", Notes.serializer(), default = Notes())
+
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 
     /** ほかのアプリや本文から開くように頼まれた URL。ログインが終わるまで待たせる */
@@ -41,6 +45,7 @@ class AppContainer(
     /** 端末に保存したものを読む。ログインの状態が分かると画面が出るため、最後に読む */
     suspend fun restore() {
         displaySettings.load()
+        notes.load()
         session.restore()
     }
 
