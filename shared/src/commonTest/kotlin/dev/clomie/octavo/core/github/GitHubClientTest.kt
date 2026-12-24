@@ -10,6 +10,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -31,7 +32,7 @@ class GitHubClientTest {
             val data = client(engine).graphql<ViewerData>("query") { put("first", 3) }.complete()
 
             val request = engine.requestHistory.single()
-            val body = GitHubJson.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
+            val body = engine.sentBody()
             assertEquals("octo", data.viewer?.login)
             assertEquals("https://api.github.com/graphql", request.url.toString())
             assertEquals("Bearer token-1", request.headers[HttpHeaders.Authorization])
@@ -66,6 +67,33 @@ class GitHubClientTest {
             val error = assertFailsWith<GitHubException.Refused> { client.graphql<RequiredViewerData>("query") }
 
             assertEquals("no access", error.message)
+        }
+
+    @Test
+    fun sendsMutationWithInput() =
+        runTest {
+            val engine = engine { respond("""{"data":{"closePullRequest":{"clientMutationId":null}}}""") }
+
+            client(engine).mutate("closePullRequest") { put("pullRequestId", "pull-1") }
+
+            val body = engine.sentBody()
+            assertEquals(
+                "mutation(\$input: ClosePullRequestInput!) { closePullRequest(input: \$input) { clientMutationId } }",
+                body.getValue("query").jsonPrimitive.content,
+            )
+            assertEquals("""{"input":{"pullRequestId":"pull-1"}}""", body.getValue("variables").toString())
+        }
+
+    @Test
+    fun reportsReasonWhenMutationIsRefused() =
+        runTest {
+            for (data in listOf("""{"closePullRequest":null}""", "null")) {
+                val client = client(engine { respond("""{"data":$data,"errors":[{"message":"no access"}]}""") })
+
+                val error = assertFailsWith<GitHubException.Refused> { client.mutate("closePullRequest") {} }
+
+                assertEquals("no access", error.message)
+            }
         }
 
     @Test
@@ -124,6 +152,11 @@ class GitHubClientTest {
 
             assertFailsWith<GitHubException.Offline> { client.graphql<ViewerData>("query") }
         }
+
+    private suspend fun MockEngine.sentBody(): JsonObject {
+        val body = requestHistory.single().body
+        return GitHubJson.parseToJsonElement(body.toByteArray().decodeToString()).jsonObject
+    }
 
     private fun engine(handler: MockRequestHandler) = MockEngine(handler)
 

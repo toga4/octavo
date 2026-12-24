@@ -43,6 +43,7 @@ class DiffViewModelTest : ViewModelTest() {
     private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
+    private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
     private var viewedPaths = emptySet<String>()
     private var initialTarget: DiffPosition? = null
     private val viewRequests = Channel<String>(Channel.UNLIMITED)
@@ -147,6 +148,24 @@ class DiffViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun restoresViewedMarkWhenGitHubRefuses() =
+        runTest {
+            viewAnswer = """{"data": {"markFileAsViewed": null}, "errors": [{"message": "no access"}]}"""
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+
+            assertEquals(
+                "no access",
+                viewModel.state
+                    .first { it.progress.error != null }
+                    .progress.error,
+            )
+            assertEquals(false to true, viewModel.viewedToOpen())
+        }
+
+    @Test
     fun matchesGitHubWhenSendingFailsAfterSecondToggle() =
         runTest {
             viewStatus = HttpStatusCode.InternalServerError
@@ -244,6 +263,8 @@ class DiffViewModelTest : ViewModelTest() {
             assertNull(viewModel.loaded().target)
         }
 
+    /** 読み終わるまで待つ */
+    @IgnorableReturnValue
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
 
     private fun DiffViewModel.viewedToOpen() =
@@ -280,7 +301,7 @@ class DiffViewModelTest : ViewModelTest() {
                         viewRequests.send(body)
                         viewResponse.await()
                         if (viewStatus == HttpStatusCode.OK) {
-                            respond("""{"data": {"markFileAsViewed": {}}}""")
+                            respond(viewAnswer)
                         } else {
                             respondError(viewStatus)
                         }

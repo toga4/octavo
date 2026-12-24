@@ -31,6 +31,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
 
 /** api.github.com を、ログイン中の利用者として呼ぶ */
@@ -78,6 +79,17 @@ class GitHubClient(
         } catch (e: IllegalArgumentException) {
             throw error?.let(GitHubException::Refused) ?: GitHubException.Unreadable(e)
         }
+    }
+
+    /** GraphQL の mutation の [name] を呼び、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
+    suspend fun mutate(
+        name: String,
+        input: JsonObjectBuilder.() -> Unit,
+    ) {
+        // GitHub の mutation の入力の型は、どれも mutation の名前から決まる
+        val type = name.replaceFirstChar(Char::uppercaseChar) + "Input"
+        val query = "mutation(\$input: $type!) { $name(input: \$input) { clientMutationId } }"
+        val _ = graphql<JsonObject>(query) { putJsonObject("input", input) }.complete()
     }
 
     @Serializable

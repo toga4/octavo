@@ -11,7 +11,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.put
 
 data class Diff(
@@ -70,15 +69,9 @@ class DiffApi(
         pullId: String,
         path: String,
         isViewed: Boolean,
-    ) {
-        val mutation = if (isViewed) "markFileAsViewed" else "unmarkFileAsViewed"
-        gitHub.graphql<Map<String, JsonElement>>(
-            "mutation(\$id: ID!, \$path: String!) { " +
-                "$mutation(input: {pullRequestId: \$id, path: \$path}) { clientMutationId } }",
-        ) {
-            put("id", pullId)
-            put("path", path)
-        }
+    ) = gitHub.mutate(if (isViewed) "markFileAsViewed" else "unmarkFileAsViewed") {
+        put("pullRequestId", pullId)
+        put("path", path)
     }
 
     /** 変更後のファイルの行を返す */
