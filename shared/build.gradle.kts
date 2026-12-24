@@ -88,6 +88,14 @@ kotlin {
     }
 }
 
+tasks.named("jvmTest") {
+    // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
+    inputs
+        .files(fileTree("src"), rootProject.file("androidApp/src/main/AndroidManifest.xml"))
+        .withPropertyName("inspectedSources")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 compose.resources {
     packageOfResClass = "dev.clomie.octavo.resources"
 }
