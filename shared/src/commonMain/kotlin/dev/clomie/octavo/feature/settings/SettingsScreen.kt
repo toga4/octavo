@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -69,6 +70,7 @@ fun SettingsScreen(
             Text("設定", style = OctavoTheme.type.heading)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onRetry = null) }
         SettingRow(Glyph.Wrap, "長い行") {
             SegmentedChoice(
                 options = listOf(LineDisplay.Wrap to "折り返し", LineDisplay.Scroll to "横送り"),

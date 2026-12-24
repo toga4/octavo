@@ -47,15 +47,16 @@ class JsonFile<T>(
         }
     }
 
+    /** 保存できなければ、値を変えずに [IOException] を投げる */
     suspend fun update(transform: (T) -> T) {
         mutex.withLock {
             val value = transform(mutableState.value)
-            mutableState.value = value
             withContext(dispatcher) {
                 fileSystem.createDirectories(directory)
                 fileSystem.write(temporary) { writeUtf8(format.encodeToString(serializer, value)) }
                 fileSystem.atomicMove(temporary, path)
             }
+            mutableState.value = value
         }
     }
 

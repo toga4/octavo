@@ -7,6 +7,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -70,11 +71,32 @@ class TaskRunnerTest {
         runTest {
             val runner = runner()
 
-            runner.load(isShown = true) { throw GitHubException.Refused("not found") }
+            runner.runAlongside { throw GitHubException.Refused("not found") }
             assertEquals(Progress(error = "not found"), progress)
 
             runner.runAlongside {}
             assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun showsLoadingErrorUntilReload() =
+        runTest {
+            val runner = runner()
+
+            runner.load(isShown = true) { throw GitHubException.Refused("not found") }
+            runner.runAlongside {}
+            assertEquals(Progress(error = "not found"), progress)
+
+            runner.load(isShown = true) {}
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun showsStorageError() =
+        runTest {
+            runner().runAlongside { throw IOException("disk full") }
+
+            assertEquals(Progress(error = "端末に保存できない"), progress)
         }
 
     private fun TestScope.runner() =
