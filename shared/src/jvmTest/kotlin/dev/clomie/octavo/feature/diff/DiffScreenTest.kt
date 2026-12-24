@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.diff.FileKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -95,13 +96,60 @@ class DiffScreenTest {
     fun movesToSelectedFile() =
         runComposeUiTest {
             showDiff()
-            onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
+            openTree()
             list().performScrollToNode(hasText("Feature200.kt", substring = true))
 
             onNodeWithText("Feature200.kt", substring = true).performClick()
 
             waitForIdle()
             assertEquals(HEADER_TOP, top("Feature200.kt"))
+        }
+
+    /** ツリーと差分を行き来しながら読めるように、見ていた位置と閉じたディレクトリを保つ */
+    @Test
+    fun keepsTreeWhileReadingDiff() =
+        runComposeUiTest {
+            showDiff()
+            openTree()
+            list().performScrollToNode(hasText("module200", substring = true))
+            onNodeWithText("module200/src/main").performClick()
+            onNodeWithText("Feature200.kt").assertDoesNotExist()
+            val position = top("module200/src/main")
+
+            onNodeWithText("Feature201.kt").performClick()
+            waitForIdle()
+            openTree()
+
+            onNodeWithText("Feature200.kt").assertDoesNotExist()
+            assertEquals(position, top("module200/src/main"))
+        }
+
+    @Test
+    fun switchesKindsInTree() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tree)
+            showDiff()
+            openTree()
+            onNodeWithText("verification.lock").assertDoesNotExist()
+            onNodeWithText("libs.versions.toml").assertExists()
+
+            onNodeWithText("生成ファイル 1").performClick()
+            onNodeWithText("通常 13").performClick()
+
+            onNodeWithText("verification.lock").assertExists()
+            onNodeWithText("libs.versions.toml").assertDoesNotExist()
+        }
+
+    /** 種類が 1 つだけなら切り替えるボタンが無いため、生成ファイルでも隠さない */
+    @Test
+    fun showsGeneratedFilesWhenThereAreNoOthers() =
+        runComposeUiTest {
+            state = DiffSamples.state(DiffSamples.tree.filter { it.kind == FileKind.Generated })
+            showDiff()
+
+            openTree()
+
+            onNodeWithText("verification.lock").assertExists()
         }
 
     @Test
@@ -230,6 +278,9 @@ class DiffScreenTest {
                 )
             }
         }
+
+    @IgnorableReturnValue
+    private fun ComposeUiTest.openTree() = onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
 
     private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
 

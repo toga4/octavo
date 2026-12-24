@@ -115,6 +115,58 @@ object DiffSamples {
         code: List<String>,
     ) = Note(id, ref, diffLine.path, DiffSide.After, start, end, code, text = "")
 
+    /** 深いディレクトリに散らばった、いろいろな種類の変更 */
+    val tree: List<DiffFile> =
+        listOf(
+            changed("androidApp/src/main/kotlin/dev/clomie/octavo/MainActivity.kt", 3, 3),
+            changed("androidApp/src/main/res/values/strings.xml", 6, 0),
+            changed("gradle/libs.versions.toml", 1, 1),
+            changed("gradle/verification.lock", 393, 31, kind = FileKind.Generated),
+            changed("$COMMON_MAIN/core/design/CodeStyle.kt", 6, 2),
+            changed("$COMMON_MAIN/core/design/Palette.kt", 4, 1),
+            changed("$COMMON_MAIN/core/settings/DisplaySettings.kt", 3, 1),
+            changed(diffLine.path, 11, 3),
+            changed("$COMMON_MAIN/feature/diff/DiffToolbar.kt", 44, 0, DiffFile.Change.Added),
+            changed(
+                "$COMMON_MAIN/feature/diff/LineNumber.kt",
+                9,
+                4,
+                DiffFile.Change.Moved,
+                previousPath = "$COMMON_MAIN/feature/diff/Gutter.kt",
+            ),
+            changed(
+                "$COMMON_MAIN/feature/diff/LineWrap.kt",
+                0,
+                0,
+                DiffFile.Change.Moved,
+                previousPath = "$COMMON_MAIN/core/text/LineWrap.kt",
+            ),
+            changed("$COMMON_MAIN/feature/diff/SoftWrap.kt", 0, 38, DiffFile.Change.Removed),
+            changed("$COMMON_MAIN/feature/settings/AVeryLongNameThatDoesNotFitInOneLineOfThePhoneScreen.kt", 1200, 345),
+            changed(
+                "shared/src/commonTest/kotlin/dev/clomie/octavo/feature/diff/DiffLineTest.kt",
+                52,
+                8,
+                kind = FileKind.Test,
+            ),
+            changed(
+                "shared/src/veryLongSourceSetName/kotlin/dev/clomie/octavo/anotherLongDirectory/feature/Sample.kt",
+                1,
+                1,
+            ),
+        )
+
+    private const val COMMON_MAIN = "shared/src/commonMain/kotlin/dev/clomie/octavo"
+
+    private fun changed(
+        path: String,
+        additions: Int,
+        deletions: Int,
+        change: DiffFile.Change = DiffFile.Change.Modified,
+        kind: FileKind = FileKind.Source,
+        previousPath: String? = null,
+    ) = DiffFile(path, previousPath, kind, additions, deletions, change, hunks = emptyList())
+
     /** 233 ファイル・約 3,800 行の、大きい差分 */
     val large: List<DiffFile> =
         (1..233).map { number ->
@@ -146,7 +198,7 @@ object DiffSamples {
         kind = kind,
         additions = additions,
         deletions = deletions,
-        isWhole = false,
+        change = DiffFile.Change.Modified,
         hunks = patch?.let { parsePatch(it.trimIndent()) },
     )
 }

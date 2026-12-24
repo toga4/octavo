@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.diff
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,32 +13,35 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
@@ -47,62 +52,46 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.notes.unhanded
 
-/** 変更したファイルの一覧。押すと、差分のその場所へ移る */
+/** 変更したファイルのツリー。ファイルを押すと、差分のその場所へ移る */
 @Composable
-fun DiffFilesPanel(
+internal fun DiffFilesPanel(
     state: DiffUiState,
+    treeState: FileTreeState,
     onSelect: (String) -> Unit,
     onToggleView: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
-    var foldedKinds by remember { mutableStateOf(emptySet<FileKind>()) }
+    val noteCounts =
+        state.notes
+            .unhanded()
+            .groupingBy { it.path }
+            .eachCount()
     Column(
         modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                buildAnnotatedString {
-                    append("ファイル")
-                    withStyle(SpanStyle(color = colors.subtle, fontSize = 12.5.sp, fontWeight = FontWeight.Normal)) {
-                        append(" ${state.viewedCount}")
-                    }
-                },
-                style = OctavoTheme.type.heading,
-                modifier = Modifier.weight(1f),
-            )
-            GlyphButton(Glyph.Close, "閉じて差分に戻る", onClose)
-        }
-        HorizontalDivider(color = colors.line)
+        Header(state, treeState, onClose)
+        HorizontalDivider(color = OctavoTheme.colors.line)
         LazyColumn(
+            state = treeState.lazy,
             contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
             modifier = Modifier.weight(1f),
         ) {
-            for (kind in FileKind.entries) {
-                val files = state.files.filter { it.file.kind == kind }
-                if (files.isEmpty()) continue
-                val isOpen = kind !in foldedKinds
-                val noteCounts =
-                    state.notes
-                        .unhanded()
-                        .groupingBy { it.path }
-                        .eachCount()
-                stickyHeader(key = kind, contentType = "kind") {
-                    KindHeader(kind, files.size, isOpen) {
-                        foldedKinds = if (isOpen) foldedKinds + kind else foldedKinds - kind
-                    }
-                }
-                if (isOpen) {
-                    items(files, key = { it.file.path }, contentType = { "file" }) { file ->
-                        FileRow(
-                            file,
-                            noteCounts[file.file.path] ?: 0,
-                            { onSelect(file.file.path) },
-                            { onToggleView(file.file.path) },
+            items(treeState.rowsOf(state.files), key = { it.key }, contentType = { it::class }) { row ->
+                when (row) {
+                    is FileTreeRow.Directory -> {
+                        DirectoryRow(
+                            row = row,
+                            noteCount = row.files.sumOf { noteCounts[it.file.path] ?: 0 },
+                            onClick = { treeState.toggle(row) },
                         )
+                    }
+
+                    is FileTreeRow.File -> {
+                        val path = row.state.file.path
+                        FileRow(row, noteCounts[path] ?: 0, { onSelect(path) }, { onToggleView(path) })
                     }
                 }
             }
@@ -110,64 +99,205 @@ fun DiffFilesPanel(
     }
 }
 
+private val FileTreeRow.key: String
+    get() =
+        when (this) {
+            is FileTreeRow.Directory -> path
+            is FileTreeRow.File -> state.file.path
+        }
+
 @Composable
-private fun KindHeader(
+private fun Header(
+    state: DiffUiState,
+    treeState: FileTreeState,
+    onClose: () -> Unit,
+) {
+    Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphIcon(Glyph.Check, "確認済み", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 3f)
+        Text(
+            state.viewedCount,
+            style = OctavoTheme.type.heading,
+            modifier = Modifier.padding(start = 4.dp, end = 10.dp),
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+        ) {
+            val counts = state.files.groupingBy { it.file.kind }.eachCount()
+            if (counts.size > 1) {
+                FileKind.entries.filter { it in counts }.forEach { kind ->
+                    KindToggle(kind, counts.getValue(kind), kind !in treeState.hiddenKinds) { treeState.toggle(kind) }
+                }
+            }
+        }
+        GlyphButton(Glyph.Close, "閉じて差分に戻る", onClose)
+    }
+}
+
+/** 種類ごとに、ツリーに見せるかを切り替える */
+@Composable
+private fun KindToggle(
     kind: FileKind,
     count: Int,
-    isOpen: Boolean,
-    onClick: () -> Unit,
+    isShown: Boolean,
+    onToggle: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .background(colors.surface)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 30.dp)
-                .padding(horizontal = 12.dp),
+    Box(
+        contentAlignment = Alignment.Center,
+        // 見た目より広く押せるようにする
+        modifier = Modifier.toggleable(isShown, role = Role.Switch) { onToggle() }.heightIn(min = 42.dp),
     ) {
         Text(
             buildAnnotatedString {
                 append(kind.label)
                 withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) { append(" $count") }
             },
-            style = OctavoTheme.type.label.copy(fontSize = 12.sp),
-            modifier = Modifier.weight(1f),
+            style = OctavoTheme.type.label.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
+            color = if (isShown) colors.text else colors.subtle,
+            maxLines = 1,
+            modifier =
+                Modifier
+                    .background(if (isShown) colors.raised else Color.Transparent, CircleShape)
+                    .border(1.dp, if (isShown) colors.raised else colors.line, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
         )
+    }
+}
+
+@Composable
+private fun DirectoryRow(
+    row: FileTreeRow.Directory,
+    noteCount: Int,
+    onClick: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .treeGuides(row.depth, colors.line)
+                .clickable(onClickLabel = if (row.isOpen) "閉じる" else "開く", role = Role.Button, onClick = onClick)
+                .heightIn(min = 26.dp)
+                .padding(start = indentOf(row.depth), end = CHECK_WIDTH),
+    ) {
         GlyphIcon(
-            if (isOpen) Glyph.Down else Glyph.Next,
-            if (isOpen) "閉じる" else "開く",
-            size = 14.dp,
+            if (row.isOpen) Glyph.Down else Glyph.Next,
+            contentDescription = null,
+            size = 13.dp,
             tint = colors.subtle,
-            strokeWidth = 2.4f,
+            strokeWidth = 2.6f,
+        )
+        DirectoryName(row, Modifier.weight(1f))
+        if (!row.isOpen) {
+            if (noteCount > 0) NoteCount(noteCount)
+            Text("${row.files.size}", style = OctavoTheme.type.meta, color = colors.subtle)
+        }
+        ChangeCount(row.files.sumOf { it.file.additions }, row.files.sumOf { it.file.deletions }, isMuted = true)
+    }
+}
+
+/** 長いパスでは、見分けやすい末尾の名前を残して、途中を省く */
+@Composable
+private fun DirectoryName(
+    row: FileTreeRow.Directory,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    val style = OctavoTheme.type.body.copy(fontSize = 12.5.sp)
+    val name = row.label.substringAfterLast('/')
+    Row(modifier) {
+        if (name != row.label) {
+            Text(
+                row.label.removeSuffix("/$name"),
+                style = style,
+                color = colors.subtle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text("/", style = style, color = colors.subtle)
+        }
+        Text(
+            name,
+            style = style,
+            color = if (row.files.all { it.isViewed }) colors.subtle else colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 @Composable
 private fun FileRow(
-    state: DiffFileState,
+    row: FileTreeRow.File,
     noteCount: Int,
     onSelect: () -> Unit,
     onToggleView: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val file = row.state.file
+    val colors = OctavoTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.treeGuides(row.depth, colors.line),
+    ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
                     .weight(1f)
                     .clickable(onClick = onSelect)
-                    .heightIn(min = 32.dp)
-                    .padding(start = 12.dp),
+                    .heightIn(min = 29.dp)
+                    .padding(start = indentOf(row.depth)),
         ) {
-            FileName(state, Modifier.weight(1f), FontWeight.Medium)
+            ChangeIcon(file.change)
+            Text(
+                file.treeLabel(colors.subtle),
+                style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium),
+                color = if (row.state.isViewed) colors.subtle else colors.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             if (noteCount > 0) NoteCount(noteCount)
-            ChangeCount(state.file)
+            ChangeCount(file.additions, file.deletions)
         }
-        ViewedCheck(state.isViewed, onToggleView, height = 32.dp)
+        ViewedCheck(row.state.isViewed, onToggleView, height = 29.dp)
     }
 }
+
+private fun DiffFile.treeLabel(previousColor: Color): AnnotatedString =
+    buildAnnotatedString {
+        val decoration = if (change == DiffFile.Change.Removed) TextDecoration.LineThrough else null
+        withStyle(SpanStyle(textDecoration = decoration)) { append(name) }
+        withStyle(SpanStyle(color = previousColor, fontSize = 11.5.sp, fontWeight = FontWeight.Normal)) {
+            append(previousLabel)
+        }
+    }
+
+@Composable
+private fun ChangeIcon(change: DiffFile.Change) {
+    val colors = OctavoTheme.colors
+    when (change) {
+        DiffFile.Change.Added -> GlyphIcon(Glyph.Add, "追加", size = 13.dp, tint = colors.added, strokeWidth = 2.8f)
+        DiffFile.Change.Removed -> GlyphIcon(Glyph.Minus, "削除", size = 13.dp, tint = colors.removed, strokeWidth = 2.8f)
+        DiffFile.Change.Moved -> GlyphIcon(Glyph.Forward, "移動", size = 13.dp, tint = colors.keyword, strokeWidth = 2.8f)
+        DiffFile.Change.Modified -> GlyphIcon(Glyph.Dot, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.8f)
+    }
+}
+
+/** 親のディレクトリの矢印の下へ、縦の線を引く */
+private fun Modifier.treeGuides(
+    depth: Int,
+    color: Color,
+) = drawBehind {
+    repeat(depth) {
+        val x = (indentOf(it) + 6.5.dp).toPx()
+        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
+    }
+}
+
+private fun indentOf(depth: Int): Dp = 12.dp + 14.dp * depth
