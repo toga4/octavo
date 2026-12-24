@@ -3,8 +3,10 @@ package dev.clomie.octavo.core.markdown
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
 import java.io.File
 import kotlin.test.Test
@@ -29,6 +31,13 @@ class MarkdownScreens {
 
     @Test
     fun suggestion() = render("suggestion")
+
+    /** 縦に長い画面の画像・大きさを指定した画像・表の中の画像・文と並ぶ絵文字・読めない画像 */
+    @Test
+    fun images() {
+        installImages { "missing" !in it }
+        renderScreen("markdown-images", content = { View(readMarkdown(IMAGES)) })
+    }
 
     /** GitHub が HTML の形を変えたときや、読む要素を足し忘れたときに、文を失わない */
     @Test
@@ -78,14 +87,20 @@ class MarkdownScreens {
         scroll: Int = 0,
     ) {
         val blocks = readMarkdown(Samples.resolve("$sample.html").readText())
-        renderScreen(name, darkTheme) {
-            MarkdownView(
-                blocks,
-                onCopy = {},
-                Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = 14.dp),
-            )
-        }
+        // 見本の画像は、通信をしないので読めない
+        installImages { false }
+        renderScreen(name, darkTheme) { View(blocks, scroll) }
     }
+
+    @Composable
+    private fun View(
+        blocks: List<MarkdownBlock>,
+        scroll: Int = 0,
+    ) = MarkdownView(
+        blocks,
+        MarkdownActions(onCopy = {}, onReload = {}),
+        Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = 14.dp),
+    )
 
     private fun HtmlNode.visibleTexts(): List<String> =
         when (this) {
@@ -113,5 +128,16 @@ class MarkdownScreens {
 
     private companion object {
         val Samples = File("src/jvmTest/resources/markdown")
+
+        const val IMAGES = """
+            <p>縦に長い画面の画像。</p>
+            <p><img src="https://example.com/a.png" alt="画面"></p>
+            <p><img src="https://example.com/a.png" width="90" alt="左"> <img src="https://example.com/a.png" width="90" alt="右"></p>
+            <table><tr><th>前</th><th>後</th></tr><tr>
+            <td><img src="https://example.com/a.png" width="120" height="60"></td><td><img src="https://example.com/a.png" width="60"></td>
+            </tr></table>
+            <p>文と並ぶ <img class="emoji" alt=":octocat:" src="https://example.com/e.png" height="20" width="20"> 絵文字</p>
+            <p><img src="https://example.com/missing.png" alt="読めない画面"></p>
+        """
     }
 }

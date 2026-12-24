@@ -32,7 +32,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 @Composable
 internal fun TableBlock(
     table: MarkdownBlock.Table,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val colors = OctavoTheme.colors
     val style = OctavoTheme.type.body.copy(fontSize = 12.sp, lineHeight = 18.sp)
@@ -53,7 +53,7 @@ internal fun TableBlock(
                     ) {
                         if (cell != null) {
                             val weight = if (cell.isHeader) FontWeight.SemiBold else FontWeight.Normal
-                            Blocks(cell.content, style.copy(fontWeight = weight), onCopy)
+                            Blocks(cell.content, style.copy(fontWeight = weight), actions)
                         }
                     }
                 }

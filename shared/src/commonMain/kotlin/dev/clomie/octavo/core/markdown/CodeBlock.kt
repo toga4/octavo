@@ -41,7 +41,7 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
 @Composable
 internal fun CodeBlock(
     code: MarkdownBlock.Code,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
@@ -90,7 +90,7 @@ internal fun CodeBlock(
                             .padding(start = 10.dp, top = VerticalPadding, end = 38.dp, bottom = VerticalPadding),
                 )
             }
-            CopyButton(code.source, onCopy, Modifier.align(Alignment.TopEnd))
+            CopyButton(code.source, actions.onCopy, Modifier.align(Alignment.TopEnd))
         }
     }
 }

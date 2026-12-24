@@ -18,8 +18,7 @@ internal fun readBlocks(
     val inline = mutableListOf<HtmlNode>()
 
     fun endParagraph() {
-        val text = readSpans(inline)
-        if (text.isNotEmpty()) blocks += MarkdownBlock.Paragraph(text, alignment)
+        blocks += readSpans(inline).splitImages(alignment)
         inline.clear()
     }
 

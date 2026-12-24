@@ -18,14 +18,14 @@ import dev.clomie.octavo.core.design.CheckMark
 internal fun Items(
     list: MarkdownBlock.Items,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val spacing = if (list.isLoose) 7.dp else 0.dp
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         list.items.forEach { item ->
             Row {
                 Marker(item.marker, style)
-                Blocks(item.content, style, onCopy, Modifier.weight(1f), spacing)
+                Blocks(item.content, style, actions, Modifier.weight(1f), spacing)
             }
         }
     }

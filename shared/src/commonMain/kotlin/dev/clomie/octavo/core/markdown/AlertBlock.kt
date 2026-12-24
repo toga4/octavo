@@ -21,7 +21,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 internal fun AlertBlock(
     alert: MarkdownBlock.Alert,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val color = alert.kind.color(OctavoTheme.colors)
     Column(Modifier.besideBar(color).padding(vertical = 2.dp)) {
@@ -29,7 +29,7 @@ internal fun AlertBlock(
             GlyphIcon(alert.kind.glyph, null, size = 15.dp, tint = color)
             Text(alert.kind.name, style = style.copy(fontWeight = FontWeight.SemiBold), color = color)
         }
-        Blocks(alert.content, style, onCopy)
+        Blocks(alert.content, style, actions)
     }
 }
 

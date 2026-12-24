@@ -51,6 +51,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
+            implementation(libs.coil.svg)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
@@ -74,9 +75,12 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.browser)
+            // 動く GIF を再生する。Android 以外は、最初のコマだけを見せる
+            implementation(libs.coil.gif)
             implementation(libs.ktor.client.okhttp)
         }
         jvmTest.dependencies {
+            implementation(libs.coil.test)
             // Dispatchers.Main の実装
             implementation(libs.kotlinx.coroutines.swing)
         }
