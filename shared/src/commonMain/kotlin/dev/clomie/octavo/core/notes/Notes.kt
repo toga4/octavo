@@ -47,6 +47,9 @@ data class Notes(
         return Notes(items + Note(id, pull, path, anchor.side, anchor.start, anchor.end, anchor.code, text))
     }
 
+    /** [ids] のコメントに、渡した印を付ける */
+    fun hand(ids: Set<Int>) = Notes(items.map { if (it.id in ids) it.copy(isHanded = true) else it })
+
     fun remove(id: Int) = Notes(items.filter { it.id != id })
 }
 
