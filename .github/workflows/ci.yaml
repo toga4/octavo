@@ -51,6 +51,7 @@ jobs:
           name: reports
           path: "*/build/reports/"
       - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name == 'push'
         with:
           name: release-unsigned
           path: |
@@ -60,6 +61,7 @@ jobs:
 
   # 署名鍵を読めるジョブを、Gradle と依存のコードを実行するジョブから分ける
   release:
+    if: github.event_name == 'push'
     needs:
       - build
     runs-on: ubuntu-latest
@@ -98,7 +100,6 @@ jobs:
         env:
           CERTIFICATE_SHA256: 783a73855f8fc5d04484ce8e20305bad4d8136302c9ad1ada8064ea4861235f1
       - name: Publish
-        if: github.event_name == 'push'
         run: |
           mv octavo.apk "octavo-$VERSION.apk"
           gh release create "v$VERSION" "octavo-$VERSION.apk" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest
