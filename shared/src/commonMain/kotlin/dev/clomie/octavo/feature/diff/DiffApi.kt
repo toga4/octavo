@@ -33,13 +33,18 @@ data class DiffFile(
     val kind: FileKind,
     val additions: Int,
     val deletions: Int,
-    /** 追加・削除したファイルでは、差分がファイルの全体を含む */
-    val isWhole: Boolean,
+    val change: Change,
     /** 大きすぎるファイルとバイナリでは、GitHub が差分を返さないため null になる */
     val hunks: List<Hunk>?,
 ) {
     val name: String get() = path.substringAfterLast('/')
     val directory: String get() = path.substringBeforeLast('/', "")
+
+    /** 差分がファイルの全体を含む */
+    val isWhole: Boolean get() = change == Change.Added || change == Change.Removed
+
+    /** ファイルに加えた変更の種類 */
+    enum class Change { Added, Removed, Moved, Modified }
 }
 
 class DiffApi(
@@ -218,7 +223,13 @@ private class PatchNode(
             kind = FileKind.of(filename, isGenerated),
             additions = additions,
             deletions = deletions,
-            isWhole = status == "added" || status == "removed",
+            change =
+                when (status) {
+                    "added" -> DiffFile.Change.Added
+                    "removed" -> DiffFile.Change.Removed
+                    "renamed", "copied" -> DiffFile.Change.Moved
+                    else -> DiffFile.Change.Modified
+                },
             hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
         )
 }

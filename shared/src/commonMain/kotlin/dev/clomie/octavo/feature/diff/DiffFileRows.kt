@@ -99,12 +99,14 @@ internal fun FileHeader(
                         .padding(start = 10.dp),
             ) {
                 FileName(state, Modifier.weight(1f))
-                ChangeCount(state.file)
+                ChangeCount(state.file.additions, state.file.deletions)
             }
             ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
         }
     }
 }
+
+internal val CHECK_WIDTH = 42.dp
 
 /** 確認済みの印 */
 @Composable
@@ -117,7 +119,7 @@ internal fun ViewedCheck(
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
-                .size(width = 42.dp, height = height)
+                .size(width = CHECK_WIDTH, height = height)
                 .toggleable(isViewed, role = Role.Checkbox) { onToggle() }
                 .semantics { contentDescription = "確認済み" },
     ) { CheckMark(isViewed) }
@@ -128,7 +130,6 @@ internal fun ViewedCheck(
 internal fun FileName(
     state: DiffFileState,
     modifier: Modifier = Modifier,
-    weight: FontWeight = FontWeight.SemiBold,
 ) {
     val colors = OctavoTheme.colors
     val file = state.file
@@ -137,16 +138,20 @@ internal fun FileName(
             append(file.name)
             withStyle(SpanStyle(color = colors.subtle, fontSize = 11.5.sp, fontWeight = FontWeight.Normal)) {
                 append(" ${file.directory}")
-                file.previousPath?.let { append(" ← $it") }
+                append(file.previousLabel)
             }
         },
-        style = OctavoTheme.type.label.copy(fontWeight = weight),
+        style = OctavoTheme.type.label,
         color = if (state.isViewed) colors.subtle else colors.text,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier,
     )
 }
+
+/** 名前を変えたか、移したファイルの、前の場所。今のパスと同じ部分は省く */
+internal val DiffFile.previousLabel: String
+    get() = previousPath?.let { " ← ${it.removePrefix(commonDirectory(it, path))}" }.orEmpty()
 
 internal val FileKind.label: String
     get() =
@@ -157,13 +162,17 @@ internal val FileKind.label: String
         }
 
 @Composable
-internal fun ChangeCount(file: DiffFile) {
-    if (file.additions + file.deletions == 0) return
+internal fun ChangeCount(
+    additions: Int,
+    deletions: Int,
+    isMuted: Boolean = false,
+) {
+    if (additions + deletions == 0) return
     val colors = OctavoTheme.colors
     Text(
         buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.added)) { append("+${file.additions} ") }
-            withStyle(SpanStyle(color = colors.removed)) { append("−${file.deletions}") }
+            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.added)) { append("+$additions ") }
+            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.removed)) { append("−$deletions") }
         },
         style = OctavoTheme.type.metaCode,
         maxLines = 1,

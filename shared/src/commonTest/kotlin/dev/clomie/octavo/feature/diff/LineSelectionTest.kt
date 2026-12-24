@@ -124,7 +124,7 @@ class LineSelectionTest {
                 kind = FileKind.Source,
                 additions = 0,
                 deletions = 0,
-                isWhole = false,
+                change = DiffFile.Change.Modified,
                 hunks = parsePatch(patch),
             )
         return DiffFileState(file, DiffRows(file).build())

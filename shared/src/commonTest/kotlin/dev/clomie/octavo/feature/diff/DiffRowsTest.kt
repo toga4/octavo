@@ -62,7 +62,7 @@ class DiffRowsTest {
     fun hidesNothingWhenFileIsWhole() {
         assertEquals(
             listOf("+a", "+b"),
-            DiffRows(fileOf("@@ -0,0 +1,2 @@\n+a\n+b", isWhole = true)).build().rows.labels(),
+            DiffRows(fileOf("@@ -0,0 +1,2 @@\n+a\n+b", change = DiffFile.Change.Added)).build().rows.labels(),
         )
     }
 
@@ -81,8 +81,9 @@ class DiffRowsTest {
 
     @Test
     fun countsColumnsOfShownTextOnly() {
-        val long = DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(5000), isWhole = true)).build()
-        val emoji = DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(2999) + "😀😀", isWhole = true)).build()
+        val long = DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(5000), change = DiffFile.Change.Added)).build()
+        val emoji =
+            DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(2999) + "😀😀", change = DiffFile.Change.Added)).build()
 
         assertEquals(3001, long.maxColumns)
         // 切る位置が絵文字の途中でも、絵文字を割らない
@@ -115,14 +116,14 @@ class DiffRowsTest {
 
     private fun fileOf(
         patch: String,
-        isWhole: Boolean = false,
+        change: DiffFile.Change = DiffFile.Change.Modified,
     ) = DiffFile(
         path = "a.kt",
         previousPath = null,
         kind = FileKind.Source,
         additions = 0,
         deletions = 0,
-        isWhole = isWhole,
+        change = change,
         hunks = parsePatch(patch),
     )
 }

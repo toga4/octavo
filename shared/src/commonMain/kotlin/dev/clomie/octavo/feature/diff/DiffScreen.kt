@@ -65,6 +65,7 @@ fun DiffScreen(
     var panel by rememberSaveable { mutableStateOf<DiffPanel?>(null) }
     // 一覧やコメントを開いて戻ったときに、見ていた位置を保つ
     val listState = rememberDiffListState(state.display.lineDisplay)
+    val treeState = rememberFileTreeState()
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
     // コメントを保存できてから、書きかけの文を空にする
@@ -84,6 +85,7 @@ fun DiffScreen(
         DiffPanel.Files -> {
             DiffFilesPanel(
                 state = state,
+                treeState = treeState,
                 onSelect = {
                     onPerform(DiffAction.Show(DiffPosition(it)))
                     panel = null

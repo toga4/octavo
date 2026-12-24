@@ -19,7 +19,7 @@ class NotePlacementTest {
             kind = FileKind.Source,
             additions = 0,
             deletions = 0,
-            isWhole = false,
+            change = DiffFile.Change.Modified,
             hunks =
                 parsePatch(
                     "@@ -8,7 +8,6 @@\n l8\n l9\n l10\n-l11\n l12\n l13\n l14\n" +
@@ -207,7 +207,7 @@ class NotePlacementTest {
             kind = FileKind.Source,
             additions = 0,
             deletions = 0,
-            isWhole = false,
+            change = DiffFile.Change.Modified,
             hunks = parsePatch(patch),
         )
 }

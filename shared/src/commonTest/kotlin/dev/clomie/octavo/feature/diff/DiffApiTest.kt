@@ -42,9 +42,12 @@ class DiffApiTest {
                 ),
                 diff.files.map { it.path to it.kind },
             )
-            val (changed, added, _, renamed, binary) = diff.files
+            val (changed, added, removed, renamed, binary) = diff.files
             assertEquals(1, changed.hunks?.size)
-            assertEquals(listOf(false, true), listOf(changed.isWhole, added.isWhole))
+            assertEquals(
+                listOf(DiffFile.Change.Modified, DiffFile.Change.Added, DiffFile.Change.Removed, DiffFile.Change.Moved),
+                listOf(changed, added, removed, renamed).map { it.change },
+            )
             assertEquals("src/Old.kt", renamed.previousPath)
             assertEquals(emptyList(), renamed.hunks)
             // GitHub が patch を返さない理由が、中身を変えていないことだけのファイルは、変えた行が無い差分として扱う

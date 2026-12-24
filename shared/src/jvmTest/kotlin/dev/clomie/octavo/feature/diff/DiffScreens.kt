@@ -33,10 +33,30 @@ class DiffScreens {
         )
 
     @Test
-    fun files() =
-        renderScreen("diff-files") {
-            DiffFilesPanel(viewedState().copy(notes = DiffSamples.notes), {}, {}, {})
+    fun files() = renderFiles("diff-files")
+
+    @Test
+    fun filesLight() = renderFiles("diff-files-light", darkTheme = false)
+
+    private fun renderFiles(
+        name: String,
+        darkTheme: Boolean = true,
+    ) {
+        val state = DiffSamples.state(DiffSamples.tree)
+        renderScreen(name, darkTheme) {
+            DiffFilesPanel(
+                state =
+                    state.copy(
+                        files = state.files.map { it.copy(isViewed = "/core/design/" in it.file.path) },
+                        notes = DiffSamples.notes,
+                    ),
+                treeState = rememberFileTreeState(),
+                onSelect = {},
+                onToggleView = {},
+                onClose = {},
+            )
         }
+    }
 
     @Test
     fun notesPanel() =
