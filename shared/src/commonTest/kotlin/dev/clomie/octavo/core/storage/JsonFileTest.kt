@@ -1,5 +1,12 @@
 package dev.clomie.octavo.core.storage
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -10,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class JsonFileTest {
     private val fileSystem = FakeFileSystem()
     private val directory = "/data".toPath()
@@ -54,6 +62,20 @@ class JsonFileTest {
             assertEquals(listOf("a"), file.state.value)
         }
 
-    private fun newFile() =
-        JsonFile(fileSystem, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
+    @Test
+    fun savesEvenIfCallerIsCancelled() =
+        runTest {
+            val file = newFile(StandardTestDispatcher(testScheduler))
+            val saving = launch(UnconfinedTestDispatcher(testScheduler)) { file.update { it + "b" } }
+
+            saving.cancelAndJoin()
+
+            val reopened = newFile()
+            reopened.load()
+            assertEquals(listOf("a", "b"), file.state.value)
+            assertEquals(listOf("a", "b"), reopened.state.value)
+        }
+
+    private fun newFile(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+        JsonFile(fileSystem, directory, "names.json", ListSerializer(String.serializer()), listOf("a"), dispatcher)
 }

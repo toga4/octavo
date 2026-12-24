@@ -4,6 +4,8 @@ import dev.clomie.octavo.core.github.GitHubException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -63,6 +65,43 @@ class TaskRunnerTest {
 
             sent.complete(Unit)
             assertEquals(Progress(), progress)
+            assertEquals(emptyList(), done)
+        }
+
+    @Test
+    fun finishesChangesAfterScreenIsClosed() =
+        runTest {
+            val screen = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+            val runner = TaskRunner(screen) {}
+            val sent = CompletableDeferred<Unit>()
+            runner.change {
+                sent.await()
+                done += "change"
+            }
+            runner.runAlongside {
+                sent.await()
+                done += "alongside"
+            }
+
+            screen.cancel()
+            sent.complete(Unit)
+
+            assertEquals(listOf("change", "alongside"), done)
+        }
+
+    @Test
+    fun abandonsLoadingWhenScreenIsClosed() =
+        runTest {
+            val screen = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+            val response = CompletableDeferred<Unit>()
+            TaskRunner(screen) {}.load(isShown = true) {
+                response.await()
+                done += "load"
+            }
+
+            screen.cancel()
+            response.complete(Unit)
+
             assertEquals(emptyList(), done)
         }
 

@@ -37,7 +37,7 @@
 | `XxxRoute` | `XxxViewModel` と `XxxScreen` をつなぐ |
 
 - 別の画面への移動・ブラウザ・クリップボードは、`XxxRoute` がラムダで受け取る。`App.kt` は画面をつなぐだけにし、画面の状態を持たない
-- `XxxViewModel` は、GitHub とのやり取りと端末への保存を `TaskRunner` で実行し、進み具合と失敗を `XxxUiState` の `progress` で見せる
+- `XxxViewModel` は、GitHub とのやり取りと端末への保存を `TaskRunner` で実行し、進み具合と失敗を `XxxUiState` の `progress` で見せる。画面を閉じると、`TaskRunner` は読み込みをやめ、利用者が頼んだ変更は最後まで進める
 - 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
 - GraphQL の一覧は `Nodes` で受け取り、続きを読むか、欠けていることを見せるかを、使う所で選ぶ
 - `XxxViewModel` には `commonTest` のテストを、`XxxScreen` には `jvmTest` の描画を付ける

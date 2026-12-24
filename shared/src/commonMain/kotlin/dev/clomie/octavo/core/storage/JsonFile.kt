@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.storage
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,18 +48,23 @@ class JsonFile<T>(
         }
     }
 
-    /** 保存できなければ、値を変えずに [IOException] を投げる */
-    suspend fun update(transform: (T) -> T) {
-        mutex.withLock {
-            val value = transform(mutableState.value)
-            withContext(dispatcher) {
-                fileSystem.createDirectories(directory)
-                fileSystem.write(temporary) { writeUtf8(format.encodeToString(serializer, value)) }
-                fileSystem.atomicMove(temporary, path)
+    /**
+     * 保存できなければ、値を変えずに [IOException] を投げる。
+     *
+     * 途中で取り消されても最後まで進め、保存した値と [state] をそろえる。
+     */
+    suspend fun update(transform: (T) -> T) =
+        withContext(NonCancellable) {
+            mutex.withLock {
+                val value = transform(mutableState.value)
+                withContext(dispatcher) {
+                    fileSystem.createDirectories(directory)
+                    fileSystem.write(temporary) { writeUtf8(format.encodeToString(serializer, value)) }
+                    fileSystem.atomicMove(temporary, path)
+                }
+                mutableState.value = value
             }
-            mutableState.value = value
         }
-    }
 
     private companion object {
         val format = Json { ignoreUnknownKeys = true }
