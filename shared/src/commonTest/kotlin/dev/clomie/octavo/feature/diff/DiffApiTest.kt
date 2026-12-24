@@ -29,6 +29,8 @@ class DiffApiTest {
                     "api/Client.kt" to FileKind.Generated,
                     "src/New.kt" to FileKind.Source,
                     "logo.png" to FileKind.Source,
+                    "run.sh" to FileKind.Source,
+                    "empty.txt" to FileKind.Source,
                 ),
                 diff.files.map { it.path to it.kind },
             )
@@ -37,7 +39,10 @@ class DiffApiTest {
             assertEquals(listOf(false, true), listOf(changed.isWhole, added.isWhole))
             assertEquals("src/Old.kt", renamed.previousPath)
             assertEquals(emptyList(), renamed.hunks)
+            // GitHub が patch を返さない理由が、中身を変えていないことだけのファイルは、変えた行が無い差分として扱う
             assertNull(binary.hunks)
+            assertEquals(emptyList(), diff.files.single { it.path == "run.sh" }.hunks)
+            assertEquals(emptyList(), diff.files.single { it.path == "empty.txt" }.hunks)
             // 見た後に変わったファイル (DISMISSED) は、確認済みに数えない
             assertEquals(setOf("src/Line.kt"), diff.viewedPaths)
         }
@@ -151,6 +156,8 @@ class DiffApiTest {
                 "api/Client.kt" to "DELETED",
                 "src/New.kt" to "RENAMED",
                 "logo.png" to "ADDED",
+                "run.sh" to "CHANGED",
+                "empty.txt" to "ADDED",
             )
         val PATCHES =
             listOf(
@@ -162,7 +169,11 @@ class DiffApiTest {
                     "patch": "@@ -1 +0,0 @@\n-a"}""",
                 """{"filename": "src/New.kt", "status": "renamed", "additions": 0, "deletions": 0,
                     "previous_filename": "src/Old.kt"}""",
-                """{"filename": "logo.png", "status": "added", "additions": 0, "deletions": 0}""",
+                """{"filename": "logo.png", "status": "added", "additions": 0, "deletions": 0,
+                    "sha": "5ba0b2dbb3c1b2f5b3f0d3b0c3d5d0e8b7a1c0de"}""",
+                """{"filename": "run.sh", "status": "modified", "additions": 0, "deletions": 0, "sha": null}""",
+                """{"filename": "empty.txt", "status": "added", "additions": 0, "deletions": 0,
+                    "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"}""",
             )
     }
 }

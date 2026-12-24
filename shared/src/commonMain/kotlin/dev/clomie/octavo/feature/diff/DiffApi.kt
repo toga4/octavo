@@ -184,8 +184,18 @@ private class PatchNode(
     val additions: Int,
     val deletions: Int,
     val patch: String? = null,
+    /** ファイルの中身の blob の SHA。実行権限だけを変えたファイルには無い */
+    val sha: String? = null,
     @SerialName("previous_filename") val previousFilename: String? = null,
 ) {
+    /**
+     * 変えた行が無く、GitHub が patch を返さない理由が、中身を変えていないことだけのファイル。
+     *
+     * バイナリも、変えた行の数は 0 で patch が無いが、sha が中身を指すため見分けられる。
+     */
+    private val hasSameContent: Boolean
+        get() = additions + deletions == 0 && (status == "renamed" || sha == null || sha == EMPTY_BLOB)
+
     fun toFile(isGenerated: Boolean) =
         DiffFile(
             path = filename,
@@ -194,12 +204,12 @@ private class PatchNode(
             additions = additions,
             deletions = deletions,
             isWhole = status == "added" || status == "removed",
-            // 中身を変えずに名前だけを変えたファイルにも patch が無い
-            hunks =
-                patch?.let(::parsePatch)
-                    ?: emptyList<Hunk>().takeIf { status == "renamed" && additions + deletions == 0 },
+            hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
         )
 }
+
+/** 空のファイルの blob の SHA。どのリポジトリでも同じになる */
+private const val EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
 @Serializable
 private class EntriesData(
