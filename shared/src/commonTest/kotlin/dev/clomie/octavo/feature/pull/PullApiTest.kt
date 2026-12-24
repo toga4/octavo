@@ -46,6 +46,28 @@ class PullApiTest {
         }
 
     @Test
+    fun readsLabelColors() =
+        runTest {
+            val pull =
+                load {
+                    val labels =
+                        nodes(
+                            """{"name": "bug", "color": "d73a4a"}""",
+                            """{"name": "odd", "color": "red"}""",
+                        )
+                    pullResponse(labels = labels)
+                }
+
+            assertEquals(listOf(PullLabel("bug", LabelColor.parse("d73a4a")), PullLabel("odd", null)), pull.labels)
+        }
+
+    @Test
+    fun readsPullWithoutLabels() =
+        runTest {
+            assertEquals(emptyList(), load { pullResponse() }.labels)
+        }
+
+    @Test
     fun readsWhetherApprovalIsNeeded() =
         runTest {
             suspend fun satisfied(decision: String?) =

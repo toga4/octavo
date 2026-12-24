@@ -8,6 +8,7 @@ internal fun pullResponse(
     isDraft: Boolean = false,
     reviewDecision: String? = null,
     checks: String = nodes(),
+    labels: String? = null,
     error: String? = null,
 ): String {
     val errors = error?.let { """, "errors": [{"message": "$it"}]""" }.orEmpty()
@@ -17,7 +18,7 @@ internal fun pullResponse(
           "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
           "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
           "reviewDecision": ${reviewDecision?.let { "\"$it\"" }},
-          "latestOpinionatedReviews": null, "reviewThreads": ${nodes()}, "commits": {"totalCount": 3},
+          "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes()}, "commits": {"totalCount": 3},
           "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}
         }}}$errors}
     """

@@ -38,7 +38,7 @@ data class Pull(
     val isReviewSatisfied: Boolean?,
     val unresolvedThreads: PartialCount,
     val commits: Int,
-    val labels: List<String>,
+    val labels: List<PullLabel>,
     val canChangeState: Boolean,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
@@ -93,7 +93,7 @@ class PullApi(
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
-                  labels(first: 100) { ${Nodes.PAGE_INFO} nodes { name } }
+                  labels(first: 100) { ${Nodes.PAGE_INFO} nodes { name color } }
                   commits { totalCount }
                   lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
@@ -164,7 +164,7 @@ private class PullNode(
         unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
         commits = commits.totalCount,
         // 1 ページに収まらないほど多いラベルは、並べても読めないため捨てる
-        labels = labels?.firstPage().orEmpty().map { it.name },
+        labels = labels?.firstPage().orEmpty().map { PullLabel(it.name, LabelColor.parse(it.color)) },
         canChangeState = viewerCanUpdate,
     )
 }
@@ -172,6 +172,7 @@ private class PullNode(
 @Serializable
 private class LabelNode(
     val name: String,
+    val color: String,
 )
 
 @Serializable

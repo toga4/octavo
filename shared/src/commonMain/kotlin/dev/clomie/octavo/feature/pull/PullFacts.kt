@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -172,7 +173,7 @@ private fun LinkCell(
 }
 
 @Composable
-internal fun LabelsLine(labels: List<String>) {
+internal fun LabelsLine(labels: List<PullLabel>) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -184,18 +185,26 @@ internal fun LabelsLine(labels: List<String>) {
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            labels.forEach { label ->
-                Text(
-                    label,
-                    style = OctavoTheme.type.body.copy(fontSize = 12.sp),
-                    modifier =
-                        Modifier
-                            .background(colors.raised, CircleShape)
-                            .padding(horizontal = 9.dp, vertical = 1.dp),
-                )
-            }
+            labels.forEach { Label(it) }
         }
     }
+}
+
+/** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */
+@Composable
+private fun Label(label: PullLabel) {
+    val colors = OctavoTheme.colors
+    val style = label.color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
+    Text(
+        label.name,
+        style = OctavoTheme.type.body.copy(fontSize = 12.sp),
+        color = style.content,
+        modifier =
+            Modifier
+                .background(style.background, CircleShape)
+                .border(1.dp, style.border, CircleShape)
+                .padding(horizontal = 9.dp, vertical = 1.dp),
+    )
 }
 
 private const val MAX_FAILED = 2
