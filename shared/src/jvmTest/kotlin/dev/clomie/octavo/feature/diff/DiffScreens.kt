@@ -36,13 +36,11 @@ class DiffScreens {
         state: DiffUiState,
         settings: DisplaySettings = DisplaySettings(),
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, NoDiffActions) }
+    ) = renderScreen(name, darkTheme) { DiffScreen(state, settings, NoDiffActions, NoDiffNavigation) }
 }
 
 internal object NoDiffActions : DiffActions {
-    override fun back() = Unit
-
-    override fun retry() = Unit
+    override fun load() = Unit
 
     override fun toggleKind(kind: FileKind) = Unit
 
@@ -54,6 +52,10 @@ internal object NoDiffActions : DiffActions {
     ) = Unit
 
     override fun setCodeSize(size: Int) = Unit
+}
+
+internal object NoDiffNavigation : DiffNavigation {
+    override fun back() = Unit
 
     override fun openInBrowser(url: String) = Unit
 }

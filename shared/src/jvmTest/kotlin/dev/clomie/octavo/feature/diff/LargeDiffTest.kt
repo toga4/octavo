@@ -34,7 +34,7 @@ class LargeDiffTest {
             var settings by mutableStateOf(DisplaySettings(lineDisplay))
             val shown =
                 measureTime {
-                    setContent { OctavoTheme { DiffScreen(state, settings, NoDiffActions) } }
+                    setContent { OctavoTheme { DiffScreen(state, settings, NoDiffActions, NoDiffNavigation) } }
                     waitForIdle()
                 }
             val scrolled =

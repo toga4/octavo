@@ -131,7 +131,13 @@ class DiffViewModelTest {
             }
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
         val settings =
-            JsonFile(FakeFileSystem(), "/data/display.json".toPath(), DisplaySettings.serializer(), DisplaySettings())
+            JsonFile(
+                FakeFileSystem(),
+                "/data".toPath(),
+                "display.json",
+                DisplaySettings.serializer(),
+                DisplaySettings(),
+            )
         return DiffViewModel(
             PullRequestRef("toga4", "octavo", 42),
             DiffApi(GitHubClient(engine, session)),

@@ -7,37 +7,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.NavKey
-import androidx.navigation3.runtime.entryProvider
-import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
-import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
-import dev.clomie.octavo.feature.diff.DiffRoute
-import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
-import dev.clomie.octavo.feature.pull.PullNavigation
-import dev.clomie.octavo.feature.pull.PullRoute
-import dev.clomie.octavo.feature.pull.PullViewModel
-import dev.clomie.octavo.feature.pulls.PullsRoute
-import dev.clomie.octavo.feature.pulls.PullsViewModel
-import dev.clomie.octavo.feature.settings.SettingsScreen
-import kotlinx.coroutines.launch
 
 @Composable
 fun App(
@@ -73,100 +53,4 @@ fun App(
             }
         }
     }
-}
-
-@Composable
-private fun SignedInApp(container: AppContainer) {
-    val scope = rememberCoroutineScope()
-    val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
-    LaunchedEffect(container, backStack) {
-        container.links.collect { link ->
-            when (link) {
-                is GitHubLink.Pull -> {
-                    backStack.open(Route.Pull(link.ref))
-                }
-
-                is GitHubLink.Diff -> {
-                    // 差分から戻ると、同じ PR の概要が出るようにする
-                    if (backStack.lastOrNull() != Route.Diff(link.ref)) {
-                        backStack.open(Route.Pull(link.ref))
-                        backStack.add(Route.Diff(link.ref))
-                    }
-                }
-
-                is GitHubLink.Unsupported -> {
-                    container.platform.openInBrowser(link.url)
-                }
-            }
-        }
-    }
-    NavDisplay(
-        backStack = backStack,
-        entryDecorators =
-            listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-        entryProvider =
-            entryProvider {
-                entry<Route.Pulls> {
-                    PullsRoute(
-                        viewModel = viewModel { PullsViewModel(container.pullsApi) },
-                        onOpenPull = { pull -> backStack.add(Route.Pull(pull)) },
-                        onOpenSettings = { backStack.add(Route.Settings) },
-                    )
-                }
-                entry<Route.Pull> { route ->
-                    PullRoute(
-                        viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
-                        navigation =
-                            object : PullNavigation {
-                                override fun back() {
-                                    backStack.removeLastOrNull()
-                                }
-
-                                override fun openDiff() {
-                                    backStack.add(Route.Diff(route.ref))
-                                }
-
-                                override fun openInBrowser(url: String) = container.platform.openInBrowser(url)
-
-                                override fun copyText(text: String) = container.platform.copyText(text)
-                            },
-                    )
-                }
-                entry<Route.Diff> { route ->
-                    DiffRoute(
-                        viewModel =
-                            viewModel { DiffViewModel(route.ref, container.diffApi, container.displaySettings) },
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenInBrowser = container.platform::openInBrowser,
-                    )
-                }
-                entry<Route.Settings> {
-                    val display by container.displaySettings.state.collectAsStateWithLifecycle()
-                    var opensLinks by remember { mutableStateOf(container.platform.opensGitHubLinks()) }
-                    // OS の設定で切り替えて戻ったときに読み直す
-                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-                        opensLinks = container.platform.opensGitHubLinks()
-                    }
-                    SettingsScreen(
-                        display = display,
-                        onChangeDisplay = { scope.launch { container.displaySettings.update { _ -> it } } },
-                        opensLinks = opensLinks,
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenLinkSettings = container.platform::openLinkSettings,
-                        onOpenOrganizationAccess = {
-                            container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL)
-                        },
-                        onSignOut = { scope.launch { container.session.signOut() } },
-                    )
-                }
-            },
-    )
-}
-
-/** 同じ画面を続けて重ねない */
-private fun MutableList<NavKey>.open(route: Route) {
-    if (lastOrNull() != route) add(route)
 }

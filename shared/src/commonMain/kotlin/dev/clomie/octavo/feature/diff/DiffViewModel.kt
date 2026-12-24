@@ -21,7 +21,8 @@ class DiffViewModel(
     private val api: DiffApi,
     private val settings: JsonFile<DisplaySettings>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
-) : ViewModel() {
+) : ViewModel(),
+    DiffActions {
     private val mutableState = MutableStateFlow(DiffUiState(ref))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
     val displaySettings: StateFlow<DisplaySettings> = settings.state
@@ -35,7 +36,7 @@ class DiffViewModel(
         load()
     }
 
-    fun load() {
+    override fun load() {
         mutableState.update { it.copy(isLoading = true, error = null) }
         launchReporting {
             val diff = api.load(ref)
@@ -55,16 +56,16 @@ class DiffViewModel(
     private fun initialKinds(files: List<DiffFile>): Set<FileKind> =
         setOfNotNull(FileKind.entries.firstOrNull { kind -> files.any { it.kind == kind } })
 
-    fun toggleKind(kind: FileKind) {
+    override fun toggleKind(kind: FileKind) {
         mutableState.update {
             it.copy(openKinds = if (kind in it.openKinds) it.openKinds - kind else it.openKinds + kind)
         }
     }
 
-    fun toggleFile(path: String) = updateFile(path) { it.copy(isOpen = !it.isOpen) }
+    override fun toggleFile(path: String) = updateFile(path) { it.copy(isOpen = !it.isOpen) }
 
     /** 省いた行を開く。変更後のファイルを、初めて開くときに読む */
-    fun reveal(
+    override fun reveal(
         path: String,
         gap: DiffRow.Gap,
     ) {
@@ -89,7 +90,7 @@ class DiffViewModel(
         return withContext(computation) { DiffContent(path, lines) }
     }
 
-    fun setCodeSize(size: Int) {
+    override fun setCodeSize(size: Int) {
         if (settings.state.value.withCodeSize(size) == settings.state.value) return
         viewModelScope.launch { settings.update { it.withCodeSize(size) } }
     }
