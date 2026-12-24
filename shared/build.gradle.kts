@@ -60,17 +60,18 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.compose.ui.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.browser)
             implementation(libs.ktor.client.okhttp)
         }
         jvmTest.dependencies {
-            implementation(libs.compose.ui.test)
+            // Dispatchers.Main の実装
+            implementation(libs.kotlinx.coroutines.swing)
         }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
-            implementation(libs.compose.ui.test)
             implementation(libs.androidx.compose.ui.test.manifest)
             implementation(libs.robolectric)
         }

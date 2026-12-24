@@ -5,16 +5,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.test.waitUntilExactlyOneExists
 import io.ktor.client.engine.mock.respond
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+/** アプリ全体のテスト。JVM と、Robolectric の Android の両方で動かす */
 @OptIn(ExperimentalTestApi::class)
-@RunWith(RobolectricTestRunner::class)
-class AppTest {
+abstract class AppTest {
     @Test
     fun copiesCodeAndOpensGitHub() =
         runComposeUiTest {
