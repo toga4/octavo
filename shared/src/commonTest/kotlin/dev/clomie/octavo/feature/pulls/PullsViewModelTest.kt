@@ -1,0 +1,83 @@
+package dev.clomie.octavo.feature.pulls
+
+import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class PullsViewModelTest : ViewModelTest() {
+    private var lists = """{"data": {"search": ${nodes(ITEM)}}}"""
+    private var statuses = CompletableDeferred("""{"data": {"nodes": [$STATUS]}}""")
+
+    @Test
+    fun showsListsBeforeStatuses() =
+        runTest {
+            val response = statuses.await()
+            statuses = CompletableDeferred()
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+
+            val listed = viewModel.state.first { it.lists != null }
+            assertEquals(emptyMap(), listed.statuses)
+
+            statuses.complete(response)
+            val loaded = viewModel.state.first { !it.progress.isLoading }
+            assertEquals(setOf("a"), loaded.statuses.keys)
+        }
+
+    @Test
+    fun keepsListsWhenReloadingFails() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            val loaded = viewModel.state.first { !it.progress.isLoading }
+
+            lists = """{"errors": [{"message": "rate limited"}]}"""
+            viewModel.refresh(byUser = false)
+            val failed = viewModel.state.first { it.error != null }
+
+            assertEquals("rate limited", failed.error)
+            assertEquals(loaded.lists, failed.lists)
+        }
+
+    @Test
+    fun reportsUnreadablePullsWithReadableOnes() =
+        runTest {
+            lists = lists.dropLast(1) + """, "errors": [{"message": "restricted"}]}"""
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+
+            val state = viewModel.state.first { !it.progress.isLoading }
+
+            assertEquals(Progress(), state.progress)
+            assertEquals("restricted", state.error)
+            assertEquals(1, state.lists?.mine?.size)
+        }
+
+    private suspend fun viewModel() =
+        PullsViewModel(
+            PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
+            JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", Notes.serializer(), Notes()),
+        )
+
+    private companion object {
+        const val ITEM = """{
+          "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
+          "updatedAt": "2026-01-02T03:04:05Z",
+          "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+          "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
+        }"""
+        const val STATUS = """{
+          "id": "a", "additions": 1, "deletions": 0, "mergeStateStatus": "CLEAN", "commits": {"nodes": []}
+        }"""
+    }
+}

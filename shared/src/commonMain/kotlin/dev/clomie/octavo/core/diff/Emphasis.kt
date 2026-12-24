@@ -37,91 +37,88 @@ internal fun changedRanges(
     after: String,
 ): Pair<List<IntRange>, List<IntRange>>? {
     if (before.length > MAX_LENGTH || after.length > MAX_LENGTH) return null
-    val old = Token.findAll(before).map { it.range }.toList()
-    val new = Token.findAll(after).map { it.range }.toList()
+    val old = TokenizedLine(before)
+    val new = TokenizedLine(after)
+    val common = commonIndices(old.tokens, new.tokens)
+    val unchanged = common.count { (index, _) -> old.tokens[index].isNotBlank() }
+    // 短い行の語は、無関係な長い行にも見つかりやすいため、両方の行の語の数の平均と比べ、3 分の 1 以上が同じかを見る
+    val isSimilar = unchanged > 0 && unchanged * 6 >= old.wordCount + new.wordCount
+    if (!isSimilar) return null
+    val (oldCommon, newCommon) = common.unzip()
+    return Pair(old.rangesExcept(oldCommon.toSet()), new.rangesExcept(newCommon.toSet()))
+}
 
-    fun same(
-        oldIndex: Int,
-        newIndex: Int,
-    ) = before.regionMatches(
-        old[oldIndex].first,
-        after,
-        new[newIndex].first,
-        maxOf(old[oldIndex].length, new[newIndex].length),
-    ) && old[oldIndex].length == new[newIndex].length
+/** 比べる単位に分けた 1 行 */
+private class TokenizedLine(
+    private val text: String,
+) {
+    private val ranges = Token.findAll(text).map { it.range }.toList()
+    val tokens = ranges.map(text::substring)
+    val wordCount get() = tokens.count { it.isNotBlank() }
 
-    var start = 0
-    while (start < old.size && start < new.size && same(start, start)) start++
-    var end = 0
-    while (end < old.size - start && end < new.size - start && same(old.lastIndex - end, new.lastIndex - end)) end++
+    /** [indices] を除いた単位の範囲。空白だけを挟んで続く範囲は 1 つにつなぐ */
+    fun rangesExcept(indices: Set<Int>): List<IntRange> {
+        val joined = mutableListOf<IntRange>()
+        ranges.filterIndexed { index, _ -> index !in indices }.forEach { range ->
+            val last = joined.lastOrNull()
+            if (last != null && text.substring(last.last + 1, range.first).isBlank()) {
+                joined[joined.lastIndex] = last.first..range.last
+            } else {
+                joined += range
+            }
+        }
+        return joined
+    }
+}
 
-    // 前後の同じ部分を除いた残りで、最長の共通部分列を求める
-    val rows = old.size - start - end
-    val columns = new.size - start - end
-    val lengths = Array(rows + 1) { IntArray(columns + 1) }
-    for (row in rows - 1 downTo 0) {
-        for (column in columns - 1 downTo 0) {
+/** [before] と [after] で同じ順に並ぶ、同じ単位の位置の組 */
+private fun commonIndices(
+    before: List<String>,
+    after: List<String>,
+): List<Pair<Int, Int>> {
+    val start = commonPrefixLength(before, after)
+    val oldRest = before.drop(start)
+    val newRest = after.drop(start)
+    val end = commonPrefixLength(oldRest.asReversed(), newRest.asReversed())
+    val middle = longestCommonSubsequence(oldRest.dropLast(end), newRest.dropLast(end))
+    return List(start) { it to it } +
+        middle.map { (old, new) -> start + old to start + new } +
+        List(end) { before.size - end + it to after.size - end + it }
+}
+
+private fun commonPrefixLength(
+    before: List<String>,
+    after: List<String>,
+): Int = before.zip(after).takeWhile { (old, new) -> old == new }.size
+
+private fun longestCommonSubsequence(
+    before: List<String>,
+    after: List<String>,
+): List<Pair<Int, Int>> {
+    // before の row 番目からと、after の column 番目からに共通する単位の数
+    val lengths = Array(before.size + 1) { IntArray(after.size + 1) }
+    for (row in before.indices.reversed()) {
+        for (column in after.indices.reversed()) {
             lengths[row][column] =
-                if (same(start + row, start + column)) {
+                if (before[row] == after[column]) {
                     lengths[row + 1][column + 1] + 1
                 } else {
                     maxOf(lengths[row + 1][column], lengths[row][column + 1])
                 }
         }
     }
-    val oldChanged = BooleanArray(old.size) { it in start until old.size - end }
-    val newChanged = BooleanArray(new.size) { it in start until new.size - end }
+    val pairs = mutableListOf<Pair<Int, Int>>()
     var row = 0
     var column = 0
-    while (row < rows && column < columns) {
+    while (row < before.size && column < after.size) {
         when {
-            same(start + row, start + column) -> {
-                oldChanged[start + row++] = false
-                newChanged[start + column++] = false
-            }
-
-            lengths[row + 1][column] >= lengths[row][column + 1] -> {
-                row++
-            }
-
-            else -> {
-                column++
-            }
+            before[row] == after[column] -> pairs += row++ to column++
+            lengths[row + 1][column] >= lengths[row][column + 1] -> row++
+            else -> column++
         }
     }
-
-    fun words(
-        text: String,
-        tokens: List<IntRange>,
-    ) = tokens.indices.filterNot { text[tokens[it].first].isWhitespace() }
-
-    val oldWords = words(before, old)
-    val unchanged = oldWords.count { !oldChanged[it] }
-    // 短い行の語は、無関係な長い行にも見つかりやすいため、両方の行の語の数の平均と比べ、3 分の 1 以上が同じかを見る
-    val isSimilar = unchanged > 0 && unchanged * 6 >= oldWords.size + words(after, new).size
-    return if (isSimilar) Pair(joinRanges(before, old, oldChanged), joinRanges(after, new, newChanged)) else null
+    return pairs
 }
-
-/** 空白だけを挟んで続く範囲を 1 つにつなぐ */
-private fun joinRanges(
-    text: String,
-    tokens: List<IntRange>,
-    changed: BooleanArray,
-): List<IntRange> {
-    val ranges = mutableListOf<IntRange>()
-    tokens.forEachIndexed { index, token ->
-        if (!changed[index]) return@forEachIndexed
-        val last = ranges.lastOrNull()
-        if (last != null && text.substring(last.last + 1, token.first).isBlank()) {
-            ranges[ranges.lastIndex] = last.first..token.last
-        } else {
-            ranges += token
-        }
-    }
-    return ranges
-}
-
-private val IntRange.length get() = last - first + 1
 
 /** 語・空白・記号 1 文字を、比べる単位にする。漢字やかなは 1 文字ずつ比べる */
 private val Token = Regex("""[A-Za-z0-9_]+|\s+|[^A-Za-z0-9_\s]""")

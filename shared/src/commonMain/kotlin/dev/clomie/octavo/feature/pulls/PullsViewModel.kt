@@ -2,8 +2,10 @@ package dev.clomie.octavo.feature.pulls
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.github.GitHubException
-import kotlinx.coroutines.Job
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,30 +15,26 @@ import kotlinx.coroutines.launch
 
 class PullsViewModel(
     private val api: PullsApi,
+    private val notes: JsonFile<Notes>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PullsState())
-    val state: StateFlow<PullsState> = mutableState.asStateFlow()
+    private val mutableState = MutableStateFlow(PullsUiState())
+    val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
 
-    private var loading: Job? = null
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    init {
+        viewModelScope.launch {
+            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved) } }
+        }
+    }
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) {
-        mutableState.update { it.copy(isLoading = byUser || it.lists == null) }
-        if (loading?.isActive == true) return
-        loading =
-            viewModelScope.launch {
-                mutableState.update { it.copy(error = null) }
-                try {
-                    val lists = api.lists()
-                    mutableState.update { it.copy(lists = lists) }
-                    loadStatuses(lists)
-                } catch (e: GitHubException) {
-                    mutableState.update { it.copy(error = e.message) }
-                } finally {
-                    mutableState.update { it.copy(isLoading = false) }
-                }
-            }
-    }
+    fun refresh(byUser: Boolean) =
+        tasks.load(isShown = byUser || state.value.lists == null) {
+            val lists = api.lists()
+            mutableState.update { it.copy(lists = lists) }
+            loadStatuses(lists)
+        }
 
     private suspend fun loadStatuses(lists: PullLists) =
         coroutineScope {
@@ -54,9 +52,11 @@ class PullsViewModel(
     }
 }
 
-data class PullsState(
+data class PullsUiState(
     val lists: PullLists? = null,
     val statuses: Map<String, PullStatus> = emptyMap(),
-    val isLoading: Boolean = false,
-    val error: String? = null,
-)
+    val notes: Notes = Notes(),
+    val progress: Progress = Progress(),
+) {
+    val error: String? get() = progress.error ?: lists?.error
+}

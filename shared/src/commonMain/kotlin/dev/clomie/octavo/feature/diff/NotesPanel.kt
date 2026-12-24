@@ -31,14 +31,15 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.toMessage
 
 /** 書いたコメントを、まとめてコピーして Claude に渡す */
 @Composable
 fun NotesPanel(
     number: Int,
     notes: List<Note>,
-    onCopy: (List<Note>) -> Unit,
-    onRemove: (Int) -> Unit,
+    onPerform: (NoteAction) -> Unit,
+    onCopy: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,12 +64,15 @@ fun NotesPanel(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
             modifier = Modifier.weight(1f),
         ) {
-            items(shown, key = { it.id }) { note -> NoteItem(note, onRemove = { onRemove(note.id) }) }
+            items(shown, key = { it.id }) { note ->
+                NoteItem(note, onRemove = { onPerform(NoteAction.Remove(note.id)) })
+            }
         }
         HorizontalDivider(color = colors.line)
         PillButton(
             onClick = {
-                onCopy(shown)
+                onCopy(shown.toMessage())
+                onPerform(NoteAction.Hand(shown.mapTo(mutableSetOf()) { it.id }))
                 isCopied = true
             },
             enabled = shown.isNotEmpty(),

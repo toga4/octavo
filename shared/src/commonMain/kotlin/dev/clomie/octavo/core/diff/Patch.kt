@@ -6,6 +6,8 @@ data class DiffLine(
     val oldNumber: Int?,
     val newNumber: Int?,
     val text: String,
+    /** ファイルの最後の行で、行末に改行が無いときに false */
+    val hasNewline: Boolean = true,
 ) {
     enum class Kind { Context, Added, Removed }
 }
@@ -22,53 +24,50 @@ data class Hunk(
 
 /** GitHub の API が返す `patch` (ファイル名の行を含まない unified diff) を解析する */
 fun parsePatch(patch: String): List<Hunk> {
-    val hunks = mutableListOf<Hunk>()
-    var lines = mutableListOf<DiffLine>()
-    var oldStart = 0
-    var newStart = 0
-    var old = 0
-    var new = 0
-    var isInHunk = false
-
-    fun endHunk() {
-        if (isInHunk) hunks += Hunk(oldStart, newStart, lines)
-        lines = mutableListOf()
-    }
-
+    val hunks = mutableListOf<HunkBuilder>()
     for (raw in patch.split('\n')) {
         val header = HunkHeader.find(raw)
-        when {
-            header != null -> {
-                endHunk()
-                isInHunk = true
-                // 行の無い側の開始位置は、直前の行の番号になる
-                oldStart = header.groupValues[1].toInt() + if (header.groupValues[2] == "0") 1 else 0
-                newStart = header.groupValues[3].toInt() + if (header.groupValues[4] == "0") 1 else 0
-                old = oldStart
-                new = newStart
-            }
-
-            !isInHunk -> {}
-
-            raw.startsWith('+') -> {
-                lines += DiffLine(DiffLine.Kind.Added, null, new++, raw.content())
-            }
-
-            raw.startsWith('-') -> {
-                lines += DiffLine(DiffLine.Kind.Removed, old++, null, raw.content())
-            }
-
-            raw.startsWith(' ') -> {
-                lines += DiffLine(DiffLine.Kind.Context, old++, new++, raw.content())
-            }
-
-            // 残りは「\ No newline at end of file」と、patch の末尾の空行
+        if (header != null) {
+            hunks += HunkBuilder(header.start("old"), header.start("new"))
+        } else {
+            hunks.lastOrNull()?.add(raw)
         }
     }
-    endHunk()
-    return hunks
+    return hunks.map { it.build() }
 }
 
-private fun String.content() = substring(1).removeSuffix("\r")
+private class HunkBuilder(
+    private val oldStart: Int,
+    private val newStart: Int,
+) {
+    private val lines = mutableListOf<DiffLine>()
+    private var old = oldStart
+    private var new = newStart
 
-private val HunkHeader = Regex("""^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@""")
+    fun add(raw: String) {
+        when (raw.firstOrNull()) {
+            '+' -> lines += DiffLine(DiffLine.Kind.Added, null, new++, raw.content())
+
+            '-' -> lines += DiffLine(DiffLine.Kind.Removed, old++, null, raw.content())
+
+            ' ' -> lines += DiffLine(DiffLine.Kind.Context, old++, new++, raw.content())
+
+            // 「\ No newline at end of file」は、すぐ前の行に付く
+            '\\' -> lines.removeLastOrNull()?.let { lines += it.copy(hasNewline = false) }
+            // 残りは、patch の末尾の空行
+        }
+    }
+
+    fun build() = Hunk(oldStart, newStart, lines)
+
+    private fun String.content() = substring(1).removeSuffix("\r")
+}
+
+/** [side] の開始位置。行の無い側では、patch は直前の行の番号を書く */
+private fun MatchResult.start(side: String): Int {
+    val start = checkNotNull(groups[side]).value.toInt()
+    return if (groups["${side}Count"]?.value == "0") start + 1 else start
+}
+
+private val HunkHeader =
+    Regex("""^@@ -(?<old>\d+)(?:,(?<oldCount>\d+))? \+(?<new>\d+)(?:,(?<newCount>\d+))? @@""")

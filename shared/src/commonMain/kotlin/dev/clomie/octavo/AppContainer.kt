@@ -29,13 +29,14 @@ class AppContainer(
     val displaySettings =
         JsonFile(
             platform.fileSystem,
-            platform.dataDirectory / "display.json",
+            platform.dataDirectory,
+            "display.json",
             DisplaySettings.serializer(),
             default = DisplaySettings(),
         )
 
     val notes =
-        JsonFile(platform.fileSystem, platform.dataDirectory / "notes.json", Notes.serializer(), default = Notes())
+        JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", Notes.serializer(), default = Notes())
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 

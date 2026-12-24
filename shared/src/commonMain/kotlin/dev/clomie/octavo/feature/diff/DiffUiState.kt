@@ -1,0 +1,60 @@
+package dev.clomie.octavo.feature.diff
+
+import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.task.Progress
+
+data class DiffUiState(
+    val ref: PullRequestRef,
+    val title: String = "",
+    val files: List<DiffFileState> = emptyList(),
+    val openKinds: Set<FileKind> = emptySet(),
+    val omittedFiles: Int = 0,
+    val progress: Progress = Progress(),
+    /** 表示する位置を移す先のファイル。移し終えたら null に戻す */
+    val target: String? = null,
+    val selection: LineSelection? = null,
+    /** この PR に書いた、自分のコメント */
+    val notes: List<Note> = emptyList(),
+) {
+    /** 確認済みのファイルの数と、全体の数 */
+    val viewedCount: String get() = "${files.count { it.isViewed }}/${files.size}"
+
+    /** ファイルの並びと行の順に並べたコメント */
+    val orderedNotes: List<Note>
+        get() {
+            val positions = files.withIndex().associate { (index, it) -> it.file.path to index }
+            return notes.sortedWith(compareBy({ positions[it.path] ?: Int.MAX_VALUE }, { it.path }, { it.start }))
+        }
+
+    /** 選んだ行を、コメントの場所に直したもの */
+    val selectionAnchor: NoteAnchor?
+        get() = selection?.let { find(it.path)?.content?.anchorOf(it) }
+
+    fun find(path: String): DiffFileState? = files.find { it.file.path == path }
+
+    fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
+
+    /** 行を選ぶ。選んだ行の続きなら、範囲を広げる */
+    fun select(
+        path: String,
+        row: DiffRow.Line,
+    ) = copy(selection = find(path)?.select(row, selection) ?: selection)
+
+    /** 選んだ範囲の [edge] を動かす。動かせなければ、そのままにする */
+    fun moveSelection(
+        edge: SelectionEdge,
+        step: Int,
+    ) = copy(selection = selection?.let { find(it.path)?.move(it, edge, step) } ?: selection)
+}
+
+data class DiffFileState(
+    val file: DiffFile,
+    val content: DiffRowList,
+    val isOpen: Boolean = true,
+    val isViewed: Boolean = false,
+    /** 読んでいる途中の [DiffRow.Gap] の番号 */
+    val loadingGap: Int? = null,
+)

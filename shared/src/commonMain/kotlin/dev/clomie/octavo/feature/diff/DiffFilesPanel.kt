@@ -66,7 +66,7 @@ fun DiffFilesPanel(
                 buildAnnotatedString {
                     append("ファイル")
                     withStyle(SpanStyle(color = colors.subtle, fontSize = 12.5.sp, fontWeight = FontWeight.Normal)) {
-                        append(" ${state.progress}")
+                        append(" ${state.viewedCount}")
                     }
                 },
                 style = OctavoTheme.type.heading,

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.storage
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,13 +14,19 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 
-/** 小さなデータを 1 つの JSON のファイルに保存する */
+/** 小さなデータを、[directory] の 1 つの JSON のファイルに保存する */
 class JsonFile<T>(
     private val fileSystem: FileSystem,
-    private val path: Path,
+    private val directory: Path,
+    name: String,
     private val serializer: KSerializer<T>,
     private val default: T,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    private val path = directory / name
+
+    /** 書いている途中でアプリが終わっても、前の内容が残るように、書き終えてから [path] に置き換える */
+    private val temporary = directory / "$name.tmp"
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow(default)
     val state: StateFlow<T> = mutableState.asStateFlow()
@@ -28,7 +35,7 @@ class JsonFile<T>(
     suspend fun load() {
         mutex.withLock {
             mutableState.value =
-                withContext(Dispatchers.Default) {
+                withContext(dispatcher) {
                     try {
                         format.decodeFromString(serializer, fileSystem.read(path) { readUtf8() })
                     } catch (_: IOException) {
@@ -40,17 +47,16 @@ class JsonFile<T>(
         }
     }
 
+    /** 保存できなければ、値を変えずに [IOException] を投げる */
     suspend fun update(transform: (T) -> T) {
         mutex.withLock {
             val value = transform(mutableState.value)
-            mutableState.value = value
-            withContext(Dispatchers.Default) {
-                // 書いている途中でアプリが終わっても、前の内容が残るようにする
-                val temporary = path.parent!! / "${path.name}.tmp"
-                fileSystem.createDirectories(path.parent!!)
+            withContext(dispatcher) {
+                fileSystem.createDirectories(directory)
                 fileSystem.write(temporary) { writeUtf8(format.encodeToString(serializer, value)) }
                 fileSystem.atomicMove(temporary, path)
             }
+            mutableState.value = value
         }
     }
 

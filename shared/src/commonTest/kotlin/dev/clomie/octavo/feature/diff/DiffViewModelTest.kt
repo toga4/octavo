@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -10,23 +11,21 @@ import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.nodes
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -34,19 +33,18 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DiffViewModelTest {
+class DiffViewModelTest : ViewModelTest() {
+    private val ref = PullRequestRef("toga4", "octavo", 42)
     private val requests = mutableListOf<String>()
+    private val fileSystem = FakeFileSystem()
+    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
     private var viewedPaths = emptySet<String>()
-    private lateinit var notes: JsonFile<Notes>
-    private val viewRequests = mutableListOf<String>()
+    private val viewRequests = Channel<String>(Channel.UNLIMITED)
 
-    @BeforeTest
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @AfterTest
-    fun tearDown() = Dispatchers.resetMain()
+    /** 確認済みを送っても、完了するまで応答を返さない */
+    private var viewResponse = CompletableDeferred(Unit)
 
     @Test
     fun opensOnlySourceFilesAtFirst() =
@@ -71,12 +69,12 @@ class DiffViewModelTest {
             viewModel.loaded()
             assertEquals(listOf<Int?>(49, null), viewModel.gaps())
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
             viewModel.state.first { it.files.single().loadingGap == null }
             // 終わりの行数も分かる
             assertEquals(listOf<Int?>(29, 46), viewModel.gaps())
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 29))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 29)))
             viewModel.state.first { it.files.single().loadingGap == null }
             assertEquals(listOf<Int?>(9, 46), viewModel.gaps())
             assertEquals(1, requests.count { "/contents/" in it })
@@ -89,9 +87,13 @@ class DiffViewModelTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             viewModel.loaded()
 
-            viewModel.reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49))
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(0, hidden = 49)))
 
-            assertNotNull(viewModel.state.first { it.error != null }.error)
+            assertNotNull(
+                viewModel.state
+                    .first { it.progress.error != null }
+                    .progress.error,
+            )
             viewModel.state.first { it.files.single().loadingGap == null }
             assertEquals(listOf<Int?>(49, null), viewModel.gaps())
         }
@@ -104,31 +106,26 @@ class DiffViewModelTest {
             val state = viewModel(listOf("src/Line.kt", "src/Row.kt")).loaded()
 
             assertEquals(listOf(false, true), state.files.map { it.isOpen })
-            assertEquals("1/2", state.progress)
+            assertEquals("1/2", state.viewedCount)
         }
 
     @Test
-    fun sendsViewedMark() =
+    fun sendsViewedMarksInOrder() =
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             viewModel.loaded()
+            viewResponse = CompletableDeferred()
 
-            viewModel.toggleViewed("src/Line.kt")
             // 応答を待たずに見た目を変える
-            assertEquals(
-                true to false,
-                viewModel.state.value.files
-                    .single()
-                    .let { it.isViewed to it.isOpen },
-            )
-            viewModel.toggleViewed("src/Line.kt")
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            assertEquals(true to false, viewModel.viewedToOpen())
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
+            assertEquals(false to true, viewModel.viewedToOpen())
 
-            assertEquals(
-                false to true,
-                viewModel.state.value.files
-                    .single()
-                    .let { it.isViewed to it.isOpen },
-            )
+            assertTrue("unmarkFileAsViewed" !in viewRequests.receive())
+            assertTrue(viewRequests.isEmpty)
+            viewResponse.complete(Unit)
+            assertTrue("unmarkFileAsViewed" in viewRequests.receive())
         }
 
     @Test
@@ -138,15 +135,11 @@ class DiffViewModelTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             viewModel.loaded()
 
-            viewModel.toggleViewed("src/Line.kt")
+            viewModel.perform(DiffAction.ToggleViewed("src/Line.kt"))
 
-            val file =
-                viewModel.state
-                    .first { it.error != null }
-                    .files
-                    .single()
-            assertEquals(false to true, file.isViewed to file.isOpen)
-            assertTrue(viewRequests.single().let { "pull-1" in it && "src/Line.kt" in it })
+            viewModel.state.first { it.progress.error != null }
+            assertEquals(false to true, viewModel.viewedToOpen())
+            assertTrue(viewRequests.receive().let { "pull-1" in it && "src/Line.kt" in it })
         }
 
     @Test
@@ -156,7 +149,7 @@ class DiffViewModelTest {
             val viewModel = viewModel(listOf("src/Line.kt", "src/LineTest.kt"))
             viewModel.loaded()
 
-            viewModel.show("src/LineTest.kt")
+            viewModel.perform(DiffAction.Show("src/LineTest.kt"))
 
             val state = viewModel.state.value
             assertEquals("src/LineTest.kt", state.target)
@@ -168,35 +161,41 @@ class DiffViewModelTest {
     fun savesNoteOnSelectedLines() =
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
-            viewModel.loaded()
-            val lines =
-                viewModel.state.value.files
-                    .single()
-                    .content.rows
-                    .filterIsInstance<DiffRow.Line>()
+            val file = viewModel.loaded().files.single()
+            val line = file.content.rows.first { it is DiffRow.Line && it.text == "line 51" } as DiffRow.Line
 
-            viewModel.selectLine("src/Line.kt", lines.first { it.text == "line 51" })
-            viewModel.moveSelection(SelectionEdge.Last, 1)
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
+            viewModel.perform(NoteAction.MoveSelection(SelectionEdge.Last, 1))
             assertEquals(
                 listOf("line 51", "line 52"),
                 viewModel.state.value.selectionAnchor
                     ?.code,
             )
-            viewModel.addNote(" ここを直して\n")
+            viewModel.perform(NoteAction.Add(" ここを直して\n"))
 
+            val state = viewModel.state.first { it.notes.isNotEmpty() }
+            val note = state.notes.single()
+            assertEquals("ここを直して", note.text)
+            assertEquals("51–52", note.range)
+            assertNull(state.selection)
+        }
+
+    @Test
+    fun showsAndRemovesNotesOfThisPull() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            notes.update { it.add(ref, "a.kt", anchor, "この PR") }
+            notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", anchor, "別の PR") }
             val note =
                 viewModel.state
                     .first { it.notes.isNotEmpty() }
                     .notes
                     .single()
-            assertEquals("ここを直して", note.text)
-            assertEquals("51–52", note.range)
-            assertNull(viewModel.state.value.selection)
-            // ほかの PR のコメントは見せない
-            notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", noteAnchor, "別の PR") }
-            assertEquals(listOf(note), viewModel.state.value.notes)
+            assertEquals("この PR", note.text)
 
-            viewModel.removeNote(note.id)
+            viewModel.perform(NoteAction.Remove(note.id))
+
             viewModel.state.first { it.notes.isEmpty() }
             assertEquals(
                 listOf("別の PR"),
@@ -205,9 +204,12 @@ class DiffViewModelTest {
             )
         }
 
-    private val noteAnchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+    private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
 
-    private suspend fun DiffViewModel.loaded() = state.first { !it.isLoading && it.files.isNotEmpty() }
+    private fun DiffViewModel.viewedToOpen() =
+        state.value.files
+            .single()
+            .let { it.isViewed to it.isOpen }
 
     private fun DiffViewModel.gaps() =
         state.value.files
@@ -235,7 +237,8 @@ class DiffViewModelTest {
                     }
 
                     "FileAsViewed" in body -> {
-                        viewRequests += body
+                        viewRequests.send(body)
+                        viewResponse.await()
                         if (viewStatus == HttpStatusCode.OK) {
                             respond("""{"data": {"markFileAsViewed": {}}}""")
                         } else {
@@ -248,26 +251,31 @@ class DiffViewModelTest {
                     }
 
                     else -> {
-                        val nodes =
-                            paths.joinToString {
+                        val files =
+                            paths.map {
                                 val viewed = if (it in viewedPaths) "VIEWED" else "UNVIEWED"
                                 """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
                             }
                         respond(
                             """{"data": {"repository": {"pullRequest": {
                                 "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base",
-                                "changedFiles": ${paths.size}, "files": {"nodes": [$nodes]}
+                                "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
                             }}}}""",
                         )
                     }
                 }
             }
-        notes = JsonFile(FakeFileSystem(), "/data/notes.json".toPath(), Notes.serializer(), Notes())
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
         val settings =
-            JsonFile(FakeFileSystem(), "/data/display.json".toPath(), DisplaySettings.serializer(), DisplaySettings())
+            JsonFile(
+                fileSystem,
+                "/data".toPath(),
+                "display.json",
+                DisplaySettings.serializer(),
+                DisplaySettings(),
+            )
         return DiffViewModel(
-            PullRequestRef("toga4", "octavo", 42),
+            ref,
             DiffApi(GitHubClient(engine, session)),
             settings,
             notes,

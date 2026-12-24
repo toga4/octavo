@@ -6,12 +6,13 @@ import dev.clomie.octavo.core.diff.FileKind
 internal sealed interface DiffSection {
     /** 一覧の項目の数。見出しも 1 つと数える */
     val itemCount: Int
+    val isOpen: Boolean
 
     /** テストや生成ファイルを分ける見出し */
     data class Kind(
         val kind: FileKind,
         val files: List<DiffFileState>,
-        val isOpen: Boolean,
+        override val isOpen: Boolean,
     ) : DiffSection {
         override val itemCount get() = 1
     }
@@ -20,10 +21,11 @@ internal sealed interface DiffSection {
         val state: DiffFileState,
         val notes: NotePlacement,
     ) : DiffSection {
+        override val isOpen get() = state.isOpen
         override val itemCount
             get() =
                 when {
-                    !state.isOpen -> 1
+                    !isOpen -> 1
                     state.file.hunks == null -> 2 + detachedCount
                     else -> 1 + detachedCount + state.content.rows.size
                 }
@@ -35,7 +37,7 @@ internal sealed interface DiffSection {
         fun offsetOfRow(key: String): Int? =
             state.content.rows
                 .indexOfFirst { it.key == key }
-                .takeIf { it >= 0 && state.isOpen }
+                .takeIf { it >= 0 && isOpen }
                 ?.let { 1 + detachedCount + it }
     }
 }
@@ -50,32 +52,15 @@ internal fun DiffUiState.sections(): List<DiffSection> =
             if (found.size < files.size && kind != FileKind.Source) {
                 add(DiffSection.Kind(kind, found, isOpen = kind in openKinds))
             }
-            if (kind in
-                openKinds
-            ) {
-                found.forEach { add(DiffSection.File(it, it.content.place(notesByPath[it.file.path].orEmpty()))) }
+            if (kind in openKinds) {
+                found.mapTo(this) { DiffSection.File(it, it.content.place(notesByPath[it.file.path].orEmpty())) }
             }
         }
     }
 
-/** [path] の見出しの、一覧での番号 */
-internal fun List<DiffSection>.indexOfFile(path: String): Int? =
-    indexOfItem { it is DiffSection.File && it.state.file.path == path }
+internal fun List<DiffSection>.findFile(path: String): DiffSection.File? =
+    firstNotNullOfOrNull { section -> (section as? DiffSection.File)?.takeIf { it.state.file.path == path } }
 
-/** [path] の [key] の行の、一覧での番号 */
-internal fun List<DiffSection>.indexOfRow(
-    path: String,
-    key: String,
-): Int? {
-    val section = firstNotNullOfOrNull { (it as? DiffSection.File)?.takeIf { file -> file.state.file.path == path } }
-    val offset = section?.offsetOfRow(key) ?: return null
-    return indexOfFile(path)?.plus(offset)
-}
-
-internal fun List<DiffSection>.indexOfKind(kind: FileKind): Int? =
-    indexOfItem { it is DiffSection.Kind && it.kind == kind }
-
-private fun List<DiffSection>.indexOfItem(predicate: (DiffSection) -> Boolean): Int? {
-    val position = indexOfFirst(predicate)
-    return if (position < 0) null else take(position).sumOf { it.itemCount }
-}
+/** [section] の見出しの、一覧での番号 */
+internal fun List<DiffSection>.indexOfHeader(section: DiffSection): Int =
+    takeWhile { it !== section }.sumOf { it.itemCount }

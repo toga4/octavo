@@ -35,6 +35,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-provider: basic
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
@@ -54,8 +55,8 @@ jobs:
             androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
             androidApp/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
-          # 0 はリポジトリの既定の日数。PR では後のジョブが読むだけなので、成果物の容量を使わないように早く消す
-          retention-days: ${{ github.event_name == 'pull_request' && 1 || 0 }}
+          # 後のジョブが読むだけなので、成果物の容量を使わないように早く消す
+          retention-days: 1
 
   # 署名鍵を読めるジョブを、Gradle と依存のコードを実行するジョブから分ける
   apk:
@@ -69,8 +70,8 @@ jobs:
       - build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -105,25 +106,18 @@ jobs:
       - run: mv octavo.apk "octavo-$VERSION.apk"
         env:
           VERSION: ${{ steps.verify.outputs.version }}
-      # main に入れる前に端末で試すための APK。端末のブラウザから直接入れられるように、zip にまとめない
+      # 端末のブラウザから直接入れられるように、zip にまとめない
       - uses: actions/upload-artifact@v7.0.2
-        if: github.event_name == 'pull_request'
         with:
           path: octavo-*.apk
           archive: false
-          retention-days: 14
-      - name: Publish
-        if: github.event_name == 'push'
-        run: >-
-          gh release create "v$VERSION" "octavo-$VERSION.apk" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest
-        env:
-          GH_REPO: ${{ github.repository }}
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.verify.outputs.version }}
+          # main では、後のジョブが Releases に置く
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 1 }}
 
-  # R8 で最適化した APK は Robolectric のテストを通らないため、smoke ラベルの付いた PR ではエミュレータで起動する
+  # R8 で最適化した APK は Robolectric のテストを通らないため、エミュレータで起動する。
+  # 時間がかかるため、PR では smoke ラベルの付いたときだけ動かす
   smoke:
-    if: contains(github.event.pull_request.labels.*.name, 'smoke')
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'smoke')
     needs:
       - build
     runs-on: ubuntu-latest
@@ -159,3 +153,34 @@ jobs:
           name: smoke
           path: smoke/
           retention-days: 14
+
+  # リポジトリに書き込めるジョブを、アプリを組み立てるジョブと署名鍵を読むジョブから分ける
+  release:
+    if: github.event_name == 'push'
+    needs:
+      - apk
+      - smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Releases を作る
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: octavo-${{ needs.apk.outputs.version }}.apk
+          skip-decompress: true
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-unsigned
+          path: unsigned
+      # mapping.txt は、R8 が短くした名前を、スタックトレースから元に戻すのに使う
+      - name: Publish
+        run: |
+          mapping="mapping-$VERSION.txt"
+          mv "$(find unsigned -name mapping.txt)" "$mapping"
+          gh release create "v$VERSION" "octavo-$VERSION.apk" "$mapping" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.apk.outputs.version }}

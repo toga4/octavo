@@ -66,6 +66,13 @@ class PatchTest {
     }
 
     @Test
+    fun keepsMissingNewlineAtEndOfFile() {
+        val lines = parsePatch("@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+a").single().lines
+
+        assertEquals(listOf("a" to false, "a" to true), lines.map { it.text to it.hasNewline })
+    }
+
+    @Test
     fun removesCarriageReturn() {
         assertEquals(listOf("a", "b"), parsePatch("@@ -1 +1 @@\n-a\r\n+b\r").single().lines.map { it.text })
     }

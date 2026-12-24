@@ -1,0 +1,106 @@
+package dev.clomie.octavo.core.task
+
+import dev.clomie.octavo.core.github.GitHubException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import okio.IOException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TaskRunnerTest {
+    private var progress = Progress()
+    private val done = mutableListOf<String>()
+
+    @Test
+    fun doesNotRepeatLoading() =
+        runTest {
+            val runner = runner()
+            val first = CompletableDeferred<Unit>()
+            runner.load(isShown = false) { first.await() }
+            assertEquals(Progress(), progress)
+
+            // 利用者が頼んだら、始めてある読み込みの進行を見せる
+            runner.load(isShown = true) { done += "second" }
+            assertEquals(Progress(isLoading = true), progress)
+
+            first.complete(Unit)
+            assertEquals(Progress(), progress)
+            assertEquals(emptyList(), done)
+        }
+
+    @Test
+    fun discardsLoadingStartedBeforeChange() =
+        runTest {
+            val runner = runner()
+            val response = CompletableDeferred<Unit>()
+            runner.load(isShown = true) {
+                response.await()
+                done += "stale"
+            }
+
+            runner.change { done += "change" }
+            response.complete(Unit)
+
+            assertEquals(listOf("change"), done)
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun ignoresEverythingWhileChanging() =
+        runTest {
+            val runner = runner()
+            val sent = CompletableDeferred<Unit>()
+            runner.change { sent.await() }
+
+            runner.change { done += "twice" }
+            runner.load(isShown = true) { done += "load" }
+            assertEquals(Progress(isChanging = true), progress)
+
+            sent.complete(Unit)
+            assertEquals(Progress(), progress)
+            assertEquals(emptyList(), done)
+        }
+
+    @Test
+    fun showsErrorUntilNextTask() =
+        runTest {
+            val runner = runner()
+
+            runner.runAlongside { throw GitHubException.Refused("not found") }
+            assertEquals(Progress(error = "not found"), progress)
+
+            runner.runAlongside {}
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun showsLoadingErrorUntilReload() =
+        runTest {
+            val runner = runner()
+
+            runner.load(isShown = true) { throw GitHubException.Refused("not found") }
+            runner.runAlongside {}
+            assertEquals(Progress(error = "not found"), progress)
+
+            runner.load(isShown = true) {}
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun showsStorageError() =
+        runTest {
+            runner().runAlongside { throw IOException("disk full") }
+
+            assertEquals(Progress(error = "端末に保存できない"), progress)
+        }
+
+    private fun TestScope.runner() =
+        TaskRunner(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))) {
+            progress = it
+        }
+}
