@@ -21,7 +21,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * 画面の遷移の途中でも、下の画面が透けないことを確かめる。
+ * 画面の遷移の途中でも下の画面が透けないことと、戻るときの動きの向きを確かめる。
  *
  * 画面 [FIRST] は全体を [FIRST_MARK] で塗り、画面 [SECOND] は上端の帯だけを [SECOND_MARK] で塗る。
  * どちらも背景を持たないため、背景を敷くのが [ScreenNavDisplay] だけなら、[SECOND] の下に [FIRST_MARK] は見えない。
@@ -119,18 +119,29 @@ class ScreenNavDisplayTest {
             assertEquals(DARK_BACKGROUND, colorAt(0.5f, 0.5f))
         }
 
+    /** どの端から引いても、画面は右へ動き続けて出ていく */
     @Test
-    fun slidesLeftWhenPulledFromRightEdge() =
-        stage(content = { Display() }) {
-            stack += SECOND
-            advance(SETTLE)
+    fun leavesToRightFromEveryEdge() {
+        for (edge in listOf(NavigationEvent.EDGE_LEFT, NavigationEvent.EDGE_RIGHT, NavigationEvent.EDGE_NONE)) {
+            stage(content = { Display() }) {
+                stack += SECOND
+                advance(SETTLE)
 
-            pull(NavigationEvent.EDGE_RIGHT, progress = 0.4f)
+                pull(edge, progress = 0.2f)
+                val lefts = mutableListOf(leftOfSecond())
+                back.backCompleted()
+                repeat(3) {
+                    advance(48)
+                    lefts += leftOfSecond()
+                }
 
-            assertSecondIsOpaque()
-            assertEquals(SECOND_MARK, colorAt(0.1f, BAND_Y))
-            assertEquals(FIRST_MARK, colorAt(0.95f, BAND_Y))
+                assertTrue(lefts.first() > 0, "端 $edge から引いたときに、右へ動いていない ($lefts)")
+                assertEquals(lefts.sorted().distinct(), lefts, "端 $edge から引いた後に、右へ動き続けていない")
+                advance(SETTLE)
+                assertEquals(FIRST_MARK, colorAt(0.5f, BAND_Y))
+            }
         }
+    }
 
     /** 画面の中に入れた [ScreenNavDisplay] が、外の画面より先に「戻る」を受ける */
     @Test
@@ -170,6 +181,8 @@ class ScreenNavDisplayTest {
         back.backProgressed(NavigationEvent(swipeEdge = edge, progress = progress))
         advance(48)
     }
+
+    private fun Stage.leftOfSecond() = row(BAND_Y).indexOfFirst { it == SECOND_MARK }
 
     /** 上端の帯で [SECOND] の範囲を調べ、その範囲に [FIRST] の色が透けていないことを確かめる。[FIRST] は、その外には見えている */
     private fun Stage.assertSecondIsOpaque() {
