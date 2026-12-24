@@ -10,6 +10,7 @@ class CommitNode(
 ) {
     @Serializable
     class Commit(
+        val oid: String? = null,
         val statusCheckRollup: Rollup? = null,
     )
 
@@ -19,6 +20,9 @@ class CommitNode(
     )
 
     internal val checks: Nodes<CheckNode>? get() = commit.statusCheckRollup?.contexts
+
+    /** [FIELDS_FOR_CHECKS_SCREEN] で読んだときの、コミットの SHA */
+    val oid: String? get() = commit.oid
 
     companion object {
         const val FIELDS =
@@ -30,14 +34,25 @@ class CommitNode(
             "nodes { commit { statusCheckRollup { " +
                 "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} " +
                 "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
+
+        /** CI の結果の画面用。コミットの SHA と、[CheckNode.DETAIL_FIELDS] を読む。[FIELDS_WITH_REQUIRED] と同じ変数が要る */
+        const val FIELDS_FOR_CHECKS_SCREEN =
+            "nodes { commit { oid statusCheckRollup { " +
+                "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} " +
+                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
     }
 }
 
-/** [pullId] の PR の、最新のコミットのすべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む */
+/**
+ * [pullId] の PR の、最新のコミットのすべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む。
+ *
+ * 最初のページを読んだ問い合わせの項目に合わせて、続きの [fields] を渡す。
+ */
 suspend fun Last<CommitNode>.allChecks(
     gitHub: GitHubClient,
     pullId: String,
-): List<CheckNode> = contexts.all { after -> gitHub.nextChecks(pullId, after) }
+    fields: String = CheckNode.FIELDS,
+): List<CheckNode> = contexts.all { after -> gitHub.nextChecks(pullId, after, fields) }
 
 private val Last<CommitNode>.contexts: Nodes<CheckNode>
     get() = value?.checks ?: Nodes.none()
@@ -45,8 +60,9 @@ private val Last<CommitNode>.contexts: Nodes<CheckNode>
 private suspend fun GitHubClient.nextChecks(
     pullId: String,
     after: String,
+    fields: String,
 ): Nodes<CheckNode> =
-    graphql<NextChecksData>(NEXT_CHECKS_QUERY) {
+    graphql<NextChecksData>(nextChecksQuery(fields)) {
         put("id", pullId)
         put("after", after)
     }.complete()
@@ -62,7 +78,8 @@ private class NextChecksNode(
     val commits: Last<CommitNode>,
 )
 
-private const val NEXT_CHECKS_QUERY = """
+private fun nextChecksQuery(fields: String) =
+    """
     query(${'$'}id: ID!, ${'$'}after: String!) {
       node(id: ${'$'}id) {
         ... on PullRequest {
@@ -70,11 +87,11 @@ private const val NEXT_CHECKS_QUERY = """
             nodes { commit { statusCheckRollup {
               contexts(first: 100, after: ${'$'}after) {
                 ${Nodes.PAGE_INFO}
-                nodes { ${CheckNode.FIELDS} ... on RequirableByPullRequest { isRequired(pullRequestId: ${'$'}id) } }
+                nodes { $fields ... on RequirableByPullRequest { isRequired(pullRequestId: ${'$'}id) } }
               }
             } } }
           }
         }
       }
     }
-"""
+    """

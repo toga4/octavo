@@ -63,6 +63,50 @@ class CheckSummaryTest {
         assertEquals(CheckSummary(failed = listOf("license"), running = 1, passed = 1), summary)
     }
 
+    @Test
+    fun splitsLatestResultFromSupersededOnes() {
+        val checks =
+            listOf(
+                run("CI", "test", "FAILURE", startedAt = "2026-01-01T00:00:00Z"),
+                run("CI", "test", "SUCCESS", startedAt = "2026-01-01T01:00:00Z"),
+                run("Nightly", "test", "FAILURE"),
+            ).map { GitHubJson.decodeFromString<CheckNode>(it) }
+
+        val results = CheckResults.of(checks)
+
+        assertEquals(
+            listOf("CI" to CheckNode.Result.Passed, "Nightly" to CheckNode.Result.Failed),
+            results.latest.map { it.workflowName to it.result },
+        )
+        assertEquals(listOf(CheckNode.Result.Failed), results.superseded.map { it.result })
+        assertEquals(CheckSummary.of(checks), CheckSummary.of(results.latest))
+    }
+
+    @Test
+    fun countsSameNameInTwoWorkflowsAsOneFailedName() {
+        val summary = summaryOf(run("CI", "test", "FAILURE"), run("Nightly", "test", "FAILURE"))
+
+        // 同じ名前の失敗は、PR の概要では 1 つに数える。CI の結果の画面は、ワークフローごとに別の行にする
+        assertEquals(listOf("test"), summary.failed)
+    }
+
+    @Test
+    fun readsIdsOfActionsJob() {
+        val job =
+            GitHubJson.decodeFromString<CheckNode>(
+                """{"__typename":"CheckRun","name":"lint","databaseId":159649110240,"status":"COMPLETED","conclusion":"FAILURE",
+                "checkSuite":{"workflowRun":{"databaseId":51648730430,"workflow":{"name":"CI"}}}}""",
+            )
+        val external =
+            GitHubJson.decodeFromString<CheckNode>(
+                """{"__typename":"CheckRun","name":"scan","databaseId":99,"status":"COMPLETED","conclusion":"FAILURE",
+                "checkSuite":{"app":{"name":"Scanner"}}}""",
+            )
+
+        assertEquals(listOf(159649110240L, 51648730430L, 159649110240L), listOf(job.jobId, job.runId, job.checkRunId))
+        assertEquals(listOf(null, null, 99L), listOf(external.jobId, external.runId, external.checkRunId))
+    }
+
     private fun summaryOf(vararg checks: String) =
         CheckSummary.of(checks.map { GitHubJson.decodeFromString<CheckNode>(it) })
 
