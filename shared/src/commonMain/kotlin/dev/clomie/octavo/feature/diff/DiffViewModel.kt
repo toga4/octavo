@@ -159,7 +159,7 @@ class DiffViewModel(
 
     private fun setCodeSize(size: Int) {
         if (settings.state.value.withCodeSize(size) == settings.state.value) return
-        viewModelScope.launch { settings.update { it.withCodeSize(size) } }
+        tasks.runAlongside { settings.update { it.withCodeSize(size) } }
     }
 
     private fun updateFile(
