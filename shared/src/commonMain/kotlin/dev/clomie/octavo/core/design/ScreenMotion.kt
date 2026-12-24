@@ -35,26 +35,20 @@ internal object ScreenMotion {
             )
         }
 
-    fun <S> pop(): AnimatedContentTransitionScope<S>.() -> ContentTransform =
-        {
-            val spec = slide(Emphasized)
-            ContentTransform(
-                targetContentEnter = slideInHorizontally(spec) { -it / BEHIND_DIVISOR },
-                initialContentExit = slideOutHorizontally(spec) { it },
-            )
-        }
+    fun <S> pop(): AnimatedContentTransitionScope<S>.() -> ContentTransform = { back(Emphasized) }
 
     /**
      * 指で端から引く「戻る」。指の進み具合が動きの進み具合になるため、イージングを付けない。
-     * 右の端から引くときは、左へ滑って出る。
+     * 右の端から引いても、右へ滑って出る。左へ滑ると、画面を重ねる動きと同じ向きになり、戻ったことが分からない。
      */
     fun <S> predictivePop(): AnimatedContentTransitionScope<S>.(@NavigationEvent.SwipeEdge Int) -> ContentTransform =
-        { edge ->
-            val direction = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
-            val spec = slide(LinearEasing)
-            ContentTransform(
-                targetContentEnter = slideInHorizontally(spec) { -direction * it / BEHIND_DIVISOR },
-                initialContentExit = slideOutHorizontally(spec) { direction * it },
-            )
-        }
+        { _ -> back(LinearEasing) }
+
+    private fun back(easing: Easing): ContentTransform {
+        val spec = slide(easing)
+        return ContentTransform(
+            targetContentEnter = slideInHorizontally(spec) { -it / BEHIND_DIVISOR },
+            initialContentExit = slideOutHorizontally(spec) { it },
+        )
+    }
 }
