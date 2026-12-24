@@ -9,42 +9,49 @@ import kotlin.test.assertTrue
 class ArchitectureTest {
     @Test
     fun followsDependencyRules() {
-        val sources = File("src").walk().filter { "Main" in it.path && it.extension == "kt" }.toList()
+        val sources =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" }
+                .toList()
 
         assertTrue(sources.isNotEmpty())
-        assertEquals(emptyList(), sources.flatMap { violations(it.path, it.readLines()) })
+        assertEquals(emptyList(), sources.flatMap { violations(it.path, it.readText()) })
     }
 
     @Test
     fun findsViolations() {
-        val imports = listOf("core.github.Session", "feature.login.LoginViewModel").map { "import $ROOT.$it" }
+        val source =
+            """
+            import dev.clomie.octavo.core.github.Session
+            import dev.clomie.octavo.feature.login.LoginViewModel
+            """.trimIndent()
 
-        assertEquals(emptyList(), violations("$SOURCES/feature/login/LoginScreen.kt", imports))
-        assertEquals(1, violations("$SOURCES/feature/pull/PullScreen.kt", imports).size)
-        assertEquals(1, violations("$SOURCES/core/design/Avatar.kt", imports).size)
-        assertEquals(emptyList(), violations("$SOURCES/App.kt", imports))
+        assertEquals(emptyList(), violations("$SOURCES/feature/login/LoginScreen.kt", source))
+        assertEquals(1, violations("$SOURCES/feature/pull/PullScreen.kt", source).size)
+        assertEquals(1, violations("$SOURCES/core/design/Avatar.kt", source).size)
+        assertEquals(emptyList(), violations("$SOURCES/App.kt", source))
     }
 
-    /** 機能のパッケージは自分の機能だけを、共通の部品は共通の部品だけを参照する */
+    /** 機能のパッケージは自分の機能だけを参照し、共通の部品は機能を参照しない */
     private fun violations(
         path: String,
-        lines: List<String>,
+        source: String,
     ): List<String> {
         val area = path.substringAfter("dev/clomie/octavo/").split('/')
-        val allowed =
-            when (area.first()) {
-                "feature" -> "$ROOT.feature.${area[1]}."
-                "core" -> ""
-                else -> return emptyList()
-            }
-        return lines
-            .filter { it.startsWith("import $ROOT.feature.") }
-            .filterNot { allowed.isNotEmpty() && it.startsWith("import $allowed") }
-            .map { "$path: $it" }
+        if (area.first() !in setOf("feature", "core")) return emptyList()
+        val own = area[1].takeIf { area.first() == "feature" }
+        return FeaturePackage
+            .findAll(source)
+            .map { it.groupValues[1] }
+            .filter { it != own }
+            .distinct()
+            .map { "$path -> $it" }
+            .toList()
     }
 
     private companion object {
-        const val ROOT = "dev.clomie.octavo"
         const val SOURCES = "src/commonMain/kotlin/dev/clomie/octavo"
+        val FeaturePackage = Regex("""dev\.clomie\.octavo\.feature\.(\w+)""")
     }
 }
