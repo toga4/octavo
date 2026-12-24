@@ -78,7 +78,7 @@ class PullsViewModelTest : ViewModelTest() {
           "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
         }"""
         const val STATUS = """{
-          "id": "a", "additions": 1, "deletions": 0, "mergeStateStatus": "CLEAN", "commits": {"nodes": []}
+          "id": "a", "additions": 1, "deletions": 0, "commits": {"nodes": []}
         }"""
     }
 }

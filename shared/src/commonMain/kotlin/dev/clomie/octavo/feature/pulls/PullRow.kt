@@ -1,15 +1,11 @@
 package dev.clomie.octavo.feature.pulls
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +22,8 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
+import dev.clomie.octavo.core.design.color
+import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -33,7 +31,7 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
-/** PR の一覧の 1 行 */
+/** PR の一覧の 1 行。左端のアイコンは PR の状態で、CI の結果は題名の下の行に示す */
 @Composable
 internal fun PullRow(
     item: PullItem,
@@ -49,7 +47,14 @@ internal fun PullRow(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier.fillMaxWidth().padding(start = 11.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         ) {
-            StatusGlyph(status, Modifier.padding(top = 2.dp))
+            GlyphIcon(
+                item.state.glyph,
+                item.state.name,
+                Modifier.padding(top = 2.dp),
+                size = 15.dp,
+                tint = item.state.color(colors),
+                strokeWidth = 2.4f,
+            )
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = OctavoTheme.type.item)
                 DetailLine(item, status, showAuthor, noteCount, now)
@@ -59,33 +64,27 @@ internal fun PullRow(
     }
 }
 
+/** CI の結果の印と、失敗したチェックの名前。チェックが無いときは、何も出さない */
 @Composable
-private fun StatusGlyph(
-    status: PullStatus?,
+private fun CheckResult(
+    checks: CheckSummary,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    val state = status?.checks?.state ?: CheckSummary.State.None
-    when {
-        status?.isMergeable == true -> {
-            GlyphIcon(Glyph.Merge, "マージできる", modifier, 15.dp, colors.added, strokeWidth = 3f)
+    val (glyph, description, tint) =
+        when (checks.state) {
+            CheckSummary.State.Failed -> Triple(Glyph.Close, "CI が失敗", colors.removed)
+            CheckSummary.State.Running -> Triple(Glyph.Running, "CI が実行中", colors.subtle)
+            CheckSummary.State.Passed -> Triple(Glyph.Check, "CI が成功", colors.added)
+            CheckSummary.State.None -> return
         }
-
-        state == CheckSummary.State.Failed -> {
-            GlyphIcon(Glyph.Close, "CI が失敗", modifier, 15.dp, colors.removed, strokeWidth = 3f)
-        }
-
-        state == CheckSummary.State.Running -> {
-            GlyphIcon(Glyph.Running, "CI が実行中", modifier, 15.dp, colors.subtle, strokeWidth = 3f)
-        }
-
-        state == CheckSummary.State.Passed -> {
-            GlyphIcon(Glyph.Check, "CI が成功", modifier, 15.dp, colors.added, strokeWidth = 3f)
-        }
-
-        else -> {
-            Box(modifier.size(15.dp))
-        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        GlyphIcon(glyph, description, size = CHECK_SIZE, tint = tint, strokeWidth = 3f)
+        if (checks.failed.isNotEmpty()) FailedChecks(checks.failed, Modifier.weight(1f, fill = false))
     }
 }
 
@@ -106,11 +105,14 @@ private fun DetailLine(
             modifier = Modifier.weight(1f).padding(end = 9.dp),
         ) {
             Text("${item.ref.repo} #${item.ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
+            if (status != null) {
+                // CI の結果と失敗したチェックの名前は、リポジトリの名前のすぐ後ろに続ける。長い名前は、後ろの項目に場所を空けて省く
+                CheckResult(status.checks, Modifier.weight(1f, fill = false))
+            }
             if (showAuthor) {
                 Author(item.author)
-            } else {
-                if (item.isDraft) Text("Draft", style = type.meta, color = colors.subtle)
-                if (item.reviewers.isNotEmpty()) Reviewers(item.reviewers)
+            } else if (item.reviewers.isNotEmpty()) {
+                Reviewers(item.reviewers)
             }
             if (status != null) {
                 Text(
@@ -119,13 +121,6 @@ private fun DetailLine(
                     color = colors.subtle,
                     maxLines = 1,
                 )
-                // 長い名前は、後ろの数に場所を空けて省く
-                if (status.checks.failed.isNotEmpty()) {
-                    FailedChecks(
-                        status.checks.failed,
-                        Modifier.weight(1f, fill = false),
-                    )
-                }
             }
             if (item.unresolvedThreads.value > 0) UnresolvedThreads(item.unresolvedThreads)
             if (noteCount > 0) NoteCount(noteCount)
@@ -178,3 +173,4 @@ private fun UnresolvedThreads(count: PartialCount) {
 }
 
 private const val MAX_REVIEWERS = 3
+private val CHECK_SIZE = 12.dp

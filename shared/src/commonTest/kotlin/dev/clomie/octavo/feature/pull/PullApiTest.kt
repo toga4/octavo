@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest

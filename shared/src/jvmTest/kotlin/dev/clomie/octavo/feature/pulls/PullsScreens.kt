@@ -103,7 +103,7 @@ class PullsScreens {
                     "41" to status(128, 9, failed = listOf("a very long check name that does not fit in the line")),
                     "40" to status(74, 12, running = 2),
                     "38" to status(64, 21, passed = 9),
-                    "37" to status(12345, 4678, passed = 9, isMergeable = true),
+                    "37" to status(12345, 4678, passed = 9),
                 ),
         )
 
@@ -131,6 +131,5 @@ class PullsScreens {
         failed: List<String> = emptyList(),
         running: Int = 0,
         passed: Int = 0,
-        isMergeable: Boolean = false,
-    ) = PullStatus(additions, deletions, isMergeable, CheckSummary(failed, running, passed))
+    ) = PullStatus(additions, deletions, CheckSummary(failed, running, passed))
 }

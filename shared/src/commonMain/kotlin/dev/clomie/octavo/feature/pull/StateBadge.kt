@@ -29,6 +29,10 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.badgeColor
+import dev.clomie.octavo.core.design.color
+import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.github.PullState
 
 /** GitHub と同じ表記の状態。押すと、変えられる先を選べる */
 @Composable
@@ -48,7 +52,7 @@ internal fun StateBadge(
             modifier =
                 Modifier
                     .clip(CircleShape)
-                    .background(pull.state.color(colors))
+                    .background(pull.state.badgeColor(colors))
                     .clickable(
                         enabled = actions.isNotEmpty() && !isChanging,
                         onClickLabel = "状態を変える",
@@ -89,23 +93,6 @@ internal fun StateBadge(
     }
 }
 
-private val PullState.glyph: Glyph
-    get() =
-        when (this) {
-            PullState.Draft -> Glyph.Draft
-            PullState.Open -> Glyph.Open
-            PullState.Merged -> Glyph.Merge
-            PullState.Closed -> Glyph.Close
-        }
-
-private fun PullState.color(colors: OctavoColors): Color =
-    when (this) {
-        PullState.Draft -> colors.line
-        PullState.Open -> colors.added
-        PullState.Merged -> colors.type
-        PullState.Closed -> colors.removed
-    }
-
 internal val PullAction.label: String
     get() =
         when (this) {
@@ -115,17 +102,15 @@ internal val PullAction.label: String
             PullAction.Reopen -> "Reopen"
         }
 
-internal val PullAction.glyph: Glyph
+/** 操作の後の PR の状態。操作のアイコンと色は、その状態と同じにする */
+private val PullAction.resultState: PullState
     get() =
         when (this) {
-            PullAction.Ready, PullAction.Reopen -> Glyph.Open
-            PullAction.ConvertToDraft -> Glyph.Draft
-            PullAction.Close -> Glyph.Close
+            PullAction.Ready, PullAction.Reopen -> PullState.Open
+            PullAction.ConvertToDraft -> PullState.Draft
+            PullAction.Close -> PullState.Closed
         }
 
-private fun PullAction.color(colors: OctavoColors): Color =
-    when (this) {
-        PullAction.Ready, PullAction.Reopen -> colors.added
-        PullAction.ConvertToDraft -> colors.subtle
-        PullAction.Close -> colors.removed
-    }
+internal val PullAction.glyph: Glyph get() = resultState.glyph
+
+private fun PullAction.color(colors: OctavoColors): Color = resultState.color(colors)

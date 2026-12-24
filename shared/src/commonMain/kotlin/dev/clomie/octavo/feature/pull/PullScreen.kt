@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
 import kotlin.time.Instant

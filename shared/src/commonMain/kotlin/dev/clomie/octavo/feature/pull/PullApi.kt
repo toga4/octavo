@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
@@ -42,8 +43,6 @@ data class Pull(
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 )
-
-enum class PullState { Draft, Open, Merged, Closed }
 
 /** PR の状態を変える操作 */
 enum class PullAction(
