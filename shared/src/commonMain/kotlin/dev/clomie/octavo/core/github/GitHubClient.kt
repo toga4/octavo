@@ -18,7 +18,6 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -75,6 +74,14 @@ class GitHubClient(
                 contentType(ContentType.Application.Json)
                 setBody(body.toString())
             }
+        return readingResponse { read(response, allowPartial, deserializer) }
+    }
+
+    private fun <T> read(
+        response: String,
+        allowPartial: Boolean,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
         val root = GitHubJson.parseToJsonElement(response).jsonObject
         val data = root["data"]?.takeUnless { it is JsonNull }
         val error =
@@ -126,8 +133,6 @@ class GitHubClient(
                 .jsonObject["message"]
                 ?.jsonPrimitive
                 ?.contentOrNull
-        } catch (_: SerializationException) {
-            null
         } catch (_: IllegalArgumentException) {
             null
         }
@@ -139,3 +144,11 @@ class GitHubClient(
 }
 
 internal val GitHubJson = Json { ignoreUnknownKeys = true }
+
+/** [block] で GitHub の応答を読む。読めなければ、アプリを落とさずに失敗として扱う */
+internal inline fun <T> readingResponse(block: () -> T): T =
+    try {
+        block()
+    } catch (_: IllegalArgumentException) {
+        throw GitHubException.Failed(HttpStatusCode.OK.value, "GitHub の応答を読めない")
+    }

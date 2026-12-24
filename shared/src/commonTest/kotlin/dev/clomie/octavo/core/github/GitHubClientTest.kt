@@ -79,6 +79,16 @@ class GitHubClientTest {
         }
 
     @Test
+    fun reportsUnreadableResponse() =
+        runTest {
+            for (response in listOf("<html>", "[]", """{"data":{}}""")) {
+                val client = client(engine { respond(response) })
+
+                assertFailsWith<GitHubException.Failed>(response) { client.graphql<ViewerData>("query") }
+            }
+        }
+
+    @Test
     fun reportsOffline() =
         runTest {
             val client = client(engine { throw IOException("unreachable") })

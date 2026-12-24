@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.login
 
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.GitHubJson
+import dev.clomie.octavo.core.github.readingResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.request.accept
@@ -13,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.io.IOException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -26,7 +27,6 @@ class DeviceFlow(
     private val clientId: String,
 ) {
     private val http = HttpClient(engine)
-    private val json = Json { ignoreUnknownKeys = true }
 
     /** GitHub の画面に入力するコードを受け取る */
     suspend fun requestCode(): DeviceCode {
@@ -36,7 +36,7 @@ class DeviceFlow(
             } catch (e: IOException) {
                 throw GitHubException.Offline(e)
             }
-        return json.decodeFromString(body)
+        return readingResponse { GitHubJson.decodeFromString(body) }
     }
 
     /** 利用者が GitHub の画面で答えるまで待つ */
@@ -44,19 +44,18 @@ class DeviceFlow(
         var interval = code.interval
         while (true) {
             delay(interval.seconds)
-            val response =
+            val body =
                 try {
-                    json.decodeFromString<TokenResponse>(
-                        post(
-                            "https://github.com/login/oauth/access_token",
-                            "device_code" to code.deviceCode,
-                            "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
-                        ),
+                    post(
+                        "https://github.com/login/oauth/access_token",
+                        "device_code" to code.deviceCode,
+                        "grant_type" to "urn:ietf:params:oauth:grant-type:device_code",
                     )
                 } catch (_: IOException) {
                     // ブラウザで操作している間は、OS がアプリの通信を止めることがある
                     continue
                 }
+            val response = readingResponse { GitHubJson.decodeFromString<TokenResponse>(body) }
             if (response.accessToken != null) return Answer.Approved(response.accessToken)
             when (response.error) {
                 "authorization_pending" -> Unit
