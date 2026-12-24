@@ -71,8 +71,16 @@ class StoredFormatTest {
                     """{"lineDisplay":"Scroll","codeSize":13}""",
                     default = DisplaySettings(),
                 )
+            val wrapped =
+                read(
+                    "display.json",
+                    serializer<DisplaySettings>(),
+                    """{"lineDisplay":"Wrap","codeSize":9}""",
+                    default = DisplaySettings(LineDisplay.Scroll, 14),
+                )
 
             assertEquals(DisplaySettings(LineDisplay.Scroll, 13), settings)
+            assertEquals(DisplaySettings(LineDisplay.Wrap, 9), wrapped)
         }
 
     private suspend fun <T> read(

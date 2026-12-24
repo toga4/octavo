@@ -35,7 +35,7 @@ class JsonFile<T>(
     /**
      * 保存した値を読む。ファイルが無ければ、既定の値にする。
      *
-     * 読めないファイルがあれば、次の [update] で上書きして内容を失わないように、名前を変えて残してから既定の値にする。
+     * 読めないファイルは、次の [update] が上書きして内容が消えないように、名前を変えて残してから既定の値にする。
      */
     suspend fun load() {
         mutex.withLock {
@@ -43,9 +43,9 @@ class JsonFile<T>(
         }
     }
 
-    private fun read(): T? {
-        if (!fileSystem.exists(path)) return null
-        return try {
+    private fun read(): T? =
+        try {
+            if (!fileSystem.exists(path)) return null
             format.decodeFromString(serializer, fileSystem.read(path) { readUtf8() })
         } catch (_: IOException) {
             setAside()
@@ -54,16 +54,15 @@ class JsonFile<T>(
             setAside()
             null
         }
-    }
 
     /** 読めなかったファイルを、同じディレクトリの、まだ無い名前へ移す。移せなくても、アプリは続ける */
     private fun setAside() {
-        val destination =
-            generateSequence(1) { it + 1 }.map { directory / "$name.broken-$it" }.first { !fileSystem.exists(it) }
         try {
+            val destination =
+                generateSequence(1) { it + 1 }.map { directory / "$name.broken-$it" }.first { !fileSystem.exists(it) }
             fileSystem.atomicMove(path, destination)
         } catch (_: IOException) {
-            // 移せなければ、読めなかったファイルは次の保存で上書きされる
+            // 移せなければ、次の保存が、読めなかったファイルを上書きする
         }
     }
 
