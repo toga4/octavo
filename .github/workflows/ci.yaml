@@ -35,15 +35,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6.5.0
         with:
           cache-provider: basic
-      - run: >-
-          ./gradlew
-          -Poctavo.versionCode="$GITHUB_RUN_NUMBER"
-          lintKotlin
-          :androidApp:lintRelease
-          :shared:testAndroidHostTest
-          :shared:jvmTest
-          :shared:compileKotlinIosSimulatorArm64
-          :androidApp:assembleRelease
+      - run: ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
