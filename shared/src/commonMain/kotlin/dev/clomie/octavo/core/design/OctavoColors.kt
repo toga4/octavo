@@ -1,0 +1,82 @@
+package dev.clomie.octavo.core.design
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+
+/**
+ * アプリの配色。
+ *
+ * [mark] は利用者が付けた印 (選んだ行・書いたコメント・それを渡すボタン) だけに使う。
+ * [added] と [removed] は差分の色と、成功・失敗の色を兼ねる。
+ */
+@Immutable
+data class OctavoColors(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val raised: Color,
+    val line: Color,
+    val text: Color,
+    val subtle: Color,
+    val mark: Color,
+    val onMark: Color,
+    val markBackground: Color,
+    val added: Color,
+    val addedBackground: Color,
+    val addedEmphasis: Color,
+    val removed: Color,
+    val removedBackground: Color,
+    val removedEmphasis: Color,
+    val keyword: Color,
+    val type: Color,
+    val comment: Color,
+)
+
+internal val DarkOctavoColors =
+    OctavoColors(
+        isDark = true,
+        background = Color(0xFF10151B),
+        surface = Color(0xFF18202A),
+        raised = Color(0xFF222D39),
+        line = Color(0xFF2E3B49),
+        text = Color(0xFFE7ECF1),
+        subtle = Color(0xFFA3B1BF),
+        mark = Color(0xFFF5C84B),
+        onMark = Color(0xFF1B1605),
+        markBackground = Color(0xFF453A16),
+        added = Color(0xFF7FDDB3),
+        addedBackground = Color(0xFF12352B),
+        addedEmphasis = Color(0xFF1F6650),
+        removed = Color(0xFFFFA3AB),
+        removedBackground = Color(0xFF43202A),
+        removedEmphasis = Color(0xFF7D3344),
+        keyword = Color(0xFF9DBBFF),
+        type = Color(0xFFCDB8F7),
+        comment = Color(0xFFA0AFBD),
+    )
+
+internal val LightOctavoColors =
+    OctavoColors(
+        isDark = false,
+        background = Color(0xFFFBFCFD),
+        surface = Color(0xFFEFF3F6),
+        raised = Color(0xFFE1E8EE),
+        line = Color(0xFFCBD5DE),
+        text = Color(0xFF141B22),
+        subtle = Color(0xFF4F5E6C),
+        mark = Color(0xFFF5C84B),
+        onMark = Color(0xFF1B1605),
+        markBackground = Color(0xFFFFEFB0),
+        added = Color(0xFF0F6B47),
+        addedBackground = Color(0xFFDDF5E9),
+        addedEmphasis = Color(0xFFA6E3C6),
+        removed = Color(0xFFA3202F),
+        removedBackground = Color(0xFFFCE3E5),
+        removedEmphasis = Color(0xFFF4B4BB),
+        keyword = Color(0xFF2347B5),
+        type = Color(0xFF6637AD),
+        comment = Color(0xFF54636F),
+    )
+
+internal val LocalOctavoColors = staticCompositionLocalOf { DarkOctavoColors }

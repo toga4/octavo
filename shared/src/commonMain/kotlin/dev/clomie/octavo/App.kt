@@ -1,24 +1,28 @@
 package dev.clomie.octavo
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.Logo
+import dev.clomie.octavo.core.design.OctavoTheme
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-        Surface(modifier = modifier.fillMaxSize()) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(text = "Octavo", style = MaterialTheme.typography.headlineLarge)
-            }
+    OctavoTheme {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier.fillMaxSize().background(OctavoTheme.colors.background),
+        ) {
+            Logo(40.dp)
+            Text(text = "Octavo", style = OctavoTheme.type.title.copy(fontSize = 28.sp, lineHeight = 34.sp))
         }
     }
 }
