@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.Hunk
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.coroutines.async
@@ -48,10 +49,12 @@ class DiffApi(
         coroutineScope {
             val firstPage = async { patches(ref, page = 1) }
             val pull = pull(ref)
-            val entries = pull.files.all { after -> pull(ref, after).files }
-            val generated = async { generatedPaths(ref, pull, entries) }
+            // 2 ページ目からは、GraphQL の続きを待たずに読み始める
             val lastPage = ((pull.changedFiles + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtMost(MAX_PAGES)
             val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
+            val entries = pull.files.all { after -> pull(ref, after).files }
+            // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は同じ順に並べて返す
+            val generated = async { generatedPaths(ref, pull, entries.take(MAX_PAGES * PAGE_SIZE)) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
@@ -113,20 +116,32 @@ class DiffApi(
             }.complete()
             .repository.pullRequest
 
-    /** GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。判定を読めないファイルは含めない */
+    /**
+     * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
+     *
+     * 判定は補助の情報で、読めなくても差分は読めるため、GitHub が返せなければ空にして、ファイル名だけで種類を決める。
+     * 判定を読めないファイルは含めない。
+     */
     private suspend fun generatedPaths(
         ref: PullRequestRef,
         pull: PullNode,
         entries: List<EntryNode>,
     ): Set<String> =
-        coroutineScope {
-            entries
-                .groupBy { if (it.changeType == "DELETED") pull.baseRefOid else pull.headRefOid }
-                .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
-                .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
-                .awaitAll()
-                .flatten()
-                .toSet()
+        try {
+            coroutineScope {
+                entries
+                    .groupBy { if (it.changeType == "DELETED") pull.baseRefOid else pull.headRefOid }
+                    .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
+                    .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
+                    .awaitAll()
+                    .flatten()
+                    .toSet()
+            }
+        } catch (e: GitHubException.SignedOut) {
+            // ログインが切れたときは、差分の読み込みも同じ理由で失敗するため、ここで隠さない
+            throw e
+        } catch (_: GitHubException) {
+            emptySet()
         }
 
     private suspend fun generatedPaths(

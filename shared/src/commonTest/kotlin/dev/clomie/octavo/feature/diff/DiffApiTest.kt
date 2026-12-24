@@ -3,14 +3,22 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class DiffApiTest {
@@ -69,6 +77,58 @@ class DiffApiTest {
         }
 
     @Test
+    fun decidesKindByNameWhenGeneratedStatusIsUnavailable() =
+        runTest {
+            val paths = listOf("api/Client.kt", "src/Line.kt", "yarn.lock")
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val fake =
+                FakeDiff(patches, paths.associateWith { "MODIFIED" }, setOf("api/Client.kt"), HttpStatusCode.BadGateway)
+
+            val diff = api(fake).load(ref)
+
+            assertEquals(
+                listOf(FileKind.Source, FileKind.Source, FileKind.Generated),
+                diff.files.map { it.kind },
+            )
+        }
+
+    @Test
+    fun failsWhenSignedOutWhileReadingGeneratedStatus() =
+        runTest {
+            val fake = FakeDiff(PATCHES, CHANGE_TYPES, emptySet(), HttpStatusCode.Unauthorized)
+
+            assertFailsWith<GitHubException.SignedOut> { api(fake).load(ref) }
+        }
+
+    @Test
+    fun readsRestPagesWithoutWaitingForAllGraphQlPages() =
+        runTest {
+            val paths = (1..250).map { "src/File$it.kt" }
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+            fake.holdsSecondEntriesPage = true
+
+            val diff = api(fake).load(ref)
+
+            assertEquals(paths, diff.files.map { it.path })
+        }
+
+    @Test
+    fun doesNotAskGeneratedStatusOfFilesBeyondRestLimit() =
+        runTest {
+            val paths = (1..3100).map { "src/File$it.kt" }
+            val patches =
+                paths.take(3000).map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+
+            val diff = api(fake).load(ref)
+
+            assertEquals(3000, diff.files.size)
+            assertEquals(100, diff.omittedFiles)
+            assertEquals(paths.take(3000).toSet(), fake.generatedQueries.toSet())
+        }
+
+    @Test
     fun readsLinesOfFile() =
         runTest {
             val engine = MockEngine { respond("a\r\nb\n\n") }
@@ -94,18 +154,34 @@ class DiffApiTest {
         private val patches: List<String>,
         private val changeTypes: Map<String, String>,
         private val generated: Set<String>,
+        /** 生成ファイルの判定を問い合わせたときの HTTP の状態 */
+        private val generatedStatus: HttpStatusCode = HttpStatusCode.OK,
     ) {
+        private val lock = Mutex()
+
+        /** REST の 2 ページ目の要求が届いた */
+        val secondPageRequested = CompletableDeferred<Unit>()
+
+        /** 生成ファイルの判定を問い合わせた path */
+        val generatedQueries = mutableListOf<String>()
+
+        /** true なら、GraphQL の 2 ページ目の応答を、REST の 2 ページ目の要求が届くまで返さない */
+        var holdsSecondEntriesPage = false
+
         fun engine() =
             MockEngine { request ->
                 val body = request.body.toByteArray().decodeToString()
                 val page = request.url.parameters["page"]?.toInt()
                 when {
                     page != null -> {
+                        if (page == 2) secondPageRequested.complete(Unit)
                         respond(patches.chunked(100)[page - 1].joinToString(",", "[", "]"))
                     }
 
                     "isGenerated" in body -> {
-                        val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }
+                        val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
+                        lock.withLock { generatedQueries += paths.map { it.second } }
+                        if (generatedStatus != HttpStatusCode.OK) return@MockEngine respondError(generatedStatus)
                         val files =
                             paths.joinToString { (index, path) ->
                                 """"f$index": {"isGenerated": ${path in generated}}"""
@@ -120,6 +196,10 @@ class DiffApiTest {
                                 ?.groupValues
                                 ?.get(1)
                                 ?.toInt() ?: 0
+                        if (start > 0 && holdsSecondEntriesPage) {
+                            // 待つ先の要求が届かなければ、この応答は時間切れになり、読み込みが失敗する
+                            withTimeout(HOLD_MILLIS) { secondPageRequested.await() }
+                        }
                         val entries = changeTypes.entries.drop(start).take(100)
                         val nodes =
                             entries.joinToString {
@@ -145,6 +225,7 @@ class DiffApiTest {
             val ViewedStates = mapOf("src/Line.kt" to "VIEWED", "src/New.kt" to "DISMISSED")
             val PathVariable = Regex(""""p(\d+)":"([^"]+)"""")
             val After = Regex(""""after":"(\d+)"""")
+            const val HOLD_MILLIS = 3_000L
         }
     }
 
