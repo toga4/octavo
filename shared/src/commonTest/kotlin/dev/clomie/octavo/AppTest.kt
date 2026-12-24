@@ -63,14 +63,9 @@ abstract class AppTest {
 
                         // 1 つ目のコードだけを承認する
                         "/login/oauth/access_token" -> {
-                            val answer =
-                                if (codes ==
-                                    1
-                                ) {
-                                    """"access_token":"token-1""""
-                                } else {
-                                    """"error":"slow_down","interval":60"""
-                                }
+                            val approved = """"access_token":"token-1""""
+                            val slowDown = """"error":"slow_down","interval":60"""
+                            val answer = if (codes == 1) approved else slowDown
                             respond("{$answer}")
                         }
 
