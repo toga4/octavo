@@ -18,6 +18,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
@@ -130,6 +132,14 @@ class GitHubClient(
             headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
         }
 
+    /**
+     * 同時に送る要求の数を絞る。
+     *
+     * OkHttp は同じホストへの同時の要求を 5 つまでにして、残りを待たせる。
+     * 待つ時間を [HttpTimeout] の時間切れに数えないように、要求を [http] に渡す前に、ここで順番を待つ。
+     */
+    private val permits = Semaphore(MAX_CONCURRENT_REQUESTS)
+
     private suspend fun send(
         method: HttpMethod,
         path: List<String>,
@@ -137,21 +147,24 @@ class GitHubClient(
     ): String {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
         try {
-            val response =
-                http.request {
-                    this.method = method
-                    url { appendPathSegments(path) }
-                    header(HttpHeaders.Accept, "application/vnd.github+json")
-                    bearerAuth(signedIn.token)
-                    configure()
+            val (status, text) =
+                permits.withPermit {
+                    val response =
+                        http.request {
+                            this.method = method
+                            url { appendPathSegments(path) }
+                            header(HttpHeaders.Accept, "application/vnd.github+json")
+                            bearerAuth(signedIn.token)
+                            configure()
+                        }
+                    response.status to response.bodyAsText()
                 }
-            val text = response.bodyAsText()
-            if (response.status == HttpStatusCode.Unauthorized) {
+            if (status == HttpStatusCode.Unauthorized) {
                 session.expire(signedIn.token)
                 throw GitHubException.SignedOut()
             }
-            if (!response.status.isSuccess()) {
-                throw GitHubException.BadStatus(response.status.value, errorMessage(text) ?: response.status.toString())
+            if (!status.isSuccess()) {
+                throw GitHubException.BadStatus(status.value, errorMessage(text) ?: status.toString())
             }
             return text
         } catch (e: IOException) {
@@ -173,6 +186,7 @@ class GitHubClient(
     private companion object {
         const val CONNECT_TIMEOUT_MILLIS = 10_000L
         const val REQUEST_TIMEOUT_MILLIS = 30_000L
+        const val MAX_CONCURRENT_REQUESTS = 5
     }
 }
 
