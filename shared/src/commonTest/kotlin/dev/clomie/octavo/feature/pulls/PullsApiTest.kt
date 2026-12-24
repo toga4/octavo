@@ -1,82 +1,148 @@
 package dev.clomie.octavo.feature.pulls
 
-import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.core.github.CheckSummary
-import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
+import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class PullsApiTest {
     @Test
     fun readsLists() =
         runTest {
-            val lists = api(LISTS).lists()
+            val lists = api { if ("author:@me" in it) page(item("a")) else page() }.lists()
 
             val item = lists.mine.single()
             assertEquals(PullRequestRef("toga4", "octavo", 42), item.ref)
             assertEquals("差分を読みやすくする", item.title)
-            assertEquals(
-                "hana-k",
-                item.reviewers
-                    .single()
-                    .actor.name,
-            )
-            assertEquals(1, item.unresolvedThreads)
+            assertEquals(listOf("hana-k"), item.reviewers.map { it.actor.name })
+            assertEquals(PartialCount(1), item.unresolvedThreads)
             assertEquals(Instant.parse("2026-01-02T03:04:05Z"), item.updatedAt)
             assertEquals(emptyList(), lists.requested)
+            assertNull(lists.error)
+        }
+
+    @Test
+    fun readsEveryPageOfLists() =
+        runTest {
+            val lists =
+                api {
+                    when {
+                        "author:@me" !in it -> page()
+                        "cursor-1" in it -> page(item("b"))
+                        else -> page(item("a"), next = "cursor-1")
+                    }
+                }.lists()
+
+            assertEquals(listOf("a", "b"), lists.mine.map { it.id })
+        }
+
+    @Test
+    fun reportsUnreadablePulls() =
+        runTest {
+            val lists = api { page("null", item("a"), error = "OAuth App access restrictions") }.lists()
+
+            assertEquals(listOf("a"), lists.mine.map { it.id })
+            assertEquals("OAuth App access restrictions", lists.error)
+        }
+
+    @Test
+    fun showsThatThreadsAreNotAllCounted() =
+        runTest {
+            val lists = api { page(item("a", hasMoreThreads = true)) }.lists()
+
+            assertEquals(
+                "1+",
+                lists.mine
+                    .single()
+                    .unresolvedThreads
+                    .toString(),
+            )
         }
 
     @Test
     fun readsStatuses() =
         runTest {
-            val statuses = api(STATUSES).statuses(listOf("a", "b"))
+            val response =
+                """{"data": {"nodes": [
+                  null,
+                  {"id": "a", "additions": 866, "deletions": 88, "mergeStateStatus": "CLEAN",
+                   "commits": {"nodes": [${commit(check("test", "SUCCESS"))}]}},
+                  {"id": "b", "additions": 1, "deletions": 0, "mergeStateStatus": "UNKNOWN",
+                   "commits": {"nodes": [{"commit": {"statusCheckRollup": null}}]}}
+                ]}, "errors": [{"message": "forbidden"}]}"""
 
             assertEquals(
                 mapOf(
                     "a" to PullStatus(866, 88, isMergeable = true, CheckSummary(emptyList(), running = 0, passed = 1)),
                     "b" to PullStatus(1, 0, isMergeable = false, CheckSummary(emptyList(), running = 0, passed = 0)),
                 ),
-                statuses,
+                api { response }.statuses(listOf("a", "b", "c")),
             )
         }
 
-    private suspend fun api(response: String): PullsApi {
-        val session = Session(FakeTokenStore("token-1")).apply { restore() }
-        return PullsApi(GitHubClient(MockEngine { respond(response) }, session))
+    @Test
+    fun readsEveryPageOfChecks() =
+        runTest {
+            val api =
+                api {
+                    if ("cursor-1" in it) {
+                        """{"data": {"node": {"commits": {"nodes": [${commit(check("lint", "FAILURE"))}]}}}}"""
+                    } else {
+                        """{"data": {"nodes": [
+                          {"id": "a", "additions": 1, "deletions": 0, "mergeStateStatus": "BLOCKED",
+                           "commits": {"nodes": [${commit(check("test", "SUCCESS"), next = "cursor-1")}]}}
+                        ]}}"""
+                    }
+                }
+
+            val checks = api.statuses(listOf("a")).getValue("a").checks
+
+            assertEquals(CheckSummary(failed = listOf("lint"), running = 0, passed = 1), checks)
+        }
+
+    private suspend fun api(answer: suspend (String) -> String) = PullsApi(fakeGitHub(answer))
+
+    private fun page(
+        vararg items: String,
+        next: String? = null,
+        error: String? = null,
+    ): String {
+        val errors = error?.let { """, "errors": [{"message": "$it"}]""" }.orEmpty()
+        return """{"data": {"search": ${nodes(*items, next = next)}}$errors}"""
     }
 
-    private companion object {
-        // 読む権限の無い PR は null になり、errors が付く
-        const val LISTS = """
-            {"data": {
-              "mine": {"nodes": [null, {
-                "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
-                "updatedAt": "2026-01-02T03:04:05Z",
-                "repository": {"name": "octavo", "owner": {"login": "toga4"}},
-                "author": {"__typename": "User", "login": "toga4", "avatarUrl": "https://example.com/a.png"},
-                "reviewRequests": {"nodes": [{"requestedReviewer": {"__typename": "User", "login": "hana-k"}}]},
-                "latestOpinionatedReviews": {"nodes": []},
-                "reviewThreads": {"nodes": [{"isResolved": true}, {"isResolved": false}]}
-              }]},
-              "requested": {"nodes": []}
-            }, "errors": [{"message": "forbidden"}]}
-        """
-        const val STATUSES = """
-            {"data": {"nodes": [
-              {"id": "a", "additions": 866, "deletions": 88, "mergeStateStatus": "CLEAN",
-               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [
-                 {"__typename": "CheckRun", "name": "test", "status": "COMPLETED", "conclusion": "SUCCESS",
-                  "startedAt": "2026-01-01T00:00:00Z", "checkSuite": {"app": {"name": "x"}, "workflowRun": null}}
-               ]}}}}]}},
-              {"id": "b", "additions": 1, "deletions": 0, "mergeStateStatus": "UNKNOWN",
-               "commits": {"nodes": [{"commit": {"statusCheckRollup": null}}]}}
-            ]}}
-        """
+    private fun item(
+        id: String,
+        hasMoreThreads: Boolean = false,
+    ) = """{
+          "id": "$id", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
+          "updatedAt": "2026-01-02T03:04:05Z",
+          "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+          "author": {"__typename": "User", "login": "toga4", "avatarUrl": "https://example.com/a.png"},
+          "reviewRequests": ${nodes("""{"requestedReviewer": {"__typename": "User", "login": "hana-k"}}""")},
+          "latestOpinionatedReviews": null,
+          "reviewThreads": ${
+        nodes(
+            """{"isResolved": true}""",
+            """{"isResolved": false}""",
+            next = "cursor-1".takeIf { hasMoreThreads },
+        )
     }
+        }"""
+
+    private fun commit(
+        check: String,
+        next: String? = null,
+    ) = """{"commit": {"statusCheckRollup": {"contexts": ${nodes(check, next = next)}}}}"""
+
+    private fun check(
+        name: String,
+        conclusion: String,
+    ) = """{"__typename": "CheckRun", "name": "$name", "status": "COMPLETED", "conclusion": "$conclusion"}"""
 }

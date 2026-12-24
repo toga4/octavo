@@ -8,7 +8,7 @@ class SettingsScreens {
     fun settings() =
         renderScreen("settings") {
             SettingsScreen(
-                opensLinks = true,
+                state = SettingsUiState(opensLinks = true),
                 onBack = {},
                 onOpenLinkSettings = {},
                 onOpenOrganizationAccess = {},

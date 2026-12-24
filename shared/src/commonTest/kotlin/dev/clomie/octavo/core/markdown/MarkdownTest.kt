@@ -81,6 +81,22 @@ class MarkdownTest {
     }
 
     @Test
+    fun keepsHashAttachedToWord() {
+        assertEquals(
+            listOf(MarkdownBlock.Heading(2, text("Use C#")), MarkdownBlock.Heading(2, text("題名"))),
+            parseMarkdown("## Use C#\n## 題名 ##"),
+        )
+    }
+
+    @Test
+    fun linksBadge() {
+        assertEquals(
+            listOf(MarkdownSpan("build", url = "https://example.com/ci"), MarkdownSpan(" の結果")),
+            spans("[![build](https://example.com/badge.svg)](https://example.com/ci) の結果"),
+        )
+    }
+
+    @Test
     fun ignoresMarkupInCode() {
         assertEquals(listOf(MarkdownSpan("**a** <b>", isCode = true)), spans("`**a** <b>`"))
     }
