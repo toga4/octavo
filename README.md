@@ -69,4 +69,4 @@ force push などで行の位置を追えなくなったコメントは、書い
 ## インストール
 
 main に push すると、GitHub Actions が署名済みの APK を [Releases](https://github.com/toga4/octavo/releases) に置く。
-Android 16 以上の端末のブラウザで GitHub にログインし、最新の Release の APK をダウンロードして開く。
+Android 17 以上の端末のブラウザで GitHub にログインし、最新の Release の APK をダウンロードして開く。
