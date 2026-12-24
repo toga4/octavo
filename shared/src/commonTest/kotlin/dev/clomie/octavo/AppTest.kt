@@ -75,6 +75,31 @@ abstract class AppTest {
         }
 
     @Test
+    fun opensDiffFromPull() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    when {
+                        request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
+                        "isGenerated" in body -> respond(GENERATED)
+                        "changeType" in body -> respond(ENTRIES)
+                        else -> respond(PULL)
+                    }
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+
+            onNodeWithText("差分").performClick()
+
+            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            onNodeWithContentDescription("PR の概要に戻る").performClick()
+            waitUntilExactlyOneExists(hasText("本文の文章"))
+        }
+
+    @Test
     fun opensLinkAfterSigningIn() =
         runComposeUiTest {
             val platform = FakePlatform { respond(PULL) }
@@ -106,6 +131,17 @@ abstract class AppTest {
               "updatedAt": "2026-01-02T03:04:05Z",
               "repository": {"name": "octavo", "owner": {"login": "toga4"}}
             }]}}}
+        """
+        const val ENTRIES = """
+            {"data": {"repository": {"pullRequest": {
+              "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "changedFiles": 1,
+              "files": {"nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
+            }}}}
+        """
+        const val GENERATED = """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
+        const val PATCHES = """
+            [{"filename": "DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0,
+              "patch": "@@ -1,2 +1,3 @@\n fun draw() {\n+    val hanging = 2\n }"}]
         """
         const val PULL = """
             {"data": {"repository": {"pullRequest": {

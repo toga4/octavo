@@ -6,6 +6,11 @@ sealed interface GitHubLink {
         val ref: PullRequestRef,
     ) : GitHubLink
 
+    /** PR の変更の全体。一部のコミットだけの差分は、対応する画面が無い */
+    data class Diff(
+        val ref: PullRequestRef,
+    ) : GitHubLink
+
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
         val url: String,
@@ -23,15 +28,16 @@ sealed interface GitHubLink {
         }
 
         private fun parse(url: String): GitHubLink? {
-            val (owner, repo, number) = PullUrl.matchEntire(url)?.destructured ?: return null
+            val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
             // Int に収まらない番号の PR は無い
-            return number.toIntOrNull()?.let { Pull(PullRequestRef(owner, repo, it)) }
+            val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
+            return if (page.isEmpty()) Pull(ref) else Diff(ref)
         }
 
         private val Url = Regex("""https?://[^\s<>"'`)\]、。」]+""")
         private val PullUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)/?(?:[?#].*)?""",
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)(/files|/changes)?/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
     }

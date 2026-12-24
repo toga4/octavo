@@ -21,6 +21,11 @@ sealed interface Route : NavKey {
     ) : Route
 
     @Serializable
+    data class Diff(
+        val ref: PullRequestRef,
+    ) : Route
+
+    @Serializable
     data object Settings : Route
 }
 

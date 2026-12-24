@@ -4,6 +4,9 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pulls.PullsApi
@@ -19,12 +22,27 @@ class AppContainer(
     private val gitHub = GitHubClient(platform.httpEngine, session)
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
+    val diffApi = DiffApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
+
+    val displaySettings =
+        JsonFile(
+            platform.fileSystem,
+            platform.dataDirectory / "display.json",
+            DisplaySettings.serializer(),
+            default = DisplaySettings(),
+        )
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 
     /** ほかのアプリや本文から開くように頼まれた URL。ログインが終わるまで待たせる */
     val links: Flow<GitHubLink> = mutableLinks.receiveAsFlow()
+
+    /** 端末に保存したものを読む。ログインの状態が分かると画面が出るため、最後に読む */
+    suspend fun restore() {
+        displaySettings.load()
+        session.restore()
+    }
 
     /** [text] が含む URL を開く */
     fun openLink(text: String) {

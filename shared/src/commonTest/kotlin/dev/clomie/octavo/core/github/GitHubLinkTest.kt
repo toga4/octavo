@@ -21,6 +21,15 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsDiff() {
+        listOf(
+            "https://github.com/toga4/octavo.app/pull/42/files",
+            "https://github.com/toga4/octavo.app/pull/42/changes#diff-0123abc",
+            "https://github.com/toga4/octavo.app/pull/42/files/?w=1",
+        ).forEach { assertEquals(GitHubLink.Diff(pull.ref), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
@@ -28,6 +37,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/pulls",
             "https://github.com/toga4/octavo/pull/42/checks",
             "https://github.com/toga4/octavo/pull/42/commits/abc1234",
+            "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",
             "https://github.com.example.com/toga4/octavo/pull/42",
             "https://example.com/?u=github.com/toga4/octavo/pull/42",

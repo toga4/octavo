@@ -1,0 +1,410 @@
+package dev.clomie.octavo.feature.diff
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
+
+/** 差分の画面でできる操作 */
+interface DiffActions {
+    fun back()
+
+    fun retry()
+
+    fun toggleKind(kind: FileKind)
+
+    fun toggleFile(path: String)
+
+    fun reveal(
+        path: String,
+        gap: DiffRow.Gap,
+    )
+
+    fun setCodeSize(size: Int)
+
+    fun openInBrowser(url: String)
+}
+
+@Composable
+fun DiffRoute(
+    viewModel: DiffViewModel,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings by viewModel.displaySettings.collectAsStateWithLifecycle()
+    val actions =
+        remember(viewModel, onBack, onOpenInBrowser) {
+            object : DiffActions {
+                override fun back() = onBack()
+
+                override fun retry() = viewModel.load()
+
+                override fun toggleKind(kind: FileKind) = viewModel.toggleKind(kind)
+
+                override fun toggleFile(path: String) = viewModel.toggleFile(path)
+
+                override fun reveal(
+                    path: String,
+                    gap: DiffRow.Gap,
+                ) = viewModel.reveal(path, gap)
+
+                override fun setCodeSize(size: Int) = viewModel.setCodeSize(size)
+
+                override fun openInBrowser(url: String) = onOpenInBrowser(url)
+            }
+        }
+    DiffScreen(state, settings, actions, modifier)
+}
+
+@Composable
+fun DiffScreen(
+    state: DiffUiState,
+    settings: DisplaySettings,
+    actions: DiffActions,
+    modifier: Modifier = Modifier,
+) {
+    var lineDisplay by rememberSaveable { mutableStateOf(settings.lineDisplay) }
+    Column(
+        modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        TitleBar(state, actions::back)
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        if (state.error != null) ErrorRow(state.error, actions::retry)
+        Box(Modifier.weight(1f)) {
+            FileList(state, lineDisplay, settings.codeSize, actions)
+            if (state.isLoading) {
+                GlyphIcon(
+                    Glyph.Running,
+                    "読み込み中",
+                    Modifier.align(Alignment.Center),
+                    size = 24.dp,
+                    tint = OctavoTheme.colors.subtle,
+                )
+            }
+            Toolbar(Modifier.align(Alignment.BottomEnd)) {
+                LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
+            }
+        }
+    }
+}
+
+@Composable
+private fun TitleBar(
+    state: DiffUiState,
+    onBack: () -> Unit,
+) {
+    Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphButton(Glyph.Back, "PR の概要に戻る", onBack, glyphSize = 19.dp)
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {
+                    append("#${state.ref.number} ")
+                }
+                append(state.title)
+            },
+            style = OctavoTheme.type.item.copy(fontWeight = FontWeight.SemiBold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun FileList(
+    state: DiffUiState,
+    lineDisplay: LineDisplay,
+    codeSize: Int,
+    actions: DiffActions,
+) {
+    val metrics = rememberCodeMetrics(codeSize)
+    val offsets = remember { mutableMapOf<String, HorizontalOffset>() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = maxWidth
+        LazyColumn(
+            state = rememberLazyListState(),
+            contentPadding = listPadding(),
+            modifier = Modifier.fillMaxSize().pinchToResize(codeSize, actions::setCodeSize),
+        ) {
+            for (kind in FileKind.entries) {
+                val files = state.files.filter { it.file.kind == kind }
+                if (files.isEmpty()) continue
+                // 種類が 1 つだけなら、分ける見出しは要らない
+                if (files.size < state.files.size && kind != FileKind.Source) {
+                    stickyHeader(key = "kind:$kind", contentType = "kind") {
+                        KindRow(kind, files, isOpen = kind in state.openKinds, onClick = { actions.toggleKind(kind) })
+                    }
+                }
+                if (kind in state.openKinds) {
+                    files.forEach { file ->
+                        val gutterWidth = metrics.gutterWidth(file.content.maxNumber)
+                        val isWrapped = lineDisplay == LineDisplay.Wrap
+                        val layout =
+                            FileLayout(
+                                metrics = metrics,
+                                gutterWidth = gutterWidth,
+                                contentWidth = (file.content.maxColumns + 1) * metrics.charWidth,
+                                columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
+                                offset = if (isWrapped) null else offsets.getOrPut(file.file.path, ::HorizontalOffset),
+                            )
+                        file(file, layout, state, actions)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun listPadding(): PaddingValues {
+    val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+    // 右下の操作に、最後の行が隠れないようにする
+    return PaddingValues(bottom = bottom.calculateBottomPadding() + 64.dp)
+}
+
+private fun LazyListScope.file(
+    state: DiffFileState,
+    layout: FileLayout,
+    diff: DiffUiState,
+    actions: DiffActions,
+) {
+    val path = state.file.path
+    stickyHeader(key = "file:$path", contentType = "file") {
+        FileHeader(state, onClick = { actions.toggleFile(path) })
+    }
+    if (!state.isOpen) return
+    if (state.file.hunks == null) {
+        item(key = "none:$path", contentType = "none") {
+            NoDiffRow { actions.openInBrowser("${diff.ref.url}/files") }
+        }
+        return
+    }
+    items(state.content.rows, key = { "$path:${it.key}" }, contentType = { it::class }) { row ->
+        when (row) {
+            is DiffRow.Line -> CodeLine(row, layout)
+            is DiffRow.Gap -> GapLine(row, state.loadingGap == row.index, layout, { actions.reveal(path, row) })
+        }
+    }
+}
+
+@Composable
+private fun KindRow(
+    kind: FileKind,
+    files: List<DiffFileState>,
+    isOpen: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Column(Modifier.background(colors.background)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = 34.dp)
+                    .padding(horizontal = 10.dp),
+        ) {
+            GlyphIcon(
+                if (isOpen) Glyph.Down else Glyph.Next,
+                if (isOpen) "閉じる" else "開く",
+                size = 14.dp,
+                tint = colors.subtle,
+                strokeWidth = 2.4f,
+            )
+            Text(
+                buildAnnotatedString {
+                    append(kind.label)
+                    withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
+                        append(" ${files.size}")
+                    }
+                },
+                style = OctavoTheme.type.label,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                "+${files.sumOf { it.file.additions }} −${files.sumOf { it.file.deletions }}",
+                style = OctavoTheme.type.metaCode,
+                color = colors.subtle,
+            )
+        }
+        HorizontalDivider(color = colors.line)
+    }
+}
+
+internal val FileKind.label: String
+    get() =
+        when (this) {
+            FileKind.Source -> "通常"
+            FileKind.Test -> "テスト"
+            FileKind.Generated -> "生成ファイル"
+        }
+
+@Composable
+private fun FileHeader(
+    state: DiffFileState,
+    onClick: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    val file = state.file
+    Column(Modifier.background(colors.surface)) {
+        HorizontalDivider(color = colors.line)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
+                    .heightIn(min = 34.dp)
+                    .padding(horizontal = 10.dp),
+        ) {
+            FileName(file, Modifier.weight(1f))
+            if (file.additions + file.deletions > 0) ChangeCount(file)
+        }
+    }
+}
+
+/** ファイルの名前とディレクトリ。名前を変えたファイルでは、前の場所も見せる */
+@Composable
+internal fun FileName(
+    file: DiffFile,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    Text(
+        buildAnnotatedString {
+            append(file.name)
+            withStyle(SpanStyle(color = colors.subtle, fontSize = 11.5.sp, fontWeight = FontWeight.Normal)) {
+                append(" ${file.directory}")
+                file.previousPath?.let { append(" ← $it") }
+            }
+        },
+        style = OctavoTheme.type.label,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun ChangeCount(file: DiffFile) {
+    val colors = OctavoTheme.colors
+    Text(
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = colors.added)) { append("+${file.additions} ") }
+            withStyle(SpanStyle(color = colors.removed)) { append("−${file.deletions}") }
+        },
+        style = OctavoTheme.type.metaCode,
+        maxLines = 1,
+    )
+}
+
+/** GitHub が差分を返さないファイル */
+@Composable
+private fun NoDiffRow(onClick: () -> Unit) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 10.dp),
+    ) {
+        Text("大きいファイルかバイナリ", style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
+        GlyphIcon(Glyph.External, "ブラウザで開く", tint = colors.subtle)
+    }
+}
+
+/** 差分の右下に浮かせる操作 */
+@Composable
+private fun Toolbar(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+        modifier =
+            modifier
+                .padding(insets)
+                .padding(end = 8.dp + insets.calculateEndPadding(LayoutDirection.Ltr), bottom = 12.dp)
+                .shadow(12.dp, CircleShape)
+                .background(OctavoTheme.colors.raised, CircleShape)
+                .padding(3.dp),
+    )
+}
+
+@Composable
+private fun LineDisplayButton(
+    lineDisplay: LineDisplay,
+    onChange: (LineDisplay) -> Unit,
+) {
+    when (lineDisplay) {
+        LineDisplay.Wrap -> {
+            GlyphButton(Glyph.Wrap, "折り返して表示中", { onChange(LineDisplay.Scroll) }, glyphSize = 16.dp)
+        }
+
+        LineDisplay.Scroll -> {
+            GlyphButton(Glyph.Scroll, "横に送って表示中", { onChange(LineDisplay.Wrap) }, glyphSize = 16.dp)
+        }
+    }
+}

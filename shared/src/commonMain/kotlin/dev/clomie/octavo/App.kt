@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -26,6 +27,8 @@ import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.feature.diff.DiffRoute
+import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
 import dev.clomie.octavo.feature.pull.PullNavigation
@@ -42,7 +45,7 @@ fun App(
     modifier: Modifier = Modifier,
 ) {
     val session by container.session.state.collectAsStateWithLifecycle()
-    LaunchedEffect(container) { container.session.restore() }
+    LaunchedEffect(container) { container.restore() }
     val uriHandler =
         remember(container) {
             object : UriHandler {
@@ -80,8 +83,15 @@ private fun SignedInApp(container: AppContainer) {
         container.links.collect { link ->
             when (link) {
                 is GitHubLink.Pull -> {
-                    val route = Route.Pull(link.ref)
-                    if (backStack.lastOrNull() != route) backStack.add(route)
+                    backStack.open(Route.Pull(link.ref))
+                }
+
+                is GitHubLink.Diff -> {
+                    // 差分から戻ると、同じ PR の概要が出るようにする
+                    if (backStack.lastOrNull() != Route.Diff(link.ref)) {
+                        backStack.open(Route.Pull(link.ref))
+                        backStack.add(Route.Diff(link.ref))
+                    }
                 }
 
                 is GitHubLink.Unsupported -> {
@@ -115,7 +125,9 @@ private fun SignedInApp(container: AppContainer) {
                                     backStack.removeLastOrNull()
                                 }
 
-                                override fun openDiff() = openInBrowser("${route.ref.url}/files")
+                                override fun openDiff() {
+                                    backStack.add(Route.Diff(route.ref))
+                                }
 
                                 override fun openInBrowser(url: String) = container.platform.openInBrowser(url)
 
@@ -123,13 +135,24 @@ private fun SignedInApp(container: AppContainer) {
                             },
                     )
                 }
+                entry<Route.Diff> { route ->
+                    DiffRoute(
+                        viewModel =
+                            viewModel { DiffViewModel(route.ref, container.diffApi, container.displaySettings) },
+                        onBack = { backStack.removeLastOrNull() },
+                        onOpenInBrowser = container.platform::openInBrowser,
+                    )
+                }
                 entry<Route.Settings> {
+                    val display by container.displaySettings.state.collectAsStateWithLifecycle()
                     var opensLinks by remember { mutableStateOf(container.platform.opensGitHubLinks()) }
                     // OS の設定で切り替えて戻ったときに読み直す
                     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
                         opensLinks = container.platform.opensGitHubLinks()
                     }
                     SettingsScreen(
+                        display = display,
+                        onChangeDisplay = { scope.launch { container.displaySettings.update { _ -> it } } },
                         opensLinks = opensLinks,
                         onBack = { backStack.removeLastOrNull() },
                         onOpenLinkSettings = container.platform::openLinkSettings,
@@ -141,4 +164,9 @@ private fun SignedInApp(container: AppContainer) {
                 }
             },
     )
+}
+
+/** 同じ画面を続けて重ねない */
+private fun MutableList<NavKey>.open(route: Route) {
+    if (lastOrNull() != route) add(route)
 }
