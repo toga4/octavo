@@ -27,6 +27,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -41,8 +42,8 @@ class DiffViewModelTest : ViewModelTest() {
     private val requests = mutableListOf<String>()
     private val fileSystem = FakeFileSystem()
     private val settings =
-        JsonFile(fileSystem, "/data".toPath(), "display.json", DisplaySettings.serializer(), DisplaySettings())
-    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", Notes.serializer(), Notes())
+        JsonFile(fileSystem, "/data".toPath(), "display.json", serializer<DisplaySettings>(), DisplaySettings())
+    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", serializer<Notes>(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
     private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""

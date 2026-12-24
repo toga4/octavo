@@ -9,6 +9,7 @@ import dev.clomie.octavo.nodes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -66,7 +67,7 @@ class PullsViewModelTest : ViewModelTest() {
     private suspend fun viewModel() =
         PullsViewModel(
             PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
-            JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", Notes.serializer(), Notes()),
+            JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
         )
 
     private companion object {

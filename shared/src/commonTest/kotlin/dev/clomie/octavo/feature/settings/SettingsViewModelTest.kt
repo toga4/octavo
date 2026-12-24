@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.storage.JsonFile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -17,7 +18,7 @@ import kotlin.test.assertIs
 class SettingsViewModelTest : ViewModelTest() {
     private val session = Session(FakeTokenStore("token-1"))
     private val displaySettings =
-        JsonFile(FakeFileSystem(), "/data".toPath(), "display.json", DisplaySettings.serializer(), DisplaySettings())
+        JsonFile(FakeFileSystem(), "/data".toPath(), "display.json", serializer<DisplaySettings>(), DisplaySettings())
 
     @Test
     fun readsSystemSettingAgain() {
