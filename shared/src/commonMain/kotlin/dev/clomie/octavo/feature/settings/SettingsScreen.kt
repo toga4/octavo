@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -23,7 +24,9 @@ import dev.clomie.octavo.core.design.OctavoTheme
 
 @Composable
 fun SettingsScreen(
+    opensLinks: Boolean,
     onBack: () -> Unit,
+    onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
@@ -34,9 +37,21 @@ fun SettingsScreen(
             Text("設定", style = OctavoTheme.type.heading)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
-        ActionRow(Glyph.Lock, "組織のアクセス", Glyph.External, onOpenOrganizationAccess)
+        ActionRow(
+            Glyph.Link,
+            "PR のリンクを Octavo で開く",
+            trailing = { CheckMark(opensLinks) },
+            onClick = onOpenLinkSettings,
+        )
         HorizontalDivider(color = OctavoTheme.colors.line)
-        ActionRow(Glyph.Person, "ログアウト", trailing = null, onSignOut)
+        ActionRow(
+            Glyph.Lock,
+            "組織のアクセス",
+            trailing = { GlyphIcon(Glyph.External, contentDescription = null, tint = OctavoTheme.colors.subtle) },
+            onClick = onOpenOrganizationAccess,
+        )
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        ActionRow(Glyph.Person, "ログアウト", onClick = onSignOut)
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
 }
@@ -45,8 +60,8 @@ fun SettingsScreen(
 private fun ActionRow(
     glyph: Glyph,
     label: String,
-    trailing: Glyph?,
     onClick: () -> Unit,
+    trailing: @Composable () -> Unit = {},
 ) {
     val colors = OctavoTheme.colors
     Row(
@@ -61,6 +76,6 @@ private fun ActionRow(
     ) {
         GlyphIcon(glyph, contentDescription = null, tint = colors.subtle)
         Text(label, style = OctavoTheme.type.item, modifier = Modifier.weight(1f))
-        if (trailing != null) GlyphIcon(trailing, contentDescription = null, tint = colors.subtle)
+        trailing()
     }
 }

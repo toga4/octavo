@@ -21,6 +21,10 @@ class FakePlatform(
     override fun copyText(text: String) {
         copied += text
     }
+
+    override fun opensGitHubLinks() = false
+
+    override fun openLinkSettings() = Unit
 }
 
 class FakeTokenStore(

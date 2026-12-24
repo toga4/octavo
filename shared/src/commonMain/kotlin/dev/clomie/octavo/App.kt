@@ -7,11 +7,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -20,6 +24,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
@@ -41,7 +46,7 @@ fun App(
     val uriHandler =
         remember(container) {
             object : UriHandler {
-                override fun openUri(uri: String) = container.platform.openInBrowser(uri)
+                override fun openUri(uri: String) = container.openLink(uri)
             }
         }
     OctavoTheme {
@@ -71,6 +76,20 @@ fun App(
 private fun SignedInApp(container: AppContainer) {
     val scope = rememberCoroutineScope()
     val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
+    LaunchedEffect(container, backStack) {
+        container.links.collect { link ->
+            when (link) {
+                is GitHubLink.Pull -> {
+                    val route = Route.Pull(link.ref)
+                    if (backStack.lastOrNull() != route) backStack.add(route)
+                }
+
+                is GitHubLink.Unsupported -> {
+                    container.platform.openInBrowser(link.url)
+                }
+            }
+        }
+    }
     NavDisplay(
         backStack = backStack,
         entryDecorators =
@@ -105,8 +124,15 @@ private fun SignedInApp(container: AppContainer) {
                     )
                 }
                 entry<Route.Settings> {
+                    var opensLinks by remember { mutableStateOf(container.platform.opensGitHubLinks()) }
+                    // OS の設定で切り替えて戻ったときに読み直す
+                    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+                        opensLinks = container.platform.opensGitHubLinks()
+                    }
                     SettingsScreen(
+                        opensLinks = opensLinks,
                         onBack = { backStack.removeLastOrNull() },
+                        onOpenLinkSettings = container.platform::openLinkSettings,
                         onOpenOrganizationAccess = {
                             container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL)
                         },
