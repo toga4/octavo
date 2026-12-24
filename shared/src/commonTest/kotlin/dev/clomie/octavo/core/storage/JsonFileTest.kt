@@ -10,7 +10,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import okio.ForwardingFileSystem
 import okio.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -51,6 +53,53 @@ class JsonFileTest {
         }
 
     @Test
+    fun keepsBrokenFileAfterUpdate() =
+        runTest {
+            fileSystem.createDirectories(directory)
+            fileSystem.write(path) { writeUtf8("[1") }
+            val file = newFile()
+            file.load()
+
+            file.update { it + "b" }
+
+            assertEquals(listOf("a", "b"), newFile().apply { load() }.state.value)
+            assertEquals(listOf("[1"), brokenContents())
+        }
+
+    @Test
+    fun keepsEveryBrokenFile() =
+        runTest {
+            for (content in listOf("[1", "{}")) {
+                fileSystem.createDirectories(directory)
+                fileSystem.write(path) { writeUtf8(content) }
+                val file = newFile()
+                file.load()
+                file.update { it + "b" }
+            }
+
+            assertEquals(listOf("[1", "{}"), brokenContents())
+        }
+
+    @Test
+    fun usesDefaultWhenBrokenFileCannotBeRenamed() =
+        runTest {
+            fileSystem.createDirectories(directory)
+            fileSystem.write(path) { writeUtf8("[1") }
+            val unmovable =
+                object : ForwardingFileSystem(fileSystem) {
+                    override fun atomicMove(
+                        source: Path,
+                        target: Path,
+                    ) = throw IOException("denied")
+                }
+
+            val file = JsonFile(unmovable, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
+            file.load()
+
+            assertEquals(listOf("a"), file.state.value)
+        }
+
+    @Test
     fun keepsPreviousValueWhenWritingFails() =
         runTest {
             val file = newFile()
@@ -75,6 +124,14 @@ class JsonFileTest {
             assertEquals(listOf("a", "b"), file.state.value)
             assertEquals(listOf("a", "b"), reopened.state.value)
         }
+
+    /** 読めずに名前を変えて残したファイルの内容。残した順に並べる */
+    private fun brokenContents() =
+        fileSystem
+            .list(directory)
+            .filter { it != path }
+            .sortedBy { it.name }
+            .map { fileSystem.read(it) { readUtf8() } }
 
     private fun newFile(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
         JsonFile(fileSystem, directory, "names.json", ListSerializer(String.serializer()), listOf("a"), dispatcher)

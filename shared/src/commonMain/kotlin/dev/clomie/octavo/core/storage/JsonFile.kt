@@ -19,7 +19,7 @@ import okio.Path
 class JsonFile<T>(
     private val fileSystem: FileSystem,
     private val directory: Path,
-    name: String,
+    private val name: String,
     private val serializer: KSerializer<T>,
     private val default: T,
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
@@ -32,19 +32,38 @@ class JsonFile<T>(
     private val mutableState = MutableStateFlow(default)
     val state: StateFlow<T> = mutableState.asStateFlow()
 
-    /** 保存した値を読む。ファイルが無いか壊れていれば、既定の値にする */
+    /**
+     * 保存した値を読む。ファイルが無ければ、既定の値にする。
+     *
+     * 読めないファイルがあれば、次の [update] で上書きして内容を失わないように、名前を変えて残してから既定の値にする。
+     */
     suspend fun load() {
         mutex.withLock {
-            mutableState.value =
-                withContext(dispatcher) {
-                    try {
-                        format.decodeFromString(serializer, fileSystem.read(path) { readUtf8() })
-                    } catch (_: IOException) {
-                        default
-                    } catch (_: IllegalArgumentException) {
-                        default
-                    }
-                }
+            mutableState.value = withContext(dispatcher) { read() ?: default }
+        }
+    }
+
+    private fun read(): T? {
+        if (!fileSystem.exists(path)) return null
+        return try {
+            format.decodeFromString(serializer, fileSystem.read(path) { readUtf8() })
+        } catch (_: IOException) {
+            setAside()
+            null
+        } catch (_: IllegalArgumentException) {
+            setAside()
+            null
+        }
+    }
+
+    /** 読めなかったファイルを、同じディレクトリの、まだ無い名前へ移す。移せなくても、アプリは続ける */
+    private fun setAside() {
+        val destination =
+            generateSequence(1) { it + 1 }.map { directory / "$name.broken-$it" }.first { !fileSystem.exists(it) }
+        try {
+            fileSystem.atomicMove(path, destination)
+        } catch (_: IOException) {
+            // 移せなければ、読めなかったファイルは次の保存で上書きされる
         }
     }
 
