@@ -29,6 +29,11 @@ sealed interface Route : NavKey {
     ) : Route
 
     @Serializable
+    data class Talk(
+        val ref: PullRequestRef,
+    ) : Route
+
+    @Serializable
     data object Settings : Route
 }
 

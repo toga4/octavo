@@ -11,6 +11,7 @@ import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pulls.PullsApi
+import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -24,6 +25,7 @@ class AppContainer(
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
     val diffApi = DiffApi(gitHub)
+    val talkApi = TalkApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     val displaySettings =

@@ -40,6 +40,7 @@ fun PullRoute(
     viewModel: PullViewModel,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
+    onOpenTalk: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -52,6 +53,7 @@ fun PullRoute(
         onPerform = viewModel::perform,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
+        onOpenTalk = onOpenTalk,
         onOpenInBrowser = onOpenInBrowser,
         onCopy = onCopy,
         modifier = modifier,
@@ -66,6 +68,7 @@ fun PullScreen(
     onPerform: (PullAction) -> Unit,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
+    onOpenTalk: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -93,7 +96,11 @@ fun PullScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             ) {
-                if (pull != null) Content(pull, state.progress.isChanging, onPerform, onOpenInBrowser, onCopy, now)
+                if (pull !=
+                    null
+                ) {
+                    Content(pull, state.progress.isChanging, onPerform, onOpenTalk, onOpenInBrowser, onCopy, now)
+                }
             }
         }
         if (pull != null) {
@@ -108,6 +115,7 @@ private fun Content(
     pull: Pull,
     isChanging: Boolean,
     onPerform: (PullAction) -> Unit,
+    onOpenTalk: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     now: Instant,
@@ -120,7 +128,7 @@ private fun Content(
         HorizontalDivider(color = OctavoTheme.colors.line)
         PeopleLine(
             pull = pull,
-            onOpenThreads = { onOpenInBrowser(pull.ref.url) },
+            onOpenTalk = onOpenTalk,
             onOpenCommits = { onOpenInBrowser("${pull.ref.url}/commits") },
         )
         HorizontalDivider(color = OctavoTheme.colors.line)

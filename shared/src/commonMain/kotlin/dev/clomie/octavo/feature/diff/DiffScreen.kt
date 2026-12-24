@@ -129,7 +129,7 @@ private fun TitleBar(
     onBack: () -> Unit,
 ) {
     Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "PR の概要に戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {

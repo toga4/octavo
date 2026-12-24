@@ -10,8 +10,8 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 ## 状況
 
-アプリ名だけを表示する空のアプリがある。
-下に書く機能は、まだ作っていない。
+「最初に作る範囲」の機能が動く。
+「その次に作る範囲」の機能は、まだ作っていない。
 
 ## 作る機能
 
@@ -22,6 +22,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 - ほかのアプリからの起動。PR のリンクと、Android の共有メニューから PR を開く
 - PR の差分の表示
 - 差分へのコメントを端末に書きため、Claude に貼る文にまとめてコピーする
+- PR の会話の閲覧。未解決のものを先に見せ、コードへのコメントから差分のその行を開く
 - PR の状態の変更。Draft・Open・Closed を、GitHub と同じ表記と色の印で示し、押して切り替える
 
 ### その次に作る範囲
@@ -31,7 +32,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 1. CI の結果。失敗したチェックを先に並べ、原因のログの行を見せる。選んだ失敗を、差分のコメントと一緒に Claude に渡せる
 2. マージ
 3. ほかの人の PR のレビュー。コメント、Approve、Request changes を送る
-4. PR の本文と会話の閲覧、返信、スレッドの resolve
+4. PR の会話への返信、コメントの投稿、スレッドの resolve
 5. コミットごとの差分と、自分が書いたコメントの対応状況の一覧
 6. レビュアーとラベルの設定、PR の本文とコメントの編集
 
