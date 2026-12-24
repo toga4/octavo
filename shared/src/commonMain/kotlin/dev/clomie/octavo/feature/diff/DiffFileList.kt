@@ -26,10 +26,10 @@ import dev.clomie.octavo.core.settings.LineDisplay
 internal fun FileList(
     state: DiffUiState,
     listState: DiffListState,
-    codeSize: Int,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
 ) {
+    val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
     val sections = remember(state.files, state.openKinds) { state.sections() }
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })

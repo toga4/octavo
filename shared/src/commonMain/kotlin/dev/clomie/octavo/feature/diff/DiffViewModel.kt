@@ -26,9 +26,8 @@ class DiffViewModel(
     private val settings: JsonFile<DisplaySettings>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DiffUiState(ref))
+    private val mutableState = MutableStateFlow(DiffUiState(ref, settings.state.value))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
-    val displaySettings: StateFlow<DisplaySettings> = settings.state
 
     private var pullId = ""
     private var headCommit = ""
@@ -42,6 +41,9 @@ class DiffViewModel(
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
     init {
+        viewModelScope.launch {
+            settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+        }
         load()
     }
 
@@ -160,6 +162,7 @@ class DiffViewModel(
 
 data class DiffUiState(
     val ref: PullRequestRef,
+    val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
     val files: List<DiffFileState> = emptyList(),
     val openKinds: Set<FileKind> = emptySet(),
