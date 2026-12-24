@@ -217,7 +217,7 @@ abstract class AppTest {
             waitUntil { platform.opened == listOf("https://github.com/toga4/octavo/issues/1") }
         }
 
-    private companion object {
+    protected companion object {
         const val PULLS = """
             {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{
               "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,

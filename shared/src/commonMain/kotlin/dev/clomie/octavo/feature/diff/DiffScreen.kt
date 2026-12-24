@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -30,14 +32,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.diff.DiffPosition
 
 @Composable
@@ -75,54 +75,79 @@ fun DiffScreen(
         draft.clearText()
         currentOnPerform(NoteAction.DraftCleared)
     }
-    if (panel != null) {
-        NavigationBackHandler(
-            rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = { panel = null },
-        )
-    }
-    when (panel) {
-        DiffPanel.Files -> {
-            DiffFilesPanel(
-                state = state,
-                treeState = treeState,
-                onSelect = {
-                    onPerform(DiffAction.Show(DiffPosition(it)))
-                    panel = null
-                },
-                onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
-                onClose = { panel = null },
-                modifier = modifier,
-            )
-        }
+    // パネルは画面の遷移と同じ動きで開閉し、「戻る」の操作でも閉じる
+    val layers = remember(panel) { listOfNotNull(DiffLayer.Lines, panel?.let(DiffLayer::Panel)) }
+    ScreenNavDisplay(layers, onBack = { panel = null }, modifier) { layer ->
+        when (layer) {
+            DiffLayer.Lines -> {
+                DiffBody(state, listState, draft, onPerform, onBack, onOpenInBrowser, onOpenPanel = { panel = it })
+            }
 
-        DiffPanel.Notes -> {
-            NotesPanel(state.ref.number, state.orderedNotes, onPerform, onCopy, onClose = { panel = null }, modifier)
-        }
+            is DiffLayer.Panel -> {
+                when (layer.panel) {
+                    DiffPanel.Files -> {
+                        DiffFilesPanel(
+                            state = state,
+                            treeState = treeState,
+                            onSelect = {
+                                onPerform(DiffAction.Show(DiffPosition(it)))
+                                panel = null
+                            },
+                            onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
+                            onClose = { panel = null },
+                        )
+                    }
 
-        null -> {
-            val anchor = state.selectionAnchor
-            Column(
-                modifier
-                    .fillMaxSize()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ),
-            ) {
-                TitleBar(state, onBack)
-                HorizontalDivider(color = OctavoTheme.colors.line)
-                state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-                Box(Modifier.weight(1f)) {
-                    FileList(state, listState, onPerform, onOpenInBrowser)
-                    if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-                    if (anchor == null) {
-                        DiffToolbar(state, listState, onOpenPanel = { panel = it }, Modifier.align(Alignment.BottomEnd))
+                    DiffPanel.Notes -> {
+                        NotesPanel(
+                            state.ref.number,
+                            state.orderedNotes,
+                            onPerform,
+                            onCopy,
+                            onClose = { panel = null },
+                        )
                     }
                 }
-                if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, onPerform)
             }
         }
     }
+}
+
+@Composable
+private fun DiffBody(
+    state: DiffUiState,
+    listState: DiffListState,
+    draft: TextFieldState,
+    onPerform: (DiffAction) -> Unit,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onOpenPanel: (DiffPanel) -> Unit,
+) {
+    val anchor = state.selectionAnchor
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        TitleBar(state, onBack)
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+        Box(Modifier.weight(1f)) {
+            FileList(state, listState, onPerform, onOpenInBrowser)
+            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+            if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
+        }
+        if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, onPerform)
+    }
+}
+
+/** 差分の上に重ねる画面の並び。先頭は差分で、パネルを開くと、その上に重なる */
+private sealed interface DiffLayer {
+    data object Lines : DiffLayer
+
+    data class Panel(
+        val panel: DiffPanel,
+    ) : DiffLayer
 }
 
 /** 差分に重ねて開く画面 */
