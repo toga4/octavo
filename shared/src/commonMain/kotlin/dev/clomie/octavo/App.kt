@@ -102,7 +102,7 @@ private fun SignedInApp(container: AppContainer) {
                 entry<Route.Pulls> {
                     PullsRoute(
                         viewModel = viewModel { PullsViewModel(container.pullsApi) },
-                        onOpenPull = { backStack.add(Route.Pull(it)) },
+                        onOpenPull = { pull -> backStack.add(Route.Pull(pull)) },
                         onOpenSettings = { backStack.add(Route.Settings) },
                     )
                 }
