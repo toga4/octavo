@@ -31,12 +31,12 @@ class ReviewerTest {
                         """{"requestedReviewer":{"__typename":"Team","name":"core"}}""",
                         """{"requestedReviewer":null}""",
                     ),
-                latestReviews = Nodes(),
+                latestReviews = null,
             )
 
         assertEquals(listOf(Actor("core", avatarUrl = null, isPerson = false)), reviewers.map { it.actor })
     }
 
     private inline fun <reified T> nodes(vararg nodes: String): Nodes<T> =
-        GitHubJson.decodeFromString("""{"nodes":[${nodes.joinToString()}]}""")
+        GitHubJson.decodeFromString("""{"pageInfo":{"hasNextPage":false},"nodes":[${nodes.joinToString()}]}""")
 }

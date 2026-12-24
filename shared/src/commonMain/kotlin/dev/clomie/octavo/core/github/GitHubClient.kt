@@ -18,13 +18,14 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -47,23 +48,17 @@ class GitHubClient(
             }
         }
 
-    /**
-     * GraphQL を呼び、`data` を [T] として返す。
-     *
-     * [allowPartial] を true にすると、一部の項目だけが読めないときに、読めた項目を返す。
-     */
+    /** GraphQL を呼び、`data` を [T] として返す。[T] に必ず要る項目が null なら、GitHub が返した理由を添えて失敗にする */
     suspend inline fun <reified T> graphql(
         query: String,
-        allowPartial: Boolean = false,
         noinline variables: JsonObjectBuilder.() -> Unit = {},
-    ): T = graphql(query, buildJsonObject(variables), allowPartial, serializer<T>())
+    ): GraphQlResponse<T> = graphql(query, buildJsonObject(variables), serializer<T>())
 
     suspend fun <T> graphql(
         query: String,
         variables: JsonObject,
-        allowPartial: Boolean,
         deserializer: DeserializationStrategy<T>,
-    ): T {
+    ): GraphQlResponse<T> {
         val body =
             buildJsonObject {
                 put("query", query)
@@ -74,28 +69,24 @@ class GitHubClient(
                 contentType(ContentType.Application.Json)
                 setBody(body.toString())
             }
-        return readingResponse { read(response, allowPartial, deserializer) }
+        val envelope = readingResponse { GitHubJson.decodeFromString<Envelope>(response) }
+        val error = envelope.errors.firstOrNull()?.message
+        try {
+            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), error)
+        } catch (e: IllegalArgumentException) {
+            throw error?.let(GitHubException::Refused) ?: GitHubException.Unreadable(e)
+        }
     }
 
-    private fun <T> read(
-        response: String,
-        allowPartial: Boolean,
-        deserializer: DeserializationStrategy<T>,
-    ): T {
-        val root = GitHubJson.parseToJsonElement(response).jsonObject
-        val data = root["data"]?.takeUnless { it is JsonNull }
-        val error =
-            root["errors"]
-                ?.jsonArray
-                ?.firstOrNull()
-                ?.jsonObject
-                ?.get("message")
-                ?.jsonPrimitive
-                ?.contentOrNull
-        if (data == null || (error != null && !allowPartial)) {
-            throw GitHubException.Failed(HttpStatusCode.OK.value, error ?: "GitHub の応答に data が無い")
-        }
-        return GitHubJson.decodeFromJsonElement(deserializer, data)
+    @Serializable
+    private class Envelope(
+        val data: JsonElement = JsonNull,
+        val errors: List<Error> = emptyList(),
+    ) {
+        @Serializable
+        class Error(
+            val message: String,
+        )
     }
 
     private suspend fun send(
@@ -114,11 +105,11 @@ class GitHubClient(
                 }
             val text = response.bodyAsText()
             if (response.status == HttpStatusCode.Unauthorized) {
-                session.signOut()
+                session.expire(signedIn.token)
                 throw GitHubException.SignedOut()
             }
             if (!response.status.isSuccess()) {
-                throw GitHubException.Failed(response.status.value, errorMessage(text) ?: response.status.toString())
+                throw GitHubException.BadStatus(response.status.value, errorMessage(text) ?: response.status.toString())
             }
             return text
         } catch (e: IOException) {
@@ -149,6 +140,6 @@ internal val GitHubJson = Json { ignoreUnknownKeys = true }
 internal inline fun <T> readingResponse(block: () -> T): T =
     try {
         block()
-    } catch (_: IllegalArgumentException) {
-        throw GitHubException.Failed(HttpStatusCode.OK.value, "GitHub の応答を読めない")
+    } catch (e: IllegalArgumentException) {
+        throw GitHubException.Unreadable(e)
     }

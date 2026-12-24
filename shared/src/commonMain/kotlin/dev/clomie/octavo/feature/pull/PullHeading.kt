@@ -22,7 +22,7 @@ import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.time.toShortText
+import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
 /** 状態・作成者・作成した時刻 */
@@ -49,7 +49,7 @@ internal fun IdentityLine(
             Text(pull.author.name, style = type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(
-            "${(now - pull.createdAt).toShortText()}前",
+            (now - pull.createdAt).toAgoText(),
             style = type.label.copy(fontWeight = FontWeight.Normal),
             color = OctavoTheme.colors.subtle,
             maxLines = 1,

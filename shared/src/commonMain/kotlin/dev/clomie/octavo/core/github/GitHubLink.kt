@@ -18,7 +18,7 @@ sealed interface GitHubLink {
          * 共有メニューから渡される文は、URL の前後に題名などを含むことがある。
          */
         fun find(text: String): GitHubLink? {
-            val urls = Url.findAll(text).map { it.value }.toList()
+            val urls = Url.findAll(text).map { it.value.trimEnd { char -> char in PUNCTUATION } }.toList()
             return urls.firstNotNullOfOrNull(::parse) ?: urls.firstOrNull()?.let(::Unsupported)
         }
 
@@ -27,6 +27,9 @@ sealed interface GitHubLink {
             // Int に収まらない番号の PR は無い
             return number.toIntOrNull()?.let { Pull(PullRequestRef(owner, repo, it)) }
         }
+
+        /** URL のすぐ後ろに書いた、文の区切り */
+        private const val PUNCTUATION = ".,;:!?"
 
         private val Url = Regex("""https?://[^\s<>"'`)\]、。」]+""")
         private val PullUrl =

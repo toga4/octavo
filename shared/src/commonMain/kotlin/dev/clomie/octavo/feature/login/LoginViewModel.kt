@@ -8,25 +8,26 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
 
 class LoginViewModel(
     private val deviceFlow: DeviceFlow,
     private val session: Session,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<LoginState>(LoginState.Requesting)
-    val state: StateFlow<LoginState> = mutableState.asStateFlow()
+    private val mutableState = MutableStateFlow<LoginUiState>(LoginUiState.Requesting)
+    val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
 
     init {
         start()
     }
 
     fun start() {
-        mutableState.value = LoginState.Requesting
+        mutableState.value = LoginUiState.Requesting
         viewModelScope.launch {
             mutableState.value =
                 try {
                     val code = deviceFlow.requestCode()
-                    mutableState.value = LoginState.Waiting(code.userCode, code.verificationUri)
+                    mutableState.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
                     when (val answer = deviceFlow.awaitAnswer(code)) {
                         is DeviceFlow.Answer.Approved -> {
                             session.signIn(answer.token)
@@ -34,29 +35,31 @@ class LoginViewModel(
                         }
 
                         DeviceFlow.Answer.Denied -> {
-                            LoginState.Failed("拒否された")
+                            LoginUiState.Failed("拒否された")
                         }
 
                         DeviceFlow.Answer.Expired -> {
-                            LoginState.Failed("期限切れ")
+                            LoginUiState.Failed("期限切れ")
                         }
                     }
                 } catch (e: GitHubException) {
-                    LoginState.Failed(e.message.orEmpty())
+                    LoginUiState.Failed(e.message)
+                } catch (_: IOException) {
+                    LoginUiState.Failed("ログインを保存できない")
                 }
         }
     }
 }
 
-sealed interface LoginState {
-    data object Requesting : LoginState
+sealed interface LoginUiState {
+    data object Requesting : LoginUiState
 
     data class Waiting(
         val userCode: String,
         val verificationUri: String,
-    ) : LoginState
+    ) : LoginUiState
 
     data class Failed(
         val reason: String,
-    ) : LoginState
+    ) : LoginUiState
 }

@@ -35,42 +35,46 @@ import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** 概要から移る先 */
-interface PullNavigation {
-    fun back()
-
-    fun openDiff()
-
-    fun openInBrowser(url: String)
-
-    fun copyText(text: String)
-}
-
 @Composable
 fun PullRoute(
     viewModel: PullViewModel,
-    navigation: PullNavigation,
+    onBack: () -> Unit,
+    onOpenDiff: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    PullScreen(state, navigation, { viewModel.refresh(byUser = true) }, viewModel::perform, modifier)
+    PullScreen(
+        state = state,
+        onRefresh = { viewModel.refresh(byUser = true) },
+        onPerform = viewModel::perform,
+        onBack = onBack,
+        onOpenDiff = onOpenDiff,
+        onOpenInBrowser = onOpenInBrowser,
+        onCopy = onCopy,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullScreen(
     state: PullUiState,
-    navigation: PullNavigation,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
+    onBack: () -> Unit,
+    onOpenDiff: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
     val pull = state.pull
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", navigation::back, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
             Text(
                 "${state.ref.owner}/${state.ref.repo} #${state.ref.number}",
                 style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
@@ -79,22 +83,22 @@ fun PullScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            GlyphButton(Glyph.External, "ブラウザで開く", { navigation.openInBrowser(state.ref.url) }, glyphSize = 17.dp)
+            GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.ref.url) }, glyphSize = 17.dp)
         }
-        if (state.error != null) ErrorRow(state.error, onRefresh)
-        PullToRefreshBox(state.isLoading, onRefresh, Modifier.weight(1f)) {
+        state.error?.let { ErrorRow(it, onRefresh) }
+        PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             Column(
                 Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
             ) {
-                if (pull != null) Content(pull, state.isChanging, navigation, onPerform, now)
+                if (pull != null) Content(pull, state.progress.isChanging, onPerform, onOpenInBrowser, onCopy, now)
             }
         }
         if (pull != null) {
             HorizontalDivider(color = OctavoTheme.colors.line)
-            BottomBar(pull, state.isChanging, navigation::openDiff, onPerform)
+            BottomBar(pull, state.progress.isChanging, onOpenDiff, onPerform)
         }
     }
 }
@@ -103,17 +107,22 @@ fun PullScreen(
 private fun Content(
     pull: Pull,
     isChanging: Boolean,
-    navigation: PullNavigation,
     onPerform: (PullAction) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     now: Instant,
 ) {
     Column {
         Text(pull.title, style = OctavoTheme.type.title)
         IdentityLine(pull, isChanging, onPerform, now)
-        BranchLine(pull, navigation::copyText)
-        ChecksLine(pull) { navigation.openInBrowser("${pull.ref.url}/checks") }
+        BranchLine(pull, onCopy)
+        ChecksLine(pull) { onOpenInBrowser("${pull.ref.url}/checks") }
         HorizontalDivider(color = OctavoTheme.colors.line)
-        PeopleLine(pull, navigation)
+        PeopleLine(
+            pull = pull,
+            onOpenThreads = { onOpenInBrowser(pull.ref.url) },
+            onOpenCommits = { onOpenInBrowser("${pull.ref.url}/commits") },
+        )
         HorizontalDivider(color = OctavoTheme.colors.line)
         if (pull.labels.isNotEmpty()) {
             LabelsLine(pull.labels)

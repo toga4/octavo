@@ -69,7 +69,7 @@ fun PullsRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullsScreen(
-    state: PullsState,
+    state: PullsUiState,
     onRefresh: () -> Unit,
     onOpenPull: (PullRequestRef) -> Unit,
     onOpenSettings: () -> Unit,
@@ -91,9 +91,9 @@ fun PullsScreen(
                 ),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
-        if (state.error != null) ErrorRow(state.error, onRefresh)
+        state.error?.let { ErrorRow(it, onRefresh) }
         PullToRefreshBox(
-            isRefreshing = state.isLoading,
+            isRefreshing = state.progress.isLoading,
             onRefresh = onRefresh,
             modifier = Modifier.weight(1f),
         ) {
