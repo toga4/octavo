@@ -54,7 +54,6 @@ kotlin {
             implementation(kotlin("test"))
         }
         jvmTest.dependencies {
-            implementation(compose.desktop.currentOs)
             implementation(libs.compose.ui.test)
         }
         getByName("androidHostTest").dependencies {
