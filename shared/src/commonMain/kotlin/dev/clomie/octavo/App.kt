@@ -68,7 +68,7 @@ private fun SignedInApp(container: AppContainer) {
                 entry<Route.Pulls> {
                     PullsRoute(
                         viewModel = viewModel { PullsViewModel(container.pullsApi) },
-                        onOpenPull = { container.platform.openInBrowser(it.url) },
+                        onOpenPull = { pull -> container.platform.openInBrowser(pull.url) },
                         onOpenSettings = { backStack.add(Route.Settings) },
                     )
                 }
