@@ -30,7 +30,7 @@ class SettingsViewModel(
         }
     }
 
-    /** 続けて押されても、押した回数ぶん進めるように、画面が持つ値ではなく保存してある値を変える */
+    /** 続けて押しても、押した回数ぶん進めるように、画面が持つ値ではなく保存してある値を変える */
     fun selectLineDisplay(lineDisplay: LineDisplay) =
         tasks.runAlongside { displaySettings.update { it.copy(lineDisplay = lineDisplay) } }
 

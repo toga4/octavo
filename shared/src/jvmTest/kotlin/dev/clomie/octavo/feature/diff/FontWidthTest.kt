@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
-/** 同梱のコード用の書体が描く幅と、[columns] が数える幅を比べる。書体を変えたときに、食い違いに気付くための試験 */
+/** 同梱のコード用の書体が描く幅と、[columns] が数える幅を比べる。書体を変えたときに、食い違いに気付くためのテスト */
 class FontWidthTest {
     private val font =
         Font(

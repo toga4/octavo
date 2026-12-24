@@ -53,7 +53,7 @@ class DiffApi(
             val lastPage = ((pull.changedFiles + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtMost(MAX_PAGES)
             val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
             val entries = pull.files.all { after -> pull(ref, after).files }
-            // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は同じ順に並べて返す
+            // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
             val generated = async { generatedPaths(ref, pull, entries.take(MAX_PAGES * PAGE_SIZE)) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()

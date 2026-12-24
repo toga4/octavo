@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
+import okio.FileMetadata
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
@@ -94,6 +95,20 @@ class JsonFileTest {
                 }
 
             val file = JsonFile(unmovable, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
+            file.load()
+
+            assertEquals(listOf("a"), file.state.value)
+        }
+
+    @Test
+    fun usesDefaultWhenFileCannotBeChecked() =
+        runTest {
+            val unreadable =
+                object : ForwardingFileSystem(fileSystem) {
+                    override fun metadataOrNull(path: Path): FileMetadata? = throw IOException("denied")
+                }
+
+            val file = JsonFile(unreadable, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
             file.load()
 
             assertEquals(listOf("a"), file.state.value)
