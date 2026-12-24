@@ -587,6 +587,19 @@ class DiffScreenTest {
             assertTrue(state.display.codeSize > size, "文字の大きさが ${state.display.codeSize}")
         }
 
+    @Test
+    fun keepsEditorLow() =
+        runComposeUiTest {
+            showDiff()
+            row(8).performClick()
+            waitForIdle()
+
+            // 範囲を調整するボタンをつまみに移す前は 160 dp あり、キーボードを出したときに差分が狭くなっていた
+            val editor =
+                onRoot().fetchSemanticsNode().boundsInRoot.height - list().fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue(editor <= 140f, "入力欄の高さが $editor dp ある")
+        }
+
     private fun ComposeUiTest.performAction(
         description: String,
         label: String,

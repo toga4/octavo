@@ -51,13 +51,12 @@ internal fun NoteEditor(
         onBackCompleted = { onPerform(NoteAction.ClearSelection) },
     )
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier =
             modifier
                 .fillMaxWidth()
                 .background(colors.raised, RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(start = 12.dp, top = 4.dp, end = 10.dp, bottom = 12.dp),
+                .padding(start = 12.dp, bottom = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -65,13 +64,6 @@ internal fun NoteEditor(
                 style = OctavoTheme.type.label,
                 modifier = Modifier.weight(1f),
             )
-        }
-        NoteField(draft)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
             GlyphButton(
                 Glyph.Close,
                 "やめる",
@@ -79,43 +71,60 @@ internal fun NoteEditor(
                     draft.clearText()
                     onPerform(NoteAction.ClearSelection)
                 },
+                size = HEADER_HEIGHT,
                 glyphSize = 17.dp,
             )
-            PillButton(
-                onClick = { onPerform(NoteAction.Add(draft.text.toString())) },
-                enabled = draft.text.isNotBlank() && !isSaving,
-                color = colors.mark,
-                contentColor = colors.onMark,
-                minHeight = 38.dp,
-            ) { Text("追加", fontSize = 13.sp) }
         }
+        NoteField(
+            draft,
+            canAdd = draft.text.isNotBlank() && !isSaving,
+            onAdd = { onPerform(NoteAction.Add(draft.text.toString())) },
+            Modifier.padding(end = 10.dp),
+        )
     }
 }
 
+/** 入力欄。「追加」は欄の右下に置き、長い文でも文字が隠れないように、文字の下の行に並べる */
 @Composable
-private fun NoteField(draft: TextFieldState) {
+private fun NoteField(
+    draft: TextFieldState,
+    canAdd: Boolean,
+    onAdd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = OctavoTheme.colors
     BasicTextField(
         state = draft,
         textStyle = OctavoTheme.type.body.copy(color = colors.text),
         cursorBrush = SolidColor(colors.mark),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 6),
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "コメント" },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = "コメント" },
         decorator = { field ->
-            Box(
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .background(colors.background, FieldShape)
                     .border(1.dp, colors.line, FieldShape)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .padding(start = 10.dp, top = 7.dp, end = 6.dp, bottom = 6.dp),
             ) {
-                if (draft.text.isEmpty()) {
-                    Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
+                Box(Modifier.padding(end = 4.dp)) {
+                    if (draft.text.isEmpty()) {
+                        Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
+                    }
+                    field()
                 }
-                field()
+                PillButton(
+                    onClick = onAdd,
+                    enabled = canAdd,
+                    color = colors.mark,
+                    contentColor = colors.onMark,
+                    minHeight = 30.dp,
+                    modifier = Modifier.align(Alignment.End),
+                ) { Text("追加", fontSize = 12.5.sp) }
             }
         },
     )
 }
 
+private val HEADER_HEIGHT = 38.dp
 private val FieldShape = RoundedCornerShape(9.dp)
