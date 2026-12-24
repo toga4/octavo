@@ -1,5 +1,10 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.text.charCount
+import dev.clomie.octavo.core.text.codePointAtIndex
+import dev.clomie.octavo.core.text.codePointBefore
+import dev.clomie.octavo.core.text.splitsPair
+
 /**
  * 折り返した行。
  *
@@ -55,7 +60,7 @@ fun wrapLine(
         if (end == source.length) break
         // 字下げの空白の中では折り返さない
         val earliest = maxOf(start + (end - start) / 2, if (start == 0) indent + 1 else 0)
-        val candidates = end downTo earliest
+        val candidates = (end downTo earliest).filter { source.canBreakAt(it) }
         start = candidates.firstOrNull { source.isWordBoundary(it) }
             ?: candidates.firstOrNull { source[it - 1] in BREAK_AFTER }
             ?: end
@@ -64,10 +69,14 @@ fun wrapLine(
     return WrappedText(source, breaks, hanging)
 }
 
+/** 2 つの Char に分かれた 1 文字の途中と、幅の無い文字 (結合文字) の前では、折り返さない */
+private fun String.canBreakAt(position: Int): Boolean =
+    position >= length || (!splitsPair(position) && codePointAtIndex(position).columns() > 0)
+
 /** 空白の後ろか、日本語などの全角の文字の間。句読点と閉じ括弧の前は除く */
 private fun String.isWordBoundary(position: Int): Boolean =
     this[position - 1] == ' ' ||
-        (this[position - 1].columns() == 2 && this[position] !in NO_BREAK_BEFORE)
+        (codePointBefore(position).columns() == 2 && this[position] !in NO_BREAK_BEFORE)
 
 /** [start] から [width] 文字分に収まる、最後の位置 */
 private fun String.endOfColumns(
@@ -77,17 +86,40 @@ private fun String.endOfColumns(
     var used = 0
     var index = start
     while (index < length) {
-        used += this[index].columns()
-        if (used > width) return if (index > start) index else index + 1
-        index++
+        val codePoint = codePointAtIndex(index)
+        val next = index + codePoint.charCount()
+        used += codePoint.columns()
+        if (used > width) return if (index > start) index else next
+        index = next
     }
     return length
 }
 
-/** 半角を 1、全角を 2 と数えた幅 */
-internal fun String.columns(): Int = sumOf { it.columns() }
+/** 半角を 1、全角を 2 と数えた幅。結合文字は 0 と数える */
+internal fun String.columns(): Int {
+    var total = 0
+    var index = 0
+    while (index < length) {
+        val codePoint = codePointAtIndex(index)
+        total += codePoint.columns()
+        index += codePoint.charCount()
+    }
+    return total
+}
 
-private fun Char.columns(): Int = if (code < WIDE_START || this in HalfWidthKana) 1 else 2
+/**
+ * 同梱の等幅の書体 (M PLUS 1 Code) が描く幅を、半角 1・全角 2 で数える。
+ *
+ * 書体を測ると、かな・漢字は全角、ラテン文字・記号の多くは半角、結合文字は幅が無い。
+ * 書体に無い文字 (矢印・絵文字など) は、代わりの書体が描き、多くは全角に近いため、[WIDE_START] 以上を全角と数える。
+ * `FontWidthTest` が、書体の幅と食い違わないことを確かめる。
+ */
+internal fun Int.columns(): Int =
+    when {
+        ZeroWidth.any { this in it } -> 0
+        this < WIDE_START || HalfWidth.any { this in it } -> 1
+        else -> 2
+    }
 
 private const val EXTRA_INDENT = 2
 private const val MIN_COLUMNS = 8
@@ -96,4 +128,51 @@ private const val BREAK_AFTER = ",;.()[]{}<>/|&=:、。」）"
 
 /** これより前の文字 (ラテン文字など) は半角の幅で描く */
 private const val WIDE_START = 0x1100
-private val HalfWidthKana = '\uFF61'..'\uFF9F'
+
+/** 結合文字 (アクセント・濁点) */
+private val ZeroWidth = listOf(0x0300..0x036F, 0x3099..0x309A)
+
+/** [WIDE_START] 以上で、半角の幅で描く文字 */
+private val HalfWidth =
+    listOf(
+        // ベトナム語などのラテン文字
+        0x1E00..0x1EFF,
+        // 句読点・単位・通貨・数学記号。書体にある文字だけで、矢印や図形は含まない
+        0x2010..0x2011,
+        0x2013..0x2014,
+        0x2018..0x201A,
+        0x201C..0x201E,
+        0x2020..0x2022,
+        0x2026..0x2026,
+        0x2028..0x2029,
+        0x2030..0x2030,
+        0x2039..0x203A,
+        0x2044..0x2044,
+        0x2070..0x2070,
+        0x2074..0x2074,
+        0x20A1..0x20A1,
+        0x20A3..0x20A4,
+        0x20A6..0x20A7,
+        0x20A9..0x20A9,
+        0x20AB..0x20AD,
+        0x20B1..0x20B2,
+        0x20B5..0x20B5,
+        0x20B9..0x20BA,
+        0x20BC..0x20BD,
+        0x2116..0x2116,
+        0x2122..0x2122,
+        0x2212..0x2212,
+        0x2215..0x2215,
+        0x2219..0x2219,
+        0x2248..0x2248,
+        0x2260..0x2260,
+        0x2264..0x2265,
+        // 罫線とブロック
+        0x2500..0x259F,
+        // 全角の空白は、書体では半角の幅で描く
+        0x3000..0x3000,
+        // 声調を表すラテン文字の記号
+        0xA789..0xA789,
+        // 半角のカタカナ
+        0xFF61..0xFF9F,
+    )

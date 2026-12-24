@@ -80,6 +80,17 @@ class DiffRowsTest {
     }
 
     @Test
+    fun countsColumnsOfShownTextOnly() {
+        val long = DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(5000), isWhole = true)).build()
+        val emoji = DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(2999) + "😀😀", isWhole = true)).build()
+
+        assertEquals(3001, long.maxColumns)
+        // 切る位置が絵文字の途中でも、絵文字を割らない
+        assertEquals("a".repeat(2999) + "…", (emoji.rows.single() as DiffRow.Line).shownText())
+        assertEquals(3000, emoji.maxColumns)
+    }
+
+    @Test
     fun expandsTabsToColumns() {
         assertEquals("    a   b", "\ta\tb".expandTabs())
         assertEquals("ab  c", "ab\tc".expandTabs())

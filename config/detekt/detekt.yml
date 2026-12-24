@@ -17,6 +17,14 @@ complexity:
       - Serializable
 
 style:
+  # 文字列を Char の数で切ると、絵文字や `𠮷` のような 2 つの Char に分かれた文字の途中で切れる
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'kotlin.text.take(kotlin.String, kotlin.Int)'
+        reason: 'core.text の takeWhole を使う'
+      - value: 'kotlin.text.take(kotlin.CharSequence, kotlin.Int)'
+        reason: 'core.text の takeWhole を使う'
   # ktlint の max-line-length と no-unused-imports と重なる
   MaxLineLength:
     active: false
