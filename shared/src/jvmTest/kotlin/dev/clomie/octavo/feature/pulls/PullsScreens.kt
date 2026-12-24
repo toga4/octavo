@@ -35,7 +35,7 @@ class PullsScreens {
             content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, now = now) },
         ) {
             advance(100)
-            drag(fromX = 0.8f, toX = 0.5f, y = 0.4f)
+            drag(fromX = 330f, toX = 206f, y = 366f)
             save("pulls-swiping")
         }
 

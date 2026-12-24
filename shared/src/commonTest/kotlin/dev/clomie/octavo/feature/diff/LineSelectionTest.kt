@@ -37,22 +37,52 @@ class LineSelectionTest {
     }
 
     @Test
-    fun movesEdgesByLine() {
+    fun movesEdgesToRow() {
         val selection = file.select(file.line("B"), current = null)
 
-        val longer = checkNotNull(file.move(selection, SelectionEdge.Last, 1))
-        assertEquals(listOf("B", "C"), file.textsOf(longer))
-        assertEquals(listOf("C"), file.textsOf(checkNotNull(file.move(longer, SelectionEdge.First, 1))))
-        assertEquals(listOf("c", "B", "C"), file.textsOf(checkNotNull(file.move(longer, SelectionEdge.First, -1))))
+        val longer = checkNotNull(file.move(selection, SelectionEdge.Last, file.line("d").key))
+        assertEquals(listOf("B", "C", "d"), file.textsOf(longer))
+        assertEquals(
+            listOf("d"),
+            file.textsOf(checkNotNull(file.move(longer, SelectionEdge.First, file.line("d").key))),
+        )
+        assertEquals(
+            listOf("a", "b", "c", "B", "C", "d"),
+            file.textsOf(checkNotNull(file.move(longer, SelectionEdge.First, file.line("a").key))),
+        )
+        assertEquals(listOf("B"), file.textsOf(checkNotNull(file.move(longer, SelectionEdge.Last, file.line("B").key))))
+    }
+
+    @Test
+    fun stopsAtOtherEdgeWithOneLine() {
+        val both = file.select(file.line("C"), file.select(file.line("B"), null))
+
+        // 反対の端を追い越さず、その行で止める
+        assertEquals(listOf("C"), file.textsOf(checkNotNull(file.move(both, SelectionEdge.First, file.line("d").key))))
+        assertEquals(listOf("B"), file.textsOf(checkNotNull(file.move(both, SelectionEdge.Last, file.line("a").key))))
     }
 
     @Test
     fun stopsAtEndsAndGaps() {
         val first = file.select(file.line("a"), current = null)
-        assertNull(file.move(first, SelectionEdge.First, -1))
-        // 始まりは終わりを追い越さない
-        assertNull(file.move(first, SelectionEdge.First, 1))
-        assertNull(file.move(file.select(file.line("d"), null), SelectionEdge.Last, 1))
+        assertNull(file.move(first, SelectionEdge.First, file.line("a").key))
+        assertNull(file.move(file.select(file.line("d"), null), SelectionEdge.Last, file.line("x").key))
+        assertNull(file.move(file.select(file.line("d"), null), SelectionEdge.Last, "gap-1"))
+        assertNull(file.move(file.select(file.line("x"), null), SelectionEdge.First, file.line("d").key))
+        assertNull(file.move(first, SelectionEdge.Last, "no-such-row"))
+
+        // 省いた所の手前までは広がる
+        val toEnd = checkNotNull(file.move(first, SelectionEdge.Last, "gap-1"))
+        assertEquals(listOf("a", "b", "c", "B", "C", "d"), file.textsOf(toEnd))
+    }
+
+    @Test
+    fun findsRowBesideEdge() {
+        val selection = file.select(file.line("B"), current = null)
+
+        assertEquals("c", (file.rowBeside(selection, SelectionEdge.First, -1) as DiffRow.Line).text)
+        assertEquals("C", (file.rowBeside(selection, SelectionEdge.Last, 1) as DiffRow.Line).text)
+        assertNull(file.rowBeside(file.select(file.line("z"), null), SelectionEdge.Last, 1))
     }
 
     @Test

@@ -32,7 +32,10 @@ sealed interface DiffRow {
          *
          * 1 行に全部を書いた生成物などで描画が止まらないように、長い行は [MAX_SHOWN] 文字で切って「…」を付ける。
          */
-        fun shownText(): String = if (text.length > MAX_SHOWN) text.takeWhole(MAX_SHOWN) + "…" else text
+        fun shownText(): String = if (isTruncated) text.takeWhole(MAX_SHOWN) + "…" else text
+
+        /** [shownText] が、長い行を切って「…」を付けている */
+        val isTruncated get() = text.length > MAX_SHOWN
     }
 
     /** 差分に含まれない行を省いた所。[hidden] は省いた行数で、ファイルの長さが分からない間は null */

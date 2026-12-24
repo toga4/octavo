@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -71,12 +72,96 @@ class DiffScreens {
     fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
 
     @Test
-    fun editor() {
+    fun editor() = render("diff-editor", selected(25, 27))
+
+    @Test
+    fun editorOneLine() = render("diff-editor-one-line", selected(26, 26))
+
+    @Test
+    fun editorScroll() =
+        render(
+            "diff-editor-scroll",
+            selected(25, 27).copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
+        )
+
+    @Test
+    fun editorLight() = render("diff-editor-light", selected(25, 27), darkTheme = false)
+
+    @Test
+    fun textSelected() = renderSelectedText("diff-text-selected", state)
+
+    @Test
+    fun textSelectedScroll() =
+        renderSelectedText(
+            "diff-text-selected-scroll",
+            state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
+        )
+
+    /** 横に送ったあとも、選んだ文字の色と持ち手が、文字の位置に合う */
+    @Test
+    fun textSelectedAfterSideways() =
+        renderSelectedText(
+            "diff-text-selected-sideways",
+            state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
+            before = {
+                down(300f, SIDEWAYS_Y)
+                advance(32)
+                move(260f, SIDEWAYS_Y)
+                advance(32)
+                move(200f, SIDEWAYS_Y)
+                advance(32)
+                up(200f, SIDEWAYS_Y)
+                advance(960)
+            },
+        )
+
+    @Test
+    fun textSelectedLight() = renderSelectedText("diff-text-selected-light", state, darkTheme = false)
+
+    /** 行を選んでコメントを書いている間に、コードの文字を選ぶ */
+    @Test
+    fun textSelectedInEditor() = renderSelectedText("diff-text-selected-editor", selected(25, 27), y = ROW_COLOR_Y)
+
+    /** 黄色く選んだ行の上でも、選んだ文字が見える */
+    @Test
+    fun textSelectedOnMarkedRow() = renderSelectedText("diff-text-selected-marked", selected(25, 27))
+
+    @Test
+    fun textSelectedOnMarkedRowLight() =
+        renderSelectedText("diff-text-selected-marked-light", selected(25, 27), darkTheme = false)
+
+    /** 「hanging」の語を長押しして、右の「ch」まで引く */
+    private fun renderSelectedText(
+        name: String,
+        state: DiffUiState,
+        darkTheme: Boolean = true,
+        y: Float = HANGING_Y,
+        before: Stage.() -> Unit = {},
+    ) = renderScreen(
+        name,
+        darkTheme,
+        interact = {
+            before()
+            down(HANGING_X, y)
+            advance(LONG_PRESS_MILLIS)
+            move(HANGING_X + 60f, y)
+            advance(48)
+            up(HANGING_X + 60f, y)
+            advance(160)
+        },
+    ) {
+        DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+    }
+
+    private fun selected(
+        first: Int,
+        last: Int,
+    ): DiffUiState {
         val file = state.files.first()
 
         fun line(number: Int) =
             file.content.rows.first { it is DiffRow.Line && it.line.newNumber == number } as DiffRow.Line
-        render("diff-editor", state.select(file.file.path, line(25)).select(file.file.path, line(27)))
+        return state.select(file.file.path, line(first)).select(file.file.path, line(last))
     }
 
     private fun viewedState() =
@@ -84,6 +169,19 @@ class DiffScreens {
             .copy(
                 files = state.files.mapIndexed { index, file -> file.copy(isViewed = index == 0, isOpen = index > 0) },
             )
+
+    private companion object {
+        /** 長押しと見なす時間 (400 ms) より長い */
+        const val LONG_PRESS_MILLIS = 640L
+
+        /** 「val hanging = line.indent + 2」の行の、「hanging」の語の位置 (dp) */
+        const val HANGING_X = 100f
+        const val HANGING_Y = 280f
+        const val SIDEWAYS_Y = 330f
+
+        /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
+        const val ROW_COLOR_Y = 508f
+    }
 
     private fun render(
         name: String,

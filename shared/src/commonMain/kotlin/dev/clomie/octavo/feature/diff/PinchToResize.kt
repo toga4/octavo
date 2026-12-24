@@ -27,7 +27,8 @@ fun Modifier.pinchToResize(
             do {
                 // 一覧のスクロールより先に受け取り、2 本目の指が触れている間はスクロールさせない
                 val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.changes.count { it.pressed } > 1) {
+                // 範囲のつまみを引いているときのように、外側が指を受け取っていれば、拡大しない
+                if (event.changes.count { it.pressed } > 1 && event.changes.none { it.isConsumed }) {
                     zoom *= event.calculateZoom()
                     currentOnResize((initialSize * zoom).roundToInt())
                     event.changes.forEach { it.consume() }

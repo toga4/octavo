@@ -25,6 +25,7 @@ enum class Glyph(
     data: String,
 ) {
     Add("M12 5v14M5 12h14"),
+    ArrowDown("M12 4v13M6 11l6 6 6-6"),
     Back("M15 5l-7 7 7 7"),
     Check("M5 12.5l4.5 4.5L19 7.5"),
     Close("M6 6l12 12M18 6L6 18"),
@@ -69,7 +70,6 @@ enum class Glyph(
     Tag("M4 4h8l8.5 8.5-7.5 7.5L4.5 11.5zM8 8h.01"),
     Talk("M4 5h16v11H11l-4 4v-4H4z"),
     Unfold("M8 8l4-4 4 4M8 16l4 4 4-4M12 5v14"),
-    Up("M6 15l6-6 6 6"),
     Wrap("M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4"),
     ;
 

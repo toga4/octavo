@@ -59,11 +59,11 @@ data class DiffUiState(
     /** コメントを保存できたため、選んだ行を外し、書きかけの文を空にするよう伝える */
     fun noteSaved() = copy(selection = null, isNoteSaved = true)
 
-    /** 選んだ範囲の [edge] を動かす。動かせなければ、そのままにする */
+    /** 選んだ範囲の [edge] を、行 [to] まで動かす。動かせなければ、そのままにする */
     fun moveSelection(
         edge: SelectionEdge,
-        step: Int,
-    ) = copy(selection = selection?.let { find(it.path)?.move(it, edge, step) } ?: selection)
+        to: String,
+    ) = copy(selection = selection?.let { find(it.path)?.move(it, edge, to) } ?: selection)
 }
 
 data class DiffFileState(

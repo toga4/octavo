@@ -66,7 +66,7 @@ class DiffViewModel(
     private fun performOnNotes(action: NoteAction) {
         when (action) {
             is NoteAction.SelectLine -> mutableState.update { it.select(action.path, action.row) }
-            is NoteAction.MoveSelection -> mutableState.update { it.moveSelection(action.edge, action.step) }
+            is NoteAction.MoveSelection -> mutableState.update { it.moveSelection(action.edge, action.to) }
             is NoteAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
             is NoteAction.Add -> addNote(action.text)
             NoteAction.DraftCleared -> mutableState.update { it.copy(isNoteSaved = false) }

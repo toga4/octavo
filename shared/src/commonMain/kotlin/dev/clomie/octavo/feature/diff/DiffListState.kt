@@ -21,6 +21,21 @@ internal class DiffListState(
     var lineDisplay by lineDisplay
     private val offsets = mutableMapOf<String, HorizontalOffset>()
 
+    /** 範囲のつまみを引いている間の状態 */
+    val drag = HandleDrag()
+
+    private var lastLine by mutableStateOf<Pair<String, Int>?>(null)
+
+    /** 選んだ範囲の最後の行 [key] の高さ。行の下に付けたコメントを含まない。測っていなければ null */
+    fun lineHeightOf(key: String): Int? = lastLine?.takeIf { it.first == key }?.second
+
+    fun measuredLine(
+        key: String,
+        height: Int,
+    ) {
+        lastLine = key to height
+    }
+
     /** ファイルごとの、横に送った量 */
     fun offsetOf(path: String): HorizontalOffset = offsets.getOrPut(path, ::HorizontalOffset)
 

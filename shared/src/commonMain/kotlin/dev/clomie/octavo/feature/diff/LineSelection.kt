@@ -38,20 +38,37 @@ internal fun DiffFileState.select(
     return selection(minOf(selected.first, tapped)..maxOf(selected.last, tapped))
 }
 
-/** 選んだ範囲の [edge] を [step] 行動かす。動かせなければ null を返す */
+/**
+ * 選んだ範囲の [edge] を、行 [to] まで動かす。動かせなければ null を返す。
+ *
+ * [to] が省いた所・別のファイルの行なら、範囲を広げられる端の行で止め、反対の端は追い越さずに 1 行で止める。
+ */
 internal fun DiffFileState.move(
     current: LineSelection,
     edge: SelectionEdge,
-    step: Int,
+    to: String,
 ): LineSelection? {
     val selected = content.indicesOf(current) ?: return null
+    val target = content.rows.indexOfFirst { it.key == to }
+    if (target < 0) return null
+    val lines = content.rows.linesAround(selected.first)
     val moved =
         when (edge) {
-            SelectionEdge.First -> selected.first + step..selected.last
-            SelectionEdge.Last -> selected.first..selected.last + step
+            SelectionEdge.First -> target.coerceIn(lines.first, selected.last)..selected.last
+            SelectionEdge.Last -> selected.first..target.coerceIn(selected.first, lines.last)
         }
-    val lines = content.rows.linesAround(selected.first)
-    return if (!moved.isEmpty() && moved.first in lines && moved.last in lines) selection(moved) else null
+    return if (moved == selected) null else selection(moved)
+}
+
+/** 選んだ範囲の [edge] から [step] 行先の行。範囲の外なら null を返す */
+internal fun DiffFileState.rowBeside(
+    current: LineSelection,
+    edge: SelectionEdge,
+    step: Int,
+): DiffRow? {
+    val selected = content.indicesOf(current) ?: return null
+    val index = (if (edge == SelectionEdge.First) selected.first else selected.last) + step
+    return content.rows.getOrNull(index)
 }
 
 private fun DiffFileState.selection(range: IntRange) =

@@ -47,10 +47,10 @@ sealed interface NoteAction : DiffAction {
         val row: DiffRow.Line,
     ) : NoteAction
 
-    /** 選んだ範囲の [edge] を [step] 行動かす */
+    /** 選んだ範囲の [edge] を、行 [to] (行の名前) まで動かす */
     data class MoveSelection(
         val edge: SelectionEdge,
-        val step: Int,
+        val to: String,
     ) : NoteAction
 
     data object ClearSelection : NoteAction

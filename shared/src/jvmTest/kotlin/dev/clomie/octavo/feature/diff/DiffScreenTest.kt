@@ -1,12 +1,5 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -22,6 +15,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
@@ -29,10 +23,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
@@ -41,67 +32,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** 一覧の位置を動かす操作を確かめる */
+/** 一覧の位置を動かす操作・パネルの開閉・書きかけの文を確かめる */
 @OptIn(ExperimentalTestApi::class)
-class DiffScreenTest {
-    private var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
-
-    /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
-    private var bottomInset by mutableStateOf(0.dp)
-    private val added = mutableListOf<String>()
-
-    /** 「戻る」の操作を送る入力 */
-    private val back = DirectNavigationEventInput()
-
-    /** コメントの保存に失敗する */
-    private var failsToSave = false
-
-    private fun perform(action: DiffAction) {
-        when (action) {
-            is DiffAction.ToggleFile -> {
-                update(action.path, DiffFileState::toggleOpen)
-            }
-
-            is DiffAction.ToggleViewed -> {
-                update(action.path, DiffFileState::toggleView)
-            }
-
-            is DiffAction.Show -> {
-                state = state.copy(target = action.target)
-            }
-
-            is DiffAction.TargetShown -> {
-                state = state.copy(target = null)
-            }
-
-            is NoteAction.SelectLine -> {
-                state = state.select(action.path, action.row)
-            }
-
-            is NoteAction.ClearSelection -> {
-                state = state.copy(selection = null)
-            }
-
-            is NoteAction.Add -> {
-                added += action.text
-                if (!failsToSave) state = state.noteSaved()
-            }
-
-            is NoteAction.DraftCleared -> {
-                state = state.copy(isNoteSaved = false)
-            }
-
-            else -> {}
-        }
-    }
-
-    private fun update(
-        path: String,
-        transform: (DiffFileState) -> DiffFileState,
-    ) {
-        state = state.update(path, transform)
-    }
-
+class DiffScreenTest : DiffScreenFixture() {
     @Test
     fun movesToSelectedFile() =
         runComposeUiTest {
@@ -204,7 +137,7 @@ class DiffScreenTest {
                     .config[SemanticsProperties.Text]
                     .last()
                     .text
-            line.performClick()
+            tap(line)
 
             waitForIdle()
             val selected = onNode(isSelected() and hasText(text)).fetchSemanticsNode().boundsInRoot
@@ -216,18 +149,18 @@ class DiffScreenTest {
     fun keepsDraftWhileSelectionChanges() =
         runComposeUiTest {
             showDiff()
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("追加").assertIsNotEnabled()
             onNodeWithContentDescription("コメント").performTextInput("ここを直して")
             runOnIdle { perform(NoteAction.ClearSelection) }
             onNodeWithContentDescription("コメント").assertDoesNotExist()
 
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("追加").performClick()
 
             assertEquals(listOf("ここを直して"), added)
             // 追加した文は、次のコメントに残さない
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithText("ここを直して").assertDoesNotExist()
         }
 
@@ -236,7 +169,7 @@ class DiffScreenTest {
         runComposeUiTest {
             showDiff()
             failsToSave = true
-            onAllNodes(isSelectable()).onFirst().performClick()
+            tap(onAllNodes(isSelectable()).onFirst())
             onNodeWithContentDescription("コメント").performTextInput("ここを直して")
 
             onNodeWithText("追加").performClick()
@@ -340,26 +273,21 @@ class DiffScreenTest {
             assertEquals(HEADER_TOP, top("Feature200.kt"))
         }
 
-    private fun ComposeUiTest.showDiff() =
-        setContent {
-            val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
-            remember { dispatcher.addInput(back) }
-            OctavoTheme {
-                DiffScreen(
-                    state,
-                    ::perform,
-                    onBack = {},
-                    onOpenInBrowser = {},
-                    onCopy = {},
-                    modifier = Modifier.padding(bottom = bottomInset),
-                )
-            }
+    @Test
+    fun keepsEditorLow() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            waitForIdle()
+
+            // 範囲を調整するボタンをつまみに移す前は 160 dp あり、キーボードを出したときに差分が狭くなっていた
+            val editor =
+                onRoot().fetchSemanticsNode().boundsInRoot.height - list().fetchSemanticsNode().boundsInRoot.bottom
+            assertTrue(editor <= 140f, "入力欄の高さが $editor dp ある")
         }
 
     @IgnorableReturnValue
     private fun ComposeUiTest.openTree() = onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
-
-    private fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
 
     private fun ComposeUiTest.top(text: String) =
         onNodeWithText(text, substring = true).fetchSemanticsNode().boundsInRoot.top
@@ -367,10 +295,5 @@ class DiffScreenTest {
     private fun ComposeUiTest.isInHeaderOf(text: String): SemanticsMatcher {
         val bounds = onNodeWithText(text, substring = true).fetchSemanticsNode().boundsInRoot
         return SemanticsMatcher("$text と同じ行") { it.boundsInRoot.center.y in bounds.top..bounds.bottom }
-    }
-
-    private companion object {
-        /** 題名の行と区切り線の下 */
-        const val HEADER_TOP = 42f
     }
 }
