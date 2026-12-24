@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +73,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 
@@ -110,6 +113,9 @@ interface DiffActions {
 
     fun addNote(text: String)
 
+    /** コメントをまとめてコピーする */
+    fun copyNotes(notes: List<Note>)
+
     fun removeNote(id: Int)
 
     fun setCodeSize(size: Int)
@@ -122,12 +128,13 @@ fun DiffRoute(
     viewModel: DiffViewModel,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.displaySettings.collectAsStateWithLifecycle()
     val actions =
-        remember(viewModel, onBack, onOpenInBrowser) {
+        remember(viewModel, onBack, onOpenInBrowser, onCopy) {
             object : DiffActions {
                 override fun back() = onBack()
 
@@ -162,6 +169,11 @@ fun DiffRoute(
 
                 override fun addNote(text: String) = viewModel.addNote(text)
 
+                override fun copyNotes(notes: List<Note>) {
+                    onCopy(notes.toMessage())
+                    viewModel.handNotes(notes)
+                }
+
                 override fun removeNote(id: Int) = viewModel.removeNote(id)
 
                 override fun setCodeSize(size: Int) = viewModel.setCodeSize(size)
@@ -180,29 +192,76 @@ fun DiffScreen(
     modifier: Modifier = Modifier,
 ) {
     var lineDisplay by rememberSaveable { mutableStateOf(settings.lineDisplay) }
-    var showsFiles by rememberSaveable { mutableStateOf(false) }
-    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
+    var panel by rememberSaveable { mutableStateOf<DiffPanel?>(null) }
+    // 一覧やコメントを開いて戻ったときに、見ていた位置を保つ
     val listState = rememberLazyListState()
     val offsets = remember { HorizontalOffsets() }
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
-    if (showsFiles) {
+    if (panel != null) {
         NavigationBackHandler(
             rememberNavigationEventState(NavigationEventInfo.None),
-            onBackCompleted = { showsFiles = false },
+            onBackCompleted = { panel = null },
         )
-        DiffFilesPanel(
-            state = state,
-            onSelect = {
-                actions.show(it)
-                showsFiles = false
-            },
-            onToggleView = actions::toggleViewed,
-            onClose = { showsFiles = false },
-            modifier = modifier,
-        )
-        return
     }
+    when (panel) {
+        DiffPanel.Files -> {
+            DiffFilesPanel(
+                state = state,
+                onSelect = {
+                    actions.show(it)
+                    panel = null
+                },
+                onToggleView = actions::toggleViewed,
+                onClose = { panel = null },
+                modifier = modifier,
+            )
+        }
+
+        DiffPanel.Notes -> {
+            NotesPanel(
+                number = state.ref.number,
+                notes = state.orderedNotes,
+                onCopy = actions::copyNotes,
+                onRemove = actions::removeNote,
+                onClose = { panel = null },
+                modifier = modifier,
+            )
+        }
+
+        null -> {
+            DiffBody(
+                state = state,
+                lineDisplay = lineDisplay,
+                onChangeLineDisplay = { lineDisplay = it },
+                codeSize = settings.codeSize,
+                listState = listState,
+                offsets = offsets,
+                draft = draft,
+                actions = actions,
+                onOpenPanel = { panel = it },
+                modifier = modifier,
+            )
+        }
+    }
+}
+
+/** 差分に重ねて開く画面 */
+private enum class DiffPanel { Files, Notes }
+
+@Composable
+private fun DiffBody(
+    state: DiffUiState,
+    lineDisplay: LineDisplay,
+    onChangeLineDisplay: (LineDisplay) -> Unit,
+    codeSize: Int,
+    listState: LazyListState,
+    offsets: HorizontalOffsets,
+    draft: TextFieldState,
+    actions: DiffActions,
+    onOpenPanel: (DiffPanel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val anchor = state.selectionAnchor
     Column(
         modifier
@@ -213,7 +272,7 @@ fun DiffScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         if (state.error != null) ErrorRow(state.error, actions::retry)
         Box(Modifier.weight(1f)) {
-            FileList(state, lineDisplay, settings.codeSize, listState, offsets, actions)
+            FileList(state, lineDisplay, codeSize, listState, offsets, actions)
             if (state.isLoading) {
                 GlyphIcon(
                     Glyph.Running,
@@ -225,8 +284,9 @@ fun DiffScreen(
             }
             if (anchor == null) {
                 Toolbar(Modifier.align(Alignment.BottomEnd)) {
-                    FilesButton(state.progress, onClick = { showsFiles = true })
-                    LineDisplayButton(lineDisplay, onChange = { lineDisplay = it })
+                    FilesButton(state.progress, onClick = { onOpenPanel(DiffPanel.Files) })
+                    LineDisplayButton(lineDisplay, onChangeLineDisplay)
+                    NotesButton(state.notes, onClick = { onOpenPanel(DiffPanel.Notes) })
                 }
             }
         }
@@ -638,6 +698,36 @@ private fun FilesButton(
     ) {
         GlyphIcon(Glyph.Files, "ファイル", size = 16.dp)
         Text(progress, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
+    }
+}
+
+/** コメントを渡す画面を開く。まだ渡していないコメントがあれば、印の色で数を見せる */
+@Composable
+private fun NotesButton(
+    notes: List<Note>,
+    onClick: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    val count = notes.count { !it.isHanded }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(if (count > 0) colors.mark else Color.Transparent)
+                .clickable(
+                    enabled = notes.isNotEmpty(),
+                    onClickLabel = "コメントを渡す",
+                    role = Role.Button,
+                    onClick = onClick,
+                ).heightIn(min = 40.dp)
+                .padding(horizontal = 15.dp),
+    ) {
+        Text(
+            if (count > 0) "Claude $count" else "Claude",
+            style = OctavoTheme.type.label,
+            color = if (count > 0) colors.onMark else colors.subtle,
+        )
     }
 }
 

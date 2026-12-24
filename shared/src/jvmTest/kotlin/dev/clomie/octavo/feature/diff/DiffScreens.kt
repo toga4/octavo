@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.renderScreen
@@ -32,7 +33,16 @@ class DiffScreens {
         )
 
     @Test
-    fun files() = renderScreen("diff-files") { DiffFilesPanel(viewedState(), {}, {}, {}) }
+    fun files() =
+        renderScreen("diff-files") {
+            DiffFilesPanel(viewedState().copy(notes = DiffSamples.notes), {}, {}, {})
+        }
+
+    @Test
+    fun notesPanel() =
+        renderScreen("diff-notes-panel") {
+            NotesPanel(number = 42, notes = DiffSamples.notes, onCopy = {}, onRemove = {}, onClose = {})
+        }
 
     @Test
     fun viewed() = render("diff-viewed", viewedState())
@@ -94,6 +104,8 @@ internal object NoDiffActions : DiffActions {
     override fun clearSelection() = Unit
 
     override fun addNote(text: String) = Unit
+
+    override fun copyNotes(notes: List<Note>) = Unit
 
     override fun removeNote(id: Int) = Unit
 

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -67,19 +69,21 @@ import kotlin.time.Instant
 @Composable
 fun PullsRoute(
     viewModel: PullsViewModel,
+    notes: Notes,
     onOpenPull: (PullRequestRef) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    PullsScreen(state, { viewModel.refresh(byUser = true) }, onOpenPull, onOpenSettings, modifier)
+    PullsScreen(state, notes, { viewModel.refresh(byUser = true) }, onOpenPull, onOpenSettings, modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullsScreen(
     state: PullsState,
+    notes: Notes,
     onRefresh: () -> Unit,
     onOpenPull: (PullRequestRef) -> Unit,
     onOpenSettings: () -> Unit,
@@ -117,6 +121,7 @@ fun PullsScreen(
                         item = item,
                         status = state.statuses[item.id],
                         showAuthor = tab == PullsTab.Requested,
+                        noteCount = notes.of(item.ref).count { !it.isHanded },
                         now = now,
                         onClick = { onOpenPull(item.ref) },
                     )
@@ -200,6 +205,7 @@ private fun PullRow(
     item: PullItem,
     status: PullStatus?,
     showAuthor: Boolean,
+    noteCount: Int,
     now: Instant,
     onClick: () -> Unit,
 ) {
@@ -212,7 +218,7 @@ private fun PullRow(
             StatusGlyph(status, Modifier.padding(top = 2.dp))
             Column(Modifier.weight(1f)) {
                 Text(item.title, style = OctavoTheme.type.item)
-                DetailLine(item, status, showAuthor, now)
+                DetailLine(item, status, showAuthor, noteCount, now)
             }
         }
         HorizontalDivider(color = colors.line)
@@ -254,6 +260,7 @@ private fun DetailLine(
     item: PullItem,
     status: PullStatus?,
     showAuthor: Boolean,
+    noteCount: Int,
     now: Instant,
 ) {
     val colors = OctavoTheme.colors
@@ -309,7 +316,30 @@ private fun DetailLine(
                 Text("${item.unresolvedThreads}", style = type.meta, color = colors.subtle)
             }
         }
+        if (noteCount > 0) NoteCount(noteCount)
         Text((now - item.updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
+    }
+}
+
+/** 自分が書いて、まだ渡していないコメントの数 */
+@Composable
+private fun NoteCount(count: Int) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .background(colors.mark, CircleShape)
+                .padding(horizontal = 7.dp)
+                .semantics(mergeDescendants = true) { contentDescription = "渡していないコメント $count" },
+    ) {
+        GlyphIcon(Glyph.Talk, null, size = 11.dp, tint = colors.onMark, strokeWidth = 2.8f)
+        Text(
+            "$count",
+            style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.onMark,
+        )
     }
 }
 

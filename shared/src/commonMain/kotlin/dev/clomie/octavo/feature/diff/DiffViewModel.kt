@@ -166,6 +166,11 @@ class DiffViewModel(
         viewModelScope.launch { notes.update { it.add(ref, path, anchor, text.trim()) } }
     }
 
+    /** 渡したコメントに印を付け、まだ渡していないものと見分ける */
+    fun handNotes(handed: List<Note>) {
+        viewModelScope.launch { notes.update { it.hand(handed.mapTo(mutableSetOf()) { note -> note.id }) } }
+    }
+
     fun removeNote(id: Int) {
         viewModelScope.launch { notes.update { it.remove(id) } }
     }
@@ -212,6 +217,13 @@ data class DiffUiState(
 ) {
     /** 確認済みのファイルの数と、全体の数 */
     val progress: String get() = "${files.count { it.isViewed }}/${files.size}"
+
+    /** ファイルの並びと行の順に並べたコメント */
+    val orderedNotes: List<Note>
+        get() {
+            val positions = files.withIndex().associate { (index, it) -> it.file.path to index }
+            return notes.sortedWith(compareBy({ positions[it.path] ?: Int.MAX_VALUE }, { it.path }, { it.start }))
+        }
 
     internal val selectedFile: DiffFileState? get() =
         selection?.let {

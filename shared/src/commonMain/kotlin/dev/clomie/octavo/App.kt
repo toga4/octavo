@@ -110,8 +110,10 @@ private fun SignedInApp(container: AppContainer) {
         entryProvider =
             entryProvider {
                 entry<Route.Pulls> {
+                    val notes by container.notes.state.collectAsStateWithLifecycle()
                     PullsRoute(
                         viewModel = viewModel { PullsViewModel(container.pullsApi) },
+                        notes = notes,
                         onOpenPull = { backStack.add(Route.Pull(it)) },
                         onOpenSettings = { backStack.add(Route.Settings) },
                     )
@@ -148,6 +150,7 @@ private fun SignedInApp(container: AppContainer) {
                             },
                         onBack = { backStack.removeLastOrNull() },
                         onOpenInBrowser = container.platform::openInBrowser,
+                        onCopy = container.platform::copyText,
                     )
                 }
                 entry<Route.Settings> {

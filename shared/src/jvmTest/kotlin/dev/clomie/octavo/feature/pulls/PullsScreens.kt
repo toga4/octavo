@@ -4,6 +4,9 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -27,9 +30,14 @@ class PullsScreens {
         darkTheme: Boolean,
         state: PullsState = this.state,
     ) = renderScreen(name, darkTheme) {
-        PullsScreen(state, onRefresh = {}, onOpenPull = {}, onOpenSettings = {}, now = now)
+        PullsScreen(state, notes, onRefresh = {}, onOpenPull = {}, onOpenSettings = {}, now = now)
     }
 
+    private val notes =
+        listOf("名前を短くして", "ここはまとめて").fold(Notes()) { notes, text ->
+            val anchor = NoteAnchor(Note.Side.After, 1, 1, listOf("a"))
+            notes.add(PullRequestRef("toga4", "octavo", 42), "a.kt", anchor, text)
+        }
     private val now = Instant.parse("2026-01-10T00:00:00Z")
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
     private val bot = Actor("review-bot", avatarUrl = null, isPerson = false)
