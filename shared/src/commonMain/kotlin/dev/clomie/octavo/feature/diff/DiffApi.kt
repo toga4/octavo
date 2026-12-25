@@ -128,7 +128,7 @@ class DiffApi(
      * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
      *
      * 判定は補助の情報で、読めなくても差分は読めるため、GitHub が返せなければ空にして、ファイル名だけで種類を決める。
-     * 判定を読めないファイルは含めない。
+     * 10 MB を超えるファイルは、GitHub が判定を断る。人が書く大きさではないため、生成ファイルとみなす。
      */
     private suspend fun generatedPaths(
         ref: PullRequestRef,
@@ -159,7 +159,7 @@ class DiffApi(
     ): List<String> {
         val parameters = paths.indices.joinToString("") { ", \$p$it: String!" }
         val fields = paths.indices.joinToString(" ") { "f$it: file(path: \$p$it) { isGenerated }" }
-        val data =
+        val response =
             gitHub
                 .graphql<GeneratedData>(
                     "query(\$owner: String!, \$repo: String!, \$commit: GitObjectID!$parameters) { " +
@@ -170,9 +170,12 @@ class DiffApi(
                     put("repo", ref.repo)
                     put("commit", commit)
                     paths.forEachIndexed { index, path -> put("p$index", path) }
-                }.readable
-        val files = data.repository.files.orEmpty()
-        return paths.filterIndexed { index, _ -> files["f$index"]?.isGenerated == true }
+                }
+        val files =
+            response.readable.repository.files
+                .orEmpty()
+        val tooLarge = response.errors.filter { it.type == TOO_LARGE }.mapNotNullTo(mutableSetOf()) { it.field }
+        return paths.filterIndexed { index, _ -> files["f$index"]?.isGenerated == true || "f$index" in tooLarge }
     }
 
     private companion object {
@@ -183,6 +186,9 @@ class DiffApi(
 
         /** 1 回に多く問い合わせると遅いため、分けて並行に問い合わせる */
         const val GENERATED_CHUNK = 40
+
+        /** GitHub が、10 MB を超えるファイルの判定を断るときのエラーの種類 */
+        const val TOO_LARGE = "UNPROCESSABLE"
 
         const val ENTRIES_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {

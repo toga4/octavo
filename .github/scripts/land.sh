@@ -42,39 +42,45 @@ require_success() {
   fi
 }
 
-head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
-run=$(find_run "$head")
-wait_for "$run"
-require_success
-# CI が始まった後に付けたラベルは効かず、エミュレータの確認を飛ばしたまま成功する
-smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
-label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
-if [[ -n $label && $smoke != success ]]; then
-  echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。push し直す" >&2
-  exit 1
-fi
-gh pr ready "$pr"
-gh pr merge "$pr" --merge --match-head-commit "$head"
-
-files=$(gh pr view "$pr" --json files --jq '.files[].path')
-if ! grep --quiet --invert-match '\.md$' <<<"$files"; then
-  echo '文書だけの変更なので、main の CI は動かず、新しい版もできない'
-  exit
-fi
-
-merged=''
-until [[ -n $merged ]]; do
-  sleep 5
-  merged=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)
-done
-run=$(find_run "$merged")
-wait_for "$run"
-# マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
-while [[ $conclusion == cancelled ]]; do
-  previous=$run
-  run=$(latest_run --branch main)
-  if [[ $run == "$previous" ]]; then break; fi
+# bash はスクリプトを少しずつ読むため、待っている間に書き換えると、途中から別の行を実行する。
+# 関数にして、終わりの exit と同じ行で呼ぶと、実行する前にすべて読み終える
+land() {
+  head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+  run=$(find_run "$head")
   wait_for "$run"
-done
-require_success
-gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
+  require_success
+  # CI が始まった後に付けたラベルは効かず、エミュレータの確認を飛ばしたまま成功する
+  smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
+  label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
+  if [[ -n $label && $smoke != success ]]; then
+    echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。push し直す" >&2
+    exit 1
+  fi
+  gh pr ready "$pr"
+  gh pr merge "$pr" --merge --match-head-commit "$head"
+
+  files=$(gh pr view "$pr" --json files --jq '.files[].path')
+  if ! grep --quiet --invert-match '\.md$' <<<"$files"; then
+    echo '文書だけの変更なので、main の CI は動かず、新しい版もできない'
+    exit
+  fi
+
+  merged=''
+  until [[ -n $merged ]]; do
+    sleep 5
+    merged=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)
+  done
+  run=$(find_run "$merged")
+  wait_for "$run"
+  # マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
+  while [[ $conclusion == cancelled ]]; do
+    previous=$run
+    run=$(latest_run --branch main)
+    if [[ $run == "$previous" ]]; then break; fi
+    wait_for "$run"
+  done
+  require_success
+  gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
+}
+
+land; exit
