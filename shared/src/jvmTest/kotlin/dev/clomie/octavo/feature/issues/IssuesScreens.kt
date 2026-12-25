@@ -56,7 +56,7 @@ class IssuesScreens {
         newIssue: NewIssueUiState,
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
-    ) = renderScreen(name, darkTheme, interact) { Screen(newIssue) }
+    ) = renderScreen(name, darkTheme, interact) { Screen(newIssue, isWriting = true) }
 
     private val newIssue =
         NewIssueUiState(
@@ -84,7 +84,7 @@ class IssuesScreens {
         initialTab: IssuesTab = IssuesTab.Assigned,
     ) = renderScreen(name, darkTheme) {
         Column {
-            Screen(newIssue = null, Modifier.weight(1f), initialTab)
+            Screen(NewIssueUiState(), isWriting = false, Modifier.weight(1f), initialTab)
             SectionBar(
                 listOf(SectionItem(0, "PR", Glyph.Open), SectionItem(1, "Issue", Glyph.Issue)),
                 selected = 1,
@@ -95,12 +95,14 @@ class IssuesScreens {
 
     @Composable
     private fun Screen(
-        newIssue: NewIssueUiState?,
+        newIssue: NewIssueUiState,
+        isWriting: Boolean,
         modifier: Modifier = Modifier,
         initialTab: IssuesTab = IssuesTab.Assigned,
     ) = IssuesScreen(
         state,
         newIssue,
+        isWriting,
         onRefresh = {},
         onChangeFilter = {},
         onPerformNewIssue = {},

@@ -41,7 +41,8 @@ fun IssuesRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
     IssuesScreen(
         state,
-        newIssue.takeIf { isWriting },
+        newIssue,
+        isWriting,
         { viewModel.refresh(byUser = true) },
         viewModel::changeFilter,
         newIssueViewModel::perform,
@@ -55,8 +56,9 @@ fun IssuesRoute(
 @Composable
 fun IssuesScreen(
     state: IssuesUiState,
-    /** 書いている新しい Issue。書いていなければ null */
-    newIssue: NewIssueUiState?,
+    newIssue: NewIssueUiState,
+    /** 新しい Issue を書いている */
+    isWriting: Boolean,
     onRefresh: () -> Unit,
     onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
     onPerformNewIssue: (NewIssueAction) -> Unit,
@@ -68,10 +70,11 @@ fun IssuesScreen(
     now: Instant = Clock.System.now(),
 ) {
     // 長い文を書けるように、初めから広げる
-    val editorSize = if (newIssue == null) null else rememberEditorSize(isExpanded = true)
+    val editorSize = if (isWriting) rememberEditorSize(isExpanded = true) else null
     // 入力欄を広げている間は一覧を隠し、戻したときに見ていた位置を保つ
     val list = rememberSaveableStateHolder()
-    val created = newIssue?.created
+    // 送っている間に入力欄を閉じても、作り終えたら開く
+    val created = newIssue.created
     val currentOnCreate by rememberUpdatedState { ref: IssueRef ->
         onWrite(false)
         onPerformNewIssue(NewIssueAction.Opened)
@@ -99,7 +102,7 @@ fun IssuesScreen(
                 }
             }
         }
-        if (newIssue != null && editorSize != null) {
+        if (editorSize != null) {
             val sides = if (editorSize.isExpanded) WindowInsetsSides.Top + Horizontal else Horizontal
             NewIssueEditor(
                 newIssue,

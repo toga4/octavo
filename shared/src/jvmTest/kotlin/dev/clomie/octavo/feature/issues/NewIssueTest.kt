@@ -74,6 +74,26 @@ class NewIssueTest {
             onTitle().assertDoesNotExist()
         }
 
+    /** 送っている間に閉じても、作り終えたら開く。次に書き始めたときに、前の Issue を開かない */
+    @Test
+    fun opensCreatedIssueAfterClosing() =
+        runComposeUiTest {
+            newIssue = newIssue.show(listOf(IssueTemplate.Blank))
+            showIssues()
+            open()
+            onTitle().performTextInput("色が遅れる")
+            onCreate().performClick()
+            onNodeWithContentDescription("閉じる").performClick()
+
+            newIssue = newIssue.finish(IssueRef("toga4", "octavo", 12))
+            waitForIdle()
+            assertEquals(listOf(IssueRef("toga4", "octavo", 12)), opened)
+            open()
+
+            onTitle().assertIsDisplayed()
+            assertEquals(1, opened.size)
+        }
+
     @Test
     fun picksRepository() =
         runComposeUiTest {
@@ -149,6 +169,10 @@ class NewIssueTest {
                 newIssue = newIssue.pick(action.repository)
             }
 
+            NewIssueAction.Opened -> {
+                newIssue = newIssue.copy(created = null)
+            }
+
             else -> {}
         }
     }
@@ -158,7 +182,8 @@ class NewIssueTest {
             OctavoTheme {
                 IssuesScreen(
                     state = IssuesUiState(IssueLists(emptyList(), emptyList())),
-                    newIssue = newIssue.takeIf { isWriting },
+                    newIssue = newIssue,
+                    isWriting = isWriting,
                     onRefresh = {},
                     onChangeFilter = {},
                     onPerformNewIssue = ::perform,
