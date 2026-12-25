@@ -290,7 +290,8 @@ class TalkViewModelTest : ViewModelTest() {
                 "repository": {"mentionableUsers": {"nodes": [{"login": "ritsu"}]}}}}"""
         const val RELATED =
             """{"data": {"viewer": {"login": "me"},
-                "repository": {"pullRequest": {"author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
+                "repository": {"issueOrPullRequest": {"__typename": "PullRequest",
+                    "author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
         val Mutation = Regex("(add|remove)Reaction")
         val Body = Regex(""""body":"([^"]*)"""")
     }

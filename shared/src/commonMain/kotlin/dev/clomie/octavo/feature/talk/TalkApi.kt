@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.coroutines.async
@@ -51,11 +52,7 @@ class TalkApi(
         text: String,
     ) = when (to) {
         Recipient.Whole -> {
-            val pullId = pull<PullId>(ref, "id") {}.id
-            gitHub.mutate("addComment") {
-                put("subjectId", pullId)
-                put("body", text)
-            }
+            gitHub.addComment(pull<PullId>(ref, "id") {}.id, text)
         }
 
         is Recipient.Thread -> {

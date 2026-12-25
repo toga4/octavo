@@ -1,0 +1,166 @@
+package dev.clomie.octavo.feature.issue
+
+import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.renderScreen
+import kotlin.test.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+import dev.clomie.octavo.core.issue.IssueStatus.Stage as Step
+
+class IssueScreens {
+    @Test
+    fun open() = render("issue-open", issue)
+
+    @Test
+    fun light() = render("issue-light", issue, darkTheme = false)
+
+    @Test
+    fun menu() =
+        render("issue-menu", issue) {
+            down(BADGE_X, BADGE_Y)
+            advance(32)
+            up(BADGE_X, BADGE_Y)
+            advance(480)
+        }
+
+    /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
+    @Test
+    fun plain() =
+        render(
+            "issue-plain",
+            issue.copy(
+                body = issue.body.copy(editableBody = null, reactions = Reactions("0", emptyList(), canReact = false)),
+                status = IssueStatus.of("CLOSED", "NOT_PLANNED"),
+                statusChoices = emptyList(),
+                assignees = emptyList(),
+                labels = emptyList(),
+                parent = null,
+                pulls = emptyList(),
+                subIssues = emptyList(),
+                comments = emptyList(),
+            ),
+        )
+
+    private fun render(
+        name: String,
+        issue: Issue,
+        darkTheme: Boolean = true,
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
+        IssueScreen(
+            state = IssueUiState(issue.ref, issue),
+            onRefresh = {},
+            onPerform = {},
+            onBack = {},
+            onOpenIssue = {},
+            onOpenPull = {},
+            onOpenInBrowser = {},
+            actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            now = now,
+        )
+    }
+
+    private val now = Instant.parse("2026-01-10T00:00:00Z")
+    private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
+    private val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
+    private val me = Actor("toga4", avatarUrl = null, isPerson = true)
+
+    private val statuses =
+        listOf(
+            IssueStatus("1", "Draft", Step.Draft),
+            IssueStatus("2", "Backlog", Step.Backlog),
+            IssueStatus("3", "Todo", Step.Planned),
+            IssueStatus("4", "In progress", Step.Started),
+            IssueStatus("5", "In review", Step.Finishing),
+            IssueStatus("6", "Done", Step.Completed),
+            IssueStatus("7", "Not planned", Step.Dropped),
+        )
+
+    private val issue =
+        Issue(
+            id = "issue",
+            ref = IssueRef("toga4", "octavo", 77),
+            title = "検索の結果を、開いたファイルごとにまとめる",
+            body =
+                post(
+                    "0",
+                    hana,
+                    3.days,
+                    "<p>同じファイルの結果が離れて並び、どのファイルに多いかが分からない。ファイルの見出しを付けて、結果をまとめる。</p>" +
+                        "<ul>" +
+                        task("見出しに、結果の数を出す", isDone = true) +
+                        task("見出しを押すと、結果を畳む") +
+                        task("並びは、差分のファイルと同じにする") +
+                        "</ul>",
+                    Reaction(ReactionKind.ThumbsUp, 2, isMine = true),
+                ),
+            status = statuses[3],
+            statusChoices = statuses,
+            assignees = listOf(me),
+            labels = listOf(Label("enhancement", LabelColor.parse("a2eeef")), Label("ui", LabelColor.parse("d4c5f9"))),
+            parent = RelatedIssue(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
+            pulls = listOf(RelatedPull(PullRequestRef("toga4", "octavo", 81), "検索の結果に見出しを付ける", PullState.Open)),
+            subIssues =
+                listOf(
+                    child(IssueRef("toga4", "octavo", 82), "見出しの行を足す", statuses[5]),
+                    child(IssueRef("toga4", "octavo", 83), "見出しで畳めるようにする", statuses[3]),
+                    child(IssueRef("toga4", "sample-api", 9), "検索の API が、ファイルの順を返すようにする", statuses[1]),
+                ),
+            comments =
+                listOf(
+                    post("1", ren, 5.hours, "結果が 1 件だけのファイルにも、見出しを付けますか?"),
+                    post("2", me, 2.hours, "付けます。件数で形が変わると、読みにくくなるためです。"),
+                ),
+        )
+
+    private fun child(
+        ref: IssueRef,
+        title: String,
+        status: IssueStatus,
+    ) = RelatedIssue(ref, title, status)
+
+    private fun task(
+        text: String,
+        isDone: Boolean = false,
+    ): String {
+        val checked = if (isDone) " checked" else ""
+        return """<li class="task-list-item"><input type="checkbox"$checked> $text</li>"""
+    }
+
+    private fun post(
+        id: String,
+        author: Actor,
+        age: Duration,
+        body: String,
+        vararg reactions: Reaction,
+    ) = Post(
+        author,
+        now - age,
+        readMarkdown(body),
+        Reactions(id, reactions.toList(), canReact = true),
+        EditableBody(EditableBody.Kind.Comment, id),
+    )
+
+    private companion object {
+        /** 状態の札の位置 */
+        const val BADGE_X = 60f
+        const val BADGE_Y = 85f
+    }
+}

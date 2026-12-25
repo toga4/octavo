@@ -1,7 +1,7 @@
 package dev.clomie.octavo.core.mention
 
 import dev.clomie.octavo.core.github.GitHubException
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.ItemRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -11,11 +11,11 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * メンションの候補を探し、見つけた人をすべて [onFound] に渡す。
  *
- * PR にかかわる人は 1 回だけ読む。ほかの人は、入力が止まるのを待ってから、書きかけの名前で探す。
+ * PR か Issue にかかわる人は 1 回だけ読む。ほかの人は、入力が止まるのを待ってから、書きかけの名前で探す。
  * 候補が出なくても文は書けるため、GitHub の失敗は見せず、次に名前を書いたときに読み直す。
  */
 class PeopleFinder(
-    private val ref: PullRequestRef,
+    private val ref: ItemRef,
     private val api: PeopleApi,
     private val scope: CoroutineScope,
     private val onFound: (List<Person>) -> Unit,

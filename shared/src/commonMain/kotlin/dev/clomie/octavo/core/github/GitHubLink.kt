@@ -16,6 +16,10 @@ sealed interface GitHubLink {
         val ref: PullRequestRef,
     ) : GitHubLink
 
+    data class Issue(
+        val ref: IssueRef,
+    ) : GitHubLink
+
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
         val url: String,
@@ -35,15 +39,22 @@ sealed interface GitHubLink {
             return urls.firstNotNullOfOrNull(::parse) ?: urls.firstOrNull()?.let(::Unsupported)
         }
 
-        private fun parse(url: String): GitHubLink? {
+        private fun parse(url: String): GitHubLink? = parsePull(url) ?: parseIssue(url)
+
+        private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
-            // Int に収まらない番号の PR は無い
+            // Int に収まらない番号の PR と Issue は無い
             val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
             return when (page) {
                 "" -> Pull(ref)
                 "/checks" -> Checks(ref)
                 else -> Diff(ref)
             }
+        }
+
+        private fun parseIssue(url: String): GitHubLink? {
+            val (owner, repo, number) = IssueUrl.matchEntire(url)?.destructured ?: return null
+            return Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null))
         }
 
         /** URL のすぐ後ろに書いた、文の区切り */
@@ -53,6 +64,11 @@ sealed interface GitHubLink {
         private val PullUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)(/files|/changes|/checks)?/?(?:[?#].*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+        private val IssueUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
     }

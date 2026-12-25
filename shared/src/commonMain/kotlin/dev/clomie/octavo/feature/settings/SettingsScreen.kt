@@ -88,7 +88,7 @@ fun SettingsScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         ActionRow(
             Glyph.Link,
-            "PR のリンクを Octavo で開く",
+            "PR と Issue のリンクを Octavo で開く",
             trailing = { CheckMark(state.opensLinks) },
             onClick = onOpenLinkSettings,
         )

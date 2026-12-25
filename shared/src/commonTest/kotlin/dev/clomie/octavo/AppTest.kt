@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.feature.issue.issueResponse
+import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.pull.MergeAnswer
 import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
@@ -339,6 +341,38 @@ abstract class AppTest {
             waitForOne(hasText("本文の文章"))
         }
 
+    /** Issue から、つながっている PR と親の Issue へ移る */
+    @Test
+    fun opensIssue() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            "issue(number" !in body -> PULL
+                            "planningStatuses" in body -> statusResponse()
+                            """"number":7""" in body -> issueResponse(title = "親の Issue")
+                            else -> issueResponse()
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/issues/12#issuecomment-1")
+            waitForOne(hasText("In progress"))
+
+            onNodeWithText("#42").performClick()
+            waitForOne(hasText("差分を読みやすくする"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("In progress"))
+            onNodeWithText("#7").performClick()
+            waitForOne(hasText("親の Issue"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
+
+            assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.opened)
+        }
+
     @Test
     fun opensUnsupportedLinkInBrowser() =
         runComposeUiTest {
@@ -346,9 +380,9 @@ abstract class AppTest {
             val container = AppContainer(platform)
             setContent { App(container) }
 
-            container.openLink("https://github.com/toga4/octavo/issues/1")
+            container.openLink("https://github.com/toga4/octavo/discussions/1")
 
-            waitForCondition { platform.opened == listOf("https://github.com/toga4/octavo/issues/1") }
+            waitForCondition { platform.opened == listOf("https://github.com/toga4/octavo/discussions/1") }
         }
 
     protected companion object {

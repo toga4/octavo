@@ -51,6 +51,16 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsIssue() {
+        listOf(
+            "https://github.com/toga4/octavo.app/issues/7",
+            "https://github.com/toga4/octavo.app/issues/7/",
+            "https://github.com/toga4/octavo.app/issues/7#issuecomment-1",
+            "一覧を足す https://github.com/toga4/octavo.app/issues/7?notification_referrer_id=1",
+        ).forEach { assertEquals(GitHubLink.Issue(IssueRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
@@ -59,6 +69,9 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/pull/42/commits/abc1234",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",
+            "https://github.com/toga4/octavo/issues",
+            "https://github.com/toga4/octavo/issues/new",
+            "https://github.com/toga4/octavo/issues/99999999999",
             "https://github.com.example.com/toga4/octavo/pull/42",
             "https://example.com/?u=github.com/toga4/octavo/pull/42",
         ).forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.find(it), it) }

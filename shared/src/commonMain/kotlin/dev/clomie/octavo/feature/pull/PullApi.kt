@@ -260,13 +260,7 @@ private class PullNode(
         title = title,
         body = readMarkdown(bodyHTML),
         reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
-        state =
-            when {
-                state == "MERGED" -> PullState.Merged
-                state == "CLOSED" -> PullState.Closed
-                isDraft -> PullState.Draft
-                else -> PullState.Open
-            },
+        state = PullState.of(state, isDraft),
         author = author?.toActor() ?: Actor.Ghost,
         createdAt = createdAt,
         head = headRefName,

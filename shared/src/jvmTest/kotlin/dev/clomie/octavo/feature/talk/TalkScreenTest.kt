@@ -294,7 +294,7 @@ class TalkScreenTest {
 
     private val people =
         listOf(
-            Person("hana-k", "花", null, Person.Role.Author),
+            Person("hana-k", "花", null, Person.Role.PullAuthor),
             Person("ren-m", "蓮", null, Person.Role.Reviewer),
             Person("aoi-s", "葵", null, Person.Role.Participant),
             Person("ritsu", null, null),

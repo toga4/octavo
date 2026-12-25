@@ -3,11 +3,13 @@ package dev.clomie.octavo.core.post
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.Reactions
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
 import kotlin.time.Instant
 
 /** 1 人が書いた文。PR や Issue のコメントと、レビューに添えた文 */
@@ -21,6 +23,15 @@ data class Post(
     /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
     val isPending: Boolean = false,
 )
+
+/** PR か Issue [subjectId] の全体に、コメントを付ける */
+suspend fun GitHubClient.addComment(
+    subjectId: String,
+    text: String,
+) = mutate("addComment") {
+    put("subjectId", subjectId)
+    put("body", text)
+}
 
 /** GraphQL のコメント。PR や Issue 全体へのコメント・レビューに添えた文・コードへのコメントを受け取る */
 @Serializable

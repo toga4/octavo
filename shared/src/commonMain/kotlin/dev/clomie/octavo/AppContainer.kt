@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.feature.diff.DiffApi
+import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pulls.PullFilter
@@ -36,6 +37,7 @@ class AppContainer(
     val diffApi = DiffApi(gitHub)
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
+    val issueApi = IssueApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val markdownRenderers =

@@ -24,3 +24,13 @@ data class PullRequestRef(
         number == other.number && owner.equals(other.owner, ignoreCase = true) &&
             repo.equals(other.repo, ignoreCase = true)
 }
+
+/** Issue の場所 */
+@Serializable
+data class IssueRef(
+    override val owner: String,
+    override val repo: String,
+    override val number: Int,
+) : ItemRef {
+    override val url: String get() = "https://github.com/$owner/$repo/issues/$number"
+}
