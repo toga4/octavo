@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -37,8 +36,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
-import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.color
 import dev.clomie.octavo.core.diff.tabRuns
 
@@ -122,7 +121,7 @@ private fun CodeText(
 ) {
     val offset = layout.offset
     if (offset == null) {
-        Text(text, modifier, OctavoTheme.colors.text, style = layout.metrics.style)
+        Text(text, modifier, style = layout.metrics.style, color = OctavoTheme.colors.text)
         return
     }
     Box(

@@ -1,6 +1,6 @@
 package dev.clomie.octavo.feature.repository
 
-import androidx.compose.material3.Text
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.repository.PinnedRepositories

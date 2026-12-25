@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.editor.EditorField
 import dev.clomie.octavo.core.editor.EditorHeader
@@ -123,7 +123,7 @@ private fun AddButton(
 ) {
     val colors = OctavoTheme.colors
     PillButton(onClick, enabled = enabled, color = colors.mark, contentColor = colors.onMark, minHeight = 30.dp) {
-        Text("追加", fontSize = 12.5.sp)
+        Text("追加", style = OctavoTheme.type.label)
     }
 }
 

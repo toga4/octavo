@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +42,7 @@ fun TextBox(
                 if (state.text.isEmpty()) {
                     Text(hint, style = OctavoTheme.type.body, color = colors.subtle, maxLines = 1)
                 }
-                field()
+                Box(Modifier.centerField(OctavoTheme.type.body)) { field() }
             }
         },
     )

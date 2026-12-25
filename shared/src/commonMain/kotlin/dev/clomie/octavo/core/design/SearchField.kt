@@ -3,15 +3,16 @@ package dev.clomie.octavo.core.design
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,11 @@ fun SearchField(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
+    val lineHeight =
+        with(LocalDensity.current) {
+            OctavoTheme.type.body.lineHeight
+                .toDp()
+        }
     Row(
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -37,9 +43,10 @@ fun SearchField(
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.weight(1f).semantics { contentDescription = hint },
             decorator = { field ->
-                Box {
+                // 何も書いていない欄は、書いた欄より高くなり、書いたときに文字が動く。そのため、高さを決めておく
+                Box(Modifier.height(lineHeight)) {
                     if (state.text.isEmpty()) Text(hint, style = OctavoTheme.type.body, color = colors.subtle)
-                    field()
+                    Box(Modifier.centerField(OctavoTheme.type.body)) { field() }
                 }
             },
         )

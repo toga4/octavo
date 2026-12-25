@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.pulls
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +15,7 @@ import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.Actor

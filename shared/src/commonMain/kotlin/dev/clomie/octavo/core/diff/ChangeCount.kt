@@ -1,12 +1,12 @@
 package dev.clomie.octavo.core.diff
 
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 
 /** 追加した行と削除した行の数。変えた行が無ければ、何も描かない */
 @Composable

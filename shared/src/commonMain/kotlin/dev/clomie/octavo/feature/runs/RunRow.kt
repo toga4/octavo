@@ -1,7 +1,6 @@
 package dev.clomie.octavo.feature.runs
 
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -14,6 +13,7 @@ import dev.clomie.octavo.core.actions.toLabel
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.ItemRow
 import dev.clomie.octavo.core.time.toClockText

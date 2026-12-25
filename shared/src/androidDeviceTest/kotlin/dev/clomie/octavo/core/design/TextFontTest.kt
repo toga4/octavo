@@ -5,12 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
@@ -52,6 +53,49 @@ class TextFontTest {
         assertEquals(emptyMap(), heights.filterValues { (latin, japanese) -> abs(latin - japanese) >= DENSITY })
     }
 
+    /** 並べたアイコンとずれて見えないように、字の中心を行の中心に書く */
+    @Test
+    fun centersText() {
+        val gaps = mutableMapOf<String, Float>()
+        runComposeUiTest {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(DENSITY)) {
+                    OctavoTheme {
+                        val type = OctavoTheme.type
+                        val styles = listOf(type.title, type.item, type.body, type.label, type.meta, type.metaCode)
+                        Column {
+                            styles.forEach { style ->
+                                listOf("HN0", "3 時間前").forEach { text ->
+                                    val name = "$text ${style.fontSize} ${style.fontWeight}"
+                                    Text(
+                                        text,
+                                        Modifier.readBaseline { gaps[name] = it - style.centeredBaseline() },
+                                        style,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+        }
+
+        assertEquals(12, gaps.size)
+        assertEquals(emptyMap(), gaps.filterValues { abs(it) > DENSITY / 2 })
+    }
+
+    /** 書いた文字のベースラインを [onRead] に渡す (px) */
+    private fun Modifier.readBaseline(onRead: (Float) -> Unit) =
+        layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            onRead(placeable[FirstBaseline].toFloat())
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+
+    /** 字の中心が行の中心にあるときの、ベースラインの位置 (px) */
+    private fun TextStyle.centeredBaseline() = (lineHeight.value / 2 + fontSize.value * CENTER_HEIGHT) * DENSITY
+
     /** 並べた文字の見た目を、`text.png` に残す */
     @Test
     fun savesSample() =
@@ -80,7 +124,9 @@ class TextFontTest {
         japaneseStyle: TextStyle,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphIcon(Glyph.Tag, null, size = 13.dp)
             Text(latin, style = latinStyle)
+            GlyphIcon(Glyph.Issue, null, size = 13.dp)
             Text(japanese, style = japaneseStyle, color = OctavoTheme.colors.subtle)
         }
     }

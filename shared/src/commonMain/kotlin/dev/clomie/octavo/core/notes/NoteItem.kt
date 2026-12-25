@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -17,6 +16,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.diff.CodeSnippet
 
 /** 渡すコメントを並べる画面の 1 件。ファイル名・行・コードも見せる */
@@ -59,22 +60,24 @@ fun NoteBubble(
             .background(if (note.isHanded) colors.raised else colors.markBackground, BubbleShape)
             .padding(start = 10.dp),
     ) {
-        Column(Modifier.weight(1f).padding(top = 5.dp, bottom = 6.dp)) {
+        // 1 行の文は、右のボタンと中心がそろう
+        Column(Modifier.weight(1f).padding(vertical = 7.5.dp)) {
             if (showsRange) {
                 Text(note.range, style = OctavoTheme.type.meta.copy(fontSize = 11.sp), color = colors.subtle)
             }
+            val style = OctavoTheme.type.body.copy(fontSize = 12.5.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (note.isHanded) {
                     GlyphIcon(
                         Glyph.Check,
                         "渡したコメント",
-                        Modifier.padding(top = 3.dp),
+                        Modifier.centerOnFirstLine(style, 13.dp),
                         size = 13.dp,
                         tint = colors.subtle,
                         strokeWidth = 3f,
                     )
                 }
-                Text(note.text, style = OctavoTheme.type.body.copy(fontSize = 12.5.sp))
+                Text(note.text, style = style)
             }
         }
         GlyphButton(

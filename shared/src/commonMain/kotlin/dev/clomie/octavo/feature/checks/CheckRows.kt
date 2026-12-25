@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +27,7 @@ import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.time.toAgoText
 import dev.clomie.octavo.core.time.toClockText
@@ -199,7 +199,7 @@ private fun Count(
     val tint = if (count == 0) OctavoTheme.colors.subtle else color
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphIcon(glyph, null, size = 11.dp, tint = tint, strokeWidth = strokeWidth)
-        Text("$count", style = OctavoTheme.type.meta, color = tint, fontWeight = weight)
+        Text("$count", style = OctavoTheme.type.meta.copy(fontWeight = weight), color = tint)
     }
 }
 

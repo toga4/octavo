@@ -20,6 +20,18 @@ class SourceStyleTest {
         assertEquals(emptyList(), brokenComparisons("A.kt", "val ok = a == b &&\n    c"))
     }
 
+    /** Material の `Text` は、文字を行の中心より低く書き、並べたアイコンとずれる。`core.design` の `Text` を使う */
+    @Test
+    fun writesTextWithOwnComponent() {
+        val users =
+            File("src")
+                .walk()
+                .filter { it.extension == "kt" && "import androidx.compose.material3.Text\n" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), users)
+    }
+
     private fun brokenComparisons(
         path: String,
         source: String,

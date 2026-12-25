@@ -531,9 +531,9 @@ abstract class AppTest {
                 }
             val container = AppContainer(platform)
             setContent { App(container) }
-            waitForOne(hasText("リポジトリ"))
+            waitForOne(hasContentDescription("リポジトリ"))
 
-            onNodeWithText("リポジトリ").performClick()
+            onNodeWithContentDescription("リポジトリ").performClick()
             waitForOne(hasText("v0.1.202"))
             onNodeWithText("toga4/octavo").performClick()
             waitForOne(hasContentDescription("一覧の上に固定する"))
@@ -664,10 +664,10 @@ abstract class AppTest {
                 }
             setContent { App(AppContainer(platform)) }
             waitForOne(hasText("差分を読みやすくする"))
-            onNodeWithText("Issue").performClick()
+            onNodeWithContentDescription("Issue").performClick()
 
             onNodeWithContentDescription("Issue を作る").performClick()
-            onNodeWithText("PR").assertDoesNotExist()
+            onNodeWithContentDescription("PR").assertDoesNotExist()
             onNodeWithText("リポジトリ").performClick()
             waitForOne(hasText("toga4/octavo"))
             onNodeWithText("toga4/octavo").performClick()
@@ -678,7 +678,7 @@ abstract class AppTest {
             onNodeWithText("色が遅れる").assertExists()
 
             onNodeWithContentDescription("戻る").performClick()
-            waitForOne(hasText("PR"))
+            waitForOne(hasContentDescription("PR"))
         }
 
     /** 下のタブで切り替えて戻っても、それぞれの一覧で選んだ種類を保つ */
@@ -694,15 +694,15 @@ abstract class AppTest {
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("レビュー依頼", substring = true).performClick()
 
-            onNodeWithText("Issue").performClick()
+            onNodeWithContentDescription("Issue").performClick()
             waitForOne(hasContentDescription("In review"))
             onNodeWithText("一覧を足す").performClick()
             waitForOne(hasText("In progress"))
             // 下のタブは、一覧だけに出す
-            onNodeWithText("PR").assertDoesNotExist()
+            onNodeWithContentDescription("PR").assertDoesNotExist()
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasContentDescription("In review"))
-            onNodeWithText("PR").performClick()
+            onNodeWithContentDescription("PR").performClick()
 
             waitForOne(hasText("レビュー依頼", substring = true) and isSelected())
         }

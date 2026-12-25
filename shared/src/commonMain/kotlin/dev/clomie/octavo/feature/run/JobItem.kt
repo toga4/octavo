@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +39,8 @@ import dev.clomie.octavo.core.checks.HandMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -221,7 +222,7 @@ internal fun NoticeItem(
             GlyphIcon(
                 Glyph.Warning,
                 null,
-                Modifier.padding(top = 2.dp),
+                Modifier.centerOnFirstLine(OctavoTheme.type.body, 14.dp),
                 size = 14.dp,
                 tint = colors.subtle,
                 strokeWidth = 2.2f,

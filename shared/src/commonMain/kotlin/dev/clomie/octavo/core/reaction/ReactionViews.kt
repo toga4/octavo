@@ -16,7 +16,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 
 /** 付いているリアクションと数、付けるリアクションを選ぶボタン。並んでいるものを押すと、自分のものを付け外しする */
 @Composable
@@ -79,7 +79,7 @@ private fun ReactionChip(
                 .heightIn(min = ChipHeight)
                 .padding(horizontal = 9.dp),
     ) {
-        Text(reaction.kind.emoji, fontSize = 12.5.sp)
+        Text(reaction.kind.emoji, style = OctavoTheme.type.body.copy(fontSize = 12.5.sp))
         Text(
             "${reaction.count}",
             style = OctavoTheme.type.label.copy(fontSize = 11.5.sp),
@@ -129,7 +129,7 @@ private fun ReactionButton(
                                     isOpen = false
                                     onSet(kind, it)
                                 }.size(38.dp),
-                    ) { Text(kind.emoji, fontSize = 18.sp) }
+                    ) { Text(kind.emoji, style = OctavoTheme.type.body.copy(fontSize = 18.sp, lineHeight = 24.sp)) }
                 }
             }
         }
