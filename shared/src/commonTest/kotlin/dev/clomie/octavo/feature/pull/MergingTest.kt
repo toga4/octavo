@@ -40,6 +40,12 @@ class MergingTest : ViewModelTest() {
     private val merges = mutableListOf<String>()
     private var reads = 0
 
+    /** 予約と、その取り消しの依頼 */
+    private val reservations = mutableListOf<String>()
+
+    /** 予約を断る理由。null なら、受け付ける */
+    private var autoMergeRefusal: String? = null
+
     @Test
     fun mergesAfterConfirmation() =
         runTest {
@@ -246,6 +252,103 @@ class MergingTest : ViewModelTest() {
             assertEquals(11, reads)
         }
 
+    /** 選び直した方法でマージする。やめると、初めの方法に戻す */
+    @Test
+    fun mergesWithChosenMethod() =
+        runTest {
+            answer = MergeAnswer("CLEAN", methods = setOf("MERGE", "SQUASH", "REBASE"))
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.ChooseMethod(MergeMethod.Rebase))
+            viewModel.perform(MergeAction.Leave)
+            assertEquals(null, viewModel.merging.chosenMethod)
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.ChooseMethod(MergeMethod.Squash))
+            advanceUntilIdle()
+            viewModel.perform(MergeAction.Merge)
+            advanceUntilIdle()
+
+            assertContains(merges.single(), """"merge_method":"squash"""")
+        }
+
+    /** 予約しても吹き出しは閉じず、同じ所で取り消せる */
+    @Test
+    fun reservesAndCancels() =
+        runTest {
+            answer = reservable()
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.ChooseMethod(MergeMethod.Squash))
+            viewModel.perform(MergeAction.SetAutoMerge(isOn = true))
+            // GitHub の応答を待たずに見せる
+            assertEquals(AutoMerge(isOn = true, method = MergeMethod.Squash), viewModel.autoMerge)
+            advanceUntilIdle()
+            assertContains(reservations.single(), "enablePullRequestAutoMerge(input")
+            assertContains(
+                reservations.single(),
+                """"input":{"pullRequestId":"pull-1","expectedHeadOid":"head-1","mergeMethod":"SQUASH"}""",
+            )
+            assertEquals(Merging.Step.Explaining, viewModel.merging.step)
+
+            viewModel.perform(MergeAction.SetAutoMerge(isOn = false))
+            advanceUntilIdle()
+            assertContains(reservations.last(), "disablePullRequestAutoMerge(input")
+            assertContains(reservations.last(), """"input":{"pullRequestId":"pull-1"}""")
+            assertEquals(AutoMerge(isOn = false), viewModel.autoMerge)
+        }
+
+    /** 予約したときに条件がそろっていれば、GitHub はすぐにマージする */
+    @Test
+    fun readsAgainAfterReserving() =
+        runTest {
+            answer = reservable()
+            val viewModel = loadedViewModel()
+            viewModel.perform(MergeAction.Press)
+            advanceUntilIdle()
+
+            state = "MERGED"
+            viewModel.perform(MergeAction.SetAutoMerge(isOn = true))
+            advanceUntilIdle()
+
+            assertEquals(
+                PullState.Merged,
+                viewModel.state.value.pull
+                    ?.state,
+            )
+            assertEquals(Merging(), viewModel.merging)
+        }
+
+    @Test
+    fun showsReasonWhenReservationIsRefused() =
+        runTest {
+            answer = reservable()
+            autoMergeRefusal = "Pull request is in clean status"
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.SetAutoMerge(isOn = true))
+            advanceUntilIdle()
+
+            assertEquals(autoMergeRefusal, viewModel.state.value.error)
+            assertEquals(AutoMerge(isOn = false), viewModel.autoMerge)
+        }
+
+    private fun reservable(method: String? = null) =
+        MergeAnswer(
+            "BLOCKED",
+            methods = setOf("MERGE", "SQUASH"),
+            allowsAutoMerge = true,
+            autoMergeMethod = method,
+            rules = listOf(reviewRule(approvals = 1)),
+        )
+
+    private val PullViewModel.autoMerge: AutoMerge? get() =
+        state.value.pull
+            ?.merge
+            ?.autoMerge
+
     private val PullViewModel.merging: Merging get() = state.value.merging
 
     private suspend fun loadedViewModel(): PullViewModel {
@@ -258,6 +361,14 @@ class MergingTest : ViewModelTest() {
                         if (reason == null) state = "MERGED"
                         val status = if (reason == null) "merged" else "failed"
                         respond("""{"status": "$status", "details": {"message": "${reason.orEmpty()}"}}""")
+                    }
+
+                    "AutoMerge(input" in body -> {
+                        reservations += body
+                        val method = Regex(""""mergeMethod":"(\w+)"""").find(body)?.groupValues?.get(1)
+                        if (autoMergeRefusal == null) answer = reservable(method)
+                        val errors = autoMergeRefusal?.let { """, "errors": [{"message": "$it"}]""" }.orEmpty()
+                        respond("""{"data": {}$errors}""")
                     }
 
                     else -> {

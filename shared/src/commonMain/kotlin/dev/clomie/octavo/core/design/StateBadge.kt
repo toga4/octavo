@@ -5,14 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** PR か Issue の状態の見せ方 */
 class StateLook(
@@ -85,28 +79,15 @@ fun <T> StateBadge(
                 )
             }
         }
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isOpen = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = OctavoTheme.colors.raised,
-        ) {
-            choices.forEach { choice ->
-                if (choice.startsGroup) HorizontalDivider(color = OctavoTheme.colors.line)
-                DropdownMenuItem(
-                    // Material の高さでは、Issue の状態を並べたときに画面の半分を覆う
-                    modifier = Modifier.height(40.dp),
-                    text = { Text(choice.look.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
-                    leadingIcon = { GlyphIcon(choice.look.glyph, null, tint = choice.look.color, strokeWidth = 2.2f) },
-                    trailingIcon = {
-                        if (choice.isCurrent) GlyphIcon(Glyph.Check, "今の状態", size = 14.dp, strokeWidth = 3f)
-                    },
-                    onClick = {
-                        isOpen = false
-                        onChange(choice.value)
-                    },
-                )
-            }
-        }
+        ChoiceMenu(
+            isOpen,
+            choices.map { choice ->
+                MenuChoice(choice.value, choice.look.label, choice.isCurrent, choice.startsGroup) {
+                    GlyphIcon(choice.look.glyph, null, tint = choice.look.color, strokeWidth = 2.2f)
+                }
+            },
+            onClose = { isOpen = false },
+            onSelect = onChange,
+        )
     }
 }
