@@ -22,7 +22,7 @@ class ChecksApi(
     private val gitHub: GitHubClient,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    suspend fun load(ref: PullRequestRef): Checks {
+    suspend fun load(ref: PullRequestRef): PullChecks {
         val pull =
             gitHub
                 .graphql<ChecksData>(CHECKS_QUERY) {
@@ -32,7 +32,7 @@ class ChecksApi(
                 }.complete()
                 .repository.pullRequest
         val nodes = pull.commits.allChecks(gitHub, pull.id, CheckNode.DETAIL_FIELDS)
-        return Checks.of(nodes, pull.commits.value?.oid)
+        return PullChecks(pull.viewerDidAuthor, Checks.of(nodes, pull.commits.value?.oid))
     }
 
     /**
@@ -225,6 +225,7 @@ class ChecksApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
                   id
+                  viewerDidAuthor
                   commits(last: 1) { ${CommitNode.FIELDS_FOR_CHECKS_SCREEN} }
                 }
               }
@@ -274,6 +275,7 @@ private class ChecksRepository(
 @Serializable
 private class ChecksPull(
     val id: String,
+    val viewerDidAuthor: Boolean,
     val commits: Last<CommitNode>,
 )
 

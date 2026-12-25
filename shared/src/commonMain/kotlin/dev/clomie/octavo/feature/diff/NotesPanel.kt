@@ -12,8 +12,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -28,16 +30,20 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.notes.FailedCheck
+import dev.clomie.octavo.core.notes.HandBar
+import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteItem
 import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.notes.unhanded
 
-/** 書いたコメントを、まとめてコピーして Claude に渡す */
+/** 書いたコメントを、CI の [failures] も添えて、まとめてコピーして Claude に渡す */
 @Composable
 fun NotesPanel(
     number: Int,
     notes: List<Note>,
+    failures: List<FailedCheck>,
     onPerform: (NoteAction) -> Unit,
     onCopy: (String) -> Unit,
     onClose: () -> Unit,
@@ -46,8 +52,9 @@ fun NotesPanel(
     val colors = OctavoTheme.colors
     // コピーした後も、渡したコメントをそのまま見せる
     val ids = rememberSaveable { notes.toHand().map { it.id } }
-    var isCopied by rememberSaveable { mutableStateOf(false) }
     val shown = notes.filter { it.id in ids }
+    val currentOnPerform by rememberUpdatedState(onPerform)
+    LaunchedEffect(Unit) { currentOnPerform(NoteAction.FindFailures) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -69,25 +76,14 @@ fun NotesPanel(
             }
         }
         HorizontalDivider(color = colors.line)
-        PillButton(
-            onClick = {
-                onCopy(shown.toMessage())
-                onPerform(NoteAction.Hand(shown.mapTo(mutableSetOf()) { it.id }))
-                isCopied = true
+        HandBar(
+            Handoff(shown, failures),
+            optional = Handoff.Part.Failures,
+            onHand = {
+                onCopy(it.toMessage())
+                onPerform(NoteAction.Hand(it.noteIds))
             },
-            enabled = shown.isNotEmpty(),
-            color = colors.mark,
-            contentColor = colors.onMark,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        ) {
-            GlyphIcon(
-                if (isCopied) Glyph.Check else Glyph.Copy,
-                if (isCopied) "コピーした" else null,
-                size = 17.dp,
-                strokeWidth = 2.2f,
-            )
-            Text("コピーして Claude へ")
-        }
+        )
     }
 }
 

@@ -49,6 +49,9 @@ data class Notes(
 /** まだ渡していないコメント。数えるときも、渡すものを選ぶときも、この関数を使う */
 fun List<Note>.unhanded(): List<Note> = filterNot { it.isHanded }
 
+/** 差分を読んでいない画面での並び。ファイルのパスと行の順に並べる */
+fun List<Note>.sortedByPlace(): List<Note> = sortedWith(compareBy({ it.path }, { it.start }))
+
 /** コメントを付ける行 */
 data class NoteAnchor(
     val side: DiffSide,

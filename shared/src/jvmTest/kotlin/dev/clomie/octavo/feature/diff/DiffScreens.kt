@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.renderScreen
@@ -62,8 +63,29 @@ class DiffScreens {
     @Test
     fun notesPanel() =
         renderScreen("diff-notes-panel") {
-            NotesPanel(number = 42, notes = DiffSamples.notes, onPerform = {}, onCopy = {}, onClose = {})
+            NotesPanel(42, DiffSamples.notes, failures = emptyList(), onPerform = {}, onCopy = {}, onClose = {})
         }
+
+    /** CI の失敗も一緒に渡すかを選べる。押す前と、押して外した後 */
+    @Test
+    fun notesPanelWithFailures() = renderNotesPanelWithFailures("diff-notes-panel-failures")
+
+    @Test
+    fun notesPanelWithoutFailures() =
+        renderNotesPanelWithFailures("diff-notes-panel-failures-off") {
+            down(FAILURES_X, HAND_BAR_Y)
+            advance(32)
+            up(FAILURES_X, HAND_BAR_Y)
+            advance(480)
+        }
+
+    private fun renderNotesPanelWithFailures(
+        name: String,
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, interact = interact) {
+        val failures = listOf("lint", "test").map { FailedCheck(it, "CI", emptyList(), null, null, null) }
+        NotesPanel(42, DiffSamples.notes, failures, onPerform = {}, onCopy = {}, onClose = {})
+    }
 
     @Test
     fun viewed() = render("diff-viewed", viewedState())
@@ -192,6 +214,10 @@ class DiffScreens {
 
         /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
         const val ROW_COLOR_Y = 508f
+
+        /** CI の失敗も渡すかを選ぶ印の位置 (dp) */
+        const val FAILURES_X = 40f
+        const val HAND_BAR_Y = 880f
     }
 
     private fun render(

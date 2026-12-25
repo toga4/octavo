@@ -116,6 +116,7 @@ fun DiffScreen(
                         NotesPanel(
                             state.ref.number,
                             state.orderedNotes,
+                            state.failures,
                             onPerform,
                             onCopy,
                             onClose = { panel = null },

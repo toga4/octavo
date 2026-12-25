@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.checks
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckResults
+import dev.clomie.octavo.core.notes.FailedCheck
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -51,6 +52,13 @@ sealed interface CheckSource {
     /** コミットのステータス */
     data object Status : CheckSource
 }
+
+/** PR と、その最新のコミットのチェック */
+data class PullChecks(
+    /** 自分が作った PR か */
+    val isMine: Boolean,
+    val checks: Checks,
+)
 
 /** PR の最新のコミットのチェックを、結果ごとに分けたもの。数え方は [CheckResults] に従う */
 data class Checks(
@@ -146,3 +154,14 @@ data class CausePlace(
     val label: String
         get() = path.substringAfterLast('/') + (line?.let { ":$it" }.orEmpty())
 }
+
+/** Claude に渡す形にする。[cause] は、読めなかったときは null */
+fun Check.toFailedCheck(cause: Cause?) =
+    FailedCheck(
+        name = name,
+        workflow = workflow,
+        excerpt = cause?.lines.orEmpty(),
+        path = cause?.place?.path,
+        line = cause?.place?.line,
+        url = url,
+    )

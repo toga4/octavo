@@ -48,7 +48,7 @@ class ChecksApiTest {
                     ),
                 )
 
-            val checks = api.load(ChecksPull)
+            val checks = api.load(ChecksPull).checks
 
             assertEquals("7be20d1", checks.sha)
             assertEquals(
@@ -66,7 +66,7 @@ class ChecksApiTest {
     fun readsResponseOfGitHubForRealPull() =
         runTest {
             // toga4/octavo の #18 の問い合わせに、GitHub が実際に返した応答
-            val checks = api(REAL_CHECKS_RESPONSE).load(PullRequestRef("toga4", "octavo", 18))
+            val checks = api(REAL_CHECKS_RESPONSE).load(PullRequestRef("toga4", "octavo", 18)).checks
 
             assertEquals("098c8cc2e8289eea91af783820a165817af8b3b8", checks.sha)
             assertEquals(listOf("apk", "build", "smoke"), checks.passed.map { it.name })
@@ -83,6 +83,13 @@ class ChecksApiTest {
         }
 
     @Test
+    fun tellsWhoMadePull() =
+        runTest {
+            assertEquals(true, api(checksResponse()).load(ChecksPull).isMine)
+            assertEquals(false, api(checksResponse(isMine = false)).load(ChecksPull).isMine)
+        }
+
+    @Test
     fun readsWhereEveryCheckRan() =
         runTest {
             val checks =
@@ -92,7 +99,7 @@ class ChecksApiTest {
                         appCheck("scan", checkRunId = 33),
                         statusContext("deploy"),
                     ),
-                ).load(ChecksPull)
+                ).load(ChecksPull).checks
 
             assertEquals(
                 mapOf(
@@ -118,7 +125,7 @@ class ChecksApiTest {
                     next = nextChecksResponse(job("failing", "FAILURE", jobId = 12345, runId = 678)),
                 )
 
-            val checks = api.load(ChecksPull)
+            val checks = api.load(ChecksPull).checks
 
             assertEquals(100, checks.passed.size)
             // 2 ページ目も、再実行とログの読み込みに要る番号を問い合わせる
@@ -139,7 +146,7 @@ class ChecksApiTest {
                     job("d"),
                 )
 
-            val checks = api(checksResponse(*nodes)).load(ChecksPull)
+            val checks = api(checksResponse(*nodes)).load(ChecksPull).checks
 
             assertEquals(listOf(1, 1, 2), listOf(checks.failed.size, checks.running.size, checks.passed.size))
         }
@@ -157,7 +164,7 @@ class ChecksApiTest {
                             completedAt = "2026-01-01T00:00:00Z",
                         ),
                     ),
-                ).load(ChecksPull)
+                ).load(ChecksPull).checks
 
             assertEquals(0.seconds, checks.skipped.single().duration)
         }
@@ -435,7 +442,7 @@ class ChecksApiTest {
     }
 
     private suspend fun check(node: String): Check =
-        api(checksResponse(node)).load(ChecksPull).let { it.failed.single() }
+        api(checksResponse(node)).load(ChecksPull).checks.let { it.failed.single() }
 
     private suspend fun api(
         checks: String,
@@ -510,4 +517,4 @@ private sealed interface LogReply {
 
 private const val REAL_CHECKS_RESPONSE =
     """
-{"data":{"repository":{"pullRequest":{"id":"PR_kwDOWgL3Wc8AAAABZ7TRtQ","commits":{"nodes":[{"commit":{"oid":"098c8cc2e8289eea91af783820a165817af8b3b8","statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false,"endCursor":"NA"},"nodes":[{"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:19:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159687836297,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159687836297","completedAt":"2026-12-24T20:30:21Z","isRequired":false},{"__typename":"CheckRun","name":"apk","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:29Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011824,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011824","completedAt":"2026-12-24T20:30:42Z","isRequired":false},{"__typename":"CheckRun","name":"smoke","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:27Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011822,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011822","completedAt":"2026-12-24T20:34:37Z","isRequired":false},{"__typename":"CheckRun","name":"release","status":"COMPLETED","conclusion":"SKIPPED","startedAt":"2026-12-24T20:34:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159695041710,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159695041710","completedAt":"2026-12-24T20:34:37Z","isRequired":false}]}}}}]}}}}}"""
+{"data":{"repository":{"pullRequest":{"id":"PR_kwDOWgL3Wc8AAAABZ7TRtQ","viewerDidAuthor":true,"commits":{"nodes":[{"commit":{"oid":"098c8cc2e8289eea91af783820a165817af8b3b8","statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false,"endCursor":"NA"},"nodes":[{"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:19:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159687836297,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159687836297","completedAt":"2026-12-24T20:30:21Z","isRequired":false},{"__typename":"CheckRun","name":"apk","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:29Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011824,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011824","completedAt":"2026-12-24T20:30:42Z","isRequired":false},{"__typename":"CheckRun","name":"smoke","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:27Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011822,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011822","completedAt":"2026-12-24T20:34:37Z","isRequired":false},{"__typename":"CheckRun","name":"release","status":"COMPLETED","conclusion":"SKIPPED","startedAt":"2026-12-24T20:34:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159695041710,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159695041710","completedAt":"2026-12-24T20:34:37Z","isRequired":false}]}}}}]}}}}}"""

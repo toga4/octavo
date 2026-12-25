@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -30,6 +31,8 @@ data class DiffUiState(
     val isNoteSaved: Boolean = false,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
+    /** コメントと一緒に渡せる、最新のコミットで失敗したチェック */
+    val failures: List<FailedCheck> = emptyList(),
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
 ) {

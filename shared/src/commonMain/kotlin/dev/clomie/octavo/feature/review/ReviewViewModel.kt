@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.notes.sortedByPlace
 import dev.clomie.octavo.core.notes.unhanded
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -37,7 +38,7 @@ class ReviewViewModel(
     init {
         viewModelScope.launch {
             notes.state.collect { saved ->
-                val unsent = saved.of(ref).unhanded().sortedWith(compareBy({ it.path }, { it.start }))
+                val unsent = saved.of(ref).unhanded().sortedByPlace()
                 // 送っている間と送った後は、送ったコメントを見せたままにする
                 mutableState.update { if (it.progress.isChanging || it.isSent) it else it.copy(notes = unsent) }
             }
