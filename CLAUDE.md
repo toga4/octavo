@@ -104,4 +104,4 @@ main に push すると、`.github/workflows/ci.yaml` が APK に署名し、エ
 PR でも同じ鍵で署名し、APK を CI の成果物に置く。Dependabot の PR では署名しない。
 
 - `versionCode` は `ci.yaml` の実行番号で、main と PR で共通に増える。そのため、PR の APK を入れた端末にも、後から main の APK を上書きできる。ワークフローのファイル名を変えると番号が 1 に戻り、端末のアプリを更新できなくなる
-- 署名鍵は Actions の Secret (`SIGNING_KEYSTORE_BASE64`・`SIGNING_KEYSTORE_PASSWORD`) にある。別の鍵で署名すると端末のアプリを更新できなくなるため、CI は証明書のハッシュを照合する
+- 署名鍵は Actions の Secret (`SIGNING_KEYSTORE_BASE64`・`SIGNING_KEYSTORE_PASSWORD`) にある。別の鍵で署名すると端末のアプリを更新できなくなるため、CI は証明書のハッシュを照合する。鍵の控えは、持ち主の 1Password にある
