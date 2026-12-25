@@ -338,6 +338,22 @@
    "title": "メンションの候補 (明るい配色)",
    "is_interactive": true
   },
+  "WriteEditPull.dc.html": {
+   "x": 2952,
+   "y": 7000,
+   "w": 412,
+   "h": 915,
+   "title": "題名と本文を直す",
+   "is_interactive": true
+  },
+  "WriteEdit.dc.html": {
+   "x": 3444,
+   "y": 7000,
+   "w": 412,
+   "h": 915,
+   "title": "コメントを直す",
+   "is_interactive": true
+  },
   "HomeFilter.dc.html": {
    "x": 0,
    "y": 8400,
@@ -469,6 +485,8 @@
   "WriteMention.dc.html",
   "WriteReplyFull.dc.html",
   "WriteLight.dc.html",
+  "WriteEditPull.dc.html",
+  "WriteEdit.dc.html",
   "Issue.dc.html",
   "IssueMenu.dc.html",
   "IssueLight.dc.html",
@@ -515,7 +533,7 @@
    "y": 6740,
    "text": "コメントの入力欄",
    "kind": "title1",
-   "maxW": 2872
+   "maxW": 3856
   },
   "row8": {
    "x": 0,
