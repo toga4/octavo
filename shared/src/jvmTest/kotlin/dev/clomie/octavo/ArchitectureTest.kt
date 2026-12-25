@@ -75,6 +75,21 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** Coil の部品は、読み終える前に画面の外へ出た画像を、戻っても読み直さないことがある。`LoadedImage` を使う */
+    @Test
+    fun loadsImagesInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "LoadedImage.kt" }
+                .filter { CoilImage.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(CoilImage.containsMatchIn("import coil3.compose.AsyncImage"))
+        assertTrue(CoilImage.containsMatchIn("import coil3.compose.rememberAsyncImagePainter"))
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =
@@ -184,6 +199,7 @@ class ArchitectureTest {
 
     private companion object {
         val Activity = Regex("""<activity\s[^>]*>""")
+        val CoilImage = Regex("""\bcoil3\.compose\.(?:\w*AsyncImage|rememberAsyncImagePainter)\b""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */

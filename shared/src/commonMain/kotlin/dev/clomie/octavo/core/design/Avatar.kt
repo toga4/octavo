@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.text.firstCharacter
@@ -51,7 +50,7 @@ fun Avatar(
                 ),
             color = colors.text,
         )
-        AsyncImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
+        LoadedImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
     }
 }
 

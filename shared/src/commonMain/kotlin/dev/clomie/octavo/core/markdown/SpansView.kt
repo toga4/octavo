@@ -24,7 +24,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
+import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.color
@@ -43,8 +43,14 @@ internal fun Spans(
     val formulas = remember(spans) { spans.mapNotNull { it.formula }.distinct() }
     DrawFormulas(formulas, actions.formulas)
     val results = formulas.associateWith { actions.formulas[it] }
-    val text = remember(spans, colors, code, results) { buildAnnotatedString { append(spans, colors, code, results) } }
-    val images = remember(spans) { spans.inlineImages() }
+    // 読めなかった画像は、場所を空けたままにせず、説明の文を見せる
+    val shown =
+        spans.map { span ->
+            val isFailed = span.image != null && actions.images.isFailed(span.image.urlFor(colors.isDark))
+            if (isFailed) span.copy(image = null) else span
+        }
+    val text = remember(shown, colors, code, results) { buildAnnotatedString { append(shown, colors, code, results) } }
+    val images = remember(spans, actions) { spans.inlineImages(actions.images) }
     val codeBoxes = rememberInlineCodeBoxes()
     Text(
         text,
@@ -104,16 +110,18 @@ private fun AnnotatedString.Builder.append(
 }
 
 /** 絵文字などの、文字と同じ行に置く画像 */
-private fun List<MarkdownSpan>.inlineImages(): Map<String, InlineTextContent> =
+private fun List<MarkdownSpan>.inlineImages(records: ImageRecords): Map<String, InlineTextContent> =
     mapNotNull { it.image }.filter { it.isInline }.associate { image ->
         val width = (image.width as MarkdownImage.Length.Dp).value
         // 文字の大きさの設定に合わせて、一緒に大きくなる
         val placeholder = Placeholder(width.sp, checkNotNull(image.height).sp, PlaceholderVerticalAlign.TextCenter)
         image.url to
             InlineTextContent(placeholder) {
-                AsyncImage(
-                    rememberImageRequest(image.urlFor(OctavoTheme.colors.isDark), InlineImage),
+                val url = image.urlFor(OctavoTheme.colors.isDark)
+                LoadedImage(
+                    rememberImageRequest(url, InlineImage),
                     contentDescription = image.description,
+                    onState = { state -> records.onState(url, state) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
