@@ -6,6 +6,9 @@ import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 概要の画面での操作 */
 sealed interface PullAction {
+    /** 会話の変更が終わった。マージできるかなどが変わるため、読んでいる途中でも読み直す */
+    data object TalksChanged : PullAction
+
     data class ChangeState(
         val change: PullChange,
     ) : PullAction

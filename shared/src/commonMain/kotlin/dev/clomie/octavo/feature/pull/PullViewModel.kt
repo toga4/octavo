@@ -81,6 +81,7 @@ class PullViewModel(
     fun perform(action: PullAction) {
         val pull = state.value.pull ?: return
         when (action) {
+            PullAction.TalksChanged -> tasks.reload { changes.reload() }
             is PullAction.ChangeState -> changeState(pull, action.change)
             is PullAction.ToggleTask -> toggleTask(pull, action.index)
             is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)

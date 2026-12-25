@@ -50,9 +50,6 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.TalkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -77,13 +74,9 @@ fun PullRoute(
         talkViewModel.refresh(byUser)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh(false) }
-    // 会話を解決するとマージできるかが変わり、題名と本文も会話と同じ入力欄で直す。変え終えたら、概要を読み直す
-    LaunchedEffect(viewModel, talkViewModel) {
-        talkViewModel.state
-            .map { it.progress.isChanging }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { isChanging -> if (!isChanging) viewModel.refresh(byUser = false) }
+    // 会話を解決するとマージできるかが変わり、題名と本文も会話と同じ入力欄で直す
+    LaunchedEffect(viewModel, talks.changeCount) {
+        if (talks.changeCount > 0) viewModel.perform(PullAction.TalksChanged)
     }
     val markdownActions =
         remember(viewModel, talkViewModel, onCopy, markdownRenderers) {

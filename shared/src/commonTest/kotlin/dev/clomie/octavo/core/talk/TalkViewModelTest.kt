@@ -65,6 +65,24 @@ class TalkViewModelTest : ViewModelTest() {
             assertEquals(listOf(true, true), viewModel.shownTasks())
         }
 
+    /** 応答がすぐに返り、変えている途中の状態を画面が受け取らなくても、変え終えたことが残る */
+    @Test
+    fun countsFinishedChanges() =
+        runTest {
+            markdown = "- [ ] a\n- [ ] b"
+            val viewModel = viewModel()
+            val post = viewModel.loadedPost()
+            assertEquals(0, viewModel.state.value.changeCount)
+
+            viewModel.perform(TalkAction.ToggleTask(post, index = 0))
+            val _ = viewModel.state.first { it.changeCount == 1 && it.progress == Progress() }
+            isOffline = true
+            viewModel.perform(TalkAction.ToggleTask(post, index = 1))
+
+            // 途中で通信が切れると、GitHub が変えたかどうかが分からないため、失敗も数える
+            val _ = viewModel.state.first { it.changeCount == 2 && it.progress.error != null }
+        }
+
     /** 送れず、読み直しもできないときも、変えられなかった項目だけを元に戻す */
     @Test
     fun revertsTasksWhenOffline() =

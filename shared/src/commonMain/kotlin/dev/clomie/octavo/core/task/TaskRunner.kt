@@ -51,6 +51,25 @@ class TaskRunner(
             }
     }
 
+    /**
+     * 別の [TaskRunner] が GitHub の内容を変えたため、進行を見せずに読み直す。
+     *
+     * 途中の読み込みは、変わる前の内容を読んでいることがあるためやめる。変えている途中なら、終わるのを待つ。
+     */
+    fun reload(block: suspend () -> Unit) {
+        val stale = loading
+        val previous = changing
+        loading =
+            start({
+                stale?.cancelAndJoin()
+                previous?.join()
+                block()
+            }) {
+                isLoadFailed = it.error != null
+                it.copy(isLoading = false)
+            }
+    }
+
     /** 利用者が頼んだ変更を送る。変えている途中なら重ねない。読んでいる途中なら、読み込みをやめる */
     fun change(block: suspend () -> Unit) {
         if (changing?.isActive != true) changeInOrder(block)
