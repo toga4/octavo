@@ -42,7 +42,7 @@ internal fun StateBadge(
     onPerform: (PullAction) -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val actions = if (pull.canChangeState) pull.state.actions else emptyList()
+    val actions = if (pull.canUpdate) pull.state.actions else emptyList()
     var isOpen by remember { mutableStateOf(false) }
     val content = if (pull.state == PullState.Draft) colors.text else colors.background
     Box {

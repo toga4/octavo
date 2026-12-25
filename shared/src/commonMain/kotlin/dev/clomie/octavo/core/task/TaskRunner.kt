@@ -33,6 +33,9 @@ class TaskRunner(
     private var changing: Job? = null
     private var isLoadFailed = false
 
+    /** 送り終わっていない変更の数 */
+    private var changes = 0
+
     /** 画面の内容を読む。読んでいるか変えている途中なら、重ねない。[isShown] が false なら、進行を見せない */
     fun load(
         isShown: Boolean,
@@ -50,16 +53,23 @@ class TaskRunner(
 
     /** 利用者が頼んだ変更を送る。変えている途中なら重ねない。読んでいる途中なら、読み込みをやめる */
     fun change(block: suspend () -> Unit) {
-        if (changing?.isActive == true) return
+        if (changing?.isActive != true) changeInOrder(block)
+    }
+
+    /** 利用者が頼んだ変更を、前の変更が終わった後に送る。続けて押したチェックボックスのように、どれも捨てられない変更に使う */
+    fun changeInOrder(block: suspend () -> Unit) {
+        val previous = changing
         val stale = loading
+        changes++
         show { it.copy(isChanging = true) }
         changing =
             start({
                 finishing {
+                    previous?.join()
                     stale?.cancelAndJoin()
                     block()
                 }
-            }) { it.copy(isChanging = false) }
+            }) { it.copy(isChanging = --changes > 0) }
     }
 
     /** 利用者が頼んだことを、ほかのやり取りを待たせずに実行し、失敗だけを見せる。読み込みの失敗は、読み直せるように残す */

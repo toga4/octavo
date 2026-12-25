@@ -11,11 +11,17 @@ internal fun readItems(list: HtmlNode.Element): MarkdownBlock.Items {
         items =
             items.mapIndexed { index, item ->
                 val marker = if (list.tag == "ol") Marker.Number(start + index) else Marker.Bullet
-                Item(item.checkbox()?.let { Marker.Task("checked" in it.attributes) } ?: marker, readItem(item))
+                Item(
+                    item.checkbox()?.let { Marker.Task("checked" in it.attributes, index = UNNUMBERED) } ?: marker,
+                    readItem(item),
+                )
             },
         isLoose = items.any { item -> item.children.any { it is HtmlNode.Element && it.tag == "p" } },
     )
 }
+
+/** 番号は、本文をすべて読んだ後に [numberTasks] が付ける */
+private const val UNNUMBERED = -1
 
 /** 一覧の直下に、項目ではない要素があっても、中身を残す */
 private fun readItem(item: HtmlNode.Element) = readBlocks(if (item.tag == "li") item.children else listOf(item))
