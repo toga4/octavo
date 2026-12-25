@@ -55,7 +55,12 @@ class RepositoryNode(
     val name: String,
     val owner: ActorNode,
 ) {
+    fun toRef() = RepositoryRef(owner.toActor().name, name)
+
     companion object {
-        const val FIELDS = "repository { name owner { ${ActorNode.FIELDS} } }"
+        const val FIELDS_OF_REPOSITORY = "name owner { ${ActorNode.FIELDS} }"
+
+        /** PR と Issue から、それを含むリポジトリを読む */
+        const val FIELDS = "repository { $FIELDS_OF_REPOSITORY }"
     }
 }

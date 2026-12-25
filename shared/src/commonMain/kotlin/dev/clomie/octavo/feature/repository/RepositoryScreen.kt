@@ -1,0 +1,125 @@
+package dev.clomie.octavo.feature.repository
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPager
+import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.rememberTabPagerState
+
+/** リポジトリの中のタブ。できたものだけを並べる */
+enum class RepositoryTab(
+    internal val label: String,
+    /** GitHub の Web で同じ内容を見せる場所 */
+    internal val path: String,
+) {
+    Actions("Actions", "actions"),
+}
+
+@Composable
+fun RepositoryRoute(
+    viewModel: RepositoryViewModel,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (RepositoryTab) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    RepositoryScreen(
+        state,
+        onRetry = viewModel::refresh,
+        viewModel::togglePin,
+        onBack,
+        onOpenInBrowser,
+        modifier,
+        content = content,
+    )
+}
+
+/** リポジトリの見出しとタブ。選んだタブの中身を [content] で描く */
+@Composable
+fun RepositoryScreen(
+    state: RepositoryUiState,
+    onRetry: () -> Unit,
+    onTogglePin: () -> Unit,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (RepositoryTab) -> Unit,
+) {
+    val tabs = rememberTabPagerState(RepositoryTab.entries)
+    Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                Avatar(state.owner)
+                Name(state)
+            }
+            if (state.head != null) {
+                GlyphButton(
+                    Glyph.Star,
+                    if (state.isPinned) "一覧の上に固定するのをやめる" else "一覧の上に固定する",
+                    onTogglePin,
+                    isFilled = state.isPinned,
+                )
+            }
+            GlyphButton(
+                Glyph.External,
+                "ブラウザで開く",
+                onClick = { onOpenInBrowser("https://github.com/${state.ref}/${tabs.selected.path}") },
+                glyphSize = 17.dp,
+            )
+        }
+        TabStrip(
+            tabs = RepositoryTab.entries.map { TabItem(it, it.label, count = null) },
+            state = tabs,
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onRetry) }
+        TabPager(tabs, Modifier.weight(1f), content)
+    }
+}
+
+@Composable
+private fun Name(state: RepositoryUiState) {
+    val owner = SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)
+    Text(
+        buildAnnotatedString {
+            withStyle(owner) { append("${state.ref.owner}/") }
+            append(state.ref.name)
+        },
+        style = OctavoTheme.type.heading,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}

@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -30,12 +27,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
@@ -43,6 +37,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.SearchField
 
 /** 選ぶ一覧の 1 項目の、今の状態 */
 enum class PickState {
@@ -145,7 +140,7 @@ private fun <T : Choice> PickList(
             .distinctBy { it.key }
             .filter { it.key !in firstKeys && it.matches(word) }
     Column(modifier) {
-        SearchField(search, hint)
+        SearchField(search, hint, Modifier.padding(horizontal = 12.dp))
         HorizontalDivider(color = OctavoTheme.colors.line)
         Column(Modifier.heightIn(max = ListHeight).verticalScroll(rememberScrollState())) {
             (top + rest).forEachIndexed { index, choice ->
@@ -161,34 +156,6 @@ private fun <T : Choice> PickList(
                 Notice("候補が無い")
             }
         }
-    }
-}
-
-@Composable
-private fun SearchField(
-    state: TextFieldState,
-    hint: String,
-) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(horizontal = 12.dp),
-    ) {
-        GlyphIcon(Glyph.Search, null, size = 15.dp, tint = colors.subtle)
-        BasicTextField(
-            state = state,
-            textStyle = OctavoTheme.type.body.copy(color = colors.text),
-            cursorBrush = SolidColor(colors.mark),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.weight(1f).semantics { contentDescription = hint },
-            decorator = { field ->
-                Box {
-                    if (state.text.isEmpty()) Text(hint, style = OctavoTheme.type.body, color = colors.subtle)
-                    field()
-                }
-            },
-        )
     }
 }
 

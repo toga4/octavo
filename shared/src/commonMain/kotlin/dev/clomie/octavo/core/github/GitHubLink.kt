@@ -31,6 +31,11 @@ sealed interface GitHubLink {
         val ref: IssueRef,
     ) : GitHubLink
 
+    /** リポジトリの GitHub Actions の一覧 */
+    data class Actions(
+        val repository: RepositoryRef,
+    ) : GitHubLink
+
     /** GitHub Actions の 1 回の実行 */
     data class Run(
         val ref: RunRef,
@@ -62,7 +67,8 @@ sealed interface GitHubLink {
             return urls.firstNotNullOfOrNull(::parse) ?: urls.firstOrNull()?.let(::Unsupported)
         }
 
-        private fun parse(url: String): GitHubLink? = parsePull(url) ?: parseIssue(url) ?: parseRun(url)
+        private fun parse(url: String): GitHubLink? =
+            parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseActions(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -89,6 +95,11 @@ sealed interface GitHubLink {
             return Run(run, attempt.toIntOrNull())
         }
 
+        private fun parseActions(url: String): GitHubLink? {
+            val (owner, repo) = ActionsUrl.matchEntire(url)?.destructured ?: return null
+            return Actions(RepositoryRef(owner, repo))
+        }
+
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"
 
@@ -102,6 +113,11 @@ sealed interface GitHubLink {
         private val IssueUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+        private val ActionsUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/actions/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val RunUrl =

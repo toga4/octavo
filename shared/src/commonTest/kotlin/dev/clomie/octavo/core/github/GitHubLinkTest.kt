@@ -90,11 +90,24 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsActions() {
+        listOf(
+            "https://github.com/toga4/octavo.app/actions",
+            "https://github.com/toga4/octavo.app/actions/",
+        ).forEach {
+            assertEquals(GitHubLink.Actions(RepositoryRef("toga4", "octavo.app")), GitHubLink.find(it), it)
+        }
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
             "https://github.com/toga4/octavo",
             "https://github.com/toga4/octavo/pulls",
+            // 条件の付いた一覧と、ワークフローごとの一覧
+            "https://github.com/toga4/octavo/actions?query=is%3Afailure",
+            "https://github.com/toga4/octavo/actions/workflows/ci.yaml",
             "https://github.com/toga4/octavo/pull/42/commits/main",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",

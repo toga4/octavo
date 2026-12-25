@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,53 +19,76 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
-import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
-/** 一覧の 1 行。左端に状態のアイコンを、題名の下に、番号・[details]・更新した時刻を並べる */
+/** 一覧の 1 行。左端に状態のアイコンを、題名の下に、[label] (番号など)・[details]・時刻を並べる */
 @Composable
 fun ItemRow(
     look: StateLook,
     title: String,
-    ref: ItemRef,
-    updatedAt: Instant,
+    label: String,
+    time: Instant,
     now: Instant,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     details: @Composable RowScope.() -> Unit,
+) = ListRow(
+    time,
+    now,
+    onClick,
+    icon = {
+        GlyphIcon(
+            look.glyph,
+            look.label,
+            Modifier.padding(top = 2.dp),
+            size = 15.dp,
+            tint = look.color,
+            strokeWidth = 2.4f,
+        )
+    },
+    title = { Text(title, style = OctavoTheme.type.item) },
+    modifier,
 ) {
-    val colors = OctavoTheme.colors
-    val type = OctavoTheme.type
-    Column(modifier.clickable(onClick = onClick)) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(9.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 11.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-        ) {
-            GlyphIcon(
-                look.glyph,
-                look.label,
-                Modifier.padding(top = 2.dp),
-                size = 15.dp,
-                tint = look.color,
-                strokeWidth = 2.4f,
+    Text(label, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+    details()
+}
+
+/** 左端の [icon] と、[title]、その下の [details]・時刻を並べる、一覧の行の枠 */
+@Composable
+fun ListRow(
+    time: Instant,
+    now: Instant,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    details: @Composable RowScope.() -> Unit,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(9.dp),
+    modifier =
+        modifier
+            .clickable(onClick = onClick)
+            .fillMaxWidth()
+            .padding(start = 11.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+) {
+    icon()
+    Column(Modifier.weight(1f)) {
+        title()
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f).padding(end = 9.dp),
+                content = details,
             )
-            Column(Modifier.weight(1f)) {
-                Text(title, style = type.item)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f).padding(end = 9.dp),
-                    ) {
-                        Text("${ref.repo} #${ref.number}", style = type.meta, color = colors.subtle, maxLines = 1)
-                        details()
-                    }
-                    Text((now - updatedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
-                }
-            }
+            Text(
+                (now - time).toShortText(),
+                style = OctavoTheme.type.meta,
+                color = OctavoTheme.colors.subtle,
+                maxLines = 1,
+            )
         }
-        HorizontalDivider(color = colors.line)
     }
 }
 

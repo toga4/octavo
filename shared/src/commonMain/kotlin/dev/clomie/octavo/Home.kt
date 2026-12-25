@@ -15,25 +15,30 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.issues.IssuesRoute
 import dev.clomie.octavo.feature.issues.IssuesViewModel
 import dev.clomie.octavo.feature.issues.NewIssueViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
+import dev.clomie.octavo.feature.repositories.RepositoriesRoute
+import dev.clomie.octavo.feature.repositories.RepositoriesViewModel
 
-private enum class HomeSection { Pulls, Issues }
+private enum class HomeSection { Pulls, Issues, Repositories }
 
 private val Sections =
     listOf(
         SectionItem(HomeSection.Pulls, "PR", Glyph.Open),
         SectionItem(HomeSection.Issues, "Issue", Glyph.Issue),
+        SectionItem(HomeSection.Repositories, "リポジトリ", Glyph.Repository),
     )
 
-/** 最初の画面。PR の一覧と Issue の一覧を、下のタブで切り替える */
+/** 最初の画面。PR・Issue・リポジトリの一覧を、下のタブで切り替える */
 @Composable
 internal fun Home(
     container: AppContainer,
     onOpen: (ItemRef) -> Unit,
+    onOpenRepository: (RepositoryRef) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,6 +69,16 @@ internal fun Home(
                             isWritingIssue,
                             onWrite = { isWritingIssue = it },
                             onOpen,
+                            onOpenSettings,
+                        )
+                    }
+
+                    HomeSection.Repositories -> {
+                        RepositoriesRoute(
+                            viewModel {
+                                RepositoriesViewModel(container.repositoriesApi, container.pinnedRepositories)
+                            },
+                            onOpenRepository,
                             onOpenSettings,
                         )
                     }

@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
@@ -29,9 +30,12 @@ import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
+import dev.clomie.octavo.feature.repositories.RepositoriesApi
+import dev.clomie.octavo.feature.repository.RepositoryApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.run.RunApi
+import dev.clomie.octavo.feature.runs.RunsApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +68,9 @@ class AppContainer(
     val labelApi = LabelApi(gitHub)
     val causeApi = CauseApi(gitHub)
     val checksApi = ChecksApi(gitHub, causeApi)
+    val repositoriesApi = RepositoriesApi(gitHub)
+    val repositoryApi = RepositoryApi(gitHub)
+    val runsApi = RunsApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
     val runApi = RunApi(gitHub)
     val jobApi = JobApi(gitHub)
@@ -86,6 +93,9 @@ class AppContainer(
     /** Issue の一覧で選んだ、organization とリポジトリ */
     val issueFilter = savedFile("issue-filter.json", RepositoryFilter())
 
+    /** リポジトリの一覧の上に固定したもの */
+    val pinnedRepositories = savedFile("pinned-repositories.json", PinnedRepositories())
+
     private inline fun <reified T> savedFile(
         name: String,
         default: T,
@@ -104,6 +114,7 @@ class AppContainer(
         issueDraft.load()
         pullFilter.load()
         issueFilter.load()
+        pinnedRepositories.load()
         session.restore()
     }
 

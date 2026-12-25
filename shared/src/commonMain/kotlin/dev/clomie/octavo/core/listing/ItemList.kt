@@ -92,7 +92,12 @@ fun <T, I : ListedItem> ItemList(
         RefreshBox(isLoading, onRefresh, Modifier.weight(1f)) {
             TabPager(state, Modifier.fillMaxSize()) { tab ->
                 LazyColumn(state = listStates.getValue(tab), modifier = Modifier.fillMaxSize()) {
-                    items(shown.getValue(tab).orEmpty(), key = { it.id }) { row(tab, it) }
+                    items(shown.getValue(tab).orEmpty(), key = { it.id }) {
+                        Column {
+                            row(tab, it)
+                            HorizontalDivider(color = OctavoTheme.colors.line)
+                        }
+                    }
                 }
             }
         }

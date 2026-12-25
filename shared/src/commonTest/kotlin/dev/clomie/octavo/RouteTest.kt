@@ -38,6 +38,7 @@ class RouteTest {
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
+            Route.Repository(run.repository),
             Route.Run(run),
             Route.Run(run, attempt = 1),
             Route.Job(JobRef(run, 7)),
@@ -63,7 +64,7 @@ class RouteTest {
     fun keepsStoredNames() {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings") +
-                listOf("Run", "Job")
+                listOf("Repository", "Run", "Job")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }

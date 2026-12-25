@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.feature.issues.IssueDraft
@@ -115,6 +116,23 @@ class StoredFormatTest {
                 )
 
             assertEquals(RepositoryFilter(listOf(RepositoryScope("nagi"), RepositoryScope("toga4", "octavo"))), filter)
+        }
+
+    @Test
+    fun readsPinnedRepositoriesWrittenByPreviousVersion() =
+        runTest {
+            val pinned =
+                read(
+                    "pinned-repositories.json",
+                    serializer<PinnedRepositories>(),
+                    """{"repositories":[{"owner":"toga4","name":"octavo"},{"owner":"nagi","name":"api"}]}""",
+                    default = PinnedRepositories(),
+                )
+
+            assertEquals(
+                PinnedRepositories(listOf(RepositoryRef("toga4", "octavo"), RepositoryRef("nagi", "api"))),
+                pinned,
+            )
         }
 
     @Test

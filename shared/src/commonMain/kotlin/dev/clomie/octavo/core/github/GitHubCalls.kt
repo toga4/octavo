@@ -29,6 +29,11 @@ suspend inline fun <reified T> GitHubClient.put(
     noinline body: JsonObjectBuilder.() -> Unit,
 ): T = put(path.asList(), alsoReads, buildJsonObject(body), serializer<T>())
 
+suspend inline fun <reified T> GitHubClient.viewerRepositories(
+    fields: String,
+    condition: String = "",
+): List<T> = viewerRepositories(fields, serializer<T>(), condition)
+
 /** 引数が 2 つの [GitHubClient.mutate] と同じことをし、変えた結果から [fields] を読む */
 suspend inline fun <reified T> GitHubClient.mutate(
     name: String,

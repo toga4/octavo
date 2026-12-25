@@ -34,6 +34,10 @@ import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
 import dev.clomie.octavo.feature.recheck.commitNode
 import dev.clomie.octavo.feature.recheck.commitsResponse
+import dev.clomie.octavo.feature.repositories.repositoriesResponse
+import dev.clomie.octavo.feature.repositories.repositoryNode
+import dev.clomie.octavo.feature.repositories.statusNode
+import dev.clomie.octavo.feature.repositories.statusesResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpMethod
@@ -473,6 +477,91 @@ abstract class AppTest {
             waitForOne(hasText("Error: 行が長すぎる"))
         }
 
+    /** 下のタブからリポジトリを開いて固定し、Actions の一覧から 1 回の実行へ移る */
+    @Test
+    fun opensRunFromRepositories() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            path.endsWith("/runs/5000/jobs") -> {
+                                jobsResponse(jobResponse(11, "lint"))
+                            }
+
+                            path.endsWith("/runs/5000") -> {
+                                runResponse()
+                            }
+
+                            path.endsWith("/actions/runs") -> {
+                                """{"workflow_runs": [${runResponse()}]}"""
+                            }
+
+                            "repositories(" in body -> {
+                                repositoriesResponse(repositoryNode("toga4", "octavo"))
+                            }
+
+                            "latestRelease" in body -> {
+                                statusesResponse(
+                                    statusNode("toga4/octavo", version = "v0.1.202"),
+                                )
+                            }
+
+                            "associatedPullRequests" in body -> {
+                                """{"data": {"repository": {"object": null}}}"""
+                            }
+
+                            "annotationLevel" in body -> {
+                                """{"data": {"nodes": []}}"""
+                            }
+
+                            "repository(owner" in body -> {
+                                REPOSITORY
+                            }
+
+                            else -> {
+                                """{"data": {"search": ${nodes()}}}"""
+                            }
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            waitForOne(hasText("リポジトリ"))
+
+            onNodeWithText("リポジトリ").performClick()
+            waitForOne(hasText("v0.1.202"))
+            onNodeWithText("toga4/octavo").performClick()
+            waitForOne(hasContentDescription("一覧の上に固定する"))
+            onNodeWithContentDescription("一覧の上に固定する").performClick()
+            waitForOne(hasText("長い行の見せ方を選べるようにする"))
+            onNodeWithText("長い行の見せ方を選べるようにする").performClick()
+            waitForOne(hasText("lint"))
+            repeat(2) { onNodeWithContentDescription("戻る").performClick() }
+
+            waitForOne(hasContentDescription("上に固定している"))
+        }
+
+    @Test
+    fun opensActionsLink() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val isRest = request.url.encodedPath.endsWith("/actions/runs")
+                    respond(if (isRest) """{"workflow_runs": [${runResponse()}]}""" else REPOSITORY)
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+
+            container.openLink("https://github.com/toga4/octavo/actions")
+
+            waitForOne(hasText("長い行の見せ方を選べるようにする"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.opened)
+        }
+
     @Test
     fun opensLinkAfterSigningIn() =
         runComposeUiTest {
@@ -632,6 +721,9 @@ abstract class AppTest {
         const val CHANGED_FILES =
             """{"data": {"repository": {"pullRequest": {"files":
               {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt"}]}}}}}"""
+        const val REPOSITORY =
+            """{"data": {"repository": {"name": "octavo",
+              "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null}}}}"""
         val JOB_STEP = stepResponse(1, "Run ./gradlew lint", "failure")
         const val JOB_LOG =
             "2026-01-01T00:00:10.0Z ##[group]Run ./gradlew lint\n" +
