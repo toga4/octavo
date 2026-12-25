@@ -15,7 +15,7 @@ class DiagramPageTest {
         assertNotNull(DiagramPage.fileOf(DiagramPage.URL))
         assertNull(DiagramPage.fileOf("https://github.com/index.html"))
         assertNull(DiagramPage.fileOf("${DiagramPage.ORIGIN}.example.com/index.html"))
-        assertNull(DiagramPage.fileOf("${DiagramPage.ORIGIN}/../font/m_plus_1_code.ttf"))
+        assertNull(DiagramPage.fileOf("${DiagramPage.ORIGIN}/../font/hackgen_regular.ttf"))
         assertNull(DiagramPage.fileOf("file:///data/token"))
     }
 

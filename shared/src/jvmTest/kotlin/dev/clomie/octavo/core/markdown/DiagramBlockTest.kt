@@ -77,7 +77,7 @@ class DiagramBlockTest {
             val html = file("index.html")
             val references = Reference.findAll(html).map { it.groupValues[1] }.toList()
 
-            assertEquals(4, references.size)
+            assertEquals(2, references.size)
             assertTrue(references.all { file(it).isNotEmpty() })
             assertTrue("mermaid" in file("mermaid.min.js"))
             assertTrue("The MIT License" in Res.readBytes(LICENSE).decodeToString())
