@@ -145,3 +145,17 @@ abstract class DiffScreenFixture {
         const val TAP_INTERVAL = 1000L
     }
 }
+
+/** 欄の中で送るほど長いコメント */
+internal val LONG_NOTE =
+    """
+    色の決定とタップの処理は、行ごとの Modifier に切り出して。
+
+    今は折り返しの有無で 2 つの経路があり、横送りのときだけ選択の色が 1 行遅れる。
+
+    - 色は rowColor に集める
+    - 押した行の番号は、行の外で決める
+    - 横送りと折り返しで、同じテストを通す
+
+    直した後に、長い行のある PR でスクロールの重さも測って。
+    """.trimIndent()
