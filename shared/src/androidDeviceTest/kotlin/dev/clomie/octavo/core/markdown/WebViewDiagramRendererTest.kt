@@ -88,16 +88,18 @@ class WebViewDiagramRendererTest {
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { result != null }
             val web = runOnIdle { root.rootView.findWebView()!! }
 
-            fun drag(distance: Float) =
-                onNodeWithTag("図").performTouchInput {
-                    val spot = Offset(width * SPOT_X, height * SPOT_Y)
-                    down(spot)
-                    up()
-                    advanceEventTime(TAP_INTERVAL_MILLIS)
-                    down(spot)
-                    repeat(DRAG_STEPS) { moveBy(Offset(0f, distance / DRAG_STEPS)) }
-                    up()
-                }
+            fun drag(distance: Float) {
+                val _ =
+                    onNodeWithTag("図").performTouchInput {
+                        val spot = Offset(width * SPOT_X, height * SPOT_Y)
+                        down(spot)
+                        up()
+                        advanceEventTime(TAP_INTERVAL_MILLIS)
+                        down(spot)
+                        repeat(DRAG_STEPS) { moveBy(Offset(0f, distance / DRAG_STEPS)) }
+                        up()
+                    }
+            }
             drag(distance = web.height / 3f)
             val zoomed = readViewport(web)
             assertTrue(zoomed.scale > 2f, "$zoomed")
