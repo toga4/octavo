@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
@@ -15,7 +16,6 @@ import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
-import dev.clomie.octavo.feature.pulls.PullFilter
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
@@ -65,8 +65,8 @@ class AppContainer(
             platform.fileSystem,
             platform.dataDirectory,
             "pull-filter.json",
-            serializer<PullFilter>(),
-            default = PullFilter(),
+            serializer<RepositoryFilter>(),
+            default = RepositoryFilter(),
         )
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)

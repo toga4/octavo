@@ -1,0 +1,97 @@
+package dev.clomie.octavo.core.listing
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.Logo
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPager
+import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.rememberTabPagerState
+
+/** 一覧の種類 */
+class ItemTab<T, I : ListedItem>(
+    val value: T,
+    val label: String,
+    /** 絞る前の一覧。まだ読んでいなければ null */
+    val items: List<I>?,
+)
+
+/** PR か Issue の一覧。見出しの [tabs] で種類を切り替え、[filter] で選んだリポジトリだけを見せる */
+@Composable
+fun <T, I : ListedItem> ItemList(
+    tabs: List<ItemTab<T, I>>,
+    initialTab: T,
+    filter: RepositoryFilter,
+    isLoading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+    onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    row: @Composable (T, I) -> Unit,
+) {
+    val state = rememberTabPagerState(tabs.map { it.value }, initialTab)
+    // 種類を切り替えて戻ったときに、見ていた位置を保つ
+    val listStates = tabs.associate { it.value to rememberLazyListState() }
+    val shown = tabs.associate { tab -> tab.value to tab.items?.filter { filter.shows(it.ref) } }
+    val owners = tabs.flatMap { it.items.orEmpty() }.owners(filter)
+    Column(modifier.fillMaxSize()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ).fillMaxWidth()
+                    .padding(start = 12.dp, end = 4.dp),
+        ) {
+            Logo(20.dp)
+            TabStrip(
+                tabs = tabs.map { TabItem(it.value, it.label, shown.getValue(it.value)?.size) },
+                state = state,
+                modifier = Modifier.weight(1f),
+            )
+            Row {
+                val items = tabs.first { it.value == state.selected }.items
+                FilterButton(owners, filter, items.orEmpty(), onChangeFilter)
+                GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+            }
+        }
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        if (filter.scopes.isNotEmpty()) {
+            FilterChips(owners, filter, onRemove = { scope -> onChangeFilter { it.remove(scope) } })
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
+        error?.let { ErrorRow(it, onRefresh) }
+        RefreshBox(isLoading, onRefresh, Modifier.weight(1f)) {
+            TabPager(state, Modifier.fillMaxSize()) { tab ->
+                LazyColumn(state = listStates.getValue(tab), modifier = Modifier.fillMaxSize()) {
+                    items(shown.getValue(tab).orEmpty(), key = { it.id }) { row(tab, it) }
+                }
+            }
+        }
+    }
+}

@@ -5,39 +5,41 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
+import dev.clomie.octavo.core.github.Found
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryNode
 import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.search
+import dev.clomie.octavo.core.listing.ListedItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlin.time.Instant
 
 /** 一覧の 1 件 */
 data class PullItem(
-    val id: String,
-    val ref: PullRequestRef,
-    /** リポジトリを持つ organization か利用者 */
-    val owner: Actor,
+    override val id: String,
+    override val ref: PullRequestRef,
+    override val owner: Actor,
     val title: String,
     val isDraft: Boolean,
     val author: Actor,
     val reviewers: List<Reviewer>,
     val unresolvedThreads: PartialCount,
     val updatedAt: Instant,
-) {
+) : ListedItem {
     /** 一覧は開いている PR だけを探すため、状態は Draft か Open である */
     val state: PullState get() = if (isDraft) PullState.Draft else PullState.Open
 }
@@ -64,33 +66,15 @@ class PullsApi(
             val mine = async { search("author:@me") }
             val requested = async { search("review-requested:@me") }
             PullLists(
-                mine = mine.await().items,
-                requested = requested.await().items,
+                mine = mine.await().items.map(ItemNode::toItem),
+                requested = requested.await().items.map(ItemNode::toItem),
                 error = mine.await().error ?: requested.await().error,
             )
         }
 
-    /** [condition] に合う、開いている PR をすべて読む。組織がこのアプリを認めていない PR などは、読めずに [Found.error] が付く */
-    private suspend fun search(condition: String): Found {
-        var error: String? = null
-
-        suspend fun page(after: String?): Nodes<ItemNode> {
-            val response =
-                gitHub.graphql<SearchData>(SEARCH_QUERY) {
-                    put("query", "is:open is:pr archived:false $condition sort:updated-desc")
-                    put("after", after)
-                }
-            error = error ?: response.error
-            return response.readable.search
-        }
-        val items = page(after = null).all(::page).map(ItemNode::toItem)
-        return Found(items, error)
-    }
-
-    private class Found(
-        val items: List<PullItem>,
-        val error: String?,
-    )
+    /** [condition] に合う、開いている PR をすべて読む */
+    private suspend fun search(condition: String): Found<ItemNode> =
+        gitHub.search("is:open is:pr $condition", "... on PullRequest { ${ItemNode.FIELDS} }", ItemNode.serializer())
 
     /** [ids] の PR の状態。読めない PR は、結果に含めない */
     suspend fun statuses(ids: List<String>): Map<String, PullStatus> {
@@ -103,23 +87,6 @@ class PullsApi(
     }
 
     private companion object {
-        const val SEARCH_QUERY = """
-            query(${'$'}query: String!, ${'$'}after: String) {
-              search(query: ${'$'}query, type: ISSUE, first: 50, after: ${'$'}after) {
-                ${Nodes.PAGE_INFO}
-                nodes {
-                  ... on PullRequest {
-                    id number title isDraft updatedAt
-                    repository { name owner { ${ActorNode.FIELDS} } }
-                    author { ${ActorNode.FIELDS} }
-                    ${Reviewer.FIELDS}
-                    ${ReviewThreadNode.FIELDS}
-                  }
-                }
-              }
-            }
-        """
-
         const val STATUSES_QUERY = """
             query(${'$'}ids: [ID!]!) {
               nodes(ids: ${'$'}ids) {
@@ -132,11 +99,6 @@ class PullsApi(
         """
     }
 }
-
-@Serializable
-private class SearchData(
-    val search: Nodes<ItemNode>,
-)
 
 @Serializable
 private class ItemNode(
@@ -165,13 +127,13 @@ private class ItemNode(
             updatedAt = updatedAt,
         )
     }
-}
 
-@Serializable
-private class RepositoryNode(
-    val name: String,
-    val owner: ActorNode,
-)
+    companion object {
+        const val FIELDS =
+            "id number title isDraft updatedAt ${RepositoryNode.FIELDS} author { ${ActorNode.FIELDS} } " +
+                "${Reviewer.FIELDS} ${ReviewThreadNode.FIELDS}"
+    }
+}
 
 @Serializable
 private class StatusesData(

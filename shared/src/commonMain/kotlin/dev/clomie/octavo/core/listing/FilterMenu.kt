@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.pulls
+package dev.clomie.octavo.core.listing
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,13 +42,13 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
-/** organization とリポジトリを選んで、一覧を絞るボタン。[items] は、見ているタブの絞る前の PR で、件数に使う */
+/** organization とリポジトリを選んで、一覧を絞るボタン。[items] は、見ているタブの絞る前の一覧で、件数に使う */
 @Composable
 internal fun FilterButton(
     owners: List<FilterOwner>,
-    filter: PullFilter,
-    items: List<PullItem>,
-    onChange: ((PullFilter) -> PullFilter) -> Unit,
+    filter: RepositoryFilter,
+    items: List<ListedItem>,
+    onChange: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
@@ -75,13 +75,13 @@ internal fun FilterButton(
 @Composable
 private fun OwnerRows(
     owner: FilterOwner,
-    filter: PullFilter,
-    items: List<PullItem>,
-    onToggle: (PullScope) -> Unit,
+    filter: RepositoryFilter,
+    items: List<ListedItem>,
+    onToggle: (RepositoryScope) -> Unit,
 ) {
     val type = OctavoTheme.type
     val name = owner.actor.name
-    val whole = PullScope(name)
+    val whole = RepositoryScope(name)
     val state =
         when {
             whole in filter.scopes -> ToggleableState.On
@@ -89,13 +89,13 @@ private fun OwnerRows(
             else -> ToggleableState.Off
         }
 
-    fun count(scope: PullScope) = items.count { scope.contains(it.ref) }
+    fun count(scope: RepositoryScope) = items.count { scope.contains(it.ref) }
 
     ScopeRow(name, type.label.copy(fontSize = 13.sp), count(whole), state, indent = 0.dp, { onToggle(whole) }) {
         Avatar(owner.actor)
     }
     owner.repos.forEach { repo ->
-        val scope = PullScope(name, repo)
+        val scope = RepositoryScope(name, repo)
         ScopeRow(
             repo,
             type.body,
@@ -138,8 +138,8 @@ private fun ScopeRow(
 @Composable
 internal fun FilterChips(
     owners: List<FilterOwner>,
-    filter: PullFilter,
-    onRemove: (PullScope) -> Unit,
+    filter: RepositoryFilter,
+    onRemove: (RepositoryScope) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val actors = owners.associate { it.actor.name to it.actor }
@@ -172,7 +172,7 @@ internal fun FilterChips(
 }
 
 @Composable
-private fun ScopeName(scope: PullScope) {
+private fun ScopeName(scope: RepositoryScope) {
     val owner = SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)
     Text(
         buildAnnotatedString {
