@@ -2,12 +2,22 @@ package dev.clomie.octavo.core.github
 
 import kotlinx.serialization.Serializable
 
+/** リポジトリの場所 */
+@Serializable
+data class RepositoryRef(
+    val owner: String,
+    val name: String,
+) {
+    override fun toString() = "$owner/$name"
+}
+
 /** PR か Issue の場所 */
 sealed interface ItemRef {
     val owner: String
     val repo: String
     val number: Int
     val url: String
+    val repository: RepositoryRef get() = RepositoryRef(owner, repo)
 }
 
 /** PR の場所 */

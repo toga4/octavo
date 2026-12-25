@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.status
@@ -29,8 +28,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,8 +44,7 @@ class ChecksViewModelTest : ViewModelTest() {
                 """[{"path": "ui/diff/DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]""",
         )
     private var isOffline = false
-    private val notes =
-        JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), default = Notes())
+    private val notes = savedFile(serializer<Notes>(), Notes())
 
     /** 次の読み込みに返す応答。空になれば、[checks] を返す */
     private val queuedChecks = mutableListOf<String>()

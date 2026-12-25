@@ -17,7 +17,9 @@ import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
+import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
+import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
@@ -25,7 +27,9 @@ import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.review.ReviewDrafts
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +39,8 @@ import kotlinx.serialization.serializer
 /** アプリが動いている間、1 つだけ作って使い回すもの */
 class AppContainer(
     val platform: Platform,
+    /** 画面を止めないように、ファイルの読み書きを動かすスレッド */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
     val session = Session(platform.tokenStore)
     private val gitHub = GitHubClient(platform.httpEngine, session)
@@ -46,6 +52,7 @@ class AppContainer(
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val issuesApi = IssuesApi(gitHub)
+    val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val assigneeApi = AssigneeApi(gitHub)
     val labelApi = LabelApi(gitHub)
@@ -58,41 +65,21 @@ class AppContainer(
         )
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
-    val displaySettings =
-        JsonFile(
-            platform.fileSystem,
-            platform.dataDirectory,
-            "display.json",
-            serializer<DisplaySettings>(),
-            default = DisplaySettings(),
-        )
-
-    val notes =
-        JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", serializer<Notes>(), default = Notes())
-
-    val reviewDrafts =
-        JsonFile(
-            platform.fileSystem,
-            platform.dataDirectory,
-            "review-drafts.json",
-            serializer<ReviewDrafts>(),
-            default = ReviewDrafts(),
-        )
+    val displaySettings = savedFile("display.json", DisplaySettings())
+    val notes = savedFile("notes.json", Notes())
+    val reviewDrafts = savedFile("review-drafts.json", ReviewDrafts())
+    val issueDraft = savedFile("issue-draft.json", IssueDraft())
 
     /** PR の一覧で選んだ、organization とリポジトリ */
-    val pullFilter = repositoryFilter("pull-filter.json")
+    val pullFilter = savedFile("pull-filter.json", RepositoryFilter())
 
     /** Issue の一覧で選んだ、organization とリポジトリ */
-    val issueFilter = repositoryFilter("issue-filter.json")
+    val issueFilter = savedFile("issue-filter.json", RepositoryFilter())
 
-    private fun repositoryFilter(name: String) =
-        JsonFile(
-            platform.fileSystem,
-            platform.dataDirectory,
-            name,
-            serializer<RepositoryFilter>(),
-            default = RepositoryFilter(),
-        )
+    private inline fun <reified T> savedFile(
+        name: String,
+        default: T,
+    ) = JsonFile(platform.fileSystem, platform.dataDirectory, name, serializer<T>(), default, background)
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 
@@ -104,6 +91,7 @@ class AppContainer(
         displaySettings.load()
         notes.load()
         reviewDrafts.load()
+        issueDraft.load()
         pullFilter.load()
         issueFilter.load()
         session.restore()

@@ -2,15 +2,18 @@ package dev.clomie.octavo.core.storage
 
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.review.ReviewDraft
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.review.Verdict
+import dev.clomie.octavo.testDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -143,6 +146,31 @@ class StoredFormatTest {
             )
         }
 
+    @Test
+    fun readsIssueDraftWrittenByPreviousVersion() =
+        runTest {
+            val draft =
+                read(
+                    "issue-draft.json",
+                    serializer<IssueDraft>(),
+                    """
+                    {"repository":{"owner":"toga4","name":"octavo"},"title":"色が遅れる","template":"不具合",
+                     "bodies":{"不具合":"1 行遅れる","":"メモ"}}
+                    """.trimIndent(),
+                    default = IssueDraft(),
+                )
+
+            assertEquals(
+                IssueDraft(
+                    RepositoryRef("toga4", "octavo"),
+                    title = "色が遅れる",
+                    template = "不具合",
+                    bodies = mapOf("不具合" to "1 行遅れる", "" to "メモ"),
+                ),
+                draft,
+            )
+        }
+
     private suspend fun <T> read(
         name: String,
         serializer: KSerializer<T>,
@@ -153,7 +181,7 @@ class StoredFormatTest {
         val directory = "/data".toPath()
         fileSystem.createDirectories(directory)
         fileSystem.write(directory / name) { writeUtf8(content) }
-        val file = JsonFile(fileSystem, directory, name, serializer, default)
+        val file = JsonFile(fileSystem, directory, name, serializer, default, testDispatcher())
         file.load()
         return file.state.value
     }

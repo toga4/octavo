@@ -1,16 +1,15 @@
 package dev.clomie.octavo.core.storage
 
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import dev.clomie.octavo.testDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import okio.FileMetadata
+import okio.FileSystem
 import okio.ForwardingFileSystem
 import okio.IOException
 import okio.Path
@@ -94,7 +93,7 @@ class JsonFileTest {
                     ) = throw IOException("denied")
                 }
 
-            val file = JsonFile(unmovable, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
+            val file = newFile(unmovable)
             file.load()
 
             assertEquals(listOf("a"), file.state.value)
@@ -108,7 +107,7 @@ class JsonFileTest {
                     override fun metadataOrNull(path: Path): FileMetadata? = throw IOException("denied")
                 }
 
-            val file = JsonFile(unreadable, directory, "names.json", ListSerializer(String.serializer()), listOf("a"))
+            val file = newFile(unreadable)
             file.load()
 
             assertEquals(listOf("a"), file.state.value)
@@ -129,7 +128,7 @@ class JsonFileTest {
     @Test
     fun savesEvenIfCallerIsCancelled() =
         runTest {
-            val file = newFile(StandardTestDispatcher(testScheduler))
+            val file = newFile()
             val saving = launch(UnconfinedTestDispatcher(testScheduler)) { file.update { it + "b" } }
 
             saving.cancelAndJoin()
@@ -148,6 +147,13 @@ class JsonFileTest {
             .sortedBy { it.name }
             .map { fileSystem.read(it) { readUtf8() } }
 
-    private fun newFile(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
-        JsonFile(fileSystem, directory, "names.json", ListSerializer(String.serializer()), listOf("a"), dispatcher)
+    private suspend fun newFile(fileSystem: FileSystem = this.fileSystem) =
+        JsonFile(
+            fileSystem,
+            directory,
+            "names.json",
+            ListSerializer(String.serializer()),
+            listOf("a"),
+            testDispatcher(),
+        )
 }

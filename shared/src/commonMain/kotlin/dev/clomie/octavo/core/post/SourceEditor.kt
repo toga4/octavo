@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.FieldShape
 import dev.clomie.octavo.core.github.EditableBody
@@ -60,8 +61,7 @@ fun SourceEditor(
     }
     WritingPanel(
         draft = draft,
-        title = "編集",
-        glyph = Glyph.Edit,
+        header = { EditorHeader("編集", size, discard, glyph = Glyph.Edit) },
         size = size,
         onBack = {
             if (text == base) {
@@ -71,7 +71,6 @@ fun SourceEditor(
                 onPerform(SourceAction.Close)
             }
         },
-        onClose = discard,
         people = people,
         onFindPeople = onFindPeople,
         button = {
@@ -86,8 +85,12 @@ fun SourceEditor(
     ) { if (base.title != null) TitleField(title) }
 }
 
+/** 本文の上に置く、題名の欄 */
 @Composable
-private fun TitleField(title: TextFieldState) {
+internal fun TitleField(
+    title: TextFieldState,
+    modifier: Modifier = Modifier,
+) {
     val colors = OctavoTheme.colors
     BasicTextField(
         state = title,
@@ -96,7 +99,7 @@ private fun TitleField(title: TextFieldState) {
         cursorBrush = SolidColor(colors.mark),
         lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp, bottom = 8.dp)
                 .semantics { contentDescription = "題名" },

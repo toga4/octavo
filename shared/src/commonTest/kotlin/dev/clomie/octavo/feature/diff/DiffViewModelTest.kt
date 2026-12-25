@@ -16,7 +16,6 @@ import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
@@ -34,7 +33,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -46,10 +44,8 @@ import kotlin.test.assertTrue
 class DiffViewModelTest : ViewModelTest() {
     private val ref = PullRequestRef("toga4", "octavo", 42)
     private val requests = mutableListOf<String>()
-    private val fileSystem = FakeFileSystem()
-    private val settings =
-        JsonFile(fileSystem, "/data".toPath(), "display.json", serializer<DisplaySettings>(), DisplaySettings())
-    private val notes = JsonFile(fileSystem, "/data".toPath(), "notes.json", serializer<Notes>(), Notes())
+    private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
+    private val notes = savedFile(serializer<Notes>(), Notes())
     private var contentStatus = HttpStatusCode.OK
     private var viewStatus = HttpStatusCode.OK
     private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
