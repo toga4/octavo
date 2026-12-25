@@ -285,7 +285,7 @@ private fun ChangeIcon(change: DiffFile.Change) {
         DiffFile.Change.Added -> GlyphIcon(Glyph.Add, "追加", size = 13.dp, tint = colors.added, strokeWidth = 2.8f)
         DiffFile.Change.Removed -> GlyphIcon(Glyph.Minus, "削除", size = 13.dp, tint = colors.removed, strokeWidth = 2.8f)
         DiffFile.Change.Moved -> GlyphIcon(Glyph.Forward, "移動", size = 13.dp, tint = colors.keyword, strokeWidth = 2.8f)
-        DiffFile.Change.Modified -> GlyphIcon(Glyph.Dot, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.8f)
+        DiffFile.Change.Modified -> GlyphIcon(Glyph.Edit, "変更", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
     }
 }
 
