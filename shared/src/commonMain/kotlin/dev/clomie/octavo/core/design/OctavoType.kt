@@ -7,6 +7,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
@@ -18,10 +19,16 @@ import kotlin.math.roundToInt
 /** 文字の大きさと書体。文章は端末の標準の書体、コードと数は HackGen で書く */
 @Immutable
 class OctavoType(
-    ui: FontFamily,
+    text: TextFont,
     private val code: FontFamily,
 ) {
-    private val base = TextStyle(fontFamily = ui, lineHeightStyle = CenteredLineHeight)
+    private val base =
+        TextStyle(
+            fontFamily = text.family,
+            // 日本語と中国語で字形の違う漢字を、端末の言語によらず日本語の字形で書く
+            localeList = LocaleList("ja"),
+            lineHeightStyle = LineHeightStyle(text.alignment, LineHeightStyle.Trim.None),
+        )
 
     /** PR のタイトル */
     val title = base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
@@ -57,18 +64,18 @@ class OctavoType(
     private companion object {
         const val CODE_LINE_HEIGHT = 1.45f
         val CenteredLineHeight =
-            LineHeightStyle(alignment = LineHeightStyle.Alignment.Center, trim = LineHeightStyle.Trim.None)
+            LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
     }
 }
 
 @Composable
 internal fun rememberOctavoType(): OctavoType {
-    val ui = textFontFamily()
+    val text = textFont()
     val code =
         // 太字は数とログインのコードにしか使わないため、大きい太字の書体は入れず、標準の書体を太らせる
         FontFamily(Font(Res.font.hackgen_regular, FontWeight.Normal))
-    return remember(ui, code) { OctavoType(ui, code) }
+    return remember(text, code) { OctavoType(text, code) }
 }
 
 internal val LocalOctavoType =
-    staticCompositionLocalOf { OctavoType(ui = FontFamily.Default, code = FontFamily.Monospace) }
+    staticCompositionLocalOf { OctavoType(TextFont(FontFamily.Default), code = FontFamily.Monospace) }

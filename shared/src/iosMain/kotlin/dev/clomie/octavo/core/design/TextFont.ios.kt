@@ -4,4 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontFamily
 
 @Composable
-internal actual fun textFontFamily(): FontFamily = FontFamily.Default
+internal actual fun textFont(): TextFont = SystemFont
+
+private val SystemFont = TextFont(FontFamily.Default)
