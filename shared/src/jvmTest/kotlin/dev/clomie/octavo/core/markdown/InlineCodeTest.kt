@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.installImages
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -55,6 +56,21 @@ class InlineCodeTest {
                 val right = (box.columns.last - box.ink.last) / DENSITY
                 assertTrue(left in 4f..7f && right in 4f..7f, "$text の余白が、左は $left dp、右は $right dp ある")
             }
+        }
+    }
+
+    /** 文中の画像の後ろでも、折り返した後の行でも、背景は文字の位置に付く */
+    @Test
+    fun followsInlineImages() {
+        installImages(width = 20, height = 20) { true }
+        val image = """<img class="emoji" alt=":octocat:" src="https://example.com/a.png" height="20" width="20">"""
+        val texts =
+            listOf("$image<code>HHHH</code>", "$image と $image<code>HHHH</code>", image.repeat(5) + "<code>HHHH</code>")
+        for (text in texts) {
+            val box = boxesOf(text, 100.dp).single()
+            val left = (box.ink.first - box.columns.first) / DENSITY
+            val right = (box.columns.last - box.ink.last) / DENSITY
+            assertTrue(left in 4f..7f && right in 4f..7f, "$text の余白が、左は $left dp、右は $right dp ある")
         }
     }
 
@@ -135,6 +151,7 @@ class InlineCodeTest {
             val middle = (start + end) / 2
             val columns = (0 until width).filter { x -> this[x, middle].isBox() }.let { it.first()..it.last() }
             val ink = columns.filter { x -> (start..end).any { y -> this[x, y].red < INK } }
+            assertTrue(ink.isNotEmpty(), "背景の中に文字が無い")
             CodeBox(start..end, columns, ink.first()..ink.last())
         }
     }
