@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.talk
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import kotlin.time.Instant
 
@@ -20,6 +21,8 @@ data class Post(
     val author: Actor,
     val createdAt: Instant,
     val body: List<MarkdownBlock>,
+    /** 本文を変えられないときは null */
+    val editableBody: EditableBody? = null,
 )
 
 /** コメントを付けたコード */

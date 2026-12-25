@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
@@ -15,8 +16,10 @@ import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
+import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.tasks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -41,10 +44,13 @@ data class Pull(
     val unresolvedThreads: PartialCount,
     val commits: Int,
     val labels: List<PullLabel>,
-    val canChangeState: Boolean,
+    val canUpdate: Boolean,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
-)
+) {
+    /** 本文を変えられないときは null */
+    val editableBody: EditableBody? get() = if (canUpdate) EditableBody(EditableBody.Kind.Pull, id) else null
+}
 
 /** PR の状態を変える操作 */
 enum class PullAction(
@@ -84,6 +90,13 @@ class PullApi(
         action: PullAction,
         pull: Pull,
     ) = gitHub.mutate(action.mutation) { put("pullRequestId", pull.id) }
+
+    /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
+    suspend fun toggleTask(
+        body: EditableBody,
+        shown: List<MarkdownBlock>,
+        index: Int,
+    ) = gitHub.toggleTask(body, shown.tasks(), index)
 
     private companion object {
         const val PULL_QUERY = """
@@ -167,7 +180,7 @@ private class PullNode(
         commits = commits.totalCount,
         // 1 ページに収まらないほど多いラベルは、並べても読めないため捨てる
         labels = labels?.firstPage().orEmpty().map { PullLabel(it.name, LabelColor.parse(it.color)) },
-        canChangeState = viewerCanUpdate,
+        canUpdate = viewerCanUpdate,
     )
 }
 

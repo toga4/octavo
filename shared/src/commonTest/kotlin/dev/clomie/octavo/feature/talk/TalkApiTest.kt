@@ -109,8 +109,9 @@ class TalkApiTest {
         minute: Int = 0,
         login: String? = "hana-k",
         isMinimized: Boolean = false,
-    ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized,
+    ) =
+        """{"id": "comment-$minute", "author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
+        "isMinimized": $isMinimized, "viewerCanUpdate": true,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
     private fun comment(
@@ -119,7 +120,7 @@ class TalkApiTest {
         body: String = "本文",
         isMinimized: Boolean = false,
     ) = """{"id": "$id", "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized}"""
+        "isMinimized": $isMinimized, "viewerCanUpdate": true}"""
 
     private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }
 }

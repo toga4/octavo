@@ -136,18 +136,24 @@ fun <T> SegmentedChoice(
 fun CheckMark(
     checked: Boolean,
     modifier: Modifier = Modifier,
+    size: Dp = 17.dp,
     color: Color = OctavoTheme.colors.subtle,
     tickColor: Color = OctavoTheme.colors.background,
 ) {
+    val corner = size * 0.3f
+    val border = 1.5.dp
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
-                .size(17.dp)
-                .background(color, RoundedCornerShape(5.dp))
-                .padding(1.5.dp)
-                .background(if (checked) color else OctavoTheme.colors.background, RoundedCornerShape(3.5.dp)),
+                .size(size)
+                .background(color, RoundedCornerShape(corner))
+                .padding(border)
+                .background(
+                    if (checked) color else OctavoTheme.colors.background,
+                    RoundedCornerShape(corner - border),
+                ),
     ) {
-        if (checked) GlyphIcon(Glyph.Check, null, size = 11.dp, tint = tickColor, strokeWidth = 4f)
+        if (checked) GlyphIcon(Glyph.Check, null, size = size * 0.65f, tint = tickColor, strokeWidth = 4f)
     }
 }

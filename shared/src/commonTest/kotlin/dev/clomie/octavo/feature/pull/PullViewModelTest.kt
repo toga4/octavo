@@ -3,17 +3,24 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.bodyResponse
+import dev.clomie.octavo.core.github.taskHtml
+import dev.clomie.octavo.core.markdown.MarkdownTask
+import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PullViewModelTest : ViewModelTest() {
     private var isDraft = true
     private var mutations = 0
+    private var markdown = "- [ ] a\n- [ ] b"
+    private var isOffline = false
 
     /** 変更を送っても、完了するまで応答を返さない */
     private var sent = CompletableDeferred(Unit)
@@ -51,21 +58,83 @@ class PullViewModelTest : ViewModelTest() {
             assertEquals(1, mutations)
         }
 
+    /** 続けて押しても、前の変更を待って順に送り、どちらも残す */
+    @Test
+    fun togglesTasksInOrder() =
+        runTest {
+            val viewModel = loadedViewModel()
+            sent = CompletableDeferred()
+
+            viewModel.toggleTask(0)
+            viewModel.toggleTask(1)
+            // 応答を待たずに見せる
+            assertEquals(listOf(true, true), viewModel.shownTasks())
+            sent.complete(Unit)
+            viewModel.state.first { it.progress == Progress() }
+
+            assertEquals("- [x] a\n- [x] b", markdown)
+            assertEquals(listOf(true, true), viewModel.shownTasks())
+        }
+
+    @Test
+    fun showsCurrentBodyWhenTogglingFails() =
+        runTest {
+            val viewModel = loadedViewModel()
+            markdown = "- [ ] 書き換えた項目"
+
+            viewModel.toggleTask(0)
+            val failed = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(listOf(MarkdownTask(isDone = false, "書き換えた項目")), failed.pull?.body?.tasks())
+        }
+
+    /** 送れず、読み直しもできないときも、変えられなかった項目だけを元に戻す */
+    @Test
+    fun revertsTasksWhenOffline() =
+        runTest {
+            val viewModel = loadedViewModel()
+            isOffline = true
+
+            viewModel.toggleTask(0)
+            viewModel.toggleTask(1)
+            assertEquals(listOf(true, true), viewModel.shownTasks())
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(listOf(false, false), viewModel.shownTasks())
+        }
+
+    private fun PullViewModel.shownTasks() =
+        state.value.pull
+            ?.body
+            ?.tasks()
+            ?.map { it.isDone }
+
     private suspend fun loadedViewModel(): PullViewModel {
         val gitHub =
             fakeGitHub { body ->
-                if ("mutation" in body) {
+                if (isOffline) throw IOException("接続できない")
+                if ("updatePullRequest" in body) {
+                    sent.await()
+                    markdown = Body.find(body)!!.groupValues[1].replace("\\n", "\n")
+                    """{"data":{}}"""
+                } else if ("node(id" in body) {
+                    bodyResponse(markdown)
+                } else if ("mutation" in body) {
                     mutations++
                     sent.await()
                     isDraft = false
                     """{"data":{"markPullRequestReadyForReview":{}}}"""
                 } else {
-                    pullResponse(isDraft = isDraft)
+                    pullResponse(isDraft = isDraft, bodyHtml = taskHtml(markdown))
                 }
             }
         val viewModel = PullViewModel(PullRequestRef("toga4", "octavo", 42), PullApi(gitHub))
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }
         return viewModel
+    }
+
+    private companion object {
+        val Body = Regex(""""body":"([^"]*)"""")
     }
 }

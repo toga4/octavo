@@ -4,8 +4,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
 import java.io.File
@@ -15,6 +24,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** GitHub の `bodyHTML` をそのまま取った見本 (`resources/markdown`) を描く */
+@OptIn(ExperimentalTestApi::class)
 class MarkdownScreens {
     @Test
     fun comment() = render("comment")
@@ -67,6 +77,47 @@ class MarkdownScreens {
         assertEquals(listOf(1, 2, 3), code.lines.map { it.number })
         assertEquals("# Octavo\n\nGitHub を手元で読み書きするための、自分用の Android アプリ。", code.source)
     }
+
+    /** GitHub の HTML から数えたチェックボックスを、元の Markdown の同じ項目に対応させる */
+    @Test
+    fun findsTasksInSource() {
+        for (sample in listOf("comment", "links")) {
+            val tasks = readMarkdown(Samples.resolve("$sample.html").readText()).tasks()
+            val source = Samples.resolve("$sample.md").readText()
+
+            assertTrue(tasks.isNotEmpty())
+            tasks.forEachIndexed { index, task ->
+                val toggled = assertNotNull(toggleTaskIn(source, tasks, index), "$sample $task")
+                val (before, after) = source.lines().zip(toggled.lines()).single { (before, after) -> before != after }
+                assertTrue(task.text.substringBefore(' ') in after, "$task: $after")
+                assertEquals(task.isDone, "[ ]" !in before)
+                assertEquals(!task.isDone, "[ ]" !in after)
+            }
+        }
+    }
+
+    @Test
+    fun togglesByTouch() =
+        runComposeUiTest {
+            val toggled = mutableListOf<Int>()
+            var canUpdate by mutableStateOf(true)
+            val blocks = readMarkdown(Samples.resolve("comment.html").readText())
+            setContent {
+                OctavoTheme {
+                    MarkdownView(
+                        blocks,
+                        MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+                        onToggleTask = if (canUpdate) ({ toggled += it }) else null,
+                    )
+                }
+            }
+
+            onAllNodes(isToggleable())[1].performClick()
+            assertEquals(listOf(1), toggled)
+
+            canUpdate = false
+            onAllNodes(isToggleable()).assertCountEquals(0)
+        }
 
     @Test
     fun readsSuggestion() {
