@@ -16,12 +16,18 @@ import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import dev.clomie.octavo.core.design.Zoomable
+import dev.clomie.octavo.core.design.tapZoom
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
+import kotlin.math.roundToInt
 
 /** WebView で図を描く */
 object WebViewDiagramRenderer : DiagramRenderer {
@@ -34,12 +40,30 @@ object WebViewDiagramRenderer : DiagramRenderer {
     ) {
         val currentOnResult by rememberUpdatedState(onResult)
         key(request, isZoomable) {
+            val zoom = remember { WebViewZoom() }
             AndroidView(
-                factory = { context -> DiagramWebView(context, request, isZoomable) { currentOnResult(it) } },
-                modifier = modifier,
+                factory = { context ->
+                    DiagramWebView(context, request, isZoomable) { currentOnResult(it) }.also { zoom.view = it }
+                },
+                modifier = if (isZoomable) modifier.tapZoom(zoom) else modifier,
                 onRelease = DiagramWebView::destroy,
             )
         }
+    }
+}
+
+/** WebView のページの拡大。2 本の指での拡大は、WebView が受け持つ */
+private class WebViewZoom : Zoomable {
+    var view: DiagramWebView? = null
+
+    override val scale: Float get() = view?.pageScale ?: 1f
+
+    override fun zoomTo(
+        target: Float,
+        position: Offset,
+        size: IntSize,
+    ) {
+        view?.zoomTo(target.coerceIn(1f, DiagramWebView.MAX_SCALE), position)
     }
 }
 
@@ -92,6 +116,30 @@ private class DiagramWebView(
         javaScriptEnabled = true
     }
 
+    /**
+     * 全体が収まる大きさを 1 とした倍率。
+     *
+     * Android が代わりに勧める `onScaleChanged` は、倍率が変わった後で届くため、続けて変えている途中の倍率が分からない。
+     */
+    @Suppress("DEPRECATION")
+    val pageScale: Float get() = scale / resources.displayMetrics.density
+
+    /** 枠の中の [position] にある点を動かさずに、倍率を [target] にする */
+    fun zoomTo(
+        target: Float,
+        position: Offset,
+    ) {
+        val factor = target / pageScale
+        val x = ((scrollX + position.x) * factor - position.x).roundToInt()
+        val y = ((scrollY + position.y) * factor - position.y).roundToInt()
+        // WebView は、枠の中央にある点を動かさずに倍率を変える
+        zoomBy(factor)
+        scrollTo(
+            x.coerceIn(0, (computeHorizontalScrollRange() - computeHorizontalScrollExtent()).coerceAtLeast(0)),
+            y.coerceIn(0, (computeVerticalScrollRange() - computeVerticalScrollExtent()).coerceAtLeast(0)),
+        )
+    }
+
     private fun send(message: String) {
         val (port, pagePort) = createWebMessageChannel()
         port.setWebMessageCallback(
@@ -118,11 +166,13 @@ private class DiagramWebView(
         super.destroy()
     }
 
-    private companion object {
-        const val NORMAL_ZOOM = 100
+    companion object {
+        /** `index.html` の `maximum-scale` と同じ値 */
+        const val MAX_SCALE = 10f
+        private const val NORMAL_ZOOM = 100
 
         /** 図が大きすぎて描き終わらないときに、元の文を見せるまでの時間 */
-        const val TIMEOUT_MILLIS = 15_000L
+        private const val TIMEOUT_MILLIS = 15_000L
     }
 }
 

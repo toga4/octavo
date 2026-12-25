@@ -1,16 +1,25 @@
 package dev.clomie.octavo.core.markdown
 
 import android.graphics.Bitmap
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.core.view.children
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -61,6 +70,76 @@ class WebViewDiagramRendererTest {
             }
         }
 
+    /** 2 回目の指を離さずに下へ動かすと、押した所を中心に拡大する。上へ動かすと、全体が収まる大きさに戻る */
+    @Test
+    fun zoomsWithOneFinger() =
+        runComposeUiTest {
+            var result: DiagramResult? = null
+            lateinit var root: View
+            showOnBackground {
+                root = LocalView.current
+                WebViewDiagramRenderer.Diagram(
+                    DiagramRequest(DIAGRAM, OctavoTheme.colors.toDiagramTheme()),
+                    isZoomable = true,
+                    onResult = { result = it },
+                    modifier = Modifier.fillMaxSize().testTag("図"),
+                )
+            }
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { result != null }
+            val web = runOnIdle { root.rootView.findWebView()!! }
+
+            fun drag(distance: Float) =
+                onNodeWithTag("図").performTouchInput {
+                    val spot = Offset(width * SPOT_X, height * SPOT_Y)
+                    down(spot)
+                    up()
+                    advanceEventTime(TAP_INTERVAL_MILLIS)
+                    down(spot)
+                    repeat(DRAG_STEPS) { moveBy(Offset(0f, distance / DRAG_STEPS)) }
+                    up()
+                }
+            drag(distance = web.height / 3f)
+            val zoomed = readViewport(web)
+            assertTrue(zoomed.scale > 2f, "$zoomed")
+            // 押した所にあった点が、そのまま指の下にある
+            val x = web.width * SPOT_X / zoomed.density
+            val y = web.height * SPOT_Y / zoomed.density
+            assertEquals(x, zoomed.left + x / zoomed.scale, 2f, "$zoomed")
+            assertEquals(y, zoomed.top + y / zoomed.scale, 2f, "$zoomed")
+
+            drag(distance = -web.height / 2f)
+
+            assertEquals(1f, readViewport(web).scale, 0.01f)
+        }
+
+    /** ページのうち、見えている部分 */
+    private data class Viewport(
+        val scale: Float,
+        val left: Float,
+        val top: Float,
+        val density: Float,
+    )
+
+    /** WebView は、倍率と位置を、次に描くときにページへ伝える。変わり終えるまで待って読む */
+    private fun ComposeUiTest.readViewport(web: WebView): Viewport {
+        var last: String? = null
+        waitUntil(timeoutMillis = DRAWING_MILLIS) {
+            var next: String? = null
+            runOnUiThread {
+                web.evaluateJavascript(
+                    "[visualViewport.scale, visualViewport.pageLeft, visualViewport.pageTop, devicePixelRatio].join()",
+                ) { next = it }
+            }
+            Thread.sleep(SETTLE_MILLIS)
+            (next != null && next == last).also { last = next }
+        }
+        val (scale, left, top, density) = last!!.trim('"').split(',').map(String::toFloat)
+        return Viewport(scale, left, top, density)
+    }
+
+    private fun View.findWebView(): WebView? =
+        this as? WebView ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.findWebView() }
+
     private fun resultOf(source: String): DiagramResult? {
         var result: DiagramResult? = null
         runComposeUiTest {
@@ -106,6 +185,13 @@ class WebViewDiagramRendererTest {
         const val TIMEOUT_MILLIS = 30_000L
         const val DRAWING_MILLIS = 15_000L
         const val EDGE_PART = 10
+
+        /** 押す所。中央では、押した所を中心に拡大したかを確かめられない */
+        const val SPOT_X = 0.3f
+        const val SPOT_Y = 0.4f
+        const val TAP_INTERVAL_MILLIS = 80L
+        const val DRAG_STEPS = 12
+        const val SETTLE_MILLIS = 300L
 
         /** 図の枠の線だけでは、この割合に届かない */
         const val DRAWN_PART = 100
