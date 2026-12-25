@@ -71,6 +71,21 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals(setOf(FileKind.Source), state.openKinds)
         }
 
+    /** 途中のコミットの差分には、行番号の違う PR 全体へのコメントを見せない */
+    @Test
+    fun showsCommitWithoutNotes() =
+        runTest {
+            notes.update { it.add(ref, "src/Line.kt", NoteAnchor(DiffSide.After, 50, 50, listOf("line 50")), "直して") }
+
+            val state = viewModel(listOf("src/Line.kt"), commit = "abc1234").loaded()
+
+            assertEquals("行の色を切り出す", state.title)
+            assertEquals(emptyList(), state.notes)
+            assertFalse(state.canMark)
+            assertEquals("1", state.viewedCount)
+            assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.url)
+        }
+
     @Test
     fun opensFirstKindWhenThereIsNoSourceFile() =
         runTest {
@@ -425,7 +440,10 @@ class DiffViewModelTest : ViewModelTest() {
             .filterIsInstance<DiffRow.Gap>()
             .map { it.hidden }
 
-    private suspend fun TestScope.viewModel(paths: List<String>): DiffViewModel {
+    private suspend fun TestScope.viewModel(
+        paths: List<String>,
+        commit: String? = null,
+    ): DiffViewModel {
         val engine =
             testEngine { request ->
                 val body = request.body.toByteArray().decodeToString()
@@ -443,6 +461,13 @@ class DiffViewModelTest : ViewModelTest() {
                         } else {
                             respondError(contentStatus)
                         }
+                    }
+
+                    "/commits/" in request.url.encodedPath -> {
+                        respond(
+                            """{"sha": "$commit", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
+                                "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}""",
+                        )
                     }
 
                     request.url.encodedPath.endsWith("/files") -> {
@@ -477,8 +502,9 @@ class DiffViewModelTest : ViewModelTest() {
             settings,
             notes,
             PeopleApi(gitHub),
-            initialTarget,
-            UnconfinedTestDispatcher(testScheduler),
+            commit = commit,
+            initialTarget = initialTarget,
+            computation = UnconfinedTestDispatcher(testScheduler),
         )
     }
 

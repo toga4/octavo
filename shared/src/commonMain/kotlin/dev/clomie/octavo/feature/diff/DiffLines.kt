@@ -69,7 +69,8 @@ fun CodeLine(
     row: DiffRow.Line,
     layout: FileLayout,
     isSelected: Boolean,
-    onClick: () -> Unit,
+    /** 行を押したとき。行を選べない差分では null */
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -85,8 +86,9 @@ fun CodeLine(
             .background(if (isSelected) colors.markBackground else kind.background(colors))
             .drawBehind {
                 if (isSelected) drawRect(colors.mark, size = Size(layout.gutterWidth.toPx(), size.height))
-            }.tapLine("行を選ぶ", layout.hooks.isSelectingText, onClick)
-            .semantics { selected = isSelected },
+            }.then(
+                onClick?.let { Modifier.tapLine("行を選ぶ", layout.hooks.isSelectingText, it) } ?: Modifier,
+            ).semantics { selected = isSelected },
     ) {
         DisableSelection {
             Text(

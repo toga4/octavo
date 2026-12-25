@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
@@ -23,6 +24,8 @@ import dev.clomie.octavo.feature.issues.issuesResponse
 import dev.clomie.octavo.feature.pull.MergeAnswer
 import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
+import dev.clomie.octavo.feature.recheck.commitNode
+import dev.clomie.octavo.feature.recheck.commitsResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpMethod
@@ -141,6 +144,23 @@ abstract class AppTest {
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("本文の文章"))
+        }
+
+    /** 概要のコミットの数から、1 つのコミットの差分まで進む */
+    @Test
+    fun opensCommitFromPull() =
+        runComposeUiTest {
+            val container = AppContainer(platformWithDiff())
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitForOne(hasText("本文の文章"))
+
+            onNode(hasText("3") and hasClickAction()).performClick()
+            waitForOne(hasText("abc1234 の題名"))
+            onNodeWithText("abc1234 の題名").performClick()
+
+            waitForOne(hasText("    val hanging = 2"))
+            onNodeWithContentDescription("確認済み").assertDoesNotExist()
         }
 
     @Test
@@ -320,6 +340,8 @@ abstract class AppTest {
             val body = request.body.toByteArray().decodeToString()
             when {
                 request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
+                request.url.encodedPath.endsWith("/commits/abc1234") -> respond(COMMIT)
+                "messageHeadline" in body -> respond(commitsResponse(commitNode("abc1234")))
                 request.url.encodedPath.endsWith("/annotations") -> respond(ANNOTATIONS)
                 "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))
                 "isGenerated" in body -> respond(GENERATED)
@@ -476,6 +498,8 @@ abstract class AppTest {
             [{"filename": "DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0,
               "patch": "@@ -1,2 +1,3 @@\n fun draw() {\n+    val hanging = 2\n }"}]
         """
+        const val COMMIT =
+            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "題名"}, "parents": [], "files": $PATCHES}"""
         val PULL = pullResponse(isDraft = true)
     }
 }

@@ -148,6 +148,58 @@ class DiffApiTest {
             assertEquals(paths.take(3000).toSet(), fake.generatedQueries.toSet())
         }
 
+    /** 消したファイルは、親のコミットの版で、生成ファイルかを判定する */
+    @Test
+    fun readsCommit() =
+        runTest {
+            val requests = mutableListOf<String>()
+            val engine =
+                testEngine { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    requests += request.url.encodedPathAndQuery + body
+                    if ("isGenerated" in body) {
+                        respond(
+                            """{"data": {"repository": {"object": {"f0": {"isGenerated": ${"parent" in body}}}}}}""",
+                        )
+                    } else {
+                        respond(commitPage(PATCHES.slice(listOf(0, 2))))
+                    }
+                }
+
+            val diff = DiffApi(GitHubClient(engine, session())).load(ref, "abc1234")
+
+            assertEquals("行の色を切り出す", diff.title)
+            assertEquals("abc1234567", diff.headCommit)
+            assertNull(diff.isMine)
+            assertEquals(
+                listOf("src/Line.kt" to FileKind.Source, "api/Client.kt" to FileKind.Generated),
+                diff.files.map { it.path to it.kind },
+            )
+            assertEquals("/repos/toga4/octavo/commits/abc1234?per_page=100&page=1", requests.first())
+        }
+
+    @Test
+    fun readsEveryPageOfCommit() =
+        runTest {
+            val paths = (1..200).map { "src/File$it.kt" }
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val engine =
+                testEngine { request ->
+                    when (val page = request.url.parameters["page"]?.toInt()) {
+                        null -> respond("""{"data": {"repository": {"object": {}}}}""")
+                        else -> respond(commitPage(patches.chunked(100).getOrNull(page - 1).orEmpty()))
+                    }
+                }
+
+            val diff = DiffApi(GitHubClient(engine, session())).load(ref, "abc1234")
+
+            assertEquals(paths, diff.files.map { it.path })
+        }
+
+    private fun commitPage(files: List<String>) =
+        """{"sha": "abc1234567", "node_id": "commit-1", "commit": {"message": "行の色を切り出す\n\n理由"},
+            "parents": [{"sha": "parent"}], "files": [${files.joinToString()}]}"""
+
     @Test
     fun readsLinesOfFile() =
         runTest {

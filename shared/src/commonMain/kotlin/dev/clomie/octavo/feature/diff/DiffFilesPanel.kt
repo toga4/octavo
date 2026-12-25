@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,7 +35,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -49,6 +50,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.notes.unhanded
 
@@ -85,13 +87,15 @@ internal fun DiffFilesPanel(
                         DirectoryRow(
                             row = row,
                             noteCount = row.files.sumOf { noteCounts[it.file.path] ?: 0 },
+                            canMark = state.canMark,
                             onClick = { treeState.toggle(row) },
                         )
                     }
 
                     is FileTreeRow.File -> {
                         val path = row.state.file.path
-                        FileRow(row, noteCounts[path] ?: 0, { onSelect(path) }, { onToggleView(path) })
+                        val onToggle = { onToggleView(path) }
+                        FileRow(row, noteCounts[path] ?: 0, { onSelect(path) }, onToggle.takeIf { state.canMark })
                     }
                 }
             }
@@ -113,7 +117,11 @@ private fun Header(
     onClose: () -> Unit,
 ) {
     Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphIcon(Glyph.Check, "確認済み", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 3f)
+        if (state.canMark) {
+            GlyphIcon(Glyph.Check, "確認済み", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 3f)
+        } else {
+            GlyphIcon(Glyph.Files, "ファイル", size = 14.dp, tint = OctavoTheme.colors.subtle)
+        }
         Text(
             state.viewedCount,
             style = OctavoTheme.type.heading,
@@ -169,6 +177,7 @@ private fun KindToggle(
 private fun DirectoryRow(
     row: FileTreeRow.Directory,
     noteCount: Int,
+    canMark: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -181,7 +190,7 @@ private fun DirectoryRow(
                 .treeGuides(row.depth, colors.line)
                 .clickable(onClickLabel = if (row.isOpen) "閉じる" else "開く", role = Role.Button, onClick = onClick)
                 .heightIn(min = 26.dp)
-                .padding(start = indentOf(row.depth), end = CHECK_WIDTH),
+                .padding(start = indentOf(row.depth), end = endSpace(canMark)),
     ) {
         GlyphIcon(
             if (row.isOpen) Glyph.Down else Glyph.Next,
@@ -235,7 +244,7 @@ private fun FileRow(
     row: FileTreeRow.File,
     noteCount: Int,
     onSelect: () -> Unit,
-    onToggleView: () -> Unit,
+    onToggleView: (() -> Unit)?,
 ) {
     val file = row.state.file
     val colors = OctavoTheme.colors
@@ -265,7 +274,11 @@ private fun FileRow(
             if (noteCount > 0) NoteCount(noteCount)
             ChangeCount(file.additions, file.deletions)
         }
-        ViewedCheck(row.state.isViewed, onToggleView, height = 29.dp)
+        if (onToggleView == null) {
+            Spacer(Modifier.width(endSpace(canMark = false)))
+        } else {
+            ViewedCheck(row.state.isViewed, onToggleView, height = 29.dp)
+        }
     }
 }
 
@@ -299,5 +312,8 @@ private fun Modifier.treeGuides(
         drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
     }
 }
+
+/** 行数の右に空ける幅。確認済みの印があれば、その分を空けて、ディレクトリとファイルの行数の右端をそろえる */
+private fun endSpace(canMark: Boolean): Dp = if (canMark) CHECK_WIDTH else 12.dp
 
 private fun indentOf(depth: Int): Dp = 12.dp + 14.dp * depth

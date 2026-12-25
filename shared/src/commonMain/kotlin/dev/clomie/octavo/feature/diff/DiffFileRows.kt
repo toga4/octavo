@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.diff.FileKind
 
 @Composable
@@ -82,7 +83,8 @@ internal fun KindRow(
 internal fun FileHeader(
     state: DiffFileState,
     onClick: () -> Unit,
-    onToggleView: () -> Unit,
+    /** 確認済みの印を付けられなければ null */
+    onToggleView: (() -> Unit)?,
 ) {
     val colors = OctavoTheme.colors
     Column(Modifier.background(colors.surface)) {
@@ -96,12 +98,12 @@ internal fun FileHeader(
                         .weight(1f)
                         .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
                         .heightIn(min = 34.dp)
-                        .padding(start = 10.dp),
+                        .padding(start = 10.dp, end = if (onToggleView == null) 10.dp else 0.dp),
             ) {
                 FileName(state, Modifier.weight(1f))
                 ChangeCount(state.file.additions, state.file.deletions)
             }
-            ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
+            if (onToggleView != null) ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
         }
     }
 }
@@ -161,21 +163,14 @@ internal val FileKind.label: String
             FileKind.Generated -> "生成ファイル"
         }
 
+/** 変えたファイルが無い差分 */
 @Composable
-internal fun ChangeCount(
-    additions: Int,
-    deletions: Int,
-    isMuted: Boolean = false,
-) {
-    if (additions + deletions == 0) return
-    val colors = OctavoTheme.colors
+internal fun EmptyRow() {
     Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.added)) { append("+$additions ") }
-            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.removed)) { append("-$deletions") }
-        },
-        style = OctavoTheme.type.metaCode,
-        maxLines = 1,
+        "変えたファイルは無い",
+        style = OctavoTheme.type.body,
+        color = OctavoTheme.colors.subtle,
+        modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
     )
 }
 

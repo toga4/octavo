@@ -1,7 +1,13 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.core.text.takeWhole
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
+
+/** 画面に見せる、コミットの SHA の先頭 */
+fun String.shortCommit(): String = takeWhole(SHORT_LENGTH)
+
+private const val SHORT_LENGTH = 7
 
 /** GraphQL の `commits(last: 1)` から、最新のコミットのチェックを読む形。問い合わせには [FIELDS] を使う */
 @Serializable
