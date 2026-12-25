@@ -86,7 +86,7 @@ class WebViewDiagramRendererTest {
                 )
             }
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { result != null }
-            val web = runOnIdle { root.rootView.findWebView()!! }
+            val web = runOnIdle { checkNotNull(root.rootView.findWebView()) }
 
             fun drag(distance: Float) {
                 val _ =
@@ -135,7 +135,7 @@ class WebViewDiagramRendererTest {
             Thread.sleep(SETTLE_MILLIS)
             (next != null && next == last).also { last = next }
         }
-        val (scale, left, top, density) = last!!.trim('"').split(',').map(String::toFloat)
+        val (scale, left, top, density) = checkNotNull(last).trim('"').split(',').map(String::toFloat)
         return Viewport(scale, left, top, density)
     }
 
