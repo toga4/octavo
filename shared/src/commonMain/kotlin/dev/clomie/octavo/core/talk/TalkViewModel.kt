@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.talk
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownTask
@@ -39,7 +40,7 @@ class TalkViewModel(
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = { api.load(ref) }) { talks -> mutableState.update { it.copy(talks = talks) } }
+        InstantChanges(tasks, load = { api.load(ref) }) { loaded -> mutableState.update { it.show(loaded) } }
 
     private val sources =
         SourceEditing(
@@ -78,7 +79,7 @@ class TalkViewModel(
         val target = post.editableBody ?: return
         // 画面が描き直す前に続けて押すと、[post] は前に押す前の内容のままになる
         val shown = state.value.tasksOf(target) ?: return
-        changes.perform(
+        change(
             { talks ->
                 talks.changePosts {
                     if (it.editableBody == target) it.copy(body = it.body.toggleTask(shown, index)) else it
@@ -90,7 +91,7 @@ class TalkViewModel(
     private fun setResolved(
         id: String,
         isResolved: Boolean,
-    ) = changes.perform({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
+    ) = change({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
         api.setResolved(id, isResolved)
     }
 
@@ -98,13 +99,19 @@ class TalkViewModel(
         subjectId: String,
         kind: ReactionKind,
         isOn: Boolean,
-    ) = changes.perform(
+    ) = change(
         { talks ->
             talks.changePosts {
                 if (it.reactions.subjectId == subjectId) it.copy(reactions = it.reactions.set(kind, isOn)) else it
             }
         },
     ) { api.setReaction(subjectId, kind, isOn) }
+
+    /** GitHub の応答を待たずに、会話を [transform] で変えて見せる */
+    private fun change(
+        transform: (List<Talk>) -> List<Talk>,
+        send: suspend () -> Unit,
+    ) = changes.perform({ it.copy(talks = transform(it.talks)) }, send = send)
 
     private fun send(
         to: Recipient.NewPost,
@@ -124,6 +131,10 @@ class TalkViewModel(
 data class TalkUiState(
     val ref: PullRequestRef,
     val talks: List<Talk>? = null,
+    /** [talks] を読んだときの、PR の最新のコミット。まだ読んでいなければ空 */
+    val headCommit: String = "",
+    /** 読んだ会話の場所。同じ会話でも、最新のコミットが変わると行番号が変わるため、コミットと会話の ID ごとに残す */
+    private val positions: Map<String, Map<String, DiffPosition>> = emptyMap(),
     val progress: Progress = Progress(),
     /** 終わった変更の数。会話の変更は PR の概要にもかかわるため、増えたら概要を読み直す */
     val changeCount: Int = 0,
@@ -138,6 +149,30 @@ data class TalkUiState(
     internal fun show(progress: Progress): TalkUiState {
         val isFinished = this.progress.isChanging && !progress.isChanging
         return copy(progress = progress, changeCount = if (isFinished) changeCount + 1 else changeCount)
+    }
+
+    internal fun show(loaded: TalkList): TalkUiState {
+        val found = loaded.talks.mapNotNull { talk -> talk.place?.let { talk.id to it.position } }.toMap()
+        return copy(
+            talks = loaded.talks,
+            headCommit = loaded.headCommit,
+            positions = positions + (loaded.headCommit to found),
+        )
+    }
+
+    /**
+     * 会話を、[commit] を先端とする差分の行に合わせて返す。
+     *
+     * GitHub は、最新の差分での行番号だけを返す。
+     * それより古い差分では、そのときに読んだ行番号を使い、読んでいない会話は、ファイルだけを指すようにする。
+     */
+    fun talksAt(commit: String): List<Talk>? {
+        if (commit == headCommit) return talks
+        val known = positions[commit].orEmpty()
+        return talks?.map { talk ->
+            val place = talk.place ?: return@map talk
+            talk.copy(place = place.copy(position = known[talk.id] ?: place.position.copy(line = null)))
+        }
     }
 
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }

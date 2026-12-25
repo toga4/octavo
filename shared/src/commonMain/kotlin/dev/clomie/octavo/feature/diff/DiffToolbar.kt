@@ -67,6 +67,33 @@ internal fun DiffToolbar(
     }
 }
 
+/**
+ * 差分を読んだ後に push があったことを知らせ、押すと読み直す。
+ *
+ * 読み直すと、読んでいる位置と開いた行が消えるため、利用者が押すまで待つ。
+ */
+@Composable
+internal fun NewCommitButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .shadow(12.dp, CircleShape)
+                .background(colors.text, CircleShape)
+                .clickable(onClickLabel = "差分を読み直す", role = Role.Button, onClick = onClick)
+                .heightIn(min = 36.dp)
+                .padding(start = 12.dp, end = 15.dp),
+    ) {
+        GlyphIcon(Glyph.Reload, contentDescription = null, size = 15.dp, tint = colors.background, strokeWidth = 2.4f)
+        Text("新しいコミット", style = OctavoTheme.type.label, color = colors.background)
+    }
+}
+
 @Composable
 private fun Toolbar(
     modifier: Modifier = Modifier,

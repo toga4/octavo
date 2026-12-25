@@ -4,6 +4,13 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.post.Post
 import kotlin.time.Instant
 
+/** PR のすべての会話 */
+data class TalkList(
+    /** 会話の行番号 ([TalkPlace.position]) が合う差分の、先端のコミット */
+    val headCommit: String,
+    val talks: List<Talk>,
+)
+
 /** 返信をまとめた、1 つの会話 */
 data class Talk(
     val id: String,
@@ -23,7 +30,7 @@ data class Talk(
 
 /** コメントを付けたコード */
 data class TalkPlace(
-    /** 今の差分での場所。後の変更で行が無くなっていれば、ファイルだけを指す */
+    /** PR の最新の差分での場所。後の変更で行が無くなっていれば、ファイルだけを指す */
     val position: DiffPosition,
     /** 書いた時点の行番号。ファイル全体へのコメントでは null */
     val lines: IntRange?,

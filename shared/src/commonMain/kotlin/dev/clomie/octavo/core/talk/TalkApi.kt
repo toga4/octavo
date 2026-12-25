@@ -30,15 +30,23 @@ class TalkApi(
     val sources = SourceApi(gitHub)
 
     /** コードへのコメントと PR 全体へのコメントを、最後に書き込みがあった会話から順に返す */
-    suspend fun load(ref: PullRequestRef): List<Talk> =
+    suspend fun load(ref: PullRequestRef): TalkList =
         coroutineScope {
+            val firstThreads = async { page<ThreadNode>(ref, "reviewThreads", ThreadNode.FIELDS) }
             val threads =
-                async { all<ThreadNode>(ref, "reviewThreads", ThreadNode.FIELDS).map { async { toTalk(it) } } }
+                async {
+                    all(ref, "reviewThreads", ThreadNode.FIELDS, firstThreads.await()).map { async { toTalk(it) } }
+                }
             val comments = async { posts(ref, "comments", PostNode.FIELDS, EditableBody.Kind.Comment) }
             val reviews = async { posts(ref, "reviews", PostNode.FIELDS_IN_REVIEW, EditableBody.Kind.Review) }
-            (threads.await().awaitAll() + comments.await() + reviews.await())
-                .filter { it.posts.isNotEmpty() }
-                .sortedByDescending { it.updatedAt }
+            TalkList(
+                // 行番号と同じ応答から読む。別に読むと、その間の push で行番号と合わなくなる
+                headCommit = firstThreads.await().headRefOid,
+                talks =
+                    (threads.await().awaitAll() + comments.await() + reviews.await())
+                        .filter { it.posts.isNotEmpty() }
+                        .sortedByDescending { it.updatedAt },
+            )
         }
 
     /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
@@ -84,7 +92,7 @@ class TalkApi(
         fields: String,
         kind: EditableBody.Kind,
     ): List<Talk> =
-        all<PostNode>(ref, list, fields)
+        all<PostNode>(ref, list, fields, page(ref, list, fields))
             .filter { it.bodyHTML.isNotBlank() && !it.isMinimized }
             .map { Talk(it.id, listOf(it.toPost(kind))) }
 
@@ -92,19 +100,20 @@ class TalkApi(
         ref: PullRequestRef,
         list: String,
         fields: String,
-    ): List<T> = page<T>(ref, list, fields, after = null).all { page(ref, list, fields, it) }
+        first: PullList<T>,
+    ): List<T> = first.list.all { page<T>(ref, list, fields, it).list }
 
     private suspend inline fun <reified T> page(
         ref: PullRequestRef,
         list: String,
         fields: String,
-        after: String?,
-    ): Nodes<T> =
-        pull<PullList<T>>(
+        after: String? = null,
+    ): PullList<T> =
+        pull(
             ref,
-            "list: $list(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $fields } }",
+            "headRefOid list: $list(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $fields } }",
             ", ${'$'}after: String",
-        ) { put("after", after) }.list
+        ) { put("after", after) }
 
     /** PR の [fields] を読む。[variables] は、[fields] が使う変数の宣言 */
     private suspend inline fun <reified T> pull(
@@ -176,6 +185,7 @@ private class RepositoryNode<T>(
 
 @Serializable
 private class PullList<T>(
+    val headRefOid: String,
     val list: Nodes<T>,
 )
 
