@@ -26,6 +26,7 @@ lifecycle = "2.11.0"
 navigation3 = "1.2.0"
 okio = "3.19.0"
 robolectric = "4.18.1"
+snakeyaml-engine-kmp = "5.0.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
@@ -64,6 +65,7 @@ navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui",
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 okio-fakefilesystem = { module = "com.squareup.okio:okio-fakefilesystem", version.ref = "okio" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+snakeyaml-engine-kmp = { module = "it.krzeminski:snakeyaml-engine-kmp", version.ref = "snakeyaml-engine-kmp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

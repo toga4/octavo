@@ -46,7 +46,7 @@ fun RepositoryRoute(
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (RepositoryTab) -> Unit,
+    content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
@@ -61,7 +61,7 @@ fun RepositoryRoute(
     )
 }
 
-/** リポジトリの見出しとタブ。選んだタブの中身を [content] で描く */
+/** リポジトリの見出しとタブ。選んだタブの中身を [content] で描く。見出しをまだ読んでいなければ、null を渡す */
 @Composable
 fun RepositoryScreen(
     state: RepositoryUiState,
@@ -70,7 +70,7 @@ fun RepositoryScreen(
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (RepositoryTab) -> Unit,
+    content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
     val tabs = rememberTabPagerState(RepositoryTab.entries)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
@@ -106,7 +106,7 @@ fun RepositoryScreen(
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry) }
-        TabPager(tabs, Modifier.weight(1f), content)
+        TabPager(tabs, Modifier.weight(1f)) { content(it, state.head) }
     }
 }
 

@@ -38,7 +38,7 @@ class RunsScreens {
         render(
             "runs-filtered",
             state.copy(
-                filter = RunFilter(CI, RunState.Failed, BranchChoice("wrap-long-lines")),
+                filter = RunFilter(CI, RunState.Failed, NameChoice("wrap-long-lines")),
                 runs =
                     PagedList(
                         state.runs!!
@@ -68,6 +68,7 @@ class RunsScreens {
             onPerform = {},
             onRefresh = {},
             onOpen = {},
+            onDispatch = {},
             clock =
                 object : Clock {
                     override fun now() = NOW
@@ -117,16 +118,16 @@ class RunsScreens {
                     Choices(
                         listOf(
                             CI,
-                            Workflow(2, "Release", isActive = true),
-                            Workflow(3, "Screens", isActive = true),
-                            Workflow(4, "Audit", isActive = true),
-                            Workflow(5, "Nightly", isActive = false),
+                            Workflow(2, "Release", "release.yaml", isActive = true),
+                            Workflow(3, "Screens", "screens.yaml", isActive = true),
+                            Workflow(4, "Audit", "audit.yaml", isActive = true),
+                            Workflow(5, "Nightly", "nightly.yaml", isActive = false),
                         ),
                         isSearching = false,
                     ),
                 branches =
                     Choices(
-                        listOf("search-groups", "main", "wrap-long-lines", "pr-links").map(::BranchChoice),
+                        listOf("search-groups", "main", "wrap-long-lines", "pr-links").map(::NameChoice),
                         isSearching = false,
                     ),
             )
@@ -157,6 +158,6 @@ class RunsScreens {
 
     private companion object {
         val NOW = Instant.parse("2026-01-10T00:00:00Z")
-        val CI = Workflow(1, "CI", isActive = true)
+        val CI = Workflow(1, "CI", "ci.yaml", isActive = true)
     }
 }

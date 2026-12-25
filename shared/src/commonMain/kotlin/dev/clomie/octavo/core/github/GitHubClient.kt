@@ -167,16 +167,22 @@ class GitHubClient(
             }
     }
 
-    /** REST API の POST で、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
-    suspend fun post(
-        vararg path: String,
-        body: JsonObject = JsonObject(emptyMap()),
-    ) {
-        val _ =
-            send(HttpMethod.Post, path.asList()) {
+    /**
+     * REST API の POST で、GitHub の状態を変え、応答を [deserializer] で読む。
+     *
+     * GitHub が受け付けなければ、返した理由を添えて失敗にする。何も返さなければ null を返す。
+     */
+    suspend fun <T : Any> post(
+        path: List<String>,
+        body: JsonObject,
+        deserializer: DeserializationStrategy<T>,
+    ): T? {
+        val response =
+            send(HttpMethod.Post, path) {
                 contentType(ContentType.Application.Json)
                 setBody(body.toString())
             }
+        return if (response.isEmpty()) null else readingResponse { GitHubJson.decodeFromString(deserializer, response) }
     }
 
     /**

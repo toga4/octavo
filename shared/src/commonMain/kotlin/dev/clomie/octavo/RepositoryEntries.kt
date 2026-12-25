@@ -9,6 +9,7 @@ import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.repository.RepositoryViewModel
 import dev.clomie.octavo.feature.run.RunRoute
 import dev.clomie.octavo.feature.run.RunViewModel
+import dev.clomie.octavo.feature.runs.DispatchViewModel
 import dev.clomie.octavo.feature.runs.RunsRoute
 import dev.clomie.octavo.feature.runs.RunsViewModel
 
@@ -23,11 +24,16 @@ internal fun RepositoryEntry(
             viewModel { RepositoryViewModel(route.ref, container.repositoryApi, container.pinnedRepositories) },
         onBack = navigator::back,
         onOpenInBrowser = container.platform::openInBrowser,
-    ) { tab ->
+    ) { tab, head ->
         when (tab) {
             RepositoryTab.Actions -> {
                 RunsRoute(
                     viewModel { RunsViewModel(route.ref, container.runsApi) },
+                    if (head?.canWrite == true) {
+                        viewModel { DispatchViewModel(route.ref, container.dispatchApi, container.runsApi) }
+                    } else {
+                        null
+                    },
                     onOpen = { navigator.open(Route.Run(it)) },
                 )
             }

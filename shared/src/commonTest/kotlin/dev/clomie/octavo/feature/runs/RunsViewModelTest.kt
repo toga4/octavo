@@ -75,9 +75,9 @@ class RunsViewModelTest : ViewModelTest() {
             viewModel.perform(
                 RunsAction.Filter(
                     RunFilter(
-                        Workflow(7, "CI", isActive = true),
+                        Workflow(7, "CI", "ci.yaml", isActive = true),
                         RunState.Failed,
-                        BranchChoice("feature/a b"),
+                        NameChoice("feature/a b"),
                         RunEvent.Manual,
                         ActorChoice(Actor("dependabot[bot]", avatarUrl = null, isPerson = false)),
                     ),
@@ -208,7 +208,7 @@ class RunsViewModelTest : ViewModelTest() {
     private companion object {
         const val HANA = """{"__typename": "User", "id": "u1", "login": "hana-k", "name": "Hana", "avatarUrl": null}"""
         const val WORKFLOWS =
-            """{"total_count": 2, "workflows": [{"id": 7, "name": "CI", "state": "active"},
-            {"id": 8, "name": "Nightly", "state": "disabled_manually"}]}"""
+            """{"total_count": 2, "workflows": [{"id": 7, "name": "CI", "path": ".github/workflows/ci.yaml", "state": "active"},
+            {"id": 8, "name": "Nightly", "path": ".github/workflows/nightly.yaml", "state": "disabled_manually"}]}"""
     }
 }

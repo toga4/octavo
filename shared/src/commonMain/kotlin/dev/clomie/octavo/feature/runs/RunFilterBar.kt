@@ -100,7 +100,7 @@ internal fun RunFilterBar(
 }
 
 @Composable
-private fun RowScope.ChoiceLabel(name: String) =
+internal fun RowScope.ChoiceLabel(name: String) =
     Text(
         name,
         style = OctavoTheme.type.label,

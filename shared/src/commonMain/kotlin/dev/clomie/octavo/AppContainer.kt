@@ -35,6 +35,7 @@ import dev.clomie.octavo.feature.repository.RepositoryApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.run.RunApi
+import dev.clomie.octavo.feature.runs.DispatchApi
 import dev.clomie.octavo.feature.runs.RunsApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -71,6 +72,7 @@ class AppContainer(
     val repositoriesApi = RepositoriesApi(gitHub)
     val repositoryApi = RepositoryApi(gitHub)
     val runsApi = RunsApi(gitHub)
+    val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
     val runApi = RunApi(gitHub)
     val jobApi = JobApi(gitHub)
