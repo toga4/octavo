@@ -4,20 +4,21 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
-import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 class TalkViewModelTest : ViewModelTest() {
     private var error: String? = null
-    private var html = "本文"
+    private var markdown = "- [ ] a"
+    private var isOffline = false
     private val sent = mutableListOf<String>()
 
     @Test
@@ -38,42 +39,69 @@ class TalkViewModelTest : ViewModelTest() {
             assertEquals(loaded.talks, failed.talks)
         }
 
+    /** 画面が描き直す前に続けて押しても、どちらも残す */
     @Test
-    fun togglesTaskOfOnePost() =
+    fun togglesTasksInOrder() =
         runTest {
-            html = taskHtml(MARKDOWN)
+            markdown = "- [ ] a\n- [ ] b"
             val viewModel = viewModel()
-            viewModel.refresh(byUser = false)
-            val post =
-                viewModel.state
-                    .first { it.talks != null && it.progress == Progress() }
-                    .talks!!
-                    .single()
-                    .posts
-                    .single()
+            val post = viewModel.loadedPost()
 
             viewModel.toggleTask(post, index = 0)
-            val toggled = viewModel.state.first { it.progress == Progress() }
+            viewModel.toggleTask(post, index = 1)
+            val _ = viewModel.state.first { it.progress == Progress() }
 
-            assertContains(sent.single(), """updateIssueComment""")
-            assertContains(sent.single(), """"input":{"id":"a","body":"- [x] a"}""")
-            val body =
-                toggled.talks!!
-                    .single()
-                    .posts
-                    .single()
-                    .body
-            assertEquals(listOf(MarkdownTask(isDone = true, "a")), body.tasks())
+            assertContains(sent.last(), "updateIssueComment")
+            assertEquals("- [x] a\n- [x] b", markdown)
+            assertEquals(listOf(true, true), viewModel.shownTasks())
         }
+
+    /** 送れず、読み直しもできないときも、変えられなかった項目だけを元に戻す */
+    @Test
+    fun revertsTasksWhenOffline() =
+        runTest {
+            markdown = "- [ ] a\n- [x] b"
+            val viewModel = viewModel()
+            val post = viewModel.loadedPost()
+            isOffline = true
+
+            viewModel.toggleTask(post, index = 0)
+            viewModel.toggleTask(post, index = 1)
+            assertEquals(listOf(true, false), viewModel.shownTasks())
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(listOf(false, true), viewModel.shownTasks())
+        }
+
+    private suspend fun TalkViewModel.loadedPost(): Post {
+        refresh(byUser = false)
+        return state
+            .first { it.talks != null && it.progress == Progress() }
+            .talks!!
+            .single()
+            .posts
+            .single()
+    }
+
+    private fun TalkViewModel.shownTasks() =
+        state.value.talks
+            ?.single()
+            ?.posts
+            ?.single()
+            ?.body
+            ?.tasks()
+            ?.map { it.isDone }
 
     private suspend fun viewModel(): TalkViewModel {
         val gitHub =
             fakeGitHub { body ->
+                if (isOffline) throw IOException("接続できない")
                 if ("mutation" in body) {
                     sent += body
+                    markdown = Body.find(body)!!.groupValues[1].replace("\\n", "\n")
                     return@fakeGitHub """{"data": {}}"""
                 }
-                if ("node(id" in body) return@fakeGitHub bodyResponse(MARKDOWN)
+                if ("node(id" in body) return@fakeGitHub bodyResponse(markdown)
                 val list = if ("list: comments" in body) nodes(comment()) else nodes()
                 error?.let { """{"errors": [{"message": "$it"}]}""" }
                     ?: """{"data": {"repository": {"pullRequest": {"list": $list}}}}"""
@@ -82,10 +110,10 @@ class TalkViewModelTest : ViewModelTest() {
     }
 
     private fun comment() =
-        """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${html.replace("\"", "\\\"")}",
+        """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
             "isMinimized": false, "viewerCanUpdate": true}"""
 
     private companion object {
-        const val MARKDOWN = "- [ ] a"
+        val Body = Regex(""""body":"([^"]*)"""")
     }
 }

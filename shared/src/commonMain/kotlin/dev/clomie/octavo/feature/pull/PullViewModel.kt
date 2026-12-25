@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.toggleTask
+import dev.clomie.octavo.core.markdown.untoggleTask
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,10 @@ class PullViewModel(
             try {
                 api.toggleTask(body, shown = pull.body, index)
             } catch (e: GitHubException) {
+                // 読み直せなくても、変えられなかった項目を、変えたように見せない
+                mutableState.update { state ->
+                    state.copy(pull = state.pull?.let { it.copy(body = it.body.untoggleTask(index, pull.body)) })
+                }
                 reload()
                 throw e
             }

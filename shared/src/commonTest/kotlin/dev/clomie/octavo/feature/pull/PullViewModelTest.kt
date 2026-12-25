@@ -12,6 +12,7 @@ import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -19,6 +20,7 @@ class PullViewModelTest : ViewModelTest() {
     private var isDraft = true
     private var mutations = 0
     private var markdown = "- [ ] a\n- [ ] b"
+    private var isOffline = false
 
     /** 変更を送っても、完了するまで応答を返さない */
     private var sent = CompletableDeferred(Unit)
@@ -86,6 +88,21 @@ class PullViewModelTest : ViewModelTest() {
             assertEquals(listOf(MarkdownTask(isDone = false, "書き換えた項目")), failed.pull?.body?.tasks())
         }
 
+    /** 送れず、読み直しもできないときも、変えられなかった項目だけを元に戻す */
+    @Test
+    fun revertsTasksWhenOffline() =
+        runTest {
+            val viewModel = loadedViewModel()
+            isOffline = true
+
+            viewModel.toggleTask(0)
+            viewModel.toggleTask(1)
+            assertEquals(listOf(true, true), viewModel.shownTasks())
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(listOf(false, false), viewModel.shownTasks())
+        }
+
     private fun PullViewModel.shownTasks() =
         state.value.pull
             ?.body
@@ -95,6 +112,7 @@ class PullViewModelTest : ViewModelTest() {
     private suspend fun loadedViewModel(): PullViewModel {
         val gitHub =
             fakeGitHub { body ->
+                if (isOffline) throw IOException("接続できない")
                 if ("updatePullRequest" in body) {
                     sent.await()
                     markdown = Body.find(body)!!.groupValues[1].replace("\\n", "\n")

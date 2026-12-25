@@ -35,6 +35,15 @@ fun List<MarkdownBlock>.toggleTask(index: Int): List<MarkdownBlock> =
         if (task?.index == index) item.copy(marker = task.copy(isDone = !task.isDone)) else item
     }
 
+/** [before] の [index] 番目を切り替えた項目を、元に戻す。その後に読み直して別の内容になっていれば、変えない */
+fun List<MarkdownBlock>.untoggleTask(
+    index: Int,
+    before: List<MarkdownBlock>,
+): List<MarkdownBlock> {
+    val task = before.tasks()[index]
+    return if (tasks().getOrNull(index) == task.copy(isDone = !task.isDone)) toggleTask(index) else this
+}
+
 internal fun List<MarkdownBlock>.numberTasks(): List<MarkdownBlock> {
     var count = 0
     return mapItems { item ->
