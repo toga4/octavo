@@ -34,6 +34,8 @@ import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
+import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelsLine
 import dev.clomie.octavo.core.label.labelPick
@@ -44,6 +46,7 @@ import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.post.SourceEditor
+import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -130,12 +133,8 @@ fun PullScreen(
         if (showsPull) {
             Box(Modifier.weight(1f)) {
                 RefreshBox(state.progress.isLoading, onRefresh) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scroll)
-                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                    ) {
+                    // まだ読めていなくても、引いて読み直せるように、送れる範囲を置く
+                    Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
                         pull?.let {
                             Content(
                                 it,
@@ -164,30 +163,31 @@ fun PullScreen(
             }
         }
         if (to is Recipient.Source && editorSize != null) {
-            writing.Draft(to) {
-                SourceEditor(
-                    body = to.body,
-                    opened = state.opened,
-                    writing = writing,
-                    size = editorSize,
-                    canSave = !state.progress.isChanging,
-                    onPerform = { onPerform(PullAction.Edit(it)) },
-                    people = state.people,
-                    onFindPeople = { onPerform(PullAction.FindPeople(it)) },
-                )
-            }
+            writing.Draft(to) { BodyEditor(to.body, state, writing, editorSize, onPerform) }
         } else if (pull != null) {
-            HorizontalDivider(color = OctavoTheme.colors.line)
-            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
-                if (state.merging.step == Merging.Step.Confirming) {
-                    MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
-                } else {
-                    BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
-                }
-            }
+            BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
         }
     }
 }
+
+/** 題名と本文を直す入力欄 */
+@Composable
+private fun BodyEditor(
+    body: EditableBody,
+    state: PullUiState,
+    writing: Writing,
+    size: EditorSize,
+    onPerform: (PullAction) -> Unit,
+) = SourceEditor(
+    body = body,
+    opened = state.opened,
+    writing = writing,
+    size = size,
+    canSave = !state.progress.isChanging,
+    onPerform = { onPerform(PullAction.Edit(it)) },
+    people = state.people,
+    onFindPeople = { onPerform(PullAction.FindPeople(it)) },
+)
 
 @Composable
 private fun Content(
@@ -201,7 +201,7 @@ private fun Content(
     bodyActions: MarkdownActions,
     now: Instant,
 ) {
-    Column {
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
         Text(pull.title, style = OctavoTheme.type.title)
         IdentityLine(pull.author, pull.createdAt, now) {
             PullStateBadge(pull, state.progress.isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
@@ -238,8 +238,27 @@ private fun Content(
     }
 }
 
+/** 画面の下のボタンか、マージを確かめる表示 */
 @Composable
 private fun BottomBar(
+    pull: Pull,
+    state: PullUiState,
+    onOpenDiff: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
+    onPerform: (PullAction) -> Unit,
+) {
+    Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        if (state.merging.step == Merging.Step.Confirming) {
+            MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
+        } else {
+            Buttons(pull, state, onOpenDiff, onOpenReview, onPerform)
+        }
+    }
+}
+
+@Composable
+private fun Buttons(
     pull: Pull,
     state: PullUiState,
     onOpenDiff: () -> Unit,
