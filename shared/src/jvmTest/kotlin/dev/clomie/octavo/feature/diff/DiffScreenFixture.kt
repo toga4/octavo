@@ -129,6 +129,7 @@ abstract class DiffScreenFixture {
                     ::perform,
                     onBack = {},
                     onOpenReview = {},
+                    onOpenRecheck = {},
                     onOpenInBrowser = {},
                     onCopy = { copied += it },
                     modifier = Modifier.padding(bottom = bottomInset),

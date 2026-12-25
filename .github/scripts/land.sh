@@ -6,8 +6,9 @@ set -euo pipefail
 pr=${1:?PR の番号を渡す}
 cd "$(dirname "$0")"
 
+# 同じ時刻に始まった CI は、一覧の並びが決まらないため、番号のいちばん大きいものを選ぶ
 latest_run() {
-  gh run list --workflow ci.yaml --limit 1 --json databaseId --jq '.[].databaseId' "$@"
+  gh run list --workflow ci.yaml --limit 10 --json databaseId --jq 'map(.databaseId) | max // empty' "$@"
 }
 
 # コミットの CI を探し、その番号を出す

@@ -7,7 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class CommitsApiTest {
+class RecheckApiTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
 
     @Test
@@ -22,7 +22,7 @@ class CommitsApiTest {
                     }
                 }
 
-            val commits = CommitsApi(gitHub).load(ref)
+            val commits = RecheckApi(gitHub).load(ref).commits
 
             assertEquals(listOf("c", "b", "a"), commits.map { it.sha })
             assertEquals("c の題名", commits.first().title)
@@ -43,7 +43,7 @@ class CommitsApiTest {
 
             assertEquals(
                 listOf(Actor.Ghost.name, "Hana", "hana-k"),
-                CommitsApi(gitHub).load(ref).map { it.author.name },
+                RecheckApi(gitHub).load(ref).commits.map { it.author.name },
             )
         }
 }

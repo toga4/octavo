@@ -103,7 +103,7 @@ class DiffViewModel(
         mutableState.update { it.copy(isSavingNote = true) }
         tasks.runAlongside {
             try {
-                notes.update { it.add(ref, path, anchor, body) }
+                notes.update { it.add(ref, state.headCommit, path, anchor, body) }
                 mutableState.update { it.noteSaved() }
             } finally {
                 mutableState.update { it.copy(isSavingNote = false) }

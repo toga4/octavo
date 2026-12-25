@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.feature.recheck.RecheckTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.descriptors.elementNames
@@ -28,7 +29,9 @@ class RouteTest {
             Route.Talk(pull),
             Route.Review(pull, "head"),
             Route.Recheck(pull),
+            Route.Recheck(pull, RecheckTab.Notes),
             Route.Commit(pull, "abc1234"),
+            Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
         )

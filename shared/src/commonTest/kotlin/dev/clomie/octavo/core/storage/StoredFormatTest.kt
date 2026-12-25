@@ -35,7 +35,9 @@ class StoredFormatTest {
                       {"id":1,"pull":{"owner":"toga4","repo":"octavo","number":42},"path":"src/Line.kt","side":"After",
                        "start":3,"end":4,"code":["val a = 1","val b = 2"],"text":"名前を直す","isHanded":true},
                       {"id":2,"pull":{"owner":"toga4","repo":"octavo","number":42},"path":"src/Old.kt","side":"Before",
-                       "start":7,"end":7,"code":["}"],"text":"消してよいか"}
+                       "start":7,"end":7,"code":["}"],"text":"消してよいか"},
+                      {"id":3,"pull":{"owner":"toga4","repo":"octavo","number":42},"path":"src/New.kt","side":"After",
+                       "start":1,"end":1,"code":["a"],"text":"直して","isHanded":true,"commit":"abc1234"}
                     ]}
                     """.trimIndent(),
                     default = Notes(),
@@ -57,6 +59,7 @@ class StoredFormatTest {
                             true,
                         ),
                         Note(2, pull, "src/Old.kt", DiffSide.Before, 7, 7, listOf("}"), "消してよいか"),
+                        Note(3, pull, "src/New.kt", DiffSide.After, 1, 1, listOf("a"), "直して", true, "abc1234"),
                     ),
                 ),
                 notes,

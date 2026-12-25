@@ -43,6 +43,7 @@ class LargeDiffTest {
                                 onPerform = {},
                                 onBack = {},
                                 onOpenReview = {},
+                                onOpenRecheck = {},
                                 onOpenInBrowser = {},
                                 onCopy = {},
                             )

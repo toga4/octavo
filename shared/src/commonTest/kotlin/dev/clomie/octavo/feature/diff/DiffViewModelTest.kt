@@ -75,7 +75,9 @@ class DiffViewModelTest : ViewModelTest() {
     @Test
     fun showsCommitWithoutNotes() =
         runTest {
-            notes.update { it.add(ref, "src/Line.kt", NoteAnchor(DiffSide.After, 50, 50, listOf("line 50")), "直して") }
+            notes.update {
+                it.add(ref, "head", "src/Line.kt", NoteAnchor(DiffSide.After, 50, 50, listOf("line 50")), "直して")
+            }
 
             val state = viewModel(listOf("src/Line.kt"), commit = "abc1234").loaded()
 
@@ -270,6 +272,8 @@ class DiffViewModelTest : ViewModelTest() {
             val note = state.notes.single()
             assertEquals("ここを直して", note.text)
             assertEquals("51–52", note.range)
+            // どう直ったかを後から比べられるように、見ていたコミットを残す
+            assertEquals("head", note.commit)
             assertNull(state.selection)
         }
 
@@ -372,8 +376,8 @@ class DiffViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             val anchor = NoteAnchor(DiffSide.After, 1, 1, listOf("a"))
-            notes.update { it.add(ref, "a.kt", anchor, "この PR") }
-            notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "a.kt", anchor, "別の PR") }
+            notes.update { it.add(ref, "head", "a.kt", anchor, "この PR") }
+            notes.update { it.add(PullRequestRef("toga4", "octavo", 43), "head", "a.kt", anchor, "別の PR") }
             val note =
                 viewModel.state
                     .first { it.notes.isNotEmpty() }

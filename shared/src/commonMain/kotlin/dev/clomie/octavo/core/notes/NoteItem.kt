@@ -88,4 +88,5 @@ fun NoteBubble(
     }
 }
 
-private val BubbleShape = RoundedCornerShape(topStart = 3.dp, topEnd = 10.dp, bottomEnd = 10.dp, bottomStart = 10.dp)
+/** 自分のコメントの吹き出しの形 */
+internal val BubbleShape = RoundedCornerShape(topStart = 3.dp, topEnd = 10.dp, bottomEnd = 10.dp, bottomStart = 10.dp)

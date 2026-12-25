@@ -1,15 +1,19 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -26,12 +30,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
@@ -48,13 +55,23 @@ fun DiffRoute(
     viewModel: DiffViewModel,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
+    onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 画面に戻ったときに読み直さない。読み直すと、読んでいる位置と開いた行が消える
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DiffScreen(state, viewModel::perform, onBack, onOpenReview, onOpenInBrowser, onCopy, modifier)
+    DiffScreen(
+        state,
+        viewModel::perform,
+        onBack,
+        onOpenReview,
+        onOpenRecheck,
+        onOpenInBrowser,
+        onCopy,
+        modifier,
+    )
 }
 
 @Composable
@@ -63,6 +80,7 @@ fun DiffScreen(
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
+    onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -92,6 +110,7 @@ fun DiffScreen(
                     onPerform,
                     onBack,
                     onOpenReview,
+                    onOpenRecheck,
                     onOpenInBrowser,
                     onCopy,
                     onOpenPanel = { panel = it },
@@ -137,6 +156,7 @@ private fun DiffBody(
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
+    onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
@@ -153,7 +173,7 @@ private fun DiffBody(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         if (showsDiff) {
-            TitleBar(state, onBack)
+            TitleBar(state, onBack, onOpenRecheck)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
@@ -209,8 +229,11 @@ private fun LoadingIcon(modifier: Modifier = Modifier) {
 private fun TitleBar(
     state: DiffUiState,
     onBack: () -> Unit,
+    onOpenRecheck: () -> Unit,
 ) {
-    Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // ほかの人の PR へのコメントは、会話の画面で追える
+    val canRecheck = state.isMine == true
+    Row(Modifier.padding(end = if (canRecheck) 2.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
         Text(
             buildAnnotatedString {
@@ -222,6 +245,21 @@ private fun TitleBar(
             style = OctavoTheme.type.item.copy(fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        if (canRecheck) {
+            Text(
+                "再確認",
+                style = OctavoTheme.type.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+                color = OctavoTheme.colors.subtle,
+                modifier =
+                    Modifier
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenRecheck)
+                        .heightIn(min = 40.dp)
+                        .wrapContentHeight()
+                        .padding(horizontal = 10.dp),
+            )
+        }
     }
 }
