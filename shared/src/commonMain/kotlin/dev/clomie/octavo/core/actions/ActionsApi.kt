@@ -3,11 +3,15 @@ package dev.clomie.octavo.core.actions
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.post
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
-/** GitHub Actions の実行とジョブを、動かし直すか止める */
+/** GitHub Actions の実行とジョブを、動かし直すか止めるか、公開を承認する */
 class ActionsApi(
     private val gitHub: GitHubClient,
 ) {
@@ -34,6 +38,25 @@ class ActionsApi(
 
     /** 後始末を待たずに、すぐに取り消す。[cancel] で止まらない実行に使う */
     suspend fun forceCancel(run: RunRef) = post(run, "force-cancel")
+
+    /** [run] が待っている environment。何も待っていなければ空 */
+    suspend fun gates(run: RunRef): List<Gate> =
+        gitHub.get<List<GateNode>>(run.path + "pending_deployments").map { it.toGate() }
+
+    /** [environments] への公開を承認するか、却下する */
+    suspend fun review(
+        run: RunRef,
+        environments: Set<Long>,
+        isApproved: Boolean,
+        comment: String,
+    ) {
+        val _ =
+            gitHub.post<JsonElement>(run.path + "pending_deployments") {
+                putJsonArray("environment_ids") { environments.forEach { add(it) } }
+                put("state", if (isApproved) "approved" else "rejected")
+                put("comment", comment)
+            }
+    }
 
     private suspend fun post(
         run: RunRef,

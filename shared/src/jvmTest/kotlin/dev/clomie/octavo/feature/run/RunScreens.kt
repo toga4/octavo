@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.run
 
 import androidx.compose.runtime.Composable
+import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.Step
@@ -18,6 +19,8 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -58,17 +61,46 @@ class RunScreens {
 
     @Test
     fun waiting() =
+        render("run-waiting", waitingState(Gate(1, "production", listOf("toga4"), canReview = true, opensAt = null)))
+
+    /** 承認できるものが 2 つ以上あれば、選んで承認する */
+    @Test
+    fun waitingForSeveral() =
         render(
-            "run-waiting",
-            RunUiState(
-                REF,
-                run =
-                    run(
-                        RunState.Waiting,
-                        listOf(job("build", 0, 46), job("sign", 46, 64), job("publish", null, null, RunState.Waiting)),
-                        startedAt = NOW - 6.minutes,
-                    ).copy(workflow = "Release", number = 41, title = "v0.1.203 を公開する", branch = "main"),
+            "run-waiting-several",
+            waitingState(
+                Gate(1, "production", listOf("toga4"), canReview = true, opensAt = null),
+                Gate(2, "staging", listOf("toga4"), canReview = true, opensAt = null),
+                Gate(3, "an-environment-with-a-very-long-name", listOf("hana-k", "release-team"), false, null),
+                Gate(4, "canary", emptyList(), canReview = false, opensAt = NOW + 12.minutes),
             ),
+            darkTheme = false,
+        )
+
+    @Test
+    fun waitingForOther() =
+        render(
+            "run-waiting-other",
+            waitingState(Gate(1, "production", listOf("hana-k"), canReview = false, opensAt = null)),
+        )
+
+    private fun waitingState(vararg gates: Gate) =
+        RunUiState(
+            REF,
+            run =
+                run(
+                    RunState.Waiting,
+                    listOf(job("build", 0, 46), job("sign", 46, 64), job("publish", null, null, RunState.Waiting)),
+                    startedAt = NOW - 6.minutes,
+                ).copy(workflow = "Release", number = 41, title = "v0.1.203 を公開する", branch = "main"),
+            artifacts =
+                listOf(
+                    Artifact(1, "octavo-0.1.203.apk", 11_600_000, NOW + 14.days, isExpired = false),
+                    Artifact(2, "screens", 22_400_000, NOW + 20.hours, isExpired = false),
+                    Artifact(3, "test-reports-of-a-very-long-matrix-name-ubuntu-latest", 18_000, NOW, isExpired = true),
+                ),
+            downloaded = setOf(1),
+            gates = gates.asList(),
         )
 
     @Test

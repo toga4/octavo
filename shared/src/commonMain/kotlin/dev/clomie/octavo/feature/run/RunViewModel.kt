@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.run
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.CauseReader
@@ -68,6 +69,8 @@ class RunViewModel(
             is RunAction.RerunAll -> rerun { actionsApi.rerun(ref, action.withDebugLog) }
             is RunAction.RerunJob -> rerun { actionsApi.rerunJob(action.job.ref) }
             is RunAction.Cancel -> cancel(action.isForced)
+            is RunAction.Review -> review(action)
+            is RunAction.Download -> download(action.artifact)
         }
     }
 
@@ -83,6 +86,13 @@ class RunViewModel(
             val notices = api.notices(run.jobs)
             mutableState.update { it.copy(notices = notices) }
         }
+        tasks.readAlongside(onFailure = {}) {
+            // GitHub は、最後の回の成果物だけを返す
+            val artifacts = if (run.attempt == run.lastAttempt) api.artifacts(ref) else emptyList()
+            mutableState.update { it.copy(artifacts = artifacts) }
+        }
+        val gates = if (run.isWaiting) actionsApi.gates(ref) else emptyList()
+        mutableState.update { it.copy(gates = gates) }
     }
 
     private fun showAttempt(number: Int) {
@@ -104,6 +114,18 @@ class RunViewModel(
         tasks.change {
             if (isForced) actionsApi.forceCancel(ref) else actionsApi.cancel(ref)
             reloadUntil({ !isChangingItself }, ::reload)
+        }
+
+    private fun review(action: RunAction.Review) =
+        tasks.change {
+            actionsApi.review(ref, action.environments, action.isApproved, action.comment)
+            reloadUntil({ state.value.gates.none { it.environmentId in action.environments } }, ::reload)
+        }
+
+    private fun download(artifact: Artifact) =
+        tasks.runAlongside {
+            api.download(ref, artifact)
+            mutableState.update { it.copy(downloaded = it.downloaded + artifact.id) }
         }
 }
 
@@ -145,6 +167,17 @@ sealed interface RunAction {
         /** ジョブの後始末を待たない */
         val isForced: Boolean = false,
     ) : RunAction
+
+    /** 待っている [environments] への公開を承認するか、却下する */
+    data class Review(
+        val environments: Set<Long>,
+        val isApproved: Boolean,
+        val comment: String,
+    ) : RunAction
+
+    data class Download(
+        val artifact: Artifact,
+    ) : RunAction
 }
 
 data class RunUiState(
@@ -154,6 +187,12 @@ data class RunUiState(
     val run: Run? = null,
     val pull: RunPull? = null,
     val notices: List<RunNotice> = emptyList(),
+    /** 最後の回の成果物。前の回を見ているときは空 */
+    val artifacts: List<Artifact> = emptyList(),
+    /** 保存を始めた成果物の番号 */
+    val downloaded: Set<Long> = emptySet(),
+    /** 承認か時間を待っている environment */
+    val gates: List<Gate> = emptyList(),
     /** 失敗したジョブの原因。[dev.clomie.octavo.core.checks.Check.id] ごとに持つ */
     val causes: Map<String, CauseState> = emptyMap(),
     /** Claude に渡すと印を付けた、失敗したジョブの番号 */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.actions.RunState
@@ -95,7 +96,12 @@ fun RunScreen(
                 LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "heading") { RunHeading(run, state.pull, now, onOpen) }
                     items(run.jobs, key = { "job:${it.ref.id}" }) { job ->
-                        JobItem(run, job, now, onOpen = { onOpen(RunPage.JobLog(job.ref)) }) {
+                        val waits =
+                            state.gates
+                                .takeIf { job.state == RunState.Waiting }
+                                ?.singleOrNull()
+                                ?.environment
+                        JobItem(run, job, now, onOpen = { onOpen(RunPage.JobLog(job.ref)) }, waitsFor = waits) {
                             if (job.state == RunState.Failed) FailureDetail(state, job, onPerform, onOpen)
                         }
                     }
@@ -103,7 +109,24 @@ fun RunScreen(
                         item(key = "notices") { ListHeading("注意", state.notices.size) }
                         items(state.notices, key = { "notice:${it.message}" }) { NoticeItem(it) }
                     }
+                    if (state.artifacts.isNotEmpty()) {
+                        item(key = "artifacts") { ListHeading("成果物", state.artifacts.size) }
+                        items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
+                            ArtifactItem(
+                                artifact,
+                                isDownloaded = artifact.id in state.downloaded,
+                                now,
+                                onDownload = { onPerform(RunAction.Download(artifact)) },
+                            )
+                        }
+                    }
                 }
+            }
+        }
+        if (state.gates.isNotEmpty()) {
+            // 承認した後に別の environment が待ち始めたら、書いたコメントを消す
+            key(state.gates.map { it.environmentId }) {
+                GatePanel(state.gates, now, canSend = !state.progress.isChanging, onReview = onPerform)
             }
         }
         if (run?.failed?.isNotEmpty() == true) {

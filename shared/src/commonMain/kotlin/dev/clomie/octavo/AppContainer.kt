@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
@@ -74,7 +75,7 @@ class AppContainer(
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
-    val runApi = RunApi(gitHub)
+    val runApi = RunApi(gitHub, FileDownloader(gitHub, platform))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val markdownRenderers =

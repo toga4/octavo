@@ -108,6 +108,9 @@ enum class Glyph(
     Search("M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.8 15.8L20 20"),
     Send("M4 12l16-8-6 16-3-7zM11 13l9-9"),
 
+    Package("M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"),
+    Download("M12 4v11M7 10.5l5 5 5-5M5 20h14"),
+
     /** 手動で実行する */
     Play("M8 5l11 7-11 7z"),
     Settings("M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5"),

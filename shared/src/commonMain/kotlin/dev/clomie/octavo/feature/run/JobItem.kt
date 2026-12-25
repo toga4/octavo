@@ -51,6 +51,8 @@ internal fun JobItem(
     now: Instant,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 公開するために待っている environment の名前 */
+    waitsFor: String? = null,
     detail: @Composable () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -68,7 +70,7 @@ internal fun JobItem(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
             ) {
                 GlyphIcon(look.glyph, look.label, size = 14.dp, tint = look.color, strokeWidth = 3f)
-                JobName(job, Modifier.weight(1f))
+                JobName(job, note = waitsFor ?: job.currentStep?.name, Modifier.weight(1f))
                 Text(job.elapsed(now)?.toClockText().orEmpty(), style = type.meta, color = colors.subtle)
                 GlyphIcon(Glyph.Next, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.6f)
             }
@@ -79,10 +81,11 @@ internal fun JobItem(
     }
 }
 
-/** ジョブの名前と、動いているステップの名前。名前は省かず、ステップの名前を省く */
+/** ジョブの名前と、動いているステップの名前のような [note]。名前は省かず、[note] を省く */
 @Composable
 private fun JobName(
     job: Job,
+    note: String?,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -98,8 +101,8 @@ private fun JobName(
             style = type.item.copy(fontWeight = FontWeight.SemiBold),
             color = if (hasRun) colors.text else colors.subtle,
         )
-        job.currentStep?.let {
-            Text(it.name, style = type.meta, color = colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (note != null) {
+            Text(note, style = type.meta, color = colors.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

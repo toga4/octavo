@@ -100,7 +100,7 @@ fun RunsScreen(
                 if (runs != null) {
                     items(runs.items, key = { it.ref.id }) { run ->
                         Column {
-                            RunRow(run, now, onClick = { onOpen(run.ref) })
+                            RunRow(run, state.gates[run.ref.id].orEmpty(), now, onClick = { onOpen(run.ref) })
                             HorizontalDivider(color = OctavoTheme.colors.line)
                         }
                     }

@@ -1,12 +1,16 @@
 package dev.clomie.octavo.feature.runs
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.look
+import dev.clomie.octavo.core.actions.toLabel
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -19,6 +23,8 @@ import kotlin.time.Instant
 @Composable
 internal fun RunRow(
     run: RunItem,
+    /** 承認待ちの実行が待っている environment。まだ読んでいなければ空 */
+    gates: List<Gate>,
     now: Instant,
     onClick: () -> Unit,
 ) {
@@ -34,7 +40,16 @@ internal fun RunRow(
         onClick = onClick,
     ) {
         val strong = type.meta.copy(fontWeight = FontWeight.SemiBold)
-        if (run.state == RunState.Waiting) Text(look.label, style = strong, color = look.color, maxLines = 1)
+        if (run.state == RunState.Waiting) {
+            Text(
+                gates.toLabel() ?: look.label,
+                style = strong,
+                color = look.color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 180.dp),
+            )
+        }
         RunEvent.wordOf(run.event)?.let { Text(it, style = strong, color = colors.subtle, maxLines = 1) }
         // 長い名前は、後ろの項目に場所を空けて省く
         run.branch?.let { CountMark(Glyph.Branch, "ブランチ $it", it, Modifier.weight(1f, fill = false)) }
