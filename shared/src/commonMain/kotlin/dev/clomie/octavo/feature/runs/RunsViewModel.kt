@@ -43,7 +43,7 @@ class RunsViewModel(
     private val branches =
         ChoiceFinder(
             viewModelScope,
-            search = { word -> recent(word) { it.branch?.let(::BranchChoice) } + api.branches(repository, word) },
+            search = { word -> recent(word) { it.branch?.let(::NameChoice) } + api.branches(repository, word) },
             onShow = { found -> mutableState.update { it.copy(branches = found.distinct()) } },
         )
 
@@ -121,7 +121,7 @@ data class RunsUiState(
     /** まだ読んでいないか、絞り込みを変えて読み直していれば null */
     val runs: PagedList<RunItem>? = null,
     val workflows: Choices<Workflow> = Choices(),
-    val branches: Choices<BranchChoice> = Choices(),
+    val branches: Choices<NameChoice> = Choices(),
     val actors: Choices<ActorChoice> = Choices(),
     val progress: Progress = Progress(),
 ) {

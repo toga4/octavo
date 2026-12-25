@@ -71,6 +71,7 @@ kotlin {
             implementation(libs.lifecycle.viewmodel.navigation3)
             implementation(libs.navigation3.ui)
             implementation(libs.okio)
+            implementation(libs.snakeyaml.engine.kmp)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

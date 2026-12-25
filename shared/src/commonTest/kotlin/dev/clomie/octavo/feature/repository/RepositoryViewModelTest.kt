@@ -63,6 +63,25 @@ class RepositoryViewModelTest : ViewModelTest() {
             assertEquals(2, requests)
         }
 
+    /** 権限の無いリポジトリと、アーカイブしたリポジトリでは、ワークフローを動かせない */
+    @Test
+    fun readsWhetherUserCanWrite() =
+        runTest {
+            val works = response
+
+            suspend fun canWrite(fields: String): Boolean? {
+                response = works.replace(""""name": "octavo"""", """"name": "octavo", $fields""")
+                val viewModel = viewModel()
+                viewModel.refresh()
+                advanceUntilIdle()
+                return viewModel.state.value.head
+                    ?.canWrite
+            }
+            assertEquals(true, canWrite(""""viewerPermission": "WRITE", "isArchived": false"""))
+            assertEquals(false, canWrite(""""viewerPermission": "ADMIN", "isArchived": true"""))
+            assertEquals(false, canWrite(""""viewerPermission": "READ", "isArchived": false"""))
+        }
+
     private suspend fun viewModel() =
         RepositoryViewModel(
             RepositoryRef("Nagi", "Octavo"),

@@ -33,11 +33,13 @@ class RepositoryScreens {
         state: RepositoryUiState,
         darkTheme: Boolean,
     ) = renderScreen(name, darkTheme) {
-        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onOpenInBrowser = {}) { Text(it.name) }
+        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onOpenInBrowser = {}) { tab, _ ->
+            Text(tab.name)
+        }
     }
 
     private companion object {
         val REF = RepositoryRef("toga4", "octavo")
-        val HEAD = RepositoryHead(REF, Actor("toga4", avatarUrl = null, isPerson = true))
+        val HEAD = RepositoryHead(REF, Actor("toga4", avatarUrl = null, isPerson = true), canWrite = true)
     }
 }

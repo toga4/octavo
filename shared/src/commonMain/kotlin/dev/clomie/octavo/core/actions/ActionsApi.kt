@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.actions
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.github.post
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 

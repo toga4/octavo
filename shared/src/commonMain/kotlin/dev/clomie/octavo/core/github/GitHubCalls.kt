@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.github
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.putJsonObject
@@ -28,6 +30,19 @@ suspend inline fun <reified T> GitHubClient.put(
     alsoReads: Set<Int> = emptySet(),
     noinline body: JsonObjectBuilder.() -> Unit,
 ): T = put(path.asList(), alsoReads, buildJsonObject(body), serializer<T>())
+
+/** REST API の POST で、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
+suspend fun GitHubClient.post(
+    vararg path: String,
+    body: JsonObject = JsonObject(emptyMap()),
+) {
+    val _ = post(path.asList(), body, JsonElement.serializer())
+}
+
+suspend inline fun <reified T : Any> GitHubClient.post(
+    path: List<String>,
+    noinline body: JsonObjectBuilder.() -> Unit,
+): T? = post(path, buildJsonObject(body), serializer<T>())
 
 suspend inline fun <reified T> GitHubClient.viewerRepositories(
     fields: String,

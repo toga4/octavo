@@ -9,7 +9,7 @@ import dev.clomie.octavo.core.pick.matches
 data class RunFilter(
     val workflow: Workflow? = null,
     val state: RunState? = null,
-    val branch: BranchChoice? = null,
+    val branch: NameChoice? = null,
     val event: RunEvent? = null,
     val actor: ActorChoice? = null,
 ) {
@@ -28,6 +28,8 @@ data class RunFilter(
 data class Workflow(
     val id: Long,
     val name: String,
+    /** `ci.yaml` のような、ファイルの名前 */
+    val file: String,
     /** 人が止めたか、長く動きが無いため GitHub が止めたものは false */
     val isActive: Boolean,
 ) : Choice {
@@ -36,8 +38,8 @@ data class Workflow(
     override fun matches(word: String) = name.contains(word, ignoreCase = true)
 }
 
-/** 絞り込みの候補のブランチ */
-data class BranchChoice(
+/** 名前だけで選ぶもの。ブランチと、手動実行の入力欄の値に使う */
+data class NameChoice(
     val name: String,
 ) : Choice {
     override val key get() = name

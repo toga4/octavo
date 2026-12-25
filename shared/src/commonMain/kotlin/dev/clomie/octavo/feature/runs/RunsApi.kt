@@ -69,20 +69,20 @@ class RunsApi(
                     repository.actionsPath + "workflows",
                     mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
                 ).workflows
-        }.map { Workflow(it.id, it.name, isActive = it.state == "active") }
+        }.map { Workflow(it.id, it.name, it.path.substringAfterLast('/'), isActive = it.state == "active") }
 
     /** 名前が [word] に合うブランチ */
     suspend fun branches(
         repository: RepositoryRef,
         word: String,
-    ): List<BranchChoice> =
+    ): List<NameChoice> =
         gitHub
             .graphql<BranchesData>(BRANCHES_QUERY) { find(repository, word) }
             .complete()
             .repository.refs
             ?.firstPage()
             .orEmpty()
-            .map { BranchChoice(it.name) }
+            .map { NameChoice(it.name) }
 
     /** ワークフローを動かせる人のうち、名前が [word] に合う人 */
     suspend fun people(
@@ -155,6 +155,7 @@ private class WorkflowsPage(
 private class WorkflowNode(
     val id: Long,
     val name: String,
+    val path: String,
     val state: String,
 )
 

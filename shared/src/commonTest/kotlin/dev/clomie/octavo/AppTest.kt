@@ -5,10 +5,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -562,6 +564,49 @@ abstract class AppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.opened)
         }
 
+    /** Actions の一覧の ▷ から、ブランチを選んで手動で実行し、始めた実行の画面を開く */
+    @Test
+    fun startsWorkflow() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            path.endsWith("/dispatches") -> """{"workflow_run_id": 5000}"""
+                            path.endsWith("/runs/5000/jobs") -> jobsResponse(jobResponse(11, "lint"))
+                            path.endsWith("/runs/5000") -> runResponse()
+                            path.endsWith("/actions/runs") -> """{"workflow_runs": []}"""
+                            path.endsWith("/actions/workflows") -> WORKFLOWS
+                            "refs(" in body -> BRANCHES
+                            "annotationLevel" in body -> """{"data": {"nodes": []}}"""
+                            "associatedPullRequests" in body -> """{"data": {"repository": {"object": null}}}"""
+                            "object(expression" in body -> WORKFLOW_FILES
+                            else -> REPOSITORY
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/actions")
+            waitForOne(hasContentDescription("手動で実行"))
+
+            onNodeWithContentDescription("手動で実行").performClick()
+            waitForOne(hasText("main で実行"))
+            onNodeWithText("main").performClick()
+            waitForOne(hasText("wide"))
+            onNodeWithText("wide").performClick()
+            waitForOne(hasText("wide で実行"))
+            onNodeWithText("wide で実行").assertIsNotEnabled()
+            onNodeWithContentDescription("変更の説明").performTextInput("直した")
+            waitForOne(hasText("wide で実行").and(isEnabled()))
+            onNodeWithText("wide で実行").performClick()
+
+            waitForOne(hasText("lint"))
+            onNodeWithText("wide で実行").assertDoesNotExist()
+        }
+
     @Test
     fun opensLinkAfterSigningIn() =
         runComposeUiTest {
@@ -723,7 +768,17 @@ abstract class AppTest {
               {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt"}]}}}}}"""
         const val REPOSITORY =
             """{"data": {"repository": {"name": "octavo",
-              "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null}}}}"""
+              "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null},
+              "viewerPermission": "ADMIN"}}}"""
+        val BRANCHES = """{"data": {"repository": {"refs": ${nodes("""{"name": "wide"}""")}}}}"""
+        const val WORKFLOWS =
+            """{"workflows": [{"id": 1, "name": "Release", "path": ".github/workflows/release.yaml",
+              "state": "active"}]}"""
+        const val WORKFLOW_FILES =
+            """{"data": {"repository": {"defaultBranchRef": {"name": "main"}, "object": {"entries": [
+              {"name": "release.yaml", "object": {"text":
+              "name: Release\non: {workflow_dispatch: {inputs: {note: {description: 変更の説明, required: true}}}}"}}
+              ]}}}}"""
         val JOB_STEP = stepResponse(1, "Run ./gradlew lint", "failure")
         const val JOB_LOG =
             "2026-01-01T00:00:10.0Z ##[group]Run ./gradlew lint\n" +
