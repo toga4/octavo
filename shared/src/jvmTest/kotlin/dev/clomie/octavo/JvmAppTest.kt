@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -27,7 +26,7 @@ class JvmAppTest : AppTest() {
                 }
             // スマートフォンの画面の大きさで描く
             setContent { App(AppContainer(platform), Modifier.size(412.dp, 915.dp)) }
-            waitUntilExactlyOneExists(hasText("差分を読みやすくする"))
+            waitForOne(hasText("差分を読みやすくする"))
             mainClock.autoAdvance = false
 
             onNodeWithText("差分を読みやすくする").performClick()

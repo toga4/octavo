@@ -21,13 +21,14 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEvent
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.saveFrames
+import dev.clomie.octavo.waitForCondition
+import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -218,11 +219,11 @@ class DiffScreenTest : DiffScreenFixture() {
             val before = top("Feature30.kt")
 
             openTree()
-            waitUntilExactlyOneExists(hasContentDescription("閉じて差分に戻る"))
+            waitForOne(hasContentDescription("閉じて差分に戻る"))
             runOnIdle { back.backStarted(NavigationEvent()) }
             runOnIdle { back.backCompleted() }
 
-            waitUntil { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            waitForCondition { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
             assertEquals(before, top("Feature30.kt"))
         }
 
@@ -264,12 +265,12 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             openTree()
-            waitUntilExactlyOneExists(hasContentDescription("閉じて差分に戻る"))
+            waitForOne(hasContentDescription("閉じて差分に戻る"))
             list().performScrollToNode(hasText("Feature200.kt", substring = true))
 
             onNodeWithText("Feature200.kt", substring = true).performClick()
 
-            waitUntil { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            waitForCondition { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
             assertEquals(HEADER_TOP, top("Feature200.kt"))
         }
 
