@@ -23,11 +23,11 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.formula.FormulaResult
 import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.saveAs
-import kotlin.test.assertIs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.test.assertIs
 
 /** 数式を描く JavaScript の環境は、Robolectric に無いため、エミュレータで確かめる */
 @RunWith(AndroidJUnit4::class)
