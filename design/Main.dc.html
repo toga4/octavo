@@ -21,9 +21,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
 
 <header style="display: flex; align-items: center; padding: 2px 4px 2px 0; flex-shrink: 0">
-<a href="Overview.dc.html" aria-label="PR の概要に戻る" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 5l-7 7 7 7"></path></svg></a>
-<h1 style="margin: 0; flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 400; color: var(--sub)">#42</span> 長い行の見せ方を選べるようにする</h1>
-<a href="Recheck.dc.html" style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 12.5px; font-weight: 500; color: var(--sub)">再確認</a>
+<a href="{{pr.back}}" aria-label="PR の概要に戻る" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 style="margin: 0; flex: 1; min-width: 0; padding-right: 8px; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 400; color: var(--sub)">#{{pr.no}}</span> {{pr.title}}</h1>
+<sc-if value="{{pr.mine}}" hint-placeholder-val="{{true}}"><a href="Recheck.dc.html" style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 12.5px; font-weight: 500; color: var(--sub)">再確認</a></sc-if>
 </header>
 
 <div style="flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--ln)">
@@ -72,9 +72,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </section>
 </sc-for>
 <div style="padding-bottom: 64px">
-<a href="Files.dc.html" style="min-height: 34px; padding: 0 12px 0 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ln); font-size: 12.5px; font-weight: 500"><span>続き <span style="font-weight: 400; color: var(--sub)">10 ファイル</span></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; font-weight: 400; color: var(--sub)">+210 −31</span></a>
-<a href="Files.dc.html" style="min-height: 34px; padding: 0 12px 0 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ln); font-size: 12.5px; font-weight: 500"><span>テスト <span style="font-weight: 400; color: var(--sub)">7 ファイル</span></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; font-weight: 400; color: var(--sub)">+242 −19</span></a>
-<a href="Files.dc.html" style="min-height: 34px; padding: 0 12px 0 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ln); font-size: 12.5px; font-weight: 500"><span>生成ファイル <span style="font-weight: 400; color: var(--sub)">3 ファイル</span></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; font-weight: 400; color: var(--sub)">+393 −31</span></a>
+<sc-for list="{{pr.rest}}" as="r" hint-placeholder-count="3"><a href="Files.dc.html" style="min-height: 34px; padding: 0 12px 0 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--ln); font-size: 12.5px; font-weight: 500"><span>{{r.name}} <span style="font-weight: 400; color: var(--sub)">{{r.n}} ファイル</span></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; font-weight: 400; color: var(--sub)">+{{r.plus}} −{{r.minus}}</span></a></sc-for>
 </div>
 </div>
 
@@ -96,14 +94,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <nav aria-label="差分の操作" style="position: absolute; right: 8px; bottom: 12px; z-index: 3; display: flex; align-items: center; font-size: 12.5px; padding: 3px; border-radius: 23px; background: var(--rs); box-shadow: 0 8px 24px rgba(0,0,0,.35)">
 <a href="Files.dc.html" style="min-height: 40px; padding: 0 10px 0 13px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4v13a2 2 0 0 0 2 2h4M5 9h6M14 6h6v6h-6zM14 16h6v5h-6z"></path></svg>{{progress}}</a>
 <button onClick="{{toggleWrap}}" aria-label="長い行の見せ方: {{wrapLabel}}" style="min-height: 40px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{wrapIcon}}"></path></svg></button>
-<a href="Handoff.dc.html" style="min-height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: {{sendBg}}; color: {{sendTx}}; gap: 6px; white-space: nowrap">{{sendLabel}}</a>
+<a href="{{pr.send}}" style="box-shadow: inset 0 0 0 1.5px {{sendEdge}}; min-height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: {{sendBg}}; color: {{sendTx}}; gap: 6px; white-space: nowrap">{{sendLabel}}</a>
 </nav>
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
-const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else)$/;
+const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else|export|function|const|if)$/;
 const A = [
   [18, ' ', '@Composable'], [19, ' ', 'internal fun DiffLine('], [20, ' ', '    line: DiffLine,'],
   [21, '-', '    softWrap: Boolean = true,'], [21, '+', '    display: LineDisplay,'], [22, '+', '    selected: Boolean,'],
@@ -142,6 +140,23 @@ const FILES = [
   { id: 'b', name: 'DisplaySettings.kt', dir: 'settings', plus: 3, minus: 1, rows: B },
   { id: 'd', name: 'SettingsStore.kt', dir: 'settings', plus: 1, minus: 1, rows: D }
 ];
+const E = [
+  [12, ' ', 'export function IssueList({ query }: Props) {'], [13, ' ', '  const { rows, loading } = useIssues(query);'],
+  [14, '-', '  if (loading) return <Spinner />;'], [14, '+', '  if (loading) return <Skeleton rows={PAGE_SIZE} />;'],
+  [15, ' ', '  return ('], [16, ' ', '    <ul className="list">'], [17, ' ', '      {rows.map((row) => <IssueRow key={row.id} row={row} />)}'], [18, ' ', '    </ul>'], [19, ' ', '  );'], [20, ' ', '}']
+];
+const G = [
+  [1, '+', 'export function Skeleton({ rows }: { rows: number }) {'], [2, '+', '  return ('], [3, '+', '    <ul className="list" aria-busy="true">'],
+  [4, '+', '      {Array.from({ length: rows }, (_, i) => <li key={i} className="row" />)}'], [5, '+', '    </ul>'], [6, '+', '  );'], [7, '+', '}']
+];
+const H = [[8, ' ', '.row {'], [9, '-', '  padding: 10px 12px;'], [9, '+', '  height: var(--row-height);'], [10, '+', '  padding: 0 12px;'], [11, ' ', '}']];
+const PRS = {
+  mine: { mine: true, no: 42, title: '長い行の見せ方を選べるようにする', back: 'Overview.dc.html', send: 'Handoff.dc.html', word: 'Claude', total: 24, files: FILES, talks: TALKS,
+    rest: [{ name: '続き', n: 10, plus: 210, minus: 31 }, { name: 'テスト', n: 7, plus: 242, minus: 19 }, { name: '生成ファイル', n: 3, plus: 393, minus: 31 }] },
+  asked: { no: 80, title: '一覧の読み込み中に、行の高さが変わらないようにする', back: 'Asked.dc.html', send: 'ReviewEmpty.dc.html', word: 'レビュー', total: 5, talks: [],
+    files: [{ id: 'e', name: 'IssueList.tsx', dir: 'src/issues', plus: 1, minus: 1, rows: E }, { id: 'g', name: 'Skeleton.tsx', dir: 'src/issues', plus: 7, minus: 0, rows: G }, { id: 'h', name: 'list.css', dir: 'src/styles', plus: 2, minus: 1, rows: H }],
+    rest: [{ name: 'テスト', n: 2, plus: 29, minus: 12 }] }
+};
 function segs(t) {
   if (t.startsWith('//')) return [{ t, c: 'var(--cm)' }];
   return (t.match(/[A-Za-z_@]+|[^A-Za-z_@]+/g) || ['\u200b']).map((x) => ({ t: x, c: KW.test(x) ? 'var(--kw)' : /^[A-Z@]/.test(x) ? 'var(--ty)' : 'var(--tx)' }));
@@ -150,11 +165,11 @@ class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
     return {
-      wrap: null, viewed: { s: true }, open: { a: true, b: true, d: true },
+      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true },
       sel: compose ? { f: 'a', a: 9, b: 11 } : null,
       pick: this.props.start === 'pick' ? { f: 'a', i: 11, k: 6, t: 'rowColor' } : null,
       draft: this.props.start === 'pick' ? '選んだ行でも、追加か削除かが分かるように ' : compose ? '色の決定とタップの処理は、行ごとの Modifier に切り出して。' : '',
-      notes: compose ? [] : [{ id: 1, f: 'a', a: 17, b: 17, text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' }]
+      notes: compose || this.props.pr === 'asked' ? [] : [{ id: 1, f: 'a', a: 17, b: 17, text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' }]
     };
   }
   range(rows, a, b) {
@@ -164,7 +179,7 @@ class Component extends DCLogic {
   renderVals() {
     const st = { ...this.first(), ...this.state }, set = (o) => this.setState(o);
     const wrap = st.wrap ?? (this.props.longLines ?? 'wrap') === 'wrap';
-    const sel = st.sel, pick = st.pick;
+    const sel = st.sel, pick = st.pick, pr = PRS[this.props.pr] || PRS.mine;
     const clear = () => set({ pick: null });
     // 端のつまみを引いた先の行まで、範囲を広げるか縮める
     const drag = (edge, rows) => (e) => {
@@ -179,7 +194,7 @@ class Component extends DCLogic {
       const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     };
-    const files = FILES.map((f) => {
+    const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
       return {
         name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, open: !!st.open[f.id] && f.rows.length > 0,
@@ -202,7 +217,7 @@ class Component extends DCLogic {
             gtx: on ? 'var(--mkt)' : sign === '+' ? 'var(--adt)' : sign === '-' ? 'var(--dlt)' : 'var(--sub)',
             pad: wrap ? (ind + 2) + 'ch' : ind + 'ch', ti: wrap ? '-2ch' : '0',
             tap: () => { if (this.held) { this.held = false; return; } if (pick) return clear(); hunk || set({ sel: sel && sel.f === f.id ? { f: f.id, a: Math.min(sel.a, i), b: Math.max(sel.b, i) } : { f: f.id, a: i, b: i } }); },
-            talks: TALKS.filter((k) => k.f === f.id && k.i === i).map((k) => ({ ...k, av: AV[k.name] })),
+            talks: pr.talks.filter((k) => k.f === f.id && k.i === i).map((k) => ({ ...k, av: AV[k.name] })),
             notes: st.notes.filter((n) => n.f === f.id && n.b === i).map((n) => ({
               text: n.text, range: n.a === n.b ? '' : this.range(f.rows, n.a, n.b), remove: () => set({ notes: st.notes.filter((m) => m.id !== n.id) })
             }))
@@ -210,22 +225,22 @@ class Component extends DCLogic {
         })
       };
     });
-    const cur = sel && FILES.find((f) => f.id === sel.f);
+    const cur = sel && pr.files.find((f) => f.id === sel.f);
     const c = st.notes.length, done = Object.values(st.viewed).filter(Boolean).length;
     return {
-      files, themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
+      files, pr, themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
       wrapLabel: wrap ? '折返し' : '横送り',
       wrapIcon: wrap ? 'M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4' : 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
-      toggleWrap: () => set({ wrap: !wrap }), progress: done + '/24', cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
+      toggleWrap: () => set({ wrap: !wrap }), progress: done + '/' + pr.total, cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
       composing: !!sel, idle: !sel, draft: st.draft, type: (e) => set({ draft: e.target.value }),
       selLabel: sel ? this.range(cur.rows, sel.a, sel.b) : '',
       stop: (e) => e.stopPropagation(), word: pick ? pick.t : '', insert: () => set({ draft: st.draft + pick.t + ' ', pick: null }),
       addBg: st.draft.trim() ? 'var(--mk)' : 'var(--rs)', addTx: st.draft.trim() ? 'var(--mkt)' : 'var(--sub)',
       cancel: () => set({ sel: null, draft: '', pick: null }),
       add: () => { if (st.draft.trim()) set({ notes: [...st.notes, { id: Date.now(), f: sel.f, a: sel.a, b: sel.b, text: st.draft.trim() }], sel: null, draft: '' }); },
-      sendLabel: c ? 'Claude ' + c : 'Claude',
-      sendBg: c ? 'var(--mk)' : 'transparent', sendTx: c ? 'var(--mkt)' : 'var(--sub)'
+      sendLabel: c ? pr.word + ' ' + c : pr.word, sendEdge: c || pr.mine ? 'transparent' : 'var(--sub)',
+      sendBg: c ? 'var(--mk)' : 'transparent', sendTx: c ? 'var(--mkt)' : pr.mine ? 'var(--sub)' : 'var(--tx)'
     };
   }
 }
