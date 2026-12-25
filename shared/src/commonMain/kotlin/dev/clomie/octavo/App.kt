@@ -35,13 +35,14 @@ fun App(
         }
     OctavoTheme {
         Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
-            when (session) {
+            when (val current = session) {
                 Session.State.Restoring -> {}
 
-                Session.State.SignedOut -> {
+                is Session.State.SignedOut -> {
                     ScreenScope {
                         LoginRoute(
                             viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
+                            cause = current.cause,
                             onCopy = container.platform::copyText,
                             onOpen = container.platform::openInBrowser,
                         )

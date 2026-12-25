@@ -21,6 +21,11 @@ class LoginViewModel(
         start()
     }
 
+    /** 端末に保存したログインを、もう一度読む */
+    fun restore() {
+        viewModelScope.launch { session.restore() }
+    }
+
     fun start() {
         mutableState.value = LoginUiState.Requesting
         viewModelScope.launch {

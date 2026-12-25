@@ -15,21 +15,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.SignOutCause
 
 @Composable
 fun LoginRoute(
     viewModel: LoginViewModel,
+    /** ログアウトした理由。利用者がログアウトしたか、初めてのログインなら null */
+    cause: SignOutCause?,
     onCopy: (String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -37,11 +42,13 @@ fun LoginRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     LoginScreen(
         state = state,
+        cause = cause,
         onOpen = {
             onCopy(it.userCode)
             onOpen(it.verificationUri)
         },
         onRetry = viewModel::start,
+        onRestore = viewModel::restore,
         modifier = modifier,
     )
 }
@@ -49,8 +56,11 @@ fun LoginRoute(
 @Composable
 fun LoginScreen(
     state: LoginUiState,
+    cause: SignOutCause?,
     onOpen: (LoginUiState.Waiting) -> Unit,
     onRetry: () -> Unit,
+    /** 端末に保存したログインを、もう一度読む */
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -63,12 +73,23 @@ fun LoginScreen(
             Logo(40.dp)
             Text("Octavo", style = type.title.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.02).em))
         }
+        when (cause) {
+            SignOutCause.Rejected -> {
+                ErrorRow("GitHub がログインを無効にした", onRetry = null, Modifier.clip(CardShape))
+            }
+
+            SignOutCause.Unreadable -> {
+                ErrorRow("端末に保存したログインを読めない", onRestore, Modifier.clip(CardShape))
+            }
+
+            null -> {}
+        }
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .background(colors.surface, RoundedCornerShape(12.dp))
+                    .background(colors.surface, CardShape)
                     .heightIn(min = 80.dp),
         ) {
             when (state) {
@@ -107,3 +128,5 @@ fun LoginScreen(
         }
     }
 }
+
+private val CardShape = RoundedCornerShape(12.dp)

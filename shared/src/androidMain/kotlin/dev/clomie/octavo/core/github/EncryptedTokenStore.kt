@@ -17,32 +17,25 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** トークンを [key] で暗号化し、[file] に保存する */
+/** トークンを、[findKey] が返す鍵で暗号化し、[file] に保存する。鍵が無ければ、保存するときに [createKey] で作る */
 class EncryptedTokenStore(
     file: File,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val key: () -> SecretKey,
+    private val findKey: () -> SecretKey?,
+    private val createKey: () -> SecretKey,
 ) : TokenStore {
     private val file = AtomicFile(file)
 
     override suspend fun read(): String? =
         withContext(dispatcher) {
             if (!file.baseFile.exists()) return@withContext null
-            try {
+            failingAsIo("トークンを読めない") {
                 val saved = file.readFully()
+                // ここで鍵を作り直すと、保存したトークンを二度と読めなくなる
+                val key = findKey() ?: throw IOException("トークンの鍵が無い")
                 val cipher = Cipher.getInstance(TRANSFORMATION)
-                cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, saved, 0, IV_BYTES))
+                cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, saved, 0, IV_BYTES))
                 cipher.doFinal(saved, IV_BYTES, saved.size - IV_BYTES).decodeToString()
-            } catch (_: IOException) {
-                null
-            } catch (_: GeneralSecurityException) {
-                // 端末のロックの設定を変えたときなどに、Keystore の鍵が無くなることがある
-                null
-            } catch (_: ProviderException) {
-                // Keystore が動いていないことがある
-                null
-            } catch (_: IllegalArgumentException) {
-                null
             }
         }
 
@@ -60,15 +53,32 @@ class EncryptedTokenStore(
         }
 
     private fun encrypt(token: String): ByteArray =
-        try {
+        failingAsIo("トークンを暗号化できない") {
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, key())
+            cipher.init(Cipher.ENCRYPT_MODE, findKey() ?: createKey())
             cipher.iv + cipher.doFinal(token.encodeToByteArray())
-        } catch (e: GeneralSecurityException) {
-            throw IOException("トークンを暗号化できない", e)
-        } catch (e: ProviderException) {
-            throw IOException("トークンを暗号化できない", e)
         }
+
+    /** 暗号と Keystore の失敗を、[message] を添えた [IOException] にする */
+    private inline fun <T> failingAsIo(
+        message: String,
+        block: () -> T,
+    ): T {
+        val cause =
+            try {
+                return block()
+            } catch (e: GeneralSecurityException) {
+                // 端末のロックの設定を変えたときなどに、Keystore の鍵が使えなくなることがある
+                e
+            } catch (e: ProviderException) {
+                // Keystore が動いていないことがある
+                e
+            } catch (e: IllegalArgumentException) {
+                // ファイルが壊れている
+                e
+            }
+        throw IOException(message, cause)
+    }
 
     override suspend fun clear() = withContext(dispatcher) { file.delete() }
 
@@ -82,11 +92,16 @@ class EncryptedTokenStore(
 
         /** Android Keystore から取り出せない鍵で暗号化する */
         fun withKeystore(context: Context) =
-            EncryptedTokenStore(File(context.noBackupFilesDir, "token"), key = ::keystoreKey)
+            EncryptedTokenStore(
+                File(context.noBackupFilesDir, "token"),
+                findKey = ::findKeystoreKey,
+                createKey = ::createKeystoreKey,
+            )
 
-        private fun keystoreKey(): SecretKey {
-            val keyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
-            (keyStore.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        private fun findKeystoreKey(): SecretKey? =
+            KeyStore.getInstance(PROVIDER).apply { load(null) }.getKey(ALIAS, null) as? SecretKey
+
+        private fun createKeystoreKey(): SecretKey {
             val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER)
             generator.init(
                 KeyGenParameterSpec
