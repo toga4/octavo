@@ -181,7 +181,7 @@ private val DiffLine.Kind.sign: Char
         when (this) {
             DiffLine.Kind.Context -> ' '
             DiffLine.Kind.Added -> '+'
-            DiffLine.Kind.Removed -> '−'
+            DiffLine.Kind.Removed -> '-'
         }
 
 private fun DiffLine.Kind.background(colors: OctavoColors): Color =

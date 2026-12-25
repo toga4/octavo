@@ -69,7 +69,7 @@ internal fun KindRow(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "+${files.sumOf { it.file.additions }} −${files.sumOf { it.file.deletions }}",
+                "+${files.sumOf { it.file.additions }} -${files.sumOf { it.file.deletions }}",
                 style = OctavoTheme.type.metaCode,
                 color = colors.subtle,
             )
@@ -172,7 +172,7 @@ internal fun ChangeCount(
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.added)) { append("+$additions ") }
-            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.removed)) { append("−$deletions") }
+            withStyle(SpanStyle(color = if (isMuted) colors.subtle else colors.removed)) { append("-$deletions") }
         },
         style = OctavoTheme.type.metaCode,
         maxLines = 1,

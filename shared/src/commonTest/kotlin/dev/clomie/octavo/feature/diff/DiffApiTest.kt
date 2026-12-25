@@ -95,6 +95,23 @@ class DiffApiTest {
             )
         }
 
+    /** 10 MB を超えるファイルでは、GitHub がファイルの代わりにエラーを返す */
+    @Test
+    fun treatsTooLargeFileAsGenerated() =
+        runTest {
+            val paths = listOf("graph/server_gen.go", "graph/server.go", "e2e/client_gen.go")
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+            fake.tooLarge = setOf("graph/server_gen.go", "e2e/client_gen.go")
+
+            val diff = api(fake).load(ref)
+
+            assertEquals(
+                listOf(FileKind.Generated, FileKind.Source, FileKind.Generated),
+                diff.files.map { it.kind },
+            )
+        }
+
     @Test
     fun failsWhenSignedOutWhileReadingGeneratedStatus() =
         runTest {
@@ -168,6 +185,9 @@ class DiffApiTest {
         /** 生成ファイルの判定を問い合わせた path */
         val generatedQueries = mutableListOf<String>()
 
+        /** 大きすぎて、GitHub が判定を断るファイル */
+        var tooLarge = emptySet<String>()
+
         /** true なら、GraphQL の 2 ページ目の応答を、REST の 2 ページ目の要求が届くまで返さない */
         var holdsSecondEntriesPage = false
 
@@ -187,9 +207,18 @@ class DiffApiTest {
                         if (generatedStatus != HttpStatusCode.OK) return@testEngine respondError(generatedStatus)
                         val files =
                             paths.joinToString { (index, path) ->
-                                """"f$index": {"isGenerated": ${path in generated}}"""
+                                val file = if (path in tooLarge) "null" else """{"isGenerated": ${path in generated}}"""
+                                """"f$index": $file"""
                             }
-                        respond("""{"data": {"repository": {"object": {$files}}}}""")
+                        val errors =
+                            paths.filter { (_, path) -> path in tooLarge }.joinToString { (index, _) ->
+                                """{"type": "UNPROCESSABLE", "path": ["repository", "object", "f$index"],
+                                    "message": "Could not resolve file over 10mb."}"""
+                            }
+                        val data = """{"repository": {"object": {$files}}}"""
+                        respond(
+                            if (errors.isEmpty()) """{"data": $data}""" else """{"data": $data, "errors": [$errors]}""",
+                        )
                     }
 
                     else -> {
