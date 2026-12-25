@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -40,6 +41,15 @@ class IssueScreens {
             advance(480)
         }
 
+    @Test
+    fun pickingLabels() =
+        render("issue-pick-labels", issue) {
+            down(LABELS_X, LABELS_Y)
+            advance(32)
+            up(LABELS_X, LABELS_Y)
+            advance(480)
+        }
+
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
     @Test
     fun plain() =
@@ -50,7 +60,9 @@ class IssueScreens {
                 status = IssueStatus.of("CLOSED", "NOT_PLANNED"),
                 statusChoices = emptyList(),
                 assignees = emptyList(),
+                canSetAssignees = false,
                 labels = emptyList(),
+                canSetLabels = false,
                 parent = null,
                 pulls = emptyList(),
                 subIssues = emptyList(),
@@ -65,7 +77,7 @@ class IssueScreens {
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
-            state = IssueUiState(issue.ref, issue),
+            state = IssueUiState(issue.ref, issue, labelChoices = Choices(labels, isSearching = false)),
             onRefresh = {},
             onPerform = {},
             onBack = {},
@@ -92,6 +104,14 @@ class IssueScreens {
             IssueStatus("7", "Not planned", Step.Dropped),
         )
 
+    private val labels =
+        listOf(
+            Label("1", "enhancement", LabelColor.parse("a2eeef"), "新しい機能"),
+            Label("2", "ui", LabelColor.parse("d4c5f9")),
+            Label("3", "bug", LabelColor.parse("d73a4a"), "動きが仕様と違う"),
+            Label("4", "とても長い名前のラベルを付けたとき", LabelColor.parse("0e8a16"), "説明も長いため、途中から省いて 1 行に収める"),
+        )
+
     private val issue =
         Issue(
             id = "issue",
@@ -112,8 +132,10 @@ class IssueScreens {
                 ),
             status = statuses[3],
             statusChoices = statuses,
-            assignees = listOf(me),
-            labels = listOf(Label("enhancement", LabelColor.parse("a2eeef")), Label("ui", LabelColor.parse("d4c5f9"))),
+            assignees = listOf(Assignee("me", me)),
+            canSetAssignees = true,
+            labels = labels.take(2),
+            canSetLabels = true,
             parent = RelatedIssue(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
             pulls = listOf(RelatedPull(PullRequestRef("toga4", "octavo", 81), "検索の結果に見出しを付ける", PullState.Open)),
             subIssues =
@@ -161,5 +183,9 @@ class IssueScreens {
         /** 状態の札の位置 */
         const val BADGE_X = 60f
         const val BADGE_Y = 85f
+
+        /** ラベルを選ぶボタンの位置 */
+        const val LABELS_X = 390f
+        const val LABELS_Y = 170f
     }
 }

@@ -112,7 +112,7 @@ fun IssueScreen(
                 ) {
                     if (issue != null) {
                         item {
-                            Heading(issue, state.progress.isChanging, onPerform, onOpen, actions, now)
+                            Heading(issue, state, onPerform, onOpen, actions, now)
                         }
                         if (issue.subIssues.isNotEmpty()) {
                             item { SubIssues(issue, onOpen, Modifier.padding(top = 9.dp)) }
@@ -164,7 +164,7 @@ private fun rememberScrollToNewComment(
 @Composable
 private fun Heading(
     issue: Issue,
-    isChanging: Boolean,
+    state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
     actions: MarkdownActions,
@@ -174,9 +174,9 @@ private fun Heading(
     Column {
         Text(issue.title, style = OctavoTheme.type.title)
         IdentityLine(body.author, body.createdAt, now) {
-            IssueStatusBadge(issue, isChanging, onChange = { onPerform(IssueAction.SetStatus(it)) })
+            IssueStatusBadge(issue, state.progress.isChanging, onChange = { onPerform(IssueAction.SetStatus(it)) })
         }
-        IssueFacts(issue, onOpen, Modifier.padding(top = 2.dp))
+        IssueFacts(issue, state, onPerform, onOpen, Modifier.padding(top = 2.dp))
         MarkdownView(
             body.body,
             actions,

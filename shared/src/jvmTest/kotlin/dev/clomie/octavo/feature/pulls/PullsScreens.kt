@@ -99,7 +99,7 @@ class PullsScreens {
                                 38,
                                 "検索の並び順を、更新が新しい順に変える",
                                 1.days,
-                                reviewers = listOf(Reviewer(hana, Reviewer.State.Pending)),
+                                reviewers = listOf(Reviewer(hana, lastReview = null)),
                             ),
                             item(
                                 37,

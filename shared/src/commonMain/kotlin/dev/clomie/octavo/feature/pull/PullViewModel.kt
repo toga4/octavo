@@ -2,12 +2,20 @@ package dev.clomie.octavo.feature.pull
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.cancel
+import dev.clomie.octavo.core.github.request
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelApi
+import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.notes.unhanded
+import dev.clomie.octavo.core.pick.ChoiceFinder
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
@@ -27,6 +35,8 @@ import kotlin.time.Duration.Companion.seconds
 class PullViewModel(
     private val ref: PullRequestRef,
     private val api: PullApi,
+    private val reviewerApi: ReviewerApi,
+    private val labelApi: LabelApi,
     private val notes: JsonFile<Notes>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullUiState(ref))
@@ -36,6 +46,16 @@ class PullViewModel(
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { pull -> mutableState.update { it.show(pull) } }
+
+    private val reviewerFinder =
+        ChoiceFinder(viewModelScope, search = { word -> reviewerApi.candidates(ref, word) }) { choices ->
+            mutableState.update { it.copy(reviewerChoices = choices) }
+        }
+
+    private val labelFinder =
+        ChoiceFinder(viewModelScope, search = { labelApi.all(ref) }) { choices ->
+            mutableState.update { it.copy(labelChoices = choices) }
+        }
 
     init {
         viewModelScope.launch {
@@ -64,6 +84,10 @@ class PullViewModel(
             is PullAction.ChangeState -> changeState(pull, action.change)
             is PullAction.ToggleTask -> toggleTask(pull, action.index)
             is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)
+            is PullAction.FindReviewers -> reviewerFinder.find(action.word)
+            is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
+            PullAction.FindLabels -> labelFinder.find(word = "")
+            is PullAction.SetLabel -> setLabel(pull, action.label, action.isOn)
             PullAction.PressMerge -> pressMerge(pull)
             PullAction.ToggleLock -> mutableState.update { it.copy(merging = it.merging.toggleLock()) }
             PullAction.LeaveMerge -> mutableState.update { it.copy(merging = Merging()) }
@@ -121,6 +145,25 @@ class PullViewModel(
         isOn: Boolean,
     ) = changes.perform({ it.copy(reactions = it.reactions.set(kind, isOn)) }) { api.setReaction(pull, kind, isOn) }
 
+    /** GitHub は、頼めない相手への依頼を無視し、チームへの依頼をメンバーへの依頼に置き換えることがあるため、送った後に読み直す */
+    private fun setReviewer(
+        pull: Pull,
+        reviewer: Actor,
+        isRequested: Boolean,
+    ) = changes.perform(
+        { shown ->
+            val reviewers = shown.reviewers
+            shown.copy(reviewers = if (isRequested) reviewers.request(reviewer) else reviewers.cancel(reviewer))
+        },
+        reloadsAfter = true,
+    ) { if (isRequested) reviewerApi.request(pull, reviewer) else reviewerApi.cancel(pull, reviewer) }
+
+    private fun setLabel(
+        pull: Pull,
+        label: Label,
+        isOn: Boolean,
+    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) { labelApi.set(pull.id, label, isOn) }
+
     private companion object {
         val CHECK_INTERVAL = 2.seconds
         const val MAX_CHECKS = 10
@@ -133,6 +176,8 @@ data class PullUiState(
     /** この PR に書いて、まだ渡していないコメントの数 */
     val noteCount: Int = 0,
     val merging: Merging = Merging(),
+    val reviewerChoices: Choices<Candidate> = Choices(),
+    val labelChoices: Choices<Label> = Choices(),
     val progress: Progress = Progress(),
 ) {
     val error: String? get() = progress.error ?: pull?.error

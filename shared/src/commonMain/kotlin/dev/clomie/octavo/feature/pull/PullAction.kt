@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 概要の画面での操作 */
@@ -28,6 +30,25 @@ sealed interface PullAction {
     /** 本文に、自分の [kind] を付けるか、外す */
     data class SetReaction(
         val kind: ReactionKind,
+        val isOn: Boolean,
+    ) : PullAction
+
+    /** 名前が [word] に合う、レビュアーの候補を探す */
+    data class FindReviewers(
+        val word: String,
+    ) : PullAction
+
+    /** [reviewer] にレビューを頼むか、頼んだことを取り消す */
+    data class SetReviewer(
+        val reviewer: Actor,
+        val isRequested: Boolean,
+    ) : PullAction
+
+    /** ラベルの候補を読む */
+    data object FindLabels : PullAction
+
+    data class SetLabel(
+        val label: Label,
         val isOn: Boolean,
     ) : PullAction
 }

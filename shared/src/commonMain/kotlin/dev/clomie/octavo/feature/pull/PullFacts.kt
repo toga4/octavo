@@ -1,16 +1,17 @@
 package dev.clomie.octavo.feature.pull
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +30,50 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.PersonLabel
+import dev.clomie.octavo.core.pick.Pick
+import dev.clomie.octavo.core.pick.PickLine
+import dev.clomie.octavo.core.pick.PickState
+
+/** レビュアーを選ぶ一覧。レビューを終えた人を押すと、もう一度頼む */
+internal fun reviewerPick(
+    pull: Pull,
+    choices: Choices<Candidate>,
+    onPerform: (PullAction) -> Unit,
+): Pick<Candidate>? {
+    if (!pull.canSetReviewers) return null
+    val reviewers = pull.reviewers.associateBy { it.actor.name }
+    return Pick(
+        picked = pull.reviewers.map { Candidate(it.actor) },
+        choices = choices,
+        onFind = { onPerform(PullAction.FindReviewers(it)) },
+        onPick = {
+            val isRequested = reviewers[it.actor.name]?.isRequested == true
+            onPerform(PullAction.SetReviewer(it.actor, isRequested = !isRequested))
+        },
+        stateOf = {
+            when (reviewers[it.actor.name]?.isRequested) {
+                null -> PickState.None
+                true -> PickState.Picked
+                false -> PickState.Again
+            }
+        },
+    )
+}
+
+@Composable
+private fun RowScope.ReviewerChoice(
+    pull: Pull,
+    candidate: Candidate,
+) {
+    val reviewer = pull.reviewers.find { it.actor.name == candidate.actor.name }
+    // 結果の印が付いても、名前の左端をそろえる
+    Box(Modifier.width(26.dp)) {
+        ReviewerAvatar(reviewer ?: Reviewer(candidate.actor, lastReview = null), size = 22.dp)
+    }
+    PersonLabel(candidate.actor, candidate.name, Modifier.weight(1f))
+}
 
 /** 左のアイコンの色は、赤がマージを止めているもの、緑が満たしたもの、灰色がマージに関係しないもの */
 @Composable
@@ -102,38 +147,47 @@ private fun IconAndText(
     }
 }
 
-/** レビュアー・未解決の会話・コミット。レビュアーが多ければ、右の 2 つを残して折り返す */
+/** レビュアー・未解決の会話・コミット。レビュアーが多ければ、右の 2 つを残して折り返す。[pick] があれば、レビュアーを選べる */
 @Composable
 internal fun PeopleLine(
     pull: Pull,
+    pick: Pick<Candidate>?,
     onOpenTalk: () -> Unit,
     onOpenCommits: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
     val count = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
-    Row(modifier = Modifier.fillMaxWidth()) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 6.dp),
-        ) {
-            val reviewTint =
-                when (pull.isReviewSatisfied) {
-                    true -> colors.added
-                    false -> colors.removed
-                    null -> colors.subtle
-                }
-            GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
-            pull.reviewers.forEach { ReviewerName(it) }
-        }
-        LinkCell("未解決の会話", onOpenTalk) {
-            GlyphIcon(Glyph.Talk, null, tint = if (pull.unresolvedThreads.value > 0) colors.removed else colors.added)
-            Text("${pull.unresolvedThreads}", style = count)
-        }
-        LinkCell("コミット", onOpenCommits) {
-            GlyphIcon(Glyph.Commit, null, tint = colors.subtle)
-            Text("${pull.commits}", style = count)
+    PickLine(pick, label = "レビュアーを選ぶ", hint = "名前", item = { ReviewerChoice(pull, it) }) { button ->
+        Row(modifier = Modifier.fillMaxWidth()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 6.dp),
+            ) {
+                val reviewTint =
+                    when (pull.isReviewSatisfied) {
+                        true -> colors.added
+                        false -> colors.removed
+                        null -> colors.subtle
+                    }
+                GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
+                pull.reviewers.forEach { ReviewerName(it) }
+                // 押せる範囲を広げたまま、行の高さを抑える
+                Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
+            }
+            LinkCell("未解決の会話", onOpenTalk) {
+                GlyphIcon(
+                    Glyph.Talk,
+                    null,
+                    tint = if (pull.unresolvedThreads.value > 0) colors.removed else colors.added,
+                )
+                Text("${pull.unresolvedThreads}", style = count)
+            }
+            LinkCell("コミット", onOpenCommits) {
+                GlyphIcon(Glyph.Commit, null, tint = colors.subtle)
+                Text("${pull.commits}", style = count)
+            }
         }
     }
 }

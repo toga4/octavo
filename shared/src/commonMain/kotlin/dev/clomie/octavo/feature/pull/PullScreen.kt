@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelsLine
+import dev.clomie.octavo.core.label.labelPick
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -113,7 +114,7 @@ fun PullScreen(
                     pull?.let {
                         Content(
                             it,
-                            state.progress.isChanging,
+                            state,
                             onPerform,
                             onOpenTalk,
                             onOpenChecks,
@@ -150,7 +151,7 @@ fun PullScreen(
 @Composable
 private fun Content(
     pull: Pull,
-    isChanging: Boolean,
+    state: PullUiState,
     onPerform: (PullAction) -> Unit,
     onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
@@ -162,19 +163,27 @@ private fun Content(
     Column {
         Text(pull.title, style = OctavoTheme.type.title)
         IdentityLine(pull.author, pull.createdAt, now) {
-            PullStateBadge(pull, isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
+            PullStateBadge(pull, state.progress.isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
         }
         BranchLine(pull, onCopy)
         ChecksLine(pull, onClick = onOpenChecks)
         HorizontalDivider(color = OctavoTheme.colors.line)
         PeopleLine(
             pull = pull,
+            pick = reviewerPick(pull, state.reviewerChoices, onPerform),
             onOpenTalk = onOpenTalk,
             onOpenCommits = { onOpenInBrowser("${pull.ref.url}/commits") },
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
-        if (pull.labels.isNotEmpty()) {
-            LabelsLine(pull.labels)
+        val labelPick =
+            labelPick(
+                pull.labels,
+                state.labelChoices,
+                onFind = { onPerform(PullAction.FindLabels) },
+                onSet = { label, isOn -> onPerform(PullAction.SetLabel(label, isOn)) },
+            ).takeIf { pull.canSetLabels }
+        if (pull.labels.isNotEmpty() || labelPick != null) {
+            LabelsLine(pull.labels, labelPick)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
         MarkdownView(

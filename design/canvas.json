@@ -186,6 +186,22 @@
    "title": "マージを確かめる (squash)",
    "is_interactive": true
   },
+  "PickPeople.dc.html": {
+   "x": 4920,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "レビュアーを選ぶ",
+   "is_interactive": true
+  },
+  "PickLabels.dc.html": {
+   "x": 5412,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "ラベルを選ぶ",
+   "is_interactive": true
+  },
   "Talk.dc.html": {
    "x": 2460,
    "y": 1400,
@@ -435,6 +451,8 @@
   "StMerged.dc.html",
   "StReasons.dc.html",
   "StSquash.dc.html",
+  "PickPeople.dc.html",
+  "PickLabels.dc.html",
   "Talk.dc.html",
   "Body.dc.html",
   "BodyRich.dc.html",
@@ -476,7 +494,7 @@
    "y": 2540,
    "text": "PR の状態とマージボタン",
    "kind": "title1",
-   "maxW": 4840
+   "maxW": 5824
   },
   "row4": {
    "x": 0,

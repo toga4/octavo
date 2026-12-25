@@ -2,12 +2,16 @@ package dev.clomie.octavo.feature.issue
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,24 +36,42 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
-import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.label.LabelsLine
+import dev.clomie.octavo.core.label.labelPick
+import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.PersonLabel
+import dev.clomie.octavo.core.pick.Pick
+import dev.clomie.octavo.core.pick.PickLine
 
-/** 担当者・ラベル・親の Issue・つながっている PR。あるものだけを、線で区切って並べる */
+/** 担当者・ラベル・親の Issue・つながっている PR。あるものだけを、線で区切って並べる。担当者とラベルは、選べるときにも並べる */
 @Composable
 internal fun IssueFacts(
     issue: Issue,
+    state: IssueUiState,
+    onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
     val lines =
         buildList<@Composable () -> Unit> {
-            if (issue.assignees.isNotEmpty()) add { AssigneesLine(issue.assignees) }
-            if (issue.labels.isNotEmpty()) add { LabelsLine(issue.labels) }
+            val assigneePick = assigneePick(issue, state.assigneeChoices, onPerform).takeIf { issue.canSetAssignees }
+            if (issue.assignees.isNotEmpty() ||
+                assigneePick != null
+            ) {
+                add { AssigneesLine(issue.assignees, assigneePick) }
+            }
+            val labelPick =
+                labelPick(
+                    issue.labels,
+                    state.labelChoices,
+                    onFind = { onPerform(IssueAction.FindLabels) },
+                    onSet = { label, isOn -> onPerform(IssueAction.SetLabel(label, isOn)) },
+                ).takeIf { issue.canSetLabels }
+            if (issue.labels.isNotEmpty() || labelPick != null) add { LabelsLine(issue.labels, labelPick) }
             issue.parent?.let { parent ->
                 add {
                     RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
@@ -76,27 +98,50 @@ internal fun IssueFacts(
     }
 }
 
+private fun assigneePick(
+    issue: Issue,
+    choices: Choices<Assignee>,
+    onPerform: (IssueAction) -> Unit,
+): Pick<Assignee> =
+    Pick(
+        picked = issue.assignees,
+        choices = choices,
+        onFind = { onPerform(IssueAction.FindAssignees(it)) },
+        onPick = { person ->
+            onPerform(IssueAction.SetAssignee(person, isOn = issue.assignees.none { it.id == person.id }))
+        },
+    )
+
 @Composable
-private fun AssigneesLine(assignees: List<Actor>) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = LineHeight).padding(vertical = 6.dp),
-    ) {
-        GlyphIcon(Glyph.Person, "担当者", tint = OctavoTheme.colors.subtle)
+private fun RowScope.AssigneeChoice(assignee: Assignee) {
+    Avatar(assignee.actor, size = 22.dp)
+    PersonLabel(assignee.actor, assignee.name, Modifier.weight(1f))
+}
+
+@Composable
+private fun AssigneesLine(
+    assignees: List<Assignee>,
+    pick: Pick<Assignee>?,
+) {
+    PickLine(pick, label = "担当者を選ぶ", hint = "名前", item = { AssigneeChoice(it) }) { button ->
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = LineHeight).padding(vertical = 6.dp),
         ) {
+            GlyphIcon(Glyph.Person, "担当者", tint = OctavoTheme.colors.subtle)
             assignees.forEach { assignee ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Avatar(assignee, size = 20.dp)
-                    Text(assignee.name, style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium))
+                    Avatar(assignee.actor, size = 20.dp)
+                    Text(assignee.actor.name, style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium))
                 }
             }
+            // 押せる範囲を広げたまま、行の高さを抑える
+            Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
         }
     }
 }

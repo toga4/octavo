@@ -10,6 +10,8 @@ internal fun issueResponse(
     canUpdate: Boolean = true,
     canClose: Boolean = canUpdate,
     bodyHtml: String = "本文の文章",
+    assignees: String = nodes("""{"__typename": "User", "id": "ren-id", "login": "ren-m"}"""),
+    labels: String = nodes("""{"id": "label-1", "name": "enhancement", "color": "a2eeef"}"""),
     comments: String = nodes(),
 ): String =
     """
@@ -19,9 +21,10 @@ internal fun issueResponse(
       $REPOSITORY,
       "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "createdAt": "2026-01-01T00:00:00Z",
       "viewerCanUpdate": $canUpdate, "viewerCanClose": $canClose, "viewerCanReopen": $canClose, "viewerCanReact": true,
+      "viewerCanAssign": $canUpdate, "viewerCanLabel": $canUpdate,
       "author": {"__typename": "User", "login": "hana-k"},
-      "assignees": ${nodes("""{"__typename": "User", "login": "ren-m"}""")},
-      "labels": ${nodes("""{"name": "enhancement", "color": "a2eeef"}""")},
+      "assignedActors": $assignees,
+      "labels": $labels,
       "parent": {"id": "parent", "number": 7, "title": "移行する", "state": "OPEN", $REPOSITORY},
       "subIssues": ${nodes(
         """{"id": "child", "number": 13, "title": "1 件を開く", "state": "CLOSED", "stateReason": "COMPLETED", $REPOSITORY}""",

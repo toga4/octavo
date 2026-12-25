@@ -5,12 +5,17 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelApi
+import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.pick.ChoiceFinder
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -25,6 +30,8 @@ import kotlinx.coroutines.flow.update
 class IssueViewModel(
     ref: IssueRef,
     private val api: IssueApi,
+    private val assigneeApi: AssigneeApi,
+    private val labelApi: LabelApi,
     peopleApi: PeopleApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(IssueUiState(ref))
@@ -38,6 +45,16 @@ class IssueViewModel(
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
+    private val assigneeFinder =
+        ChoiceFinder(viewModelScope, search = { word -> assigneeApi.candidates(ref, word) }) { choices ->
+            mutableState.update { it.copy(assigneeChoices = choices) }
+        }
+
+    private val labelFinder =
+        ChoiceFinder(viewModelScope, search = { labelApi.all(ref) }) { choices ->
+            mutableState.update { it.copy(labelChoices = choices) }
+        }
+
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.issue == null) { changes.reload() }
 
@@ -49,6 +66,10 @@ class IssueViewModel(
             is IssueAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
             is IssueAction.Send -> send(issue, action.text)
             is IssueAction.FindPeople -> finder.find(action.word)
+            is IssueAction.FindAssignees -> assigneeFinder.find(action.word)
+            is IssueAction.SetAssignee -> setAssignee(issue, action.assignee, action.isOn)
+            IssueAction.FindLabels -> labelFinder.find(word = "")
+            is IssueAction.SetLabel -> setLabel(issue, action.label, action.isOn)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
     }
@@ -92,6 +113,25 @@ class IssueViewModel(
         },
     ) { api.setReaction(subjectId, kind, isOn) }
 
+    /** GitHub は、人数の上限を超えた担当者を無視するため、送った後に読み直す */
+    private fun setAssignee(
+        issue: Issue,
+        assignee: Assignee,
+        isOn: Boolean,
+    ) = changes.perform(
+        { shown ->
+            val others = shown.assignees.filterNot { it.id == assignee.id }
+            shown.copy(assignees = others + listOfNotNull(assignee.takeIf { isOn }))
+        },
+        reloadsAfter = true,
+    ) { assigneeApi.set(issue, assignee, isOn) }
+
+    private fun setLabel(
+        issue: Issue,
+        label: Label,
+        isOn: Boolean,
+    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) { labelApi.set(issue.id, label, isOn) }
+
     private fun send(
         issue: Issue,
         text: String,
@@ -115,6 +155,8 @@ data class IssueUiState(
     val sentTo: Recipient? = null,
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
+    val assigneeChoices: Choices<Assignee> = Choices(),
+    val labelChoices: Choices<Label> = Choices(),
 ) {
     val error: String? get() = progress.error ?: issue?.error
 

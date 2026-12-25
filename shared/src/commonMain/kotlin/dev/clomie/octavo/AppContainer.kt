@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
@@ -13,10 +14,12 @@ import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.feature.diff.DiffApi
+import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
+import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
@@ -35,11 +38,14 @@ class AppContainer(
     private val gitHub = GitHubClient(platform.httpEngine, session)
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
+    val reviewerApi = ReviewerApi(gitHub)
     val diffApi = DiffApi(gitHub)
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val issuesApi = IssuesApi(gitHub)
     val issueApi = IssueApi(gitHub)
+    val assigneeApi = AssigneeApi(gitHub)
+    val labelApi = LabelApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val markdownRenderers =
