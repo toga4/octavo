@@ -60,6 +60,14 @@ class MarkdownScreens {
     @Test
     fun formulasLight() = renderFormulas("markdown-formulas-light", darkTheme = false)
 
+    /** 続く行のコードの背景は、くっつかない。折り返したコードも、背景の端に文字が付かない */
+    @Test
+    fun inlineCode() = renderScreen("markdown-inline-code") { View(readMarkdown(INLINE_CODE)) }
+
+    @Test
+    fun inlineCodeLight() =
+        renderScreen("markdown-inline-code-light", darkTheme = false) { View(readMarkdown(INLINE_CODE)) }
+
     /** 画面に収まらない表とコード。初めは横に送り、収まるものには切り替えのボタンを出さない */
     @Test
     fun wide() = renderScreen("markdown-wide") { View(readMarkdown(WIDE)) }
@@ -238,6 +246,19 @@ class MarkdownScreens {
         const val TABLE_TOGGLE_Y = 42f
         const val CODE_TOGGLE_X = 349f
         const val CODE_TOGGLE_Y = 194f
+
+        const val INLINE_CODE =
+            "<h3>見出しの <code>LineDisplay</code></h3>" +
+                "<p>一覧の <code>PullsScreen.kt</code> と <code>FilterMenu.kt</code> を、<code>PullFilter</code> の値で絞る。" +
+                "続く行の <code>DiffScreen.kt</code> と <code>DiffToolbar.kt</code> も、" +
+                "同じ <code>PullFilter</code> を読む。</p>" +
+                "<p>空白なしで続く<code>Wrap</code>、<code>Scroll</code>、「<code>Fold</code>」と、" +
+                "<code>Expand</code>・<code>Collapse</code>・<code>Toggle</code>も、文字と重ならない。</p>" +
+                "<p><code>shared/src/commonMain/kotlin/dev/clomie/octavo/core/markdown/InlineCode.kt</code>" +
+                " は、折り返す。</p>" +
+                "<ul><li><code>jpg</code> と <code>国</code> と <a href=\"https://example.com\"><code>リンク</code></a> と " +
+                "<code>a <b>b</b> c</code></li></ul>" +
+                "<table><tr><th>名前</th><th>意味</th></tr><tr><td><code>Wrap</code></td><td>折り返す</td></tr></table>"
 
         const val WIDE = """
             <p>一覧と本文の見せ方を、次のように変える。</p>

@@ -45,7 +45,14 @@ internal fun Spans(
     val results = formulas.associateWith { actions.formulas[it] }
     val text = remember(spans, colors, code, results) { buildAnnotatedString { append(spans, colors, code, results) } }
     val images = remember(spans) { spans.inlineImages() }
-    Text(text, modifier, inlineContent = images + rememberInlineFormulas(results, style), style = style)
+    val codeBoxes = rememberInlineCodeBoxes()
+    Text(
+        text,
+        with(codeBoxes) { modifier.drawBoxes(colors.raised) },
+        inlineContent = images + rememberInlineFormulas(results, style),
+        onTextLayout = codeBoxes::update,
+        style = style,
+    )
 }
 
 /** [code] は、文の中のコードの書体で、[formulas] は、数式を描いた結果である */
@@ -55,42 +62,45 @@ internal fun AnnotatedString.Builder.append(
     code: FontFamily?,
     formulas: Map<Formula, FormulaResult?> = emptyMap(),
 ) {
-    for (span in spans) {
-        when {
-            span.image?.isInline == true -> appendInlineContent(span.image.url, span.text)
-            span.formula != null -> append(span, span.formula, formulas[span.formula], colors, code)
-            else -> append(span, colors, code)
+    // 描けなかった数式は、元の文をコードとして見せる
+    val shown = spans.map { if (formulas[it.formula] == FormulaResult.Failed) it.toCode() else it }
+    var index = 0
+    while (index < shown.size) {
+        val codes = shown.drop(index).takeWhile { it.style.isCode }
+        if (codes.isEmpty()) {
+            append(shown[index], colors, code, formulas)
+            index++
+        } else {
+            inlineCode(shown.getOrNull(index - 1)?.text?.lastOrNull(), code) {
+                for (span in codes) append(span, colors, code, formulas)
+            }
+            index += codes.size
         }
     }
 }
 
+private fun MarkdownSpan.toCode() = copy(style = style.copy(isCode = true), formula = null)
+
 private fun AnnotatedString.Builder.append(
     span: MarkdownSpan,
     colors: OctavoColors,
     code: FontFamily?,
+    formulas: Map<Formula, FormulaResult?>,
 ) {
     val style = span.style.toSpanStyle(colors, code)
     val url = span.style.url
-    if (url == null) {
-        withStyle(style) { append(span.text) }
-    } else {
-        withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
+    when {
+        span.image?.isInline == true -> appendInlineContent(span.image.url, span.text)
+
+        span.formula != null && formulas[span.formula] != null -> appendInlineContent(span.formula.inlineId, span.text)
+
+        // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
+        span.formula != null -> withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
+
+        url != null -> withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
+
+        else -> withStyle(style) { append(span.text) }
     }
-}
-
-private fun AnnotatedString.Builder.append(
-    span: MarkdownSpan,
-    formula: Formula,
-    result: FormulaResult?,
-    colors: OctavoColors,
-    code: FontFamily?,
-) = when (result) {
-    is FormulaResult.Drawn -> appendInlineContent(formula.inlineId, span.text)
-
-    FormulaResult.Failed -> append(span.copy(style = span.style.copy(isCode = true)), colors, code)
-
-    // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
-    null -> withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
 }
 
 /** 絵文字などの、文字と同じ行に置く画像 */
@@ -131,5 +141,5 @@ private fun MarkdownStyle.toSpanStyle(
             MarkdownStyle.Script.Superscript -> style.copy(fontSize = 0.8.em, baselineShift = BaselineShift.Superscript)
             MarkdownStyle.Script.Subscript -> style.copy(fontSize = 0.8.em, baselineShift = BaselineShift.Subscript)
         }
-    return if (isCode) withScript.copy(fontFamily = code, background = colors.raised) else withScript
+    return if (isCode) withScript.copy(fontFamily = code) else withScript
 }
