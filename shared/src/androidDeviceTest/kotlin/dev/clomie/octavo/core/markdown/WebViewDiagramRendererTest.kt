@@ -41,7 +41,8 @@ class WebViewDiagramRendererTest {
     fun showsDiagramInBody() =
         runComposeUiTest {
             val actions = MarkdownActions(onCopy = {}, onReload = {}, WebViewDiagramRenderer)
-            showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(DIAGRAM)), actions) }
+            val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
+            showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
 
             var screen: Bitmap? = null
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) {
