@@ -39,6 +39,18 @@ class MathJaxTest {
         assertContains(drawn("\\color{red}{\\cancel{x}}").svg, "stroke=\"red\"")
     }
 
+    /** 入れ子の svg の枠で切り取らない部品では、伸びる括弧の中ほどが、上下の端からはみ出す */
+    @Test
+    fun clipsStretchedPieces() {
+        val tall = "\\begin{array}{c} a \\\\ b \\\\ c \\\\ d \\end{array}"
+        for (source in listOf("\\left( $tall \\right\\}", "\\sqrt{$tall}", "\\overbrace{abcdefghijklmnop}")) {
+            val svg = drawn(source).svg
+
+            assertEquals(1, Regex("<svg").findAll(svg).count(), source)
+            assertContains(svg, "clip-path=\"url(#piece-0)\"", message = source)
+        }
+    }
+
     /** 書き方の誤りと、別の数式に影響する命令と、リンクを開く命令 */
     @Test
     fun refusesOthers() {

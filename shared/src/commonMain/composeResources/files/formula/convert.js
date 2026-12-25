@@ -58,6 +58,22 @@ globalThis.convert = (() => {
     adaptor.childNodes(node).forEach((child) => drawLines(child, fill));
   };
 
+  // MathJax は、伸びる括弧や矢印の中ほどを長めに描き、入れ子の svg の枠で切り取る。
+  // 枠で切り取らない部品があるため、切り取る範囲を clipPath で書く
+  const clipPieces = (svg) => {
+    const pieces = adaptor.tags(svg, 'svg').filter((node) => node !== svg);
+    pieces.forEach((piece, index) => {
+      const get = (name) => Number(adaptor.getAttribute(piece, name));
+      const [x, y, width, height] = adaptor.getAttribute(piece, 'viewBox').split(' ').map(Number);
+      const id = `piece-${index}`;
+      const clip = adaptor.node('clipPath', { id }, [adaptor.node('rect', { x, y, width, height })]);
+      const move = `translate(${get('x') - x},${get('y') - y})`;
+      const group = adaptor.node('g', { transform: move, 'clip-path': `url(#${id})` }, adaptor.childNodes(piece));
+      adaptor.replace(group, piece);
+      adaptor.insert(clip, group);
+    });
+  };
+
   // 長さは、文字の大きさに対する倍率で返す。描けなければ、空の文字列を返す
   return ({ source, isBlock }) => {
     const svg = adaptor.firstChild(page.convert(source, { display: isBlock }));
@@ -66,6 +82,7 @@ globalThis.convert = (() => {
     // 書き方に誤りがあるか、行の右端に番号を付ける式のように、大きさが決まらない
     if (html().includes('data-mjx-error') || !viewBox) return '';
     drawLines(svg, 'currentColor');
+    clipPieces(svg);
     const [left, top, width, height] = viewBox.split(' ').map(Number);
     // 斜めの文字は、枠から少しはみ出す
     const box = [left - MARGIN, top - MARGIN, width + 2 * MARGIN, height + 2 * MARGIN];
