@@ -17,7 +17,9 @@ import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
+import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
+import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
@@ -46,6 +48,7 @@ class AppContainer(
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val issuesApi = IssuesApi(gitHub)
+    val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val assigneeApi = AssigneeApi(gitHub)
     val labelApi = LabelApi(gitHub)
@@ -79,6 +82,15 @@ class AppContainer(
             default = ReviewDrafts(),
         )
 
+    val issueDraft =
+        JsonFile(
+            platform.fileSystem,
+            platform.dataDirectory,
+            "issue-draft.json",
+            serializer<IssueDraft>(),
+            default = IssueDraft(),
+        )
+
     /** PR の一覧で選んだ、organization とリポジトリ */
     val pullFilter = repositoryFilter("pull-filter.json")
 
@@ -104,6 +116,7 @@ class AppContainer(
         displaySettings.load()
         notes.load()
         reviewDrafts.load()
+        issueDraft.load()
         pullFilter.load()
         issueFilter.load()
         session.restore()

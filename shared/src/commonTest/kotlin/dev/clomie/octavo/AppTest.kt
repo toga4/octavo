@@ -24,6 +24,7 @@ import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.issues.issueStatusesResponse
 import dev.clomie.octavo.feature.issues.issuesResponse
+import dev.clomie.octavo.feature.issues.newIssueResponse
 import dev.clomie.octavo.feature.pull.MergeAnswer
 import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
@@ -472,6 +473,35 @@ abstract class AppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.opened)
         }
 
+    /** 一覧から Issue を作り、その画面を開く。書いている間は、下のタブを隠す */
+    @Test
+    fun createsIssue() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    val isWriting = "createIssue" in body || "issueTemplates" in body || "repositories(" in body
+                    respond(if (isWriting) newIssueResponse(body) else homeResponse(body, issueTitle = "色が遅れる"))
+                }
+            setContent { App(AppContainer(platform)) }
+            waitForOne(hasText("差分を読みやすくする"))
+            onNodeWithText("Issue").performClick()
+
+            onNodeWithContentDescription("Issue を作る").performClick()
+            onNodeWithText("PR").assertDoesNotExist()
+            onNodeWithText("リポジトリ").performClick()
+            waitForOne(hasText("toga4/octavo"))
+            onNodeWithText("toga4/octavo").performClick()
+            waitForOne(hasText("不具合"))
+            onNodeWithContentDescription("題名").performTextInput("色が遅れる")
+            onNodeWithContentDescription("Issue を作る").performClick()
+            waitForOne(hasText("In progress"))
+            onNodeWithText("色が遅れる").assertExists()
+
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("PR"))
+        }
+
     /** 下のタブで切り替えて戻っても、それぞれの一覧で選んだ種類を保つ */
     @Test
     fun switchesBetweenPullsAndIssues() =
@@ -479,31 +509,7 @@ abstract class AppTest {
             val platform =
                 FakePlatform(token = "token-1") { request ->
                     val body = request.body.toByteArray().decodeToString()
-                    respond(
-                        when {
-                            "issue(number" in body -> {
-                                if ("planningStatuses" in
-                                    body
-                                ) {
-                                    statusResponse()
-                                } else {
-                                    issueResponse()
-                                }
-                            }
-
-                            "is:issue" in body -> {
-                                issuesResponse()
-                            }
-
-                            "planningStatuses" in body -> {
-                                issueStatusesResponse()
-                            }
-
-                            else -> {
-                                PULLS
-                            }
-                        },
-                    )
+                    respond(homeResponse(body))
                 }
             setContent { App(AppContainer(platform)) }
             waitForOne(hasText("差分を読みやすくする"))
@@ -521,6 +527,20 @@ abstract class AppTest {
 
             waitForOne(hasText("レビュー依頼", substring = true) and isSelected())
         }
+
+    /** PR と Issue の一覧と、Issue の画面の応答 */
+    private fun homeResponse(
+        body: String,
+        issueTitle: String = "一覧を足す",
+    ): String {
+        val asksStatus = "planningStatuses" in body
+        return when {
+            "issue(number" in body -> if (asksStatus) statusResponse() else issueResponse(issueTitle)
+            "is:issue" in body -> issuesResponse()
+            asksStatus -> issueStatusesResponse()
+            else -> PULLS
+        }
+    }
 
     @Test
     fun opensUnsupportedLinkInBrowser() =

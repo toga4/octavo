@@ -21,3 +21,9 @@ suspend inline fun <reified T> GitHubClient.put(
     alsoReads: Set<Int> = emptySet(),
     noinline body: JsonObjectBuilder.() -> Unit,
 ): T = put(path.asList(), alsoReads, buildJsonObject(body), serializer<T>())
+
+suspend inline fun <reified T> GitHubClient.mutate(
+    name: String,
+    fields: String,
+    noinline input: JsonObjectBuilder.() -> Unit,
+): T = mutate(name, fields, serializer<T>(), input)

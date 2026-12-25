@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
@@ -91,15 +92,26 @@ fun <T : Choice> PickLine(
                 GlyphButton(Glyph.Add, label, onClick = { isOpen = true }, size = 34.dp, glyphSize = 14.dp)
             }
         }
-        if (pick != null) {
-            DropdownMenu(
-                expanded = isOpen,
-                onDismissRequest = { isOpen = false },
-                shape = RoundedCornerShape(12.dp),
-                containerColor = OctavoTheme.colors.raised,
-            ) { PickList(pick, hint, item, Modifier.width(width)) }
-        }
+        if (pick != null) PickMenu(isOpen, pick, hint, width, onClose = { isOpen = false }, item)
     }
+}
+
+/** 押したボタンから開く、[width] の幅の一覧。ボタンと同じ親の中に置く。[hint] は検索欄に薄く見せる文である */
+@Composable
+fun <T : Choice> PickMenu(
+    isOpen: Boolean,
+    pick: Pick<T>,
+    hint: String,
+    width: Dp,
+    onClose: () -> Unit,
+    item: @Composable RowScope.(T) -> Unit,
+) {
+    DropdownMenu(
+        expanded = isOpen,
+        onDismissRequest = onClose,
+        shape = RoundedCornerShape(12.dp),
+        containerColor = OctavoTheme.colors.raised,
+    ) { PickList(pick, hint, item, Modifier.width(width)) }
 }
 
 @Composable

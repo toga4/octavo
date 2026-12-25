@@ -1,0 +1,248 @@
+package dev.clomie.octavo.feature.issues
+
+import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.fakeGitHub
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
+import kotlinx.serialization.serializer
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NewIssueViewModelTest : ViewModelTest() {
+    private val file =
+        JsonFile(FakeFileSystem(), "/data".toPath(), "issue-draft.json", serializer<IssueDraft>(), IssueDraft())
+    private val templates = mutableMapOf(OCTAVO to listOf(BUG, WISH))
+    private val sent = mutableListOf<String>()
+    private var isOffline = false
+
+    /** 前に選んだリポジトリの、初めの雛形から始める */
+    @Test
+    fun startsWithFirstTemplate() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            assertEquals(listOf(BUG, WISH, IssueTemplate.Blank), viewModel.state.value.templates)
+            assertEquals(BUG.title to BUG.body, viewModel.text)
+            assertEquals(1, viewModel.state.value.replaceCount)
+            // 雛形のままの文は、書きかけとして残さない
+            assertEquals(emptyMap(), file.state.value.bodies)
+        }
+
+    /** 初めて作るときは、リポジトリを選ぶまで作れない */
+    @Test
+    fun asksForRepositoryAtFirst() =
+        runTest {
+            val viewModel = openedViewModel(repository = null)
+            viewModel.perform(NewIssueAction.Create("題名", "本文"))
+            viewModel.perform(NewIssueAction.FindRepositories)
+            advanceUntilIdle()
+
+            assertFalse(viewModel.state.value.canCreate)
+            assertEquals(emptyList(), sent)
+            assertEquals(
+                listOf("toga4/octavo", "nagi/web"),
+                viewModel.state.value.repositoryChoices.items
+                    .map { it.key },
+            )
+        }
+
+    @Test
+    fun keepsBodyOfEachTemplate() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            viewModel.perform(NewIssueAction.Write("色が遅れる", "色が 1 行遅れる"))
+            viewModel.perform(NewIssueAction.PickTemplate(WISH))
+            assertEquals("色が遅れる" to WISH.body, viewModel.text)
+            viewModel.perform(NewIssueAction.PickTemplate(BUG))
+
+            assertEquals("色が遅れる" to "色が 1 行遅れる", viewModel.text)
+        }
+
+    /** 題名を書いていなければ、雛形の題名に合わせる */
+    @Test
+    fun followsTitleOfTemplate() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            viewModel.perform(NewIssueAction.PickTemplate(WISH))
+            assertEquals("", viewModel.text.first)
+            viewModel.perform(NewIssueAction.PickTemplate(BUG))
+            assertEquals(BUG.title, viewModel.text.first)
+        }
+
+    /** 書いた文は、リポジトリを選び直しても残す。書いていなければ、新しいリポジトリの雛形に入れ替える */
+    @Test
+    fun carriesTextToAnotherRepository() =
+        runTest {
+            templates[WEB] = listOf(WISH)
+            val viewModel = openedViewModel()
+
+            viewModel.perform(NewIssueAction.PickRepository(WEB))
+            assertEquals("" to "", viewModel.text)
+            advanceUntilIdle()
+            assertEquals("" to WISH.body, viewModel.text)
+
+            viewModel.perform(NewIssueAction.PickRepository(OCTAVO))
+            advanceUntilIdle()
+            viewModel.perform(NewIssueAction.Write("色が遅れる", "色が 1 行遅れる"))
+            viewModel.perform(NewIssueAction.PickRepository(WEB))
+            advanceUntilIdle()
+            assertEquals("色が遅れる" to "色が 1 行遅れる", viewModel.text)
+            // 同じ名前の雛形が無いため、白紙に書いたことにする
+            assertEquals(IssueTemplate.Blank, viewModel.state.value.template)
+        }
+
+    /** 続けて選び直しても、前のリポジトリの雛形を見せない */
+    @Test
+    fun ignoresTemplatesOfPreviousRepository() =
+        runTest {
+            val viewModel = openedViewModel(repository = WEB)
+
+            viewModel.perform(NewIssueAction.PickRepository(OCTAVO))
+            viewModel.perform(NewIssueAction.PickRepository(WEB))
+            advanceUntilIdle()
+
+            assertEquals(listOf(IssueTemplate.Blank), viewModel.state.value.templates)
+        }
+
+    @Test
+    fun restoresDraft() =
+        runTest {
+            val first = openedViewModel()
+            first.perform(NewIssueAction.PickTemplate(WISH))
+            first.perform(NewIssueAction.Write("題名", "本文"))
+            val _ = file.state.first { it.title == "題名" }
+
+            val second = viewModel()
+            assertEquals("題名" to "本文", second.text)
+            second.perform(NewIssueAction.Open)
+            advanceUntilIdle()
+
+            assertEquals("題名" to "本文", second.text)
+            assertEquals(WISH, second.state.value.template)
+        }
+
+    /** すべて消した本文は、次に開いたときに雛形から始める */
+    @Test
+    fun startsAgainAfterClearingBody() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            viewModel.perform(NewIssueAction.Write("", "途中"))
+            viewModel.perform(NewIssueAction.Write("", ""))
+
+            assertEquals(BUG.body, viewModel.text.second)
+        }
+
+    @Test
+    fun createsIssueAndClearsDraft() =
+        runTest {
+            val viewModel = openedViewModel()
+            viewModel.perform(NewIssueAction.Write("  題名 ", "本文"))
+
+            repeat(2) { viewModel.perform(NewIssueAction.Create("  題名 ", "本文")) }
+            advanceUntilIdle()
+
+            assertContains(sent.single(), """"title":"題名","body":"本文","issueTemplate":"不具合"""")
+            assertEquals(IssueRef("toga4", "octavo", 12), viewModel.state.value.created)
+            // 作った後も、画面を開くまでは、もう一度作らせない
+            viewModel.perform(NewIssueAction.Create("題名", "本文"))
+            advanceUntilIdle()
+            assertEquals(1, sent.size)
+            viewModel.perform(NewIssueAction.Opened)
+            assertEquals(null, viewModel.state.value.created)
+            assertEquals(BUG.title to BUG.body, viewModel.text)
+            // 続けて作れるように、リポジトリと雛形だけを残す
+            val _ = file.state.first { it == IssueDraft(OCTAVO, BUG.title, BUG.name) }
+        }
+
+    @Test
+    fun keepsDraftWhenCreationFails() =
+        runTest {
+            val viewModel = openedViewModel()
+            viewModel.perform(NewIssueAction.Write("題名", "本文"))
+            isOffline = true
+
+            viewModel.perform(NewIssueAction.Create("題名", "本文"))
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.state.value.created)
+            assertEquals("題名" to "本文", viewModel.text)
+            assertEquals(true, viewModel.state.value.progress.error != null && viewModel.state.value.canCreate)
+        }
+
+    /** 雛形を読めなければ、開き直したときに読み直す */
+    @Test
+    fun loadsTemplatesAgainAfterFailure() =
+        runTest {
+            isOffline = true
+            val viewModel = openedViewModel()
+            assertEquals(null, viewModel.state.value.templates)
+
+            isOffline = false
+            viewModel.perform(NewIssueAction.Open)
+            advanceUntilIdle()
+
+            assertEquals(
+                3,
+                viewModel.state.value.templates
+                    ?.size,
+            )
+        }
+
+    @Test
+    fun findsPeopleInRepository() =
+        runTest {
+            val viewModel = openedViewModel()
+
+            viewModel.perform(NewIssueAction.FindPeople("ri"))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf("ritsu"),
+                viewModel.state.value.people
+                    .map { it.login },
+            )
+        }
+
+    /** 題名と本文 */
+    private val NewIssueViewModel.text get() = state.value.let { it.draft.title to it.body }
+
+    private suspend fun TestScope.openedViewModel(repository: RepositoryRef? = OCTAVO): NewIssueViewModel {
+        file.update { it.copy(repository = repository) }
+        val viewModel = viewModel()
+        viewModel.perform(NewIssueAction.Open)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private suspend fun viewModel(): NewIssueViewModel {
+        val gitHub =
+            fakeGitHub { body ->
+                if (isOffline) throw IOException("接続できない")
+                if ("mutation" in body) sent += body
+                if ("mentionableUsers" in body) MENTIONABLE else newIssueResponse(body, templates)
+            }
+        return NewIssueViewModel(NewIssueApi(gitHub), PeopleApi(gitHub), file)
+    }
+
+    private companion object {
+        const val MENTIONABLE =
+            """{"data": {"viewer": {"login": "me"},
+                "repository": {"mentionableUsers": {"nodes": [{"login": "ritsu"}]}}}}"""
+    }
+}

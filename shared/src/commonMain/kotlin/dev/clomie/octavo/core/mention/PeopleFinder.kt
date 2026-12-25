@@ -11,16 +11,23 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * メンションの候補を探し、見つけた人をすべて [onFound] に渡す。
  *
- * PR か Issue にかかわる人は 1 回だけ読む。ほかの人は、入力が止まるのを待ってから、書きかけの名前で探す。
+ * PR か Issue にかかわる人を [related] で 1 回だけ読む。ほかの人は、入力が止まるのを待ってから、書きかけの名前を [search] に渡して探す。
  * 候補が出なくても文は書けるため、GitHub の失敗は見せず、次に名前を書いたときに読み直す。
  */
 class PeopleFinder(
-    private val ref: ItemRef,
-    private val api: PeopleApi,
+    private val related: suspend () -> List<Person>,
+    private val search: suspend (word: String) -> List<Person>,
     private val scope: CoroutineScope,
     private val onFound: (List<Person>) -> Unit,
 ) {
-    private var related: List<Person>? = null
+    constructor(
+        ref: ItemRef,
+        api: PeopleApi,
+        scope: CoroutineScope,
+        onFound: (List<Person>) -> Unit,
+    ) : this({ api.related(ref) }, { api.search(ref.repository, it) }, scope, onFound)
+
+    private var knownRelated: List<Person>? = null
     private val others = mutableMapOf<String, Person>()
     private val searched = mutableSetOf<String>()
     private var finding: Job? = null
@@ -31,10 +38,10 @@ class PeopleFinder(
         finding =
             scope.launch {
                 try {
-                    if (related == null) show { related = api.related(ref) }
+                    if (knownRelated == null) show { knownRelated = related() }
                     if (word in searched) return@launch
                     delay(TYPING_PAUSE)
-                    val found = api.search(ref, word)
+                    val found = search(word)
                     show { others += found.associateBy { it.login } }
                     searched += word
                 } catch (_: GitHubException) {
@@ -45,7 +52,7 @@ class PeopleFinder(
 
     private suspend fun show(add: suspend () -> Unit) {
         add()
-        val known = related.orEmpty()
+        val known = knownRelated.orEmpty()
         onFound(known + (others - known.map { it.login }.toSet()).values)
     }
 

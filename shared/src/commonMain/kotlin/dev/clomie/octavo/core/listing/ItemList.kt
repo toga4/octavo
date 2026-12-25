@@ -50,6 +50,8 @@ fun <T, I : ListedItem> ItemList(
     onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 絞るボタンの左に置くボタン */
+    action: @Composable () -> Unit = {},
     row: @Composable (T, I) -> Unit,
 ) {
     val state = rememberTabPagerState(tabs.map { it.value }, initialTab)
@@ -76,6 +78,7 @@ fun <T, I : ListedItem> ItemList(
             )
             Row {
                 val items = tabs.first { it.value == state.selected }.items
+                action()
                 FilterButton(owners, filter, items.orEmpty(), onChangeFilter)
                 GlyphButton(Glyph.Settings, "設定", onOpenSettings)
             }
