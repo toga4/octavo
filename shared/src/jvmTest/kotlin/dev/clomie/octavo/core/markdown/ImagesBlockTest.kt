@@ -100,7 +100,7 @@ class ImagesBlockTest {
             onNodeWithContentDescription("読めない画像", useUnmergedTree = true).assertExists()
 
             isOnline = true
-            actions?.retryImages()
+            actions?.retry()
 
             onNodeWithContentDescription("画面").assertExists()
         }
@@ -130,7 +130,7 @@ class ImagesBlockTest {
     private var isShown by mutableStateOf(true)
 
     private fun ComposeUiTest.show(onReload: () -> Unit) {
-        val actions = MarkdownActions(onCopy = {}, onReload = onReload)
+        val actions = MarkdownActions(onCopy = {}, onReload = onReload, diagramRenderer = null)
         this@ImagesBlockTest.actions = actions
         setContent {
             OctavoTheme { if (isShown) MarkdownView(readMarkdown("""<img alt="画面" src="$url">"""), actions) }

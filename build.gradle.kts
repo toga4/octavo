@@ -71,16 +71,30 @@ val verifyWithoutAndroidSdk =
         )
     }
 
+/** Android SDK の無い環境では、Android のコードをコンパイルできない。CI は、その誤りを早く知らせるため、`verify` より先に実行する */
+tasks.register("compileAndroid") {
+    group = "verification"
+    description = "Android のコードとテストを、すべてコンパイルする"
+    dependsOn(
+        ":shared:compileAndroidMain",
+        ":shared:compileAndroidHostTest",
+        ":shared:compileAndroidDeviceTest",
+        ":androidApp:compileReleaseKotlin",
+    )
+}
+
 tasks.register("verify") {
     group = "verification"
-    description = "CI と同じ検査をすべて実行し、リリースの APK を組み立てる"
+    description = "CI と同じ検査をすべて実行し、リリースの APK と、端末で動かすテストを組み立てる"
     dependsOn(
         verifyWithoutAndroidSdk,
         ":androidApp:detektRelease",
         ":androidApp:lintRelease",
         ":shared:detektMainAndroid",
         ":shared:detektHostTestAndroid",
+        ":shared:detektDeviceTestAndroid",
         ":shared:testAndroidHostTest",
         ":androidApp:assembleRelease",
+        ":shared:assembleAndroidDeviceTest",
     )
 }

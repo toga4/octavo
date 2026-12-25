@@ -87,6 +87,11 @@ sealed interface MarkdownBlock {
         val title: List<MarkdownSpan> = emptyList(),
     ) : MarkdownBlock
 
+    /** Mermaid の図。[code] は、図を描けないときに見せる元の文 */
+    data class Diagram(
+        val code: Code,
+    ) : MarkdownBlock
+
     data class CodeLine(
         val text: List<MarkdownSpan>,
         val change: Change? = null,

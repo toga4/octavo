@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.platform
 
 import dev.clomie.octavo.core.github.TokenStore
+import dev.clomie.octavo.core.markdown.DiagramRenderer
 import io.ktor.client.engine.HttpClientEngine
 import okio.FileSystem
 import okio.Path
@@ -10,6 +11,9 @@ interface Platform {
     val httpEngine: HttpClientEngine
     val tokenStore: TokenStore
     val fileSystem: FileSystem
+
+    /** 図を描く部品。無ければ、図の元の文を見せる */
+    val diagramRenderer: DiagramRenderer?
 
     /** 設定や書きかけのコメントを置くディレクトリ */
     val dataDirectory: Path

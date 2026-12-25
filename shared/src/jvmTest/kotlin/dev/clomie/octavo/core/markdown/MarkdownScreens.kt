@@ -98,7 +98,7 @@ class MarkdownScreens {
         scroll: Int = 0,
     ) = MarkdownView(
         blocks,
-        MarkdownActions(onCopy = {}, onReload = {}),
+        MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
         Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = 14.dp),
     )
 

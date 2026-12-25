@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -32,6 +34,7 @@ import coil3.compose.AsyncImagePainter
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ZoomBox
 
 /** 続いて並ぶ画像。幅に収まるだけ横に並べる */
 @Composable
@@ -96,7 +99,18 @@ private fun BlockImage(
                     ),
         )
     }
-    if (isOpen) ImageViewer(image, onClose = { isOpen = false })
+    if (isOpen) {
+        FullScreenDialog(onClose = { isOpen = false }) {
+            ZoomBox(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = rememberImageRequest(url, FullImage),
+                    contentDescription = image.description,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
 }
 
 /** 読めなかった画像。押すと、ブラウザで開く */

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 起動しているエミュレータに octavo.apk を入れ、最初の画面が出ることを確かめる
+# 起動しているエミュレータに octavo.apk を入れ、最初の画面が出ることを確かめる。device-tests にある、端末のテストも動かす
 set -euxo pipefail
 
 mkdir -p smoke
@@ -25,3 +25,10 @@ adb shell pidof dev.clomie.octavo
 adb shell uiautomator dump /sdcard/ui.xml
 adb pull /sdcard/ui.xml smoke/ui.xml
 grep -q 'Octavo' smoke/ui.xml
+
+test_package=dev.clomie.octavo.shared.test
+adb install -t "$(find device-tests -name '*.apk')"
+# am instrument は、テストが失敗しても 0 で終わる
+adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner" | tee smoke/tests.txt
+adb exec-out run-as "$test_package" cat files/diagram.png > smoke/diagram.png
+grep -q '^OK (' smoke/tests.txt
