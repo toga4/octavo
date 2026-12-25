@@ -1,19 +1,18 @@
 package dev.clomie.octavo.core.platform
 
 import android.app.DownloadManager
-import android.content.Context
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
-import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 class DownloadsTest {
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val context = RuntimeEnvironment.getApplication()
 
     @Test
     fun savesWithNameAndType() {
