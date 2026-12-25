@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.nodes
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -19,7 +20,7 @@ internal val ChecksPull = PullRequestRef("toga4", "octavo", 42)
 internal suspend fun checksGitHub(
     handler: suspend MockRequestHandleScope.(request: HttpRequestData, body: String) -> HttpResponseData,
 ): Pair<GitHubClient, MockEngine> {
-    val engine = MockEngine { handler(it, it.body.toByteArray().decodeToString()) }
+    val engine = testEngine { handler(it, it.body.toByteArray().decodeToString()) }
     val session = Session(FakeTokenStore("token-1")).apply { restore() }
     return GitHubClient(engine, session) to engine
 }

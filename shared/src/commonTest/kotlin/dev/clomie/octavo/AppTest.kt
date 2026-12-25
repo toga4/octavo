@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.test.waitUntilExactlyOneExists
 import dev.clomie.octavo.feature.checks.checksResponse
 import dev.clomie.octavo.feature.checks.job
 import io.ktor.client.engine.mock.respond
@@ -41,7 +40,7 @@ abstract class AppTest {
                     }
                 }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("ABCD-1234"))
+            waitForOne(hasText("ABCD-1234"))
 
             onNodeWithText("コピーして GitHub へ").performClick()
 
@@ -77,12 +76,12 @@ abstract class AppTest {
                     }
                 }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("自分の PR", substring = true))
+            waitForOne(hasText("自分の PR", substring = true))
             onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
 
-            waitUntilExactlyOneExists(hasText("CODE-2"))
+            waitForOne(hasText("CODE-2"))
         }
 
     @Test
@@ -90,12 +89,12 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("自分の PR", substring = true))
+            waitForOne(hasText("自分の PR", substring = true))
             onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
 
-            waitUntilExactlyOneExists(hasText("Octavo"))
+            waitForOne(hasText("Octavo"))
             assertNull(platform.tokenStore.token)
         }
 
@@ -108,10 +107,10 @@ abstract class AppTest {
                     respond(if ("pullRequest(number" in body) PULL else PULLS)
                 }
             setContent { App(AppContainer(platform)) }
-            waitUntilExactlyOneExists(hasText("差分を読みやすくする"))
+            waitForOne(hasText("差分を読みやすくする"))
 
             onNodeWithText("差分を読みやすくする").performClick()
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
             onNodeWithContentDescription("ブラウザで開く").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.opened)
@@ -124,13 +123,13 @@ abstract class AppTest {
             val container = AppContainer(platform)
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
 
             onNodeWithText("差分").performClick()
 
-            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("戻る").performClick()
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
         }
 
     @Test
@@ -140,12 +139,12 @@ abstract class AppTest {
             val container = AppContainer(platform)
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
-            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            waitForOne(hasText("    val hanging = 2"))
 
             onNodeWithText("    val hanging = 2").performClick()
             onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
             onNodeWithText("追加").performClick()
-            waitUntilExactlyOneExists(hasText("Claude 1"))
+            waitForOne(hasText("Claude 1"))
             onNodeWithText("Claude 1").performClick()
             onNodeWithText("コピーして Claude へ").performClick()
 
@@ -155,7 +154,7 @@ abstract class AppTest {
             )
             onNodeWithContentDescription("閉じて差分に戻る").performClick()
             // 渡したコメントは数えないが、差分には残す
-            waitUntilExactlyOneExists(hasText("Claude"))
+            waitForOne(hasText("Claude"))
             onNodeWithText("名前で保存して。").assertExists()
         }
 
@@ -165,15 +164,15 @@ abstract class AppTest {
             val container = AppContainer(platformWithDiff())
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
 
             onNode(SemanticsMatcher("会話を開く") { it.opens("未解決の会話") }).performClick()
-            waitUntilExactlyOneExists(hasText("定数にしませんか?"))
+            waitForOne(hasText("定数にしませんか?"))
             onNodeWithText("DiffLine.kt:2").performClick()
 
-            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("戻る").performClick()
-            waitUntilExactlyOneExists(hasText("定数にしませんか?"))
+            waitForOne(hasText("定数にしませんか?"))
         }
 
     @Test
@@ -192,10 +191,10 @@ abstract class AppTest {
             val container = AppContainer(platform)
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
 
             onNodeWithContentDescription("CI").performClick()
-            waitUntilExactlyOneExists(hasText("長すぎる"))
+            waitForOne(hasText("長すぎる"))
             onNodeWithContentDescription("Claude に渡す").performClick()
             onNodeWithText("Claude 1").performClick()
 
@@ -207,7 +206,7 @@ abstract class AppTest {
                 platform.copied,
             )
             onNodeWithContentDescription("戻る").performClick()
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
         }
 
     @Test
@@ -216,14 +215,14 @@ abstract class AppTest {
             val container = AppContainer(platformWithDiff())
             setContent { App(container) }
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
-            waitUntilExactlyOneExists(hasText("長すぎる"))
+            waitForOne(hasText("長すぎる"))
 
             // 原因の行 (26) は、差分に出ている行の外にある。ファイルを開く
             onNodeWithText("DiffLine.kt:26").performClick()
 
-            waitUntilExactlyOneExists(hasText("    val hanging = 2"))
+            waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("戻る").performClick()
-            waitUntilExactlyOneExists(hasText("長すぎる"))
+            waitForOne(hasText("長すぎる"))
         }
 
     private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
@@ -257,7 +256,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             container.session.signIn("token-1")
 
-            waitUntilExactlyOneExists(hasText("本文の文章"))
+            waitForOne(hasText("本文の文章"))
         }
 
     @Test
@@ -269,7 +268,7 @@ abstract class AppTest {
 
             container.openLink("https://github.com/toga4/octavo/issues/1")
 
-            waitUntil { platform.opened == listOf("https://github.com/toga4/octavo/issues/1") }
+            waitForCondition { platform.opened == listOf("https://github.com/toga4/octavo/issues/1") }
         }
 
     protected companion object {

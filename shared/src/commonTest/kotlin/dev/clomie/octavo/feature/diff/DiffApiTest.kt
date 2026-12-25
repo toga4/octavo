@@ -6,7 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
-import io.ktor.client.engine.mock.MockEngine
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
@@ -134,7 +134,7 @@ class DiffApiTest {
     @Test
     fun readsLinesOfFile() =
         runTest {
-            val engine = MockEngine { respond("a\r\nb\n\n") }
+            val engine = testEngine { respond("a\r\nb\n\n") }
 
             val lines = DiffApi(GitHubClient(engine, session())).lines(ref, "abc", "src/a file.kt")
 
@@ -171,8 +171,8 @@ class DiffApiTest {
         /** true なら、GraphQL の 2 ページ目の応答を、REST の 2 ページ目の要求が届くまで返さない */
         var holdsSecondEntriesPage = false
 
-        fun engine() =
-            MockEngine { request ->
+        suspend fun engine() =
+            testEngine { request ->
                 val body = request.body.toByteArray().decodeToString()
                 val page = request.url.parameters["page"]?.toInt()
                 when {
@@ -184,7 +184,7 @@ class DiffApiTest {
                     "isGenerated" in body -> {
                         val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
                         lock.withLock { generatedQueries += paths.map { it.second } }
-                        if (generatedStatus != HttpStatusCode.OK) return@MockEngine respondError(generatedStatus)
+                        if (generatedStatus != HttpStatusCode.OK) return@testEngine respondError(generatedStatus)
                         val files =
                             paths.joinToString { (index, path) ->
                                 """"f$index": {"isGenerated": ${path in generated}}"""

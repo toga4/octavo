@@ -12,12 +12,12 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImageServer
 import dev.clomie.octavo.installImages
+import dev.clomie.octavo.waitForOne
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
@@ -119,7 +119,7 @@ class ImagesBlockTest {
                 url = "https://example.com/$type"
                 if (actions == null) show(onReload = {})
 
-                waitUntilExactlyOneExists(hasContentDescription("画面") and hasWidth(90.dp))
+                waitForOne(hasContentDescription("画面") and hasWidth(90.dp))
             }
         }
 

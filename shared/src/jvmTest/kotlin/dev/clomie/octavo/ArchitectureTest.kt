@@ -87,6 +87,36 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 既定の時間で待つと、CI が混んでいるときにテストが落ちる。`waitForOne` と `waitForCondition` を使う */
+    @Test
+    fun waitsLongEnough() {
+        val waits =
+            File("src")
+                .walk()
+                .filter { "Test/" in it.path && it.extension == "kt" }
+                .flatMap { file -> ShortWait.findAll(file.readText()).map { "${file.path}: ${it.value}" } }
+                .toList()
+
+        assertEquals(emptyList(), waits)
+        assertTrue(ShortWait.containsMatchIn("wait" + "UntilExactlyOneExists(hasText(\"a\"))"))
+        assertTrue(ShortWait.containsMatchIn("wait" + "Until { isOpen }"))
+    }
+
+    /** `MockEngine` をそのまま作ると、別のスレッドで応答し、テストが残す記録が消えることがある。`testEngine` を使う */
+    @Test
+    fun answersOnTestClock() {
+        val engines =
+            File("src/commonTest")
+                .walk()
+                .filter { it.extension == "kt" && it.name !in OwnEngines }
+                .filter { OwnEngine.containsMatchIn(it.readText()) }
+                .map { it.path }
+                .toList()
+
+        assertEquals(emptyList(), engines)
+        assertTrue(OwnEngine.containsMatchIn("val engine = MockEngine { respond(\"\") }"))
+    }
+
     /** ViewModel のテストと、画面の描画のうち、無いもの */
     private fun missingTests(names: Set<String>): List<String> =
         names
@@ -128,6 +158,11 @@ class ArchitectureTest {
 
     private companion object {
         val Activity = Regex("""<activity\s[^>]*>""")
+        val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
+
+        /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */
+        val OwnEngines = setOf("TestEngine.kt", "FakePlatform.kt")
+        val ShortWait = Regex("""\bwaitUntil\w*(?:\((?!timeoutMillis =)| \{)""")
         val Unhanded = Regex("""!\s*\w+\.isHanded|\bfilterNot\s*\{\s*\w+\.isHanded|\.isHanded\s*==\s*false""")
         const val SOURCES = "src/commonMain/kotlin/dev/clomie/octavo"
         val FeaturePackage = Regex("""dev\.clomie\.octavo\.feature\.(\w+)""")
