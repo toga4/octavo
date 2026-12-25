@@ -1,34 +1,9 @@
 package dev.clomie.octavo.core.checks
 
-import dev.clomie.octavo.FakeTokenStore
-import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.nodes
-import dev.clomie.octavo.testEngine
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.MockRequestHandleScope
-import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.toByteArray
-import io.ktor.client.request.HttpRequestData
-import io.ktor.client.request.HttpResponseData
-import io.ktor.http.HttpStatusCode
 
 internal val ChecksPull = PullRequestRef("toga4", "octavo", 42)
-
-/** GraphQL の問い合わせの本文と、REST の要求を見て応答を決める GitHub */
-internal suspend fun checksGitHub(
-    handler: suspend MockRequestHandleScope.(request: HttpRequestData, body: String) -> HttpResponseData,
-): Pair<GitHubClient, MockEngine> {
-    val engine = testEngine { handler(it, it.body.toByteArray().decodeToString()) }
-    val session = Session(FakeTokenStore("token-1")).apply { restore() }
-    return GitHubClient(engine, session) to engine
-}
-
-internal fun MockRequestHandleScope.status(
-    status: HttpStatusCode,
-    message: String,
-): HttpResponseData = respond("""{"message": "$message"}""", status)
 
 /** 最新のコミットのチェックを返す、CI の結果の画面の問い合わせへの応答 */
 internal fun checksResponse(

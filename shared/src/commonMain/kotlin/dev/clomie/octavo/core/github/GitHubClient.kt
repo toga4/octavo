@@ -35,12 +35,8 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import kotlinx.serialization.serializer
 
 /** api.github.com を、ログイン中の利用者として呼ぶ */
 class GitHubClient(
@@ -76,12 +72,7 @@ class GitHubClient(
             }
         }
 
-    /** GraphQL を呼び、`data` を [T] として返す。[T] に必ず要る項目が null なら、GitHub が返した理由を添えて失敗にする */
-    suspend inline fun <reified T> graphql(
-        query: String,
-        noinline variables: JsonObjectBuilder.() -> Unit = {},
-    ): GraphQlResponse<T> = graphql(query, buildJsonObject(variables), serializer<T>())
-
+    /** GraphQL を呼び、`data` を [deserializer] で読む。必ず要る項目が null なら、GitHub が返した理由を添えて失敗にする */
     suspend fun <T> graphql(
         query: String,
         variables: JsonObject,
@@ -123,12 +114,7 @@ class GitHubClient(
         val errors: List<GraphQlError> = emptyList(),
     )
 
-    /** REST API を読み、応答を [T] として返す */
-    suspend inline fun <reified T> get(
-        vararg path: String,
-        query: Map<String, String> = emptyMap(),
-    ): T = get(path.asList(), query, serializer<T>())
-
+    /** REST API を読み、応答を [deserializer] で読む */
     suspend fun <T> get(
         path: List<String>,
         query: Map<String, String>,
@@ -149,6 +135,27 @@ class GitHubClient(
             parameter("ref", commit)
             headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
         }
+
+    /**
+     * REST API の PUT で、GitHub の状態を変え、応答を [deserializer] で読む。
+     *
+     * GitHub が受け付けなければ、返した理由を添えて失敗にする。
+     * [alsoReads] の状態コードは失敗にせず、成功と同じように応答を読む。
+     */
+    suspend fun <T> put(
+        path: List<String>,
+        alsoReads: Set<Int>,
+        body: JsonObject,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
+        val reply =
+            call(http, HttpMethod.Put, path) {
+                contentType(ContentType.Application.Json)
+                setBody(body.toString())
+            }
+        if (reply.status.value !in alsoReads) failUnlessSuccess(reply.status, reply.text)
+        return readingResponse { GitHubJson.decodeFromString(deserializer, reply.text) }
+    }
 
     /** REST API の POST で、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
     suspend fun post(vararg path: String) {
@@ -314,14 +321,18 @@ private fun failUnlessSuccess(
 
 private fun errorMessage(body: String): String? =
     try {
-        GitHubJson
-            .parseToJsonElement(body)
-            .jsonObject["message"]
-            ?.jsonPrimitive
-            ?.contentOrNull
+        val error = GitHubJson.decodeFromString<ErrorBody>(body)
+        error.message ?: error.details?.message
     } catch (_: IllegalArgumentException) {
         null
     }
+
+/** 失敗の応答。非同期のマージの API だけは、理由を [details] に入れる */
+@Serializable
+private class ErrorBody(
+    val message: String? = null,
+    val details: ErrorBody? = null,
+)
 
 private suspend fun ByteReadChannel.readTail(maxBytes: Int): TailBuffer {
     val tail = TailBuffer(maxBytes)
