@@ -64,14 +64,16 @@ class SandboxFormulaTest {
             }
         }
 
+    /** 文字の縁がなめらかなら、文字と背景の間の濃さの画素がある */
     private fun ComposeUiTest.isDrawn(formula: Formula): Boolean {
         val pixels = onNodeWithContentDescription(formula.source).captureToImage().toPixelMap()
-        return pixels.buffer.distinct().size > 1
+        return pixels.buffer.distinct().size > SHADES
     }
 
     private companion object {
         const val TIMEOUT_MILLIS = 30_000L
         const val DRAWING_MILLIS = 15_000L
+        const val SHADES = 16
 
         val Formulas =
             listOf(

@@ -3,10 +3,10 @@ package dev.clomie.octavo.core.markdown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.InlineTextContent
@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -26,12 +27,14 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.formula.FormulaResult
 import kotlin.io.encoding.Base64
+import kotlin.math.roundToInt
 
 /** 文から分けた数式。中央に置き、幅に収まらなければ横に送る。描けなければ、元の文を見せる */
 @Composable
@@ -54,8 +57,7 @@ internal fun EquationBlock(
         is FormulaResult.Drawn -> {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Box(Modifier.horizontalScroll(rememberScrollState())) {
-                    val width = with(LocalDensity.current) { (style.fontSize * (result.width * SCALE)).toDp() }
-                    FormulaImage(formula, result, style, Modifier.width(width))
+                    FormulaImage(formula, result, style, SCALE)
                 }
             }
         }
@@ -106,7 +108,7 @@ private fun inlineFormula(
         )
     return InlineTextContent(placeholder) {
         Box(Modifier.fillMaxSize(), if (above > below) Alignment.TopCenter else Alignment.BottomCenter) {
-            FormulaImage(formula, drawn, style, Modifier.fillMaxWidth())
+            FormulaImage(formula, drawn, style, scale)
         }
     }
 }
@@ -129,13 +131,21 @@ private fun FormulaImage(
     formula: Formula,
     drawn: FormulaResult.Drawn,
     style: TextStyle,
-    modifier: Modifier = Modifier,
+    scale: Float,
 ) {
     val color = style.color.takeOrElse { LocalContentColor.current }
+    val density = LocalDensity.current
+    val size =
+        with(density) {
+            val em = style.fontSize.toPx() * scale
+            IntSize((drawn.width * em).roundToInt(), ((drawn.ascent + drawn.descent) * em).roundToInt())
+        }
     AsyncImage(
-        rememberImageRequest(remember(drawn, color) { drawn.toUrl(color) }, InlineImage),
+        rememberDrawnRequest(remember(drawn, color) { drawn.toUrl(color) }, size),
         contentDescription = formula.source,
-        modifier = modifier.aspectRatio(drawn.width / (drawn.ascent + drawn.descent)),
+        // 画素の数と大きさをそろえ、拡大や縮小でぼやけないようにする
+        contentScale = ContentScale.FillBounds,
+        modifier = with(density) { Modifier.size(size.width.toDp(), size.height.toDp()) },
     )
 }
 
