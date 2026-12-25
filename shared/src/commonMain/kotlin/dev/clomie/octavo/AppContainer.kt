@@ -1,5 +1,7 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
@@ -21,6 +23,7 @@ import dev.clomie.octavo.feature.issue.OriginalApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.issues.NewIssueApi
+import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
@@ -28,6 +31,7 @@ import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.review.ReviewDrafts
+import dev.clomie.octavo.feature.run.RunApi
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +62,11 @@ class AppContainer(
     val assigneeApi = AssigneeApi(gitHub)
     val originalApi = OriginalApi(gitHub)
     val labelApi = LabelApi(gitHub)
-    val checksApi = ChecksApi(gitHub)
+    val causeApi = CauseApi(gitHub)
+    val checksApi = ChecksApi(gitHub, causeApi)
+    val actionsApi = ActionsApi(gitHub)
+    val runApi = RunApi(gitHub)
+    val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val markdownRenderers =
         MarkdownRenderers(

@@ -1,0 +1,183 @@
+package dev.clomie.octavo.feature.run
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.Job
+import dev.clomie.octavo.core.checks.CauseApi
+import dev.clomie.octavo.core.checks.CauseReader
+import dev.clomie.octavo.core.checks.CauseState
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.toFailedCheck
+import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.notes.Handoff
+import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.task.Refreshable
+import dev.clomie.octavo.core.task.SharedRead
+import dev.clomie.octavo.core.task.TaskRunner
+import dev.clomie.octavo.core.task.reloadUntil
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.update
+
+class RunViewModel(
+    private val ref: RunRef,
+    private val api: RunApi,
+    private val actionsApi: ActionsApi,
+    causeApi: CauseApi,
+    checksApi: ChecksApi,
+    initialAttempt: Int? = null,
+) : ViewModel(),
+    Refreshable {
+    private val mutableState = MutableStateFlow(RunUiState(ref, initialAttempt))
+    val state: StateFlow<RunUiState> = mutableState.asStateFlow()
+
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    /** 実行するコミットは回によらず同じなので、PR は 1 回だけ探す */
+    private val pull = SharedRead(viewModelScope) { api.pull(state.mapNotNull { it.run }.first()) }
+    private val changedPaths =
+        SharedRead(viewModelScope) {
+            pull
+                .get()
+                ?.let { checksApi.changedPaths(it.ref) }
+                .orEmpty()
+        }
+    private val causes =
+        CauseReader(
+            tasks,
+            read = { causeApi.find(ref.repository, it, changedPaths::get) },
+            onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
+        )
+
+    override val isChangingItself: Boolean
+        get() = state.value.run { run?.state?.isActive == true && progress.error == null }
+
+    override fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.run == null) { reload() }
+
+    fun perform(action: RunAction) {
+        when (action) {
+            is RunAction.Show -> causes.show(action.job.toCheck())
+            is RunAction.Retry -> causes.retry(action.job.toCheck())
+            is RunAction.Select -> mutableState.update { it.toggle(action.job) }
+            is RunAction.ShowAttempt -> showAttempt(action.number)
+            is RunAction.RerunFailed -> rerun { actionsApi.rerunFailedJobs(ref, action.withDebugLog) }
+            is RunAction.RerunAll -> rerun { actionsApi.rerun(ref, action.withDebugLog) }
+            is RunAction.RerunJob -> rerun { actionsApi.rerunJob(action.job.ref) }
+            is RunAction.Cancel -> cancel(action.isForced)
+        }
+    }
+
+    private suspend fun reload() {
+        val run = api.load(ref, state.value.attempt)
+        mutableState.update { it.show(run) }
+        // PR と注意は、読めなくても画面を使える
+        tasks.readAlongside(onFailure = {}) {
+            val found = pull.get()
+            mutableState.update { it.copy(pull = found) }
+        }
+        tasks.readAlongside(onFailure = {}) {
+            val notices = api.notices(run.jobs)
+            mutableState.update { it.copy(notices = notices) }
+        }
+    }
+
+    private fun showAttempt(number: Int) {
+        mutableState.update { it.copy(attempt = number.takeIf { n -> n != it.run?.lastAttempt }) }
+        tasks.reload(::reload)
+    }
+
+    /** [send] で動かし直し、新しい回が読めるまで待つ */
+    private fun rerun(send: suspend () -> Unit) {
+        val before = state.value.run?.lastAttempt ?: return
+        tasks.change {
+            send()
+            mutableState.update { it.copy(attempt = null) }
+            reloadUntil({ state.value.run?.let { it.lastAttempt > before } == true }, ::reload)
+        }
+    }
+
+    private fun cancel(isForced: Boolean) =
+        tasks.change {
+            if (isForced) actionsApi.forceCancel(ref) else actionsApi.cancel(ref)
+            reloadUntil({ !isChangingItself }, ::reload)
+        }
+}
+
+/** 利用者の操作と、画面に出た項目の通知 */
+sealed interface RunAction {
+    /** 失敗したジョブが画面に出た。原因を読む */
+    data class Show(
+        val job: Job,
+    ) : RunAction
+
+    /** 読めなかった原因を、もう一度読む */
+    data class Retry(
+        val job: Job,
+    ) : RunAction
+
+    /** Claude に渡すジョブの印を付け外しする */
+    data class Select(
+        val job: Job,
+    ) : RunAction
+
+    /** [number] 回目の結果を見せる */
+    data class ShowAttempt(
+        val number: Int,
+    ) : RunAction
+
+    data class RerunFailed(
+        val withDebugLog: Boolean,
+    ) : RunAction
+
+    data class RerunAll(
+        val withDebugLog: Boolean,
+    ) : RunAction
+
+    data class RerunJob(
+        val job: Job,
+    ) : RunAction
+
+    data class Cancel(
+        /** ジョブの後始末を待たない */
+        val isForced: Boolean = false,
+    ) : RunAction
+}
+
+data class RunUiState(
+    val ref: RunRef,
+    /** 見せる回。null なら最後の回 */
+    val attempt: Int? = null,
+    val run: Run? = null,
+    val pull: RunPull? = null,
+    val notices: List<RunNotice> = emptyList(),
+    /** 失敗したジョブの原因。[dev.clomie.octavo.core.checks.Check.id] ごとに持つ */
+    val causes: Map<String, CauseState> = emptyMap(),
+    /** Claude に渡すと印を付けた、失敗したジョブの番号 */
+    val selected: Set<Long> = emptySet(),
+    val progress: Progress = Progress(),
+) {
+    fun causeOf(job: Job): CauseState? = causes[job.toCheck().id]
+
+    /** Claude に渡す、印を付けた失敗 */
+    val handoff: Handoff
+        get() =
+            Handoff(
+                notes = emptyList(),
+                failures =
+                    run?.failed.orEmpty().filter { it.ref.id in selected }.map { job ->
+                        job.toCheck().toFailedCheck((causeOf(job) as? CauseState.Found)?.cause)
+                    },
+            )
+
+    internal fun toggle(job: Job): RunUiState {
+        val id = job.ref.id
+        return copy(selected = if (id in selected) selected - id else selected + id)
+    }
+
+    /** もう失敗していないジョブは、渡す印を外す */
+    internal fun show(run: Run) = copy(run = run, selected = selected.intersect(run.failed.map { it.ref.id }.toSet()))
+}

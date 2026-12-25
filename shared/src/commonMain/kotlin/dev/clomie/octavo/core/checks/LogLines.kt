@@ -15,16 +15,22 @@ internal fun isFailureLine(line: String) = line.isNotBlank() && Failure.contains
 internal fun isNoise(line: String) = NoisePattern.containsMatchIn(line)
 
 /** 時刻の列と色の記号を取り除き、タブを空白にする */
-internal fun cleanLogLine(raw: String): String =
-    // 1 行が数十万文字になるログがある。この後の正規表現が遅くならないように、先に切る
+internal fun cleanLogLine(raw: String): String = withoutColors(colorfulLogLine(raw))
+
+/** 時刻の列を取り除き、タブを空白にする。色の記号は残す */
+internal fun colorfulLogLine(raw: String): String =
+    // 1 行が数十万文字になるログがある。この後の正規表現と描画が遅くならないように、先に切る
     raw
         .takeWhole(MAX_RAW_LENGTH)
         .replace(Timestamp, "")
-        .replace(Ansi, "")
         .replace('\t', ' ')
         .trimEnd()
 
+/** 色の記号を取り除く */
+internal fun withoutColors(line: String): String = if (ESCAPE in line) line.replace(Ansi, "").trimEnd() else line
+
 private const val MAX_RAW_LENGTH = 4000
+private const val ESCAPE = '\u001B'
 
 private val Timestamp = Regex("""^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z """)
 private val Ansi = Regex("""\u001B\[[0-9;?]*[ -/]*[@-~]""")

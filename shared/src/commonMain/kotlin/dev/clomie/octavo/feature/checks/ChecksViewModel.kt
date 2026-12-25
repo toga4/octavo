@@ -2,16 +2,17 @@ package dev.clomie.octavo.feature.checks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.checks.CauseReader
+import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.github.CheckNode
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.notes.FailedCheck
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
@@ -19,24 +20,24 @@ import dev.clomie.octavo.core.notes.sortedByPlace
 import dev.clomie.octavo.core.notes.unhanded
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
+import dev.clomie.octavo.core.task.reloadUntil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 
 class ChecksViewModel(
     private val ref: PullRequestRef,
     private val api: ChecksApi,
+    private val actionsApi: ActionsApi,
     private val notes: JsonFile<Notes>,
-) : ViewModel() {
+) : ViewModel(),
+    Refreshable {
     private val mutableState = MutableStateFlow(ChecksUiState(ref))
     val state: StateFlow<ChecksUiState> = mutableState.asStateFlow()
 
@@ -44,7 +45,15 @@ class ChecksViewModel(
 
     /** PR が変更したファイル。複数の原因が同じ答えを使う */
     private val changedPaths = SharedRead(viewModelScope) { api.changedPaths(ref) }
+    private val causes =
+        CauseReader(
+            tasks,
+            read = { api.cause(ref, it, changedPaths::get) },
+            onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
+        )
     private var isReadingDurations = false
+
+    override val isChangingItself: Boolean get() = state.value.run { hasRunning && progress.error == null }
 
     init {
         viewModelScope.launch {
@@ -52,18 +61,16 @@ class ChecksViewModel(
         }
     }
 
-    /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.checks == null) { reload() }
+    override fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.checks == null) { reload() }
 
     fun perform(action: ChecksAction) {
         when (action) {
             is ChecksAction.Show -> {
-                readCause(action.check)
+                causes.show(action.check)
             }
 
             is ChecksAction.Retry -> {
-                mutableState.update { it.copy(causes = it.causes - action.check.id) }
-                readCause(action.check)
+                causes.retry(action.check)
             }
 
             is ChecksAction.Select -> {
@@ -82,20 +89,6 @@ class ChecksViewModel(
             ChecksAction.RerunFailed -> {
                 rerunFailed()
             }
-        }
-    }
-
-    /**
-     * 実行中のチェックがある間、一定の間隔で読み直し続ける。
-     *
-     * 画面が見えている間だけ呼ぶ。止めるときは、呼び出した側がやめる。
-     */
-    suspend fun keepRefreshing() {
-        while (true) {
-            delay(REFRESH_INTERVAL)
-            val current = state.value
-            // 失敗しているときは、利用者が読み直すまで GitHub に問い合わせ続けない
-            if (current.hasRunning && current.progress.error == null) refresh(byUser = false)
         }
     }
 
@@ -118,28 +111,11 @@ class ChecksViewModel(
         }
     }
 
-    private fun readCause(check: Check) {
-        if (check.id in state.value.causes) return
-        setCause(check, CauseState.Loading)
-        tasks
-            .readAlongside(
-                onFailure = { setCause(check, if (it.isTemporary) CauseState.Retry else CauseState.Missing) },
-            ) {
-                val cause = api.cause(ref, check, changedPaths::get)
-                setCause(check, cause?.let(CauseState::Found) ?: CauseState.Missing)
-            }
-    }
-
-    private fun setCause(
-        check: Check,
-        cause: CauseState,
-    ) = mutableState.update { it.copy(causes = it.causes + (check.id to cause)) }
-
     private fun rerun(check: Check) {
         val job = check.source as? CheckSource.ActionsJob ?: return
         tasks.change {
-            api.rerun(ref, job)
-            reloadAfterRerun()
+            actionsApi.rerunJob(job.refIn(ref.repository))
+            reloadUntil({ state.value.hasRunning }, ::reload)
         }
     }
 
@@ -150,24 +126,9 @@ class ChecksViewModel(
                 .orEmpty()
         if (runs.isEmpty()) return
         tasks.change {
-            api.rerunFailed(ref, runs)
-            reloadAfterRerun()
+            runs.forEach { actionsApi.rerunFailedJobs(RunRef(ref.repository, it)) }
+            reloadUntil({ state.value.hasRunning }, ::reload)
         }
-    }
-
-    /** GitHub が再実行を受け付けてから、チェックの一覧に反映するまでには、少し間がある。実行中のチェックが現れるまで、数回読み直す */
-    private suspend fun reloadAfterRerun() {
-        repeat(RERUN_ATTEMPTS) {
-            delay(RERUN_SETTLE)
-            reload()
-            if (state.value.hasRunning) return
-        }
-    }
-
-    private companion object {
-        val REFRESH_INTERVAL = 20.seconds
-        val RERUN_SETTLE = 2.seconds
-        const val RERUN_ATTEMPTS = 3
     }
 }
 
@@ -200,21 +161,6 @@ sealed interface ChecksAction {
     data class Hand(
         val noteIds: Set<Int>,
     ) : ChecksAction
-}
-
-/** 失敗したチェックの原因の読み込み状況 */
-sealed interface CauseState {
-    data object Loading : CauseState
-
-    data class Found(
-        val cause: Cause,
-    ) : CauseState
-
-    /** 原因が見つからない・読めない。ログを開くボタンだけを見せる */
-    data object Missing : CauseState
-
-    /** 通信に失敗した。読み直せる */
-    data object Retry : CauseState
 }
 
 data class ChecksUiState(

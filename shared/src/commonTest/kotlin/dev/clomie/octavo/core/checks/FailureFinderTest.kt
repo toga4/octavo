@@ -87,7 +87,9 @@ class FailureFinderTest {
                     else -> status(HttpStatusCode.NotFound, "Not Found")
                 }
             }.first
-        return FailureFinder(ChecksPull, ChecksApi(gitHub, testDispatcher()), scope = this) { found = it }
+        return FailureFinder(ChecksPull, ChecksApi(gitHub, CauseApi(gitHub, testDispatcher())), scope = this) {
+            found = it
+        }
     }
 
     private fun annotation(line: String) =

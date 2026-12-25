@@ -168,8 +168,15 @@ class GitHubClient(
     }
 
     /** REST API の POST で、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
-    suspend fun post(vararg path: String) {
-        val _ = send(HttpMethod.Post, path.asList()) {}
+    suspend fun post(
+        vararg path: String,
+        body: JsonObject = JsonObject(emptyMap()),
+    ) {
+        val _ =
+            send(HttpMethod.Post, path.asList()) {
+                contentType(ContentType.Application.Json)
+                setBody(body.toString())
+            }
     }
 
     /**
@@ -183,7 +190,7 @@ class GitHubClient(
     suspend fun downloadTail(
         vararg path: String,
         maxBytes: Int,
-    ): String {
+    ): FileTail {
         val location = locate(path.asList())
         try {
             // 転送先が使う Azure Blob は、末尾からの範囲 (`bytes=-N`) を無視するため、大きさを先に調べる
@@ -211,7 +218,8 @@ class GitHubClient(
                         }
                     }
             val text = tail.toByteArray().decodeToString()
-            return (if (start > 0 || tail.isCut) text.substringAfter('\n', "") else text).removePrefix(BOM)
+            val isCut = start > 0 || tail.isCut
+            return FileTail((if (isCut) text.substringAfter('\n', "") else text).removePrefix(BOM), isCut)
         } catch (e: IOException) {
             // 時間切れの例外は、署名つきの URL を文に含む
             throw GitHubException.Offline(IOException("ファイルを取得できない (${e::class.simpleName})"))
@@ -311,6 +319,13 @@ class GitHubClient(
         const val BOM = "\uFEFF"
     }
 }
+
+/** ファイルの後ろの部分 */
+class FileTail(
+    val text: String,
+    /** 大きすぎて、前を省いた */
+    val isCut: Boolean,
+)
 
 internal val GitHubJson = Json { ignoreUnknownKeys = true }
 

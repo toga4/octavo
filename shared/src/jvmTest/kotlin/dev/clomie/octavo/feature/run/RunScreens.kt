@@ -1,0 +1,224 @@
+package dev.clomie.octavo.feature.run
+
+import androidx.compose.runtime.Composable
+import dev.clomie.octavo.core.actions.Job
+import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.actions.Step
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.CausePlace
+import dev.clomie.octavo.core.checks.CauseState
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.renderScreen
+import kotlin.test.Test
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+class RunScreens {
+    @Test
+    fun failed() = render("run-failed", failedState)
+
+    @Test
+    fun failedLight() = render("run-failed-light", failedState, darkTheme = false)
+
+    /** 何回目の実行かの札と、並んだボタンの位置は、再実行のメニューを開いても変わらない */
+    @Test
+    fun rerunMenu() = renderScreen("run-rerun", interact = { press(x = 306f, y = 20f) }) { Screen(failedState) }
+
+    @Test
+    fun running() =
+        render(
+            "run-running",
+            RunUiState(
+                REF,
+                run =
+                    run(
+                        RunState.Running,
+                        listOf(
+                            job("format", 0, 21),
+                            job("lint", 0, 70),
+                            job("test (android)", 10, null, currentStep = "Run ./gradlew connectedCheck"),
+                            job("test (common)", 10, 99),
+                            job("build", 10, null, currentStep = "Assemble APK"),
+                            job("release", null, null, RunState.Queued),
+                        ),
+                        startedAt = NOW - 192.seconds,
+                    ),
+                pull = PULL.copy(state = PullState.Draft),
+            ),
+        )
+
+    @Test
+    fun waiting() =
+        render(
+            "run-waiting",
+            RunUiState(
+                REF,
+                run =
+                    run(
+                        RunState.Waiting,
+                        listOf(job("build", 0, 46), job("sign", 46, 64), job("publish", null, null, RunState.Waiting)),
+                        startedAt = NOW - 6.minutes,
+                    ).copy(workflow = "Release", number = 41, title = "v0.1.203 を公開する", branch = "main"),
+            ),
+        )
+
+    @Test
+    fun passed() =
+        render(
+            "run-passed",
+            RunUiState(
+                REF,
+                run =
+                    run(
+                        RunState.Passed,
+                        listOf(
+                            job("build (ubuntu-latest, 21, release, with-a-very-long-matrix-name)", 0, 95),
+                            job("lint", 0, 70),
+                            job("cancelled", 30, 31, RunState.Cancelled),
+                            job("release", 95, 95, RunState.Skipped),
+                        ),
+                    ),
+            ),
+        )
+
+    @Test
+    fun loading() = render("run-loading", RunUiState(REF, progress = Progress(isLoading = true)))
+
+    private fun render(
+        name: String,
+        state: RunUiState,
+        darkTheme: Boolean = true,
+    ) = renderScreen(name, darkTheme) { Screen(state) }
+
+    @Composable
+    private fun Screen(state: RunUiState) =
+        RunScreen(
+            state,
+            onPerform = {},
+            onRefresh = {},
+            onBack = {},
+            onOpen = {},
+            onCopy = {},
+            clock =
+                object : Clock {
+                    override fun now() = NOW
+                },
+        )
+
+    private val failedState: RunUiState
+        get() {
+            val lint = job("lint", 0, 72, RunState.Failed)
+            val test = job("test (android)", 26, 194, RunState.Failed)
+            return RunUiState(
+                REF,
+                run =
+                    run(
+                        RunState.Failed,
+                        listOf(
+                            job("format", 0, 22),
+                            lint,
+                            test,
+                            job("test (common)", 26, 117),
+                            job("build", 22, 291),
+                            job("release", 291, 291, RunState.Skipped),
+                        ),
+                        attempts = 2,
+                    ),
+                pull = PULL,
+                notices =
+                    listOf(
+                        RunNotice(
+                            "Node.js 20 のアクションは、もうすぐ動かなくなる。actions/cache@v4 を新しくする",
+                            listOf("build", "test (android)", "test (common)"),
+                        ),
+                    ),
+                causes =
+                    mapOf(
+                        "${lint.ref.id}" to CauseState.Found(lintCause),
+                        "${test.ref.id}" to CauseState.Found(testCause),
+                    ),
+                selected = setOf(lint.ref.id),
+            )
+        }
+
+    private val lintCause =
+        Cause(
+            listOf(
+                "ui/diff/DiffLine.kt",
+                "26:9 error: hanging を宣言した行と使う行が離れています",
+                "32:21 error: 1 行は 100 文字以内にしてください",
+            ),
+            place = CausePlace("ui/diff/DiffLine.kt", 26, DiffPosition("ui/diff/DiffLine.kt", line = 26)),
+        )
+
+    private val testCause =
+        Cause(
+            listOf("DiffListTest > 閉じたグループを開くと、元の行がすべて戻る FAILED", "expected: 24 but was: 21"),
+            place = CausePlace("shared/src/DiffListTest.kt", 41, DiffPosition("shared/src/DiffListTest.kt", line = 41)),
+        )
+
+    private fun run(
+        state: RunState,
+        jobs: List<Job>,
+        startedAt: Instant = START,
+        attempts: Int = 1,
+    ) = Run(
+        ref = REF,
+        workflow = "CI",
+        number = 207,
+        attempt = attempts,
+        lastAttempt = attempts,
+        title = "長い行の見せ方を選べるようにする",
+        state = state,
+        actor = Actor("toga4", avatarUrl = null, isPerson = true),
+        sha = "7be20d1c0ffee",
+        branch = "wrap-long-lines",
+        startedAt = startedAt,
+        // ジョブの時刻は、実行の始まりからの秒で書く
+        jobs =
+            jobs.map { job ->
+                val shift = startedAt - START
+                job.copy(startedAt = job.startedAt?.plus(shift), completedAt = job.completedAt?.plus(shift))
+            },
+    )
+
+    private fun job(
+        name: String,
+        start: Int?,
+        end: Int?,
+        state: RunState = if (end == null) RunState.Running else RunState.Passed,
+        currentStep: String? = null,
+    ) = Job(
+        ref = JobRef(REF, name.hashCode().toLong()),
+        nodeId = name,
+        name = name,
+        workflow = "CI",
+        state = state,
+        startedAt = start?.let { START + it.seconds },
+        completedAt = end?.let { START + it.seconds },
+        steps =
+            listOfNotNull(currentStep).map { Step(1, it, RunState.Running, startedAt = START, completedAt = null) },
+    )
+
+    private companion object {
+        val NOW = Instant.parse("2026-01-10T00:00:00Z")
+        val START = NOW - 22.minutes
+        val REF = RunRef(RepositoryRef("toga4", "octavo"), 5000)
+        val PULL =
+            RunPull(
+                PullRequestRef("toga4", "octavo", 42),
+                "長い行の見せ方を選べるようにする",
+                PullState.Open,
+                isLatest = true,
+            )
+    }
+}

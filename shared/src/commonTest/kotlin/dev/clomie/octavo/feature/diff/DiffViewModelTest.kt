@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
@@ -516,7 +517,7 @@ class DiffViewModelTest : ViewModelTest() {
         return DiffViewModel(
             ref,
             DiffApi(gitHub),
-            ChecksApi(gitHub, UnconfinedTestDispatcher(testScheduler)),
+            ChecksApi(gitHub, CauseApi(gitHub, UnconfinedTestDispatcher(testScheduler))),
             settings,
             notes,
             PeopleApi(gitHub),

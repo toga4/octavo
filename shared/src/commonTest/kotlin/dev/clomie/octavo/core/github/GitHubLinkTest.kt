@@ -73,6 +73,23 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsRunAndJob() {
+        val run = RunRef(RepositoryRef("toga4", "octavo.app"), 51814407204)
+        listOf(
+            "https://github.com/toga4/octavo.app/actions/runs/51814407204",
+            "https://github.com/toga4/octavo.app/actions/runs/51814407204/?pr=42",
+        ).forEach { assertEquals(GitHubLink.Run(run), GitHubLink.find(it), it) }
+        assertEquals(
+            GitHubLink.Run(run, attempt = 2),
+            GitHubLink.find("https://github.com/toga4/octavo.app/actions/runs/51814407204/attempts/2"),
+        )
+        listOf(
+            "https://github.com/toga4/octavo.app/actions/runs/51814407204/job/160186606964",
+            "https://github.com/toga4/octavo.app/actions/runs/51814407204/job/160186606964?pr=42#step:9:120",
+        ).forEach { assertEquals(GitHubLink.Job(JobRef(run, 160186606964)), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
@@ -82,6 +99,8 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",
             "https://github.com/toga4/octavo/issues",
+            "https://github.com/toga4/octavo/actions/runs/51814407204/workflow",
+            "https://github.com/toga4/octavo/actions/runs/99999999999999999999",
             "https://github.com/toga4/octavo/issues/new",
             "https://github.com/toga4/octavo/issues/99999999999",
             "https://github.com.example.com/toga4/octavo/pull/42",

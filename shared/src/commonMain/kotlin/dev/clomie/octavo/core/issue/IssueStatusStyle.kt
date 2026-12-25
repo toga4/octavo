@@ -9,13 +9,13 @@ import dev.clomie.octavo.core.design.StateLook
 private val IssueStatus.Stage.glyph: Glyph
     get() =
         when (this) {
-            IssueStatus.Stage.Draft -> Glyph.IssueDraft
+            IssueStatus.Stage.Draft -> Glyph.DottedCircle
             IssueStatus.Stage.Backlog -> Glyph.Issue
             IssueStatus.Stage.Planned -> Glyph.IssuePlanned
             IssueStatus.Stage.Started -> Glyph.IssueStarted
             IssueStatus.Stage.Finishing -> Glyph.IssueFinishing
             IssueStatus.Stage.Completed -> Glyph.Passed
-            IssueStatus.Stage.Dropped -> Glyph.IssueDropped
+            IssueStatus.Stage.Dropped -> Glyph.SlashedCircle
             IssueStatus.Stage.Duplicate -> Glyph.IssueDuplicate
         }
 

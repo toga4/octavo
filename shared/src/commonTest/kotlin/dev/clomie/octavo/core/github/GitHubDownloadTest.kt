@@ -33,10 +33,11 @@ class GitHubDownloadTest {
         runTest {
             val engine = engineServing(numbered(100))
 
-            val text = client(engine).downloadTail("repos", "o", "r", "actions", "jobs", "7", "logs", maxBytes = 44)
+            val tail = client(engine).downloadTail("repos", "o", "r", "actions", "jobs", "7", "logs", maxBytes = 44)
 
             // 1 行は 9 バイトで、後ろの 44 バイトは `ine 096` の途中から始まる。その行は捨てる
-            assertEquals("line 097\nline 098\nline 099\nline 100\n", text)
+            assertEquals("line 097\nline 098\nline 099\nline 100\n", tail.text)
+            assertTrue(tail.isCut)
             assertEquals(
                 listOf("bytes=0-0", "bytes=856-"),
                 engine.requestHistory.filter { it.url.host == BLOB_HOST }.map { it.headers[HttpHeaders.Range] },
@@ -83,7 +84,9 @@ class GitHubDownloadTest {
                 }
 
             val text =
-                client(engine).downloadTail("repos", "old", "name", "actions", "jobs", "7", "logs", maxBytes = 100)
+                client(engine)
+                    .downloadTail("repos", "old", "name", "actions", "jobs", "7", "logs", maxBytes = 100)
+                    .text
 
             assertEquals("a\nb\n", text)
             val (api, targets) = engine.requestHistory.partition { it.url.host == API_HOST }
@@ -98,9 +101,10 @@ class GitHubDownloadTest {
     @Test
     fun readsWholeSmallFileWithoutBom() =
         runTest {
-            val text = client(engineServing("\uFEFFfirst\nsecond\n")).downloadTail("logs", maxBytes = 1000)
+            val tail = client(engineServing("\uFEFFfirst\nsecond\n")).downloadTail("logs", maxBytes = 1000)
 
-            assertEquals("first\nsecond\n", text)
+            assertEquals("first\nsecond\n", tail.text)
+            assertFalse(tail.isCut)
         }
 
     @Test
@@ -108,9 +112,10 @@ class GitHubDownloadTest {
         runTest {
             val engine = engineServing(numbered(100), supportsRange = false)
 
-            val text = client(engine).downloadTail("logs", maxBytes = 44)
+            val tail = client(engine).downloadTail("logs", maxBytes = 44)
 
-            assertEquals("line 097\nline 098\nline 099\nline 100\n", text)
+            assertEquals("line 097\nline 098\nline 099\nline 100\n", tail.text)
+            assertTrue(tail.isCut)
             // 範囲を無視した最初の応答がファイル全体のため、2 回目の要求はしない
             assertEquals(2, engine.requestHistory.size)
         }

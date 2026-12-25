@@ -4,7 +4,9 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.recheck.RecheckTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -82,6 +84,20 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
+    ) : Route
+
+    /** GitHub Actions の 1 回の実行 */
+    @Serializable
+    data class Run(
+        val ref: RunRef,
+        /** 初めに見せる回。null なら最後の回 */
+        val attempt: Int? = null,
+    ) : Route
+
+    /** 実行の中の 1 つのジョブと、そのログ */
+    @Serializable
+    data class Job(
+        val ref: JobRef,
     ) : Route
 
     @Serializable

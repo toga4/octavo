@@ -1,0 +1,280 @@
+package dev.clomie.octavo.feature.run
+
+import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.actions.TestRun
+import dev.clomie.octavo.core.actions.jobResponse
+import dev.clomie.octavo.core.actions.jobsResponse
+import dev.clomie.octavo.core.actions.runResponse
+import dev.clomie.octavo.core.checks.CauseApi
+import dev.clomie.octavo.core.checks.CauseState
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.task.keepRefreshing
+import dev.clomie.octavo.fakeRestGitHub
+import dev.clomie.octavo.nodes
+import dev.clomie.octavo.status
+import dev.clomie.octavo.testDispatcher
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RunViewModelTest : ViewModelTest() {
+    private var run = runResponse(conclusion = "failure")
+    private var jobs = jobsResponse(jobResponse(11, "lint", "failure"), jobResponse(12, "build"))
+
+    /** GitHub が操作を受け付けた後に、読める内容を変える */
+    private var onSend: (path: String) -> Unit = {}
+    private val sent = mutableListOf<Pair<String, String>>()
+    private val requests = mutableListOf<String>()
+
+    /** 失敗の場所は、PR の差分から開く。PR に新しい push があれば、行がずれるため、実行したコミットのファイルを開く */
+    @Test
+    fun readsCauseAndPlaceOfFailedJob() =
+        runTest {
+            val viewModel = loaded()
+            val lint =
+                viewModel.state.value.run!!
+                    .failed
+                    .single()
+
+            viewModel.perform(RunAction.Show(lint))
+            viewModel.perform(RunAction.Select(lint))
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            val cause = (state.causeOf(lint) as CauseState.Found).cause
+            assertEquals(listOf("長すぎる"), cause.lines)
+            assertEquals(
+                RunPage.Diff(PullRequestRef("toga4", "octavo", 42), DiffPosition("ui/DiffLine.kt", line = 26)),
+                state.pageOf(cause.place!!),
+            )
+            assertEquals(
+                RunPage.Web("https://github.com/toga4/octavo/blob/7be20d1/ui/DiffLine.kt#L26"),
+                state.copy(pull = state.pull?.copy(isLatest = false)).pageOf(cause.place),
+            )
+            val failure = state.handoff.failures.single()
+            assertEquals(Triple("lint", "CI", "ui/DiffLine.kt"), Triple(failure.name, failure.workflow, failure.path))
+            assertEquals("https://github.com/toga4/octavo/actions/runs/5000/job/11", failure.url)
+            // PR と変更したファイルは、何度読み直しても 1 回だけ読む
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+            assertEquals(listOf(1, 1), listOf("pull", "files").map { kind -> requests.count { it == kind } })
+        }
+
+    @Test
+    fun showsNotices() =
+        runTest {
+            assertEquals(
+                listOf(RunNotice("古い", listOf("build"))),
+                loaded().state.value.notices,
+            )
+        }
+
+    @Test
+    fun rerunsAndShowsNewAttempt() =
+        runTest {
+            val viewModel = loaded()
+            viewModel.perform(
+                RunAction.Select(
+                    viewModel.state.value.run!!
+                        .failed
+                        .single(),
+                ),
+            )
+            // GitHub が新しい回を返すまでには、少し間がある
+            onSend = {
+                backgroundScope.launch {
+                    delay(3.seconds)
+                    run = runResponse("queued", conclusion = null, attempt = 2)
+                    jobs = jobsResponse(jobResponse(21, "lint", conclusion = null, status = "queued"))
+                }
+            }
+
+            viewModel.perform(RunAction.RerunFailed(withDebugLog = true))
+            advanceTimeBy(5.seconds)
+            val rerun = viewModel.state.first { it.run?.attempt == 2 }
+
+            assertEquals(listOf("$RUN_PATH/rerun-failed-jobs" to """{"enable_debug_logging":true}"""), sent)
+            assertEquals(RunState.Queued, rerun.run?.state)
+            assertEquals(emptySet(), rerun.selected)
+        }
+
+    @Test
+    fun sendsEveryOperation() =
+        runTest {
+            val viewModel = loaded()
+            val lint =
+                viewModel.state.value.run!!
+                    .failed
+                    .single()
+
+            for (action in listOf(
+                RunAction.RerunAll(withDebugLog = false),
+                RunAction.RerunJob(lint),
+                RunAction.Cancel(),
+                RunAction.Cancel(isForced = true),
+            )) {
+                viewModel.perform(action)
+                advanceUntilIdle()
+            }
+
+            assertEquals(
+                listOf(
+                    "$RUN_PATH/rerun",
+                    "/repos/toga4/octavo/actions/jobs/11/rerun",
+                    "$RUN_PATH/cancel",
+                    "$RUN_PATH/force-cancel",
+                ),
+                sent.map { it.first },
+            )
+        }
+
+    @Test
+    fun showsReasonWhenGitHubRefuses() =
+        runTest {
+            val viewModel = loaded()
+            onSend = { error("30 日より前の実行") }
+
+            viewModel.perform(RunAction.RerunAll(withDebugLog = false))
+            advanceUntilIdle()
+
+            assertEquals("Unable to retry this workflow run", viewModel.state.value.progress.error)
+            assertEquals(
+                1,
+                viewModel.state.value.run
+                    ?.attempt,
+            )
+        }
+
+    @Test
+    fun showsPastAttempt() =
+        runTest {
+            run = runResponse(attempt = 2)
+            val viewModel = loaded()
+
+            viewModel.perform(RunAction.ShowAttempt(1))
+            advanceUntilIdle()
+            assertEquals("$RUN_PATH/attempts/1/jobs", requests.last { it.endsWith("/jobs") })
+            assertEquals(1, viewModel.state.value.attempt)
+
+            viewModel.perform(RunAction.ShowAttempt(2))
+            advanceUntilIdle()
+            assertNull(viewModel.state.value.attempt)
+            assertEquals("$RUN_PATH/jobs", requests.last { it.endsWith("/jobs") })
+        }
+
+    @Test
+    fun keepsRefreshingWhileRunning() =
+        runTest {
+            run = runResponse("in_progress", conclusion = null)
+            val viewModel = loaded()
+            backgroundScope.launch { viewModel.keepRefreshing() }
+            runCurrent()
+            run = runResponse()
+
+            advanceTimeBy(21.seconds)
+            viewModel.state.first { it.run?.state == RunState.Passed }
+            val count = requests.size
+            advanceTimeBy(60.seconds)
+
+            assertEquals(count, requests.size)
+        }
+
+    private suspend fun TestScope.loaded(): RunViewModel {
+        val gitHub =
+            fakeRestGitHub { request, body ->
+                val path = request.url.encodedPath
+                if (request.method == HttpMethod.Post && path != "/graphql") {
+                    sent += path to body
+                    try {
+                        onSend(path)
+                        respond("{}", HttpStatusCode.Created)
+                    } catch (_: IllegalStateException) {
+                        status(HttpStatusCode.Forbidden, "Unable to retry this workflow run")
+                    }
+                } else {
+                    answer(path, body)
+                }
+            }.first
+        val causeApi = CauseApi(gitHub, testDispatcher())
+        val viewModel =
+            RunViewModel(TestRun, RunApi(gitHub), ActionsApi(gitHub), causeApi, ChecksApi(gitHub, causeApi))
+        viewModel.refresh(byUser = false)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private fun MockRequestHandleScope.answer(
+        path: String,
+        body: String,
+    ): HttpResponseData {
+        requests +=
+            when {
+                "associatedPullRequests" in body -> "pull"
+                "files(first" in body -> "files"
+                "annotationLevel" in body -> "notices"
+                else -> path
+            }
+        return respond(
+            when (requests.last()) {
+                "pull" -> {
+                    PULL
+                }
+
+                "files" -> {
+                    FILES
+                }
+
+                "notices" -> {
+                    NOTICES
+                }
+
+                else -> {
+                    if (path.endsWith("/annotations")) {
+                        ANNOTATIONS
+                    } else if (path.endsWith("/jobs")) {
+                        jobs
+                    } else {
+                        run
+                    }
+                }
+            },
+        )
+    }
+
+    private companion object {
+        const val RUN_PATH = "/repos/toga4/octavo/actions/runs/5000"
+        const val ANNOTATIONS =
+            """[{"path": "ui/DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]"""
+        val PULL =
+            """{"data": {"repository": {"object": {"associatedPullRequests": ${nodes(
+                """{"number": 42, "title": "PR", "state": "OPEN", "isDraft": false,
+                "headRefName": "wrap-long-lines", "headRefOid": "7be20d1"}""",
+            )}}}}}"""
+        val FILES =
+            """{"data": {"repository": {"pullRequest": {"files": ${nodes("""{"path": "ui/DiffLine.kt"}""")}}}}}"""
+        val NOTICES =
+            """{"data": {"nodes": [null, {"annotations": ${nodes(
+                """{"annotationLevel": "WARNING", "message": "古い"}""",
+            )}}]}}"""
+    }
+}
