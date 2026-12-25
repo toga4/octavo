@@ -19,7 +19,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextRange
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -30,6 +32,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.saveFrames
 import kotlin.test.Test
@@ -127,6 +130,59 @@ class TalkScreenTest {
             assertEquals(listOf<TalkAction>(TalkAction.SetResolved("0", isResolved = true)), performed)
         }
 
+    @Test
+    fun formatsAndKeepsFocus() =
+        runComposeUiTest {
+            showTalks()
+            onNodeWithText("コメント").performClick()
+            onField().performTextInput("重要")
+            onField().performTextInputSelection(TextRange(0, 2))
+
+            onNodeWithContentDescription("太字").performClick()
+
+            assertEquals("**重要**", fieldText())
+            onField().assertIsFocused()
+        }
+
+    /** 候補は入力欄の外へはみ出して重なる。はみ出した所も押せる */
+    @Test
+    fun mentionsPerson() =
+        runComposeUiTest {
+            showTalks()
+            onNodeWithText("コメント").performClick()
+            onField().performTextInput("cc @")
+            waitForIdle()
+            assertEquals(TalkAction.FindPeople(""), performed.last())
+            onNodeWithText("ritsu").assertDoesNotExist()
+
+            runOnIdle { state = state.copy(people = people) }
+            onNodeWithText("hana-k", index = 0).assertExists()
+            onField().performTextInput("r")
+            waitForIdle()
+            assertEquals(TalkAction.FindPeople("r"), performed.last())
+            onNodeWithText("ritsu").assertIsDisplayed()
+            onNodeWithText("ritsu").performClick()
+
+            assertEquals("cc @ritsu ", fieldText())
+            onNodeWithText("ritsu").assertDoesNotExist()
+            onField().assertIsFocused()
+        }
+
+    @Test
+    fun mentionsPersonWhileExpanded() =
+        runComposeUiTest {
+            showTalks()
+            state = state.copy(people = people)
+            onNodeWithText("コメント").performClick()
+            onNodeWithContentDescription("広げる").performClick()
+            onField().performTextInput("@")
+
+            onNodeWithText("ren-m").assertIsDisplayed()
+            onNodeWithText("ren-m").performClick()
+
+            assertEquals("@ren-m ", fieldText())
+        }
+
     /** 返信を書いている画面を `build/screens/transition-talk-*.png` に描く。合否は判定しない */
     @Test
     fun rendersReply() =
@@ -139,6 +195,11 @@ class TalkScreenTest {
             onNodeWithContentDescription("広げる").performClick()
             waitForIdle()
             saveFrames("transition-talk-reply-expanded", 50)
+            runOnIdle { state = state.copy(people = people) }
+            goBack()
+            onField().performTextInput(" @")
+            waitForIdle()
+            saveFrames("transition-talk-mention", 50)
         }
 
     private fun ComposeUiTest.showTalks() =
@@ -193,6 +254,14 @@ class TalkScreenTest {
             place = TalkPlace(DiffPosition("a.kt", DiffSide.After, index), index..index, listOf("val a = $index")),
             canReply = true,
             canResolve = true,
+        )
+
+    private val people =
+        listOf(
+            Person("hana-k", "花", null, Person.Role.Author),
+            Person("ren-m", "蓮", null, Person.Role.Reviewer),
+            Person("aoi-s", "葵", null, Person.Role.Participant),
+            Person("ritsu", null, null),
         )
 
     private companion object {

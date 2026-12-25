@@ -40,8 +40,11 @@ import dev.clomie.octavo.core.editor.EditorField
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorPanel
 import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.editor.FormatBar
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.mention.MentionBox
+import dev.clomie.octavo.core.mention.Person
 
 /** GitHub に送る文を書く。[replyTo] は返信する相手のコメントで、PR 全体へのコメントでは null */
 @Composable
@@ -51,6 +54,8 @@ internal fun TalkEditor(
     canSend: Boolean,
     onSend: (String) -> Unit,
     onClose: () -> Unit,
+    people: List<Person>,
+    onFindPeople: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
@@ -72,7 +77,8 @@ internal fun TalkEditor(
             glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
         )
         if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions)
-        EditorField(draft, field, size) {
+        MentionBox(draft, people, isFilled = size.isExpanded, onFindPeople) { EditorField(draft, field, size) }
+        FormatBar(draft, Modifier.padding(top = 2.dp)) {
             PillButton(
                 onClick = { onSend(draft.text.toString()) },
                 enabled = canSend && draft.text.isNotBlank(),

@@ -59,14 +59,14 @@ fun EditorPanel(
     )
 }
 
-/** 文を書く欄。[button] は欄の右下に置き、長い文でも文字が隠れないように、文字の下の行に並べる */
+/** 文を書く欄。[button] があれば欄の右下に置き、長い文でも文字が隠れないように、文字の下の行に並べる */
 @Composable
 fun EditorField(
     draft: TextFieldState,
     focus: FocusRequester,
     size: EditorSize,
     modifier: Modifier = Modifier,
-    button: @Composable () -> Unit,
+    button: (@Composable () -> Unit)? = null,
 ) {
     val colors = OctavoTheme.colors
     BasicTextField(
@@ -95,7 +95,7 @@ fun EditorField(
                     }
                     field()
                 }
-                Box(Modifier.align(Alignment.End)) { button() }
+                if (button != null) Box(Modifier.align(Alignment.End)) { button() }
             }
         },
     )

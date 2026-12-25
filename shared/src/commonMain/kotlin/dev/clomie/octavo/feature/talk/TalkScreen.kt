@@ -141,6 +141,8 @@ fun TalkScreen(
                     canSend = !state.progress.isChanging,
                     onSend = { onPerform(TalkAction.Send(to, it)) },
                     onClose = writing::stop,
+                    people = state.people,
+                    onFindPeople = { onPerform(TalkAction.FindPeople(it)) },
                     actions = actions,
                 )
             }

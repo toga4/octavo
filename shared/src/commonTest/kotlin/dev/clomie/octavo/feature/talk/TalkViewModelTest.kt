@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.markdown.tasks
+import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -149,6 +150,17 @@ class TalkViewModelTest : ViewModelTest() {
             assertEquals(emptyList(), failed.unresolved)
         }
 
+    @Test
+    fun findsPeopleToMention() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.perform(TalkAction.FindPeople("r"))
+
+            val found = viewModel.state.first { it.people.size == 2 }
+            assertEquals(listOf("hana-k", "ritsu"), found.people.map { it.login })
+        }
+
     @IgnorableReturnValue
     private suspend fun TalkViewModel.load(): TalkUiState {
         refresh(byUser = false)
@@ -175,6 +187,8 @@ class TalkViewModelTest : ViewModelTest() {
         val gitHub =
             fakeGitHub { body ->
                 if (isOffline) throw IOException("接続できない")
+                if ("mentionableUsers" in body) return@fakeGitHub MENTIONABLE
+                if ("participants" in body) return@fakeGitHub RELATED
                 if ("mutation" in body) {
                     sent += body
                     val text = Body.find(body)?.groupValues?.get(1)
@@ -192,7 +206,7 @@ class TalkViewModelTest : ViewModelTest() {
                 error?.let { """{"errors": [{"message": "$it"}]}""" }
                     ?: """{"data": {"repository": {"pullRequest": {"list": $list}}}}"""
             }
-        return TalkViewModel(PullRequestRef("toga4", "octavo", 42), TalkApi(gitHub))
+        return TalkViewModel(PullRequestRef("toga4", "octavo", 42), TalkApi(gitHub), PeopleApi(gitHub))
     }
 
     private fun comment() =
@@ -212,6 +226,12 @@ class TalkViewModelTest : ViewModelTest() {
 
     private companion object {
         val THREAD = Recipient.Thread("thread")
+        const val MENTIONABLE =
+            """{"data": {"viewer": {"login": "me"},
+                "repository": {"mentionableUsers": {"nodes": [{"login": "ritsu"}]}}}}"""
+        const val RELATED =
+            """{"data": {"viewer": {"login": "me"},
+                "repository": {"pullRequest": {"author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
         val Body = Regex(""""body":"([^"]*)"""")
     }
 }

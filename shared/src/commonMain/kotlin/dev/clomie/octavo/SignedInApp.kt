@@ -140,7 +140,7 @@ private fun TalkEntry(
     navigator: Navigator,
 ) {
     TalkRoute(
-        viewModel = viewModel { TalkViewModel(route.ref, container.talkApi) },
+        viewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onCopy = container.platform::copyText,

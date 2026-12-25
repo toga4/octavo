@@ -8,6 +8,9 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.markdown.untoggleTask
+import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.mention.PeopleFinder
+import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,11 +21,15 @@ import kotlinx.coroutines.flow.update
 class TalkViewModel(
     private val ref: PullRequestRef,
     private val api: TalkApi,
+    peopleApi: PeopleApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(TalkUiState(ref))
     val state: StateFlow<TalkUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    private val finder =
+        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
     /** [byUser] が false のときは、表示中の会話を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
@@ -35,6 +42,7 @@ class TalkViewModel(
             is TalkAction.ToggleTask -> toggleTask(action.post, action.index)
             is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
             is TalkAction.Send -> send(action.to, action.text)
+            is TalkAction.FindPeople -> finder.find(action.word)
             TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
     }
@@ -104,6 +112,8 @@ data class TalkUiState(
     val progress: Progress = Progress(),
     /** 文を送り終えた相手。書きかけの文を空にするまで残す */
     val sentTo: Recipient? = null,
+    /** 見つけたメンションの候補 */
+    val people: List<Person> = emptyList(),
 ) {
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
 

@@ -19,6 +19,11 @@ sealed interface TalkAction {
         val text: String,
     ) : TalkAction
 
+    /** 名前が [word] に合う、メンションの候補を探す */
+    data class FindPeople(
+        val word: String,
+    ) : TalkAction
+
     /** [TalkUiState.sentTo] を受けて、書きかけの文を空にした */
     data object DraftCleared : TalkAction
 }
