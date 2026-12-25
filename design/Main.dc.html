@@ -26,6 +26,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-if value="{{pr.mine}}" hint-placeholder-val="{{true}}"><a href="Recheck.dc.html" style="height: 40px; display: flex; align-items: center; padding: 0 10px; font-size: 12.5px; font-weight: 500; color: var(--sub)">再確認</a></sc-if>
 </header>
 
+<sc-if value="{{stale}}" hint-placeholder-val="{{false}}"><button onClick="{{renew}}" style="position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 4; min-height: 34px; padding: 0 15px 0 12px; border-radius: 17px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: var(--tx); color: var(--bg); box-shadow: 0 6px 20px rgba(0,0,0,.45); white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"></path></svg>新しいコミット</button></sc-if>
 <div style="flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--ln)">
 <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
 <section style="border-bottom: 1px solid var(--ln)">
@@ -103,7 +104,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
 const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else|export|function|const|if)$/;
 const A = [
@@ -255,7 +256,7 @@ class Component extends DCLogic {
     const c = st.notes.length, done = Object.values(st.viewed).filter(Boolean).length;
     return {
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5h16v11H11l-4 4v-4H4z' : 'M9 5h11v11h-1M14.500 16H11l-4 4v-4H4V5M3 3l18 18' },
-      files, pr, themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
+      files, pr, stale: st.stale ?? this.props.stale === 'yes', renew: () => set({ stale: false }), themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
       wrapLabel: wrap ? '折返し' : '横送り',
       wrapIcon: wrap ? 'M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4' : 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
