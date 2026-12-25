@@ -115,6 +115,8 @@ tasks.named("jvmTest") {
         .files(fileTree("src"), rootProject.file("androidApp/src/main/AndroidManifest.xml"))
         .withPropertyName("inspectedSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // 宣言しないと、テストの結果をキャッシュから戻したときに、前に描いた古い画像が残る
+    outputs.dir(layout.buildDirectory.dir("screens")).withPropertyName("screens")
 }
 
 // 図を描く Mermaid と、数式を描く MathJax。Maven には新しい版が無いため、npm の配布物から取り出す。
