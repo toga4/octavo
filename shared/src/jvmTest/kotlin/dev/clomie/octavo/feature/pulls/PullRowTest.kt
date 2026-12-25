@@ -74,7 +74,7 @@ class PullRowTest {
             val repository = onNodeWithText("octavo #42", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val mark = onNodeWithContentDescription("CI が失敗", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val name = onNodeWithText("lint", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val stats = onNodeWithText("+1 −0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val stats = onNodeWithText("+1 -0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             assertTrue(repository.right <= mark.left, "印が repo の前にある")
             assertTrue(mark.right <= name.left, "失敗したチェックの名前が、印の後ろに続いていない")
             assertTrue(name.right <= stats.left, "失敗したチェックの名前が、追加と削除の数の前にない")

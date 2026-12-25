@@ -1,10 +1,14 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEvent
@@ -286,6 +291,105 @@ class DiffScreenTest : DiffScreenFixture() {
                 onRoot().fetchSemanticsNode().boundsInRoot.height - list().fetchSemanticsNode().boundsInRoot.bottom
             assertTrue(editor <= 140f, "入力欄の高さが $editor dp ある")
         }
+
+    @Test
+    fun growsEditorWithTextAndKeepsSelectedLineVisible() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            val low = editorHeight()
+
+            onNodeWithContentDescription("コメント").performTextInput(LONG_NOTE)
+            waitForIdle()
+
+            assertTrue(editorHeight() > low + 100f, "文に合わせて高くならない")
+            onNode(isSelected()).assertIsDisplayed()
+            onNodeWithText("追加").assertIsDisplayed()
+        }
+
+    @Test
+    fun expandsEditorAndKeepsDraftAndPosition() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            waitForIdle()
+            val before = onNode(isSelected()).fetchSemanticsNode().boundsInRoot
+
+            onNodeWithContentDescription("広げる").performClick()
+            list().assertDoesNotExist()
+            onNodeWithContentDescription("コメント").assertIsFocused()
+            onNodeWithContentDescription("コメント").performTextInput("。")
+            // 差分が見えない間も、何について書いているかが分かる
+            onNodeWithText("Feature1.kt", substring = true).assertIsDisplayed()
+            onNodeWithText("val item8 = ", substring = true).assertIsDisplayed()
+
+            // 「戻る」では、選んだ行を解除せずに、元の大きさに戻す
+            runOnIdle { back.backStarted(NavigationEvent()) }
+            runOnIdle { back.backCompleted() }
+            waitForIdle()
+            onNodeWithContentDescription("コメント").assertTextEquals("ここを直して。", includeEditableText = true)
+            assertEquals(before, onNode(isSelected()).fetchSemanticsNode().boundsInRoot)
+        }
+
+    @Test
+    fun dragsEditorEdge() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            waitForIdle()
+            val low = editorHeight()
+
+            // 引いている途中で一覧が消えても、同じ指の動きに付いてくる
+            val header = onNodeWithContentDescription("広げる").fetchSemanticsNode().boundsInRoot
+            onRoot().performTouchInput {
+                down(Offset(200f, header.center.y))
+                repeat(10) { moveBy(Offset(0f, -20f)) }
+                up()
+            }
+            waitForIdle()
+            assertTrue(editorHeight() in low + 150f..low + 200f, "$low から ${editorHeight()} になった")
+            onNode(isSelected()).assertIsDisplayed()
+
+            onRoot().performTouchInput {
+                down(Offset(200f, onEditorEdge()))
+                repeat(20) { moveBy(Offset(0f, -40f)) }
+                up()
+            }
+            waitForIdle()
+            onNodeWithContentDescription("元の大きさに戻す").assertIsDisplayed()
+
+            onRoot().performTouchInput {
+                down(Offset(200f, 20f))
+                repeat(10) { moveBy(Offset(0f, 30f)) }
+                up()
+            }
+            waitForIdle()
+            onNodeWithContentDescription("広げる").assertIsDisplayed()
+            onNode(isSelected()).assertIsDisplayed()
+        }
+
+    /** 長いコメントを書いている画面を `build/screens/transition-diff-note-*.png` に描く。合否は判定しない */
+    @Test
+    fun rendersLongNote() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            onNodeWithContentDescription("コメント").performTextInput(LONG_NOTE)
+            waitForIdle()
+            saveFrames("transition-diff-note", 50)
+            onNodeWithContentDescription("広げる").performClick()
+            waitForIdle()
+            saveFrames("transition-diff-note-expanded", 50)
+        }
+
+    private fun ComposeUiTest.editorHeight() = onRoot().fetchSemanticsNode().boundsInRoot.height - onEditorEdge()
+
+    /** 入力欄の上の端の、見出しの高さの中央 */
+    private fun ComposeUiTest.onEditorEdge() =
+        onNodeWithContentDescription("広げる")
+            .fetchSemanticsNode()
+            .boundsInRoot.center.y
 
     @IgnorableReturnValue
     private fun ComposeUiTest.openTree() = onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()

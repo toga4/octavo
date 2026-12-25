@@ -182,6 +182,25 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
             assertTrue(inserted[2].startsWith("        val item10"), inserted[2])
         }
 
+    /** 欄を広げると、文字を選んだ差分が隠れる。選択も解除し、見えない文字を欄に入れるボタンを残さない */
+    @Test
+    fun clearsTextSelectionWhenEditorIsExpanded() =
+        runComposeUiTest {
+            showDiff()
+            tap(row(8))
+            longPress(row(8), WORD_X)
+            waitForIdle()
+            insertButton("val").assertExists()
+
+            onNodeWithContentDescription("広げる").performClick()
+            waitForIdle()
+
+            insertButton("val").assertDoesNotExist()
+            onNodeWithContentDescription("元の大きさに戻す").performClick()
+            waitForIdle()
+            insertButton("val").assertDoesNotExist()
+        }
+
     @Test
     fun onlyClearsTextSelectionOnTap() =
         runComposeUiTest {
