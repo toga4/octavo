@@ -10,6 +10,8 @@ import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.allChecks
+import dev.clomie.octavo.core.github.get
+import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.text.takeWhole
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

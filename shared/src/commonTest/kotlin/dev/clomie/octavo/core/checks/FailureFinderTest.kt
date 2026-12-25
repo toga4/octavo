@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.checks
 
 import dev.clomie.octavo.core.notes.FailedCheck
+import dev.clomie.octavo.fakeRestGitHub
+import dev.clomie.octavo.status
 import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -73,7 +75,7 @@ class FailureFinderTest {
 
     private suspend fun TestScope.finder(): FailureFinder {
         val gitHub =
-            checksGitHub { request, body ->
+            fakeRestGitHub { request, body ->
                 val path = request.url.encodedPath
                 if (unreachable?.let(path::endsWith) == true) throw IOException("接続できない")
                 val job = Job.find(path)?.groupValues?.get(1)

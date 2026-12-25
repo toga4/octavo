@@ -9,6 +9,8 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.get
+import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.fenced
 import dev.clomie.octavo.core.notes.findIn

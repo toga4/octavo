@@ -10,18 +10,91 @@ internal fun pullResponse(
     checks: String = nodes(),
     labels: String? = null,
     error: String? = null,
+    errorField: String? = null,
     bodyHtml: String = "本文の文章",
+    head: String = "head",
+    merge: MergeAnswer = MergeAnswer(),
 ): String {
-    val errors = error?.let { """, "errors": [{"message": "$it"}]""" }.orEmpty()
+    val path = errorField?.let { """, "path": ["repository", "pullRequest", "$it"]""" }.orEmpty()
+    val errors = error?.let { """, "errors": [{"message": "$it"$path}]""" }.orEmpty()
     return """
-        {"data": {"repository": {"pullRequest": {
+        {"data": {"repository": {
+          "viewerPermission": ${merge.permission.quoted()}, "viewerDefaultMergeMethod": "${merge.preferredMethod}",
+          "mergeCommitAllowed": ${"MERGE" in merge.methods}, "squashMergeAllowed": ${"SQUASH" in merge.methods},
+          "rebaseMergeAllowed": ${"REBASE" in merge.methods},
+          "pullRequest": {
+          "mergeStateStatus": "${merge.state}", "isInMergeQueue": ${merge.isInQueue},
+          "isMergeQueueEnabled": ${merge.usesQueue},
+          "viewerCanMergeAsAdmin": ${merge.canMergeAsAdmin}, "approvals": ${nodes(*merge.approvals())},
+          "baseRef": {"rules": ${nodes(*merge.rules.toTypedArray())}, "branchProtectionRule": ${merge.protection},
+            "refUpdateRule": ${merge.updateRule}},
           "id": "pull-1", "title": "差分を読みやすくする", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "state": "$state", "isDraft": $isDraft,
           "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
-          "headRefName": "line-display", "headRefOid": "head", "baseRefName": "main",
+          "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "main",
           "viewerCanUpdate": true, "viewerCanReact": true, "viewerDidAuthor": true,
-          "reviewDecision": ${reviewDecision?.let { "\"$it\"" }},
-          "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes()}, "commits": {"totalCount": 3},
+          "reviewDecision": ${reviewDecision.quoted()},
+          "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(*merge.threads())}, "commits": {"totalCount": 3},
           "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}
         }}}$errors}
     """
 }
+
+/** 概要の問い合わせへの応答のうち、マージできるかにかかわる項目 */
+internal class MergeAnswer(
+    val state: String = "CLEAN",
+    val permission: String? = "ADMIN",
+    val methods: Set<String> = setOf("MERGE"),
+    val preferredMethod: String = "MERGE",
+    val isInQueue: Boolean = false,
+    val usesQueue: Boolean = false,
+    val canMergeAsAdmin: Boolean = false,
+    private val approvalCount: Int = 0,
+    private val unresolvedCount: Int = 0,
+    val rules: List<String> = emptyList(),
+    val protection: String? = null,
+    val updateRule: String? = null,
+) {
+    fun approvals() = Array(approvalCount) { """{"state": "APPROVED"}""" }
+
+    fun threads() = Array(unresolvedCount) { """{"isResolved": false}""" }
+}
+
+/** ルールセットのルール 1 つ。ルールセットの名前は、番号から決める */
+internal fun rule(
+    type: String,
+    ruleset: Int = 1,
+    parameters: String? = "{}",
+) =
+    """{"type": "$type", "parameters": $parameters, "repositoryRuleset": {"databaseId": $ruleset, "name": "ruleset $ruleset"}}"""
+
+internal fun reviewRule(
+    approvals: Int,
+    ruleset: Int = 1,
+    requiresResolution: Boolean = false,
+    methods: String = """"MERGE", "SQUASH", "REBASE"""",
+) = rule(
+    "PULL_REQUEST",
+    ruleset,
+    """{"requiredApprovingReviewCount": $approvals, "requireCodeOwnerReview": false, "requireLastPushApproval": false,
+    "requiredReviewers": [], "requiredReviewThreadResolution": $requiresResolution, "allowedMergeMethods": [$methods]}""",
+)
+
+internal fun checkRule(
+    vararg contexts: String,
+    ruleset: Int = 1,
+    isStrict: Boolean = false,
+) = rule(
+    "REQUIRED_STATUS_CHECKS",
+    ruleset,
+    """{"strictRequiredStatusChecksPolicy": $isStrict,
+    "requiredStatusChecks": [${contexts.joinToString { """{"context": "$it"}""" }}]}""",
+)
+
+internal fun checkRun(
+    name: String,
+    conclusion: String?,
+    isRequired: Boolean = false,
+) = """{"__typename":"CheckRun","name":"$name","status":"${if (conclusion == null) "IN_PROGRESS" else "COMPLETED"}",
+    "conclusion":${conclusion.quoted()},"startedAt":"2026-01-01T00:00:00Z","isRequired":$isRequired}"""
+
+private fun String?.quoted() = this?.let { "\"$it\"" }

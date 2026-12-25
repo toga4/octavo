@@ -4,16 +4,16 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.ChecksPull
 import dev.clomie.octavo.core.checks.appCheck
-import dev.clomie.octavo.core.checks.checksGitHub
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
-import dev.clomie.octavo.core.checks.status
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
+import dev.clomie.octavo.status
 import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -358,7 +358,7 @@ class ChecksViewModelTest : ViewModelTest() {
 
     private suspend fun viewModel(): ChecksViewModel {
         val gitHub =
-            checksGitHub { request, body ->
+            fakeRestGitHub { request, body ->
                 val kind = kindOf(request, body)
                 requests += kind
                 if (isOffline && kind.endsWith("/annotations")) throw IOException("接続できない")

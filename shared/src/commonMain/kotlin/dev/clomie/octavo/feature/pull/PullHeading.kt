@@ -71,7 +71,15 @@ internal fun BranchLine(
         modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 7.dp),
     ) {
         // 長い名前どうしは、残りの幅を分け合って末尾を省く
-        BranchName(pull.base, colors.subtle, Modifier.weight(1f, fill = false))
+        BranchName(
+            pull.base,
+            if (pull.isBaseFrozen) colors.removed else colors.subtle,
+            Modifier.weight(1f, fill = false),
+        ) {
+            if (pull.isBaseFrozen) {
+                GlyphIcon(Glyph.Forbidden, "更新は禁止", size = 12.dp, tint = colors.removed, strokeWidth = 2.6f)
+            }
+        }
         GlyphIcon(Glyph.Into, "へマージ", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
         BranchName(
             pull.head,
