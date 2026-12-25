@@ -1,0 +1,32 @@
+# 使い捨て。アプリの手動実行を、実際の GitHub で試すためのもの
+name: Scratch
+on:
+  push:
+    branches: [scratch-actions]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 上げる版
+        required: true
+        type: choice
+        options: [patch, minor, major]
+      note:
+        description: 変更の説明
+        default: 1.10
+      count:
+        type: number
+        default: 3
+      dry-run:
+        description: 公開せずに確かめる
+        type: boolean
+        default: true
+      place:
+        type: environment
+permissions: {}
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          INPUTS: ${{ toJSON(inputs) }}
+        run: echo "$INPUTS"
