@@ -177,6 +177,7 @@ class IssueScreens {
         readMarkdown(body),
         Reactions(id, reactions.toList(), canReact = true),
         EditableBody(EditableBody.Kind.Comment, id),
+        isMine = author == me,
     )
 
     private companion object {

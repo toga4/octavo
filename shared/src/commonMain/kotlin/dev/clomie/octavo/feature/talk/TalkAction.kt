@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.talk
 
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 会話の画面での操作 */
@@ -26,13 +27,18 @@ sealed interface TalkAction {
     ) : TalkAction
 
     data class Send(
-        val to: Recipient,
+        val to: Recipient.NewPost,
         val text: String,
     ) : TalkAction
 
     /** 名前が [word] に合う、メンションの候補を探す */
     data class FindPeople(
         val word: String,
+    ) : TalkAction
+
+    /** コメントを書き換える */
+    data class Edit(
+        val action: SourceAction,
     ) : TalkAction
 
     /** [TalkUiState.sentTo] を受けて、書きかけの文を空にした */

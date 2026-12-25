@@ -33,16 +33,20 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.OctavoTheme
 
 /**
- * 画面の下に置く、文を書く枠。[EditorHeader] と [EditorField] を並べる。
+ * 画面の下に置く、文を書く枠。[top]・[field]・[bar] を上から並べる。
  *
+ * [top] には [EditorHeader] を、[field] には [EditorField] を置く。
+ * 欄を広げても [bar] のボタンが隠れないように、[field] には、ほかの 2 つを置いた残りの高さだけを渡す。
  * 「戻る」の操作では、広げていれば元の大きさに戻し、そうでなければ [onBack] を呼ぶ。
  */
 @Composable
 fun EditorPanel(
     size: EditorSize,
     onBack: () -> Unit,
+    top: @Composable ColumnScope.() -> Unit,
+    field: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
+    bar: @Composable () -> Unit = {},
 ) {
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
@@ -55,8 +59,11 @@ fun EditorPanel(
                 .background(OctavoTheme.colors.raised, if (size.isExpanded) RectangleShape else PanelShape)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                 .padding(start = 12.dp, bottom = 12.dp),
-        content = content,
-    )
+    ) {
+        top()
+        Box(Modifier.weight(1f, fill = false)) { field() }
+        bar()
+    }
 }
 
 /** 文を書く欄。[button] があれば欄の右下に置き、長い文でも文字が隠れないように、文字の下の行に並べる */
@@ -66,6 +73,7 @@ fun EditorField(
     focus: FocusRequester,
     size: EditorSize,
     modifier: Modifier = Modifier,
+    label: String = "コメント",
     button: (@Composable () -> Unit)? = null,
 ) {
     val colors = OctavoTheme.colors
@@ -80,7 +88,7 @@ fun EditorField(
                 .padding(end = 10.dp)
                 .editorHeight(size)
                 .focusRequester(focus)
-                .semantics { contentDescription = "コメント" },
+                .semantics { contentDescription = label },
         decorator = { field ->
             Column(
                 Modifier
@@ -91,7 +99,7 @@ fun EditorField(
             ) {
                 Box(Modifier.weight(1f, fill = size.isFixed).padding(end = 4.dp)) {
                     if (draft.text.isEmpty()) {
-                        Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
+                        Text(label, style = OctavoTheme.type.body, color = colors.subtle)
                     }
                     field()
                 }
@@ -102,4 +110,6 @@ fun EditorField(
 }
 
 private val PanelShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
-private val FieldShape = RoundedCornerShape(9.dp)
+
+/** 文を書く欄の形 */
+internal val FieldShape = RoundedCornerShape(9.dp)

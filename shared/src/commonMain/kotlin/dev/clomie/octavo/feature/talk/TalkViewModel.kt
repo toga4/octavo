@@ -10,8 +10,10 @@ import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceEditing
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
@@ -34,6 +36,15 @@ class TalkViewModel(
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { talks -> mutableState.update { it.copy(talks = talks) } }
 
+    private val sources =
+        SourceEditing(
+            api.sources,
+            tasks,
+            reload = changes::reload,
+            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
+            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+        )
+
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
@@ -50,6 +61,7 @@ class TalkViewModel(
             is TalkAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
             is TalkAction.Send -> send(action.to, action.text)
             is TalkAction.FindPeople -> finder.find(action.word)
+            is TalkAction.Edit -> sources.perform(action.action)
             TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
     }
@@ -90,7 +102,7 @@ class TalkViewModel(
     ) { api.setReaction(subjectId, kind, isOn) }
 
     private fun send(
-        to: Recipient,
+        to: Recipient.NewPost,
         text: String,
     ) {
         val body = text.trim()
@@ -108,6 +120,8 @@ data class TalkUiState(
     val ref: PullRequestRef,
     val talks: List<Talk>? = null,
     val progress: Progress = Progress(),
+    /** 書き換えるために読んだ文。入力欄を閉じていれば null */
+    val opened: OpenedSource? = null,
     /** 文を送り終えた相手。書きかけの文を空にするまで残す */
     val sentTo: Recipient? = null,
     /** 見つけたメンションの候補 */

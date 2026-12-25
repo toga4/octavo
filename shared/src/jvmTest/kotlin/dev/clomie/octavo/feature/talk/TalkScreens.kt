@@ -4,10 +4,13 @@ import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -46,15 +49,24 @@ class TalkScreens {
             },
         )
 
+    /** 自分のコメントを直す入力欄 */
+    @Test
+    fun editing() {
+        val mine = talks.flatMap { it.posts }.first { it.isMine }
+        val text = SourceText(title = null, "行番号の列で分かるようにします。\n\n- 追加は `+`\n- 削除は `−`")
+        render("talk-editing", TalkTab.Unresolved, talks, opened = OpenedSource(mine.editableBody!!, text))
+    }
+
     private fun render(
         name: String,
         tab: TalkTab,
         talks: List<Talk>,
+        opened: OpenedSource? = null,
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         TalkScreen(
-            state = TalkUiState(PullRequestRef("toga4", "octavo", 42), talks),
+            state = TalkUiState(PullRequestRef("toga4", "octavo", 42), talks, opened = opened),
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
@@ -135,7 +147,14 @@ class TalkScreens {
         age: Duration,
         body: String,
         vararg reactions: Reaction,
-    ) = Post(author, now - age, readMarkdown(body), Reactions("$author $age", reactions.toList(), canReact = true))
+    ) = Post(
+        author,
+        now - age,
+        readMarkdown(body),
+        Reactions("$author $age", reactions.toList(), canReact = true),
+        EditableBody(EditableBody.Kind.ReviewComment, "$age"),
+        isMine = author == me,
+    )
 
     private fun place(
         name: String,

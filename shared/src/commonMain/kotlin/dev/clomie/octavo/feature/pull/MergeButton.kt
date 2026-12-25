@@ -102,13 +102,13 @@ internal fun MergeButton(
                 .background(look.container(colors))
                 .border(1.5.dp, if (look == MergeLook.Allowed) colors.subtle else Color.Transparent, CircleShape),
     ) {
-        if (status.canBypass) Lock(merging.isUnlocked, enabled, onToggle = { onPerform(PullAction.ToggleLock) })
+        if (status.canBypass) Lock(merging.isUnlocked, enabled, onToggle = { onPerform(MergeAction.ToggleLock) })
         Row(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .clickable(enabled = enabled, role = Role.Button) { onPerform(PullAction.PressMerge) }
+                    .clickable(enabled = enabled, role = Role.Button) { onPerform(MergeAction.Press) }
                     .semantics(mergeDescendants = true) {
                         contentDescription = "マージ"
                         if (look == MergeLook.Blocked) stateDescription = "できない"
@@ -176,9 +176,9 @@ internal fun MergeConfirmation(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        GlyphButton(Glyph.Close, "マージをやめる", { onPerform(PullAction.LeaveMerge) }, size = 42.dp)
+        GlyphButton(Glyph.Close, "マージをやめる", { onPerform(MergeAction.Leave) }, size = 42.dp)
         val look = MergeLook.of(pull, status, merging)
-        val onClick = { onPerform(PullAction.Merge) }
+        val onClick = { onPerform(MergeAction.Merge) }
         val content: @Composable () -> Unit = {
             GlyphIcon(if (isChanging) Glyph.Running else Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
             // base の名前が長くても、マージの方法は残す

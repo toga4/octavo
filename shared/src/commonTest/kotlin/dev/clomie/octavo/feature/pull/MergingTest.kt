@@ -4,6 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelApi
+import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -48,11 +49,11 @@ class MergingTest : ViewModelTest() {
         runTest {
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
             assertEquals(Merging.Step.Confirming, viewModel.merging.step)
             assertEquals(emptyList(), merges)
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
 
             assertEquals(listOf("""{"sha":"head-1","merge_method":"merge","bypass_rules":false}"""), merges)
@@ -69,8 +70,8 @@ class MergingTest : ViewModelTest() {
         runTest {
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.PressMerge)
-            repeat(2) { viewModel.perform(PullAction.Merge) }
+            viewModel.perform(MergeAction.Press)
+            repeat(2) { viewModel.perform(MergeAction.Merge) }
             advanceUntilIdle()
 
             assertEquals(1, merges.size)
@@ -82,14 +83,14 @@ class MergingTest : ViewModelTest() {
             answer = blocked
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             assertEquals(Merging.Step.Explaining, viewModel.merging.step)
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
             assertEquals(emptyList(), merges)
 
             // もう一度押すと、閉じる
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             assertEquals(Merging(), viewModel.merging)
         }
 
@@ -100,16 +101,16 @@ class MergingTest : ViewModelTest() {
             answer = bypassable
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.PressMerge)
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
             assertEquals(Merging.Step.Explaining, viewModel.merging.step)
             assertEquals(emptyList(), merges)
 
-            viewModel.perform(PullAction.ToggleLock)
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.ToggleLock)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
             assertContains(merges.single(), """"bypass_rules":true""")
         }
@@ -120,9 +121,9 @@ class MergingTest : ViewModelTest() {
             answer = blocked
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.ToggleLock)
-            viewModel.perform(PullAction.PressMerge)
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.ToggleLock)
+            viewModel.perform(MergeAction.Press)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
 
             assertEquals(emptyList(), merges)
@@ -134,10 +135,10 @@ class MergingTest : ViewModelTest() {
             answer = bypassable
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.ToggleLock)
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.ToggleLock)
+            viewModel.perform(MergeAction.Press)
             assertTrue(viewModel.merging.isUnlocked)
-            viewModel.perform(PullAction.LeaveMerge)
+            viewModel.perform(MergeAction.Leave)
 
             assertEquals(Merging(), viewModel.merging)
         }
@@ -149,7 +150,7 @@ class MergingTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             answer = MergeAnswer("BLOCKED", rules = listOf(rule("UPDATE")))
 
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
             assertEquals(Merging.Step.Explaining, viewModel.merging.step)
 
@@ -166,9 +167,9 @@ class MergingTest : ViewModelTest() {
             answer = bypassable
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.ToggleLock)
+            viewModel.perform(MergeAction.ToggleLock)
             checks = nodes(checkRun("lint", "FAILURE", isRequired = true))
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
 
             assertEquals(Merging(Merging.Step.Explaining), viewModel.merging)
@@ -181,10 +182,10 @@ class MergingTest : ViewModelTest() {
             answer = bypassable
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.ToggleLock)
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.ToggleLock)
+            viewModel.perform(MergeAction.Press)
             checks = nodes(checkRun("lint", "FAILURE", isRequired = true))
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
 
             assertEquals(emptyList(), merges)
@@ -197,7 +198,7 @@ class MergingTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             head = "head-2"
 
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
 
             assertEquals(Merging(), viewModel.merging)
@@ -210,10 +211,10 @@ class MergingTest : ViewModelTest() {
             refusal = "At least 1 approving review is required."
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.ToggleLock)
-            viewModel.perform(PullAction.PressMerge)
+            viewModel.perform(MergeAction.ToggleLock)
+            viewModel.perform(MergeAction.Press)
             advanceUntilIdle()
-            viewModel.perform(PullAction.Merge)
+            viewModel.perform(MergeAction.Merge)
             advanceUntilIdle()
 
             assertEquals(refusal, viewModel.state.value.error)
@@ -277,6 +278,7 @@ class MergingTest : ViewModelTest() {
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
                 JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
+                PeopleApi(gitHub),
             )
         viewModel.refresh(byUser = false)
         val _ = viewModel.state.first { it.pull != null && it.progress == Progress() }

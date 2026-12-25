@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.setReaction
@@ -26,6 +27,8 @@ import kotlinx.serialization.json.put
 class TalkApi(
     private val gitHub: GitHubClient,
 ) {
+    val sources = SourceApi(gitHub)
+
     /** コードへのコメントと PR 全体へのコメントを、始まった順に返す */
     suspend fun load(ref: PullRequestRef): List<Talk> =
         coroutineScope {
@@ -48,7 +51,7 @@ class TalkApi(
     /** GitHub に [text] を書き込む */
     suspend fun send(
         ref: PullRequestRef,
-        to: Recipient,
+        to: Recipient.NewPost,
         text: String,
     ) = when (to) {
         Recipient.Whole -> {

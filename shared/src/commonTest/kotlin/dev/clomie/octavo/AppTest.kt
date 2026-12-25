@@ -500,7 +500,7 @@ abstract class AppTest {
           "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
           "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
             "id": "comment", "createdAt": "2026-01-02T03:04:05Z", "bodyHTML": "定数にしませんか?",
-            "isMinimized": false, "viewerCanUpdate": false, "viewerCanReact": true, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
+            "isMinimized": false, "viewerCanUpdate": false, "viewerDidAuthor": true, "viewerCanReact": true, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
           }]}
         }"""
         const val ENTRIES = """

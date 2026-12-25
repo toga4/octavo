@@ -118,6 +118,7 @@ private fun PullEntry(
                     container.reviewerApi,
                     container.labelApi,
                     container.notes,
+                    container.peopleApi,
                 )
             },
         onBack = navigator::back,

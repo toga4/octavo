@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -96,6 +97,8 @@ val PullState.changes: List<PullChange>
 class PullApi(
     private val gitHub: GitHubClient,
 ) {
+    val sources = SourceApi(gitHub)
+
     suspend fun load(ref: PullRequestRef): Pull {
         val response =
             gitHub.graphql<PullData>(PULL_QUERY) {

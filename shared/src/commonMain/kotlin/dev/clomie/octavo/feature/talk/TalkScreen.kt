@@ -42,12 +42,15 @@ import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
-import dev.clomie.octavo.core.editor.rememberEditorSize
+import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.post.PostEditor
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceEditor
 import dev.clomie.octavo.core.post.WriteBar
+import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -96,9 +99,9 @@ fun TalkScreen(
     val tabs = rememberTabPagerState(TalkTab.entries, initialTab)
     // 種類を切り替えて戻ったときに、見ていた位置を保つ
     val listStates = TalkTab.entries.associateWith { rememberLazyListState() }
-    val writing = rememberWriting(state.sentTo, onFinish = { onPerform(TalkAction.DraftCleared) })
+    val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(TalkAction.DraftCleared) })
     val to = writing.to
-    val editorSize = if (to == null) null else key(to) { rememberEditorSize() }
+    val editorSize = writing.rememberSize()
     // 入力欄を広げている間は、会話を隠す。見ていた位置は listStates に残る
     val showsTalks = editorSize?.isExpanded != true
     Column(
@@ -116,7 +119,7 @@ fun TalkScreen(
                 TabPager(tabs, Modifier.fillMaxSize()) { tab ->
                     val talks = state.of(tab).orEmpty()
                     val list = listStates.getValue(tab)
-                    KeepVisible(list, talks.indexOfFirst { it.isAnsweredBy(to) })
+                    KeepVisible(list, talks.indexOfFirst { it.isTargetOf(to) })
                     LazyColumn(
                         state = list,
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
@@ -129,30 +132,62 @@ fun TalkScreen(
                 }
             }
         }
-        if (to == null || editorSize == null) {
-            WriteBar(onClick = { writing.start(Recipient.Whole) })
-        } else {
-            writing.Draft(to) {
+        Editor(state, writing, editorSize, onPerform, actions)
+    }
+}
+
+/** 画面の下の、新しいコメントを書き始めるボタンか、開いている入力欄 */
+@Composable
+private fun Editor(
+    state: TalkUiState,
+    writing: Writing,
+    size: EditorSize?,
+    onPerform: (TalkAction) -> Unit,
+    actions: MarkdownActions,
+) {
+    val to = writing.to
+    if (to == null || size == null) {
+        WriteBar(onClick = { writing.start(Recipient.Whole) })
+        return
+    }
+    val canSend = !state.progress.isChanging
+    val onFindPeople = { word: String -> onPerform(TalkAction.FindPeople(word)) }
+    writing.Draft(to) {
+        when (to) {
+            is Recipient.NewPost -> {
                 PostEditor(
                     replyTo =
                         state.talks
-                            ?.find { it.isAnsweredBy(to) }
+                            ?.find { it.isTargetOf(to) }
                             ?.posts
                             ?.lastOrNull(),
-                    size = editorSize,
-                    canSend = !state.progress.isChanging,
+                    size = size,
+                    canSend = canSend,
                     onSend = { onPerform(TalkAction.Send(to, it)) },
                     onClose = writing::stop,
                     people = state.people,
-                    onFindPeople = { onPerform(TalkAction.FindPeople(it)) },
+                    onFindPeople = onFindPeople,
                     actions = actions,
+                )
+            }
+
+            is Recipient.Source -> {
+                SourceEditor(
+                    body = to.body,
+                    opened = state.opened,
+                    writing = writing,
+                    size = size,
+                    canSave = canSend,
+                    onPerform = { onPerform(TalkAction.Edit(it)) },
+                    people = state.people,
+                    onFindPeople = onFindPeople,
                 )
             }
         }
     }
 }
 
-/** 入力欄やキーボードで一覧が短くなっても、返信する会話 ([index] 番目) が隠れないように送る。返信していなければ、[index] は負 */
+/** 入力欄やキーボードで一覧が短くなっても、返信か書き換えをする会話 ([index] 番目) が隠れないように送る。無ければ、[index] は負 */
 @Composable
 private fun KeepVisible(
     list: LazyListState,
@@ -161,7 +196,13 @@ private fun KeepVisible(
     if (index >= 0) snapshotFlow { list.layoutInfo.viewportSize.height }.collect { list.showWholeItem(index) }
 }
 
-private fun Talk.isAnsweredBy(to: Recipient?) = to is Recipient.Thread && to.id == id
+/** [to] へ書く文が、この会話への返信か、この会話の中のコメントの書き換えか */
+private fun Talk.isTargetOf(to: Recipient?) =
+    when (to) {
+        null, Recipient.Whole -> false
+        is Recipient.Thread -> to.id == id
+        is Recipient.Source -> posts.any { it.editableBody == to.body }
+    }
 
 enum class TalkTab { Unresolved, All }
 

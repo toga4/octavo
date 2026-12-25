@@ -12,10 +12,16 @@ import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
+import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.mention.PeopleFinder
+import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.notes.unhanded
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.post.OpenedSource
+import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceEditing
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
@@ -38,6 +44,7 @@ class PullViewModel(
     private val reviewerApi: ReviewerApi,
     private val labelApi: LabelApi,
     private val notes: JsonFile<Notes>,
+    peopleApi: PeopleApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullUiState(ref))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
@@ -46,6 +53,18 @@ class PullViewModel(
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { pull -> mutableState.update { it.show(pull) } }
+
+    private val sources =
+        SourceEditing(
+            api.sources,
+            tasks,
+            reload = changes::reload,
+            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
+            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+        )
+
+    private val finder =
+        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
     private val reviewerFinder =
         ChoiceFinder(viewModelScope, search = { word -> reviewerApi.candidates(ref, word) }) { choices ->
@@ -88,11 +107,21 @@ class PullViewModel(
             is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
             PullAction.FindLabels -> labelFinder.find(word = "")
             is PullAction.SetLabel -> setLabel(pull, action.label, action.isOn)
-            PullAction.PressMerge -> pressMerge(pull)
-            PullAction.ToggleLock -> mutableState.update { it.copy(merging = it.merging.toggleLock()) }
-            PullAction.LeaveMerge -> mutableState.update { it.copy(merging = Merging()) }
-            PullAction.Merge -> merge(pull)
+            is PullAction.Edit -> sources.perform(action.action)
+            is PullAction.FindPeople -> finder.find(action.word)
+            PullAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+            is MergeAction -> performOnMerge(pull, action)
         }
+    }
+
+    private fun performOnMerge(
+        pull: Pull,
+        action: MergeAction,
+    ) = when (action) {
+        MergeAction.Press -> pressMerge(pull)
+        MergeAction.ToggleLock -> mutableState.update { it.copy(merging = it.merging.toggleLock()) }
+        MergeAction.Leave -> mutableState.update { it.copy(merging = Merging()) }
+        MergeAction.Merge -> merge(pull)
     }
 
     /** ルールは途中で切り替わることがあるため、押したときに読み直す。結果が変われば [PullUiState.show] が表示を合わせる */
@@ -178,6 +207,12 @@ data class PullUiState(
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),
     val labelChoices: Choices<Label> = Choices(),
+    /** 書き換えるために読んだ文。入力欄を閉じていれば null */
+    val opened: OpenedSource? = null,
+    /** 文を保存し終えた相手。書きかけの文を空にするまで残す */
+    val sentTo: Recipient? = null,
+    /** 見つけたメンションの候補 */
+    val people: List<Person> = emptyList(),
     val progress: Progress = Progress(),
 ) {
     val error: String? get() = progress.error ?: pull?.error

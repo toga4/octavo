@@ -20,6 +20,8 @@ data class Post(
     val reactions: Reactions,
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? = null,
+    /** 自分が書いた文 */
+    val isMine: Boolean = false,
     /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
     val isPending: Boolean = false,
 )
@@ -43,6 +45,7 @@ class PostNode(
     /** GitHub が畳んで見せるコメント */
     val isMinimized: Boolean,
     private val viewerCanUpdate: Boolean,
+    private val viewerDidAuthor: Boolean,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
     /** レビューと、コードへのコメントだけが持つ */
@@ -57,12 +60,13 @@ class PostNode(
             body = readMarkdown(bodyHTML),
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
+            isMine = viewerDidAuthor,
             isPending = state == "PENDING",
         )
 
     companion object {
         const val FIELDS =
-            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate " +
+            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate viewerDidAuthor " +
                 ReactionGroupNode.FIELDS
         const val FIELDS_IN_REVIEW = "$FIELDS state"
         const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"

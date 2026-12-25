@@ -7,12 +7,14 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -70,6 +72,15 @@ class PullScreens {
 
     @Test
     fun draft() = render("pull-draft", draft)
+
+    /** 題名と本文を直す画面 */
+    @Test
+    fun editing() =
+        render(
+            "pull-editing",
+            draft,
+            opened = OpenedSource(draft.editableBody!!, SourceText(draft.title, SOURCE)),
+        )
 
     @Test
     fun open() =
@@ -265,10 +276,20 @@ class PullScreens {
         darkTheme: Boolean = true,
         noteCount: Int = 0,
         merging: Merging = Merging(),
+        opened: OpenedSource? = null,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
-            state = PullUiState(pull.ref, pull, noteCount, merging, candidates, Choices(LABELS, isSearching = false)),
+            state =
+                PullUiState(
+                    pull.ref,
+                    pull,
+                    noteCount,
+                    merging,
+                    candidates,
+                    Choices(LABELS, isSearching = false),
+                    opened,
+                ),
             onRefresh = {},
             onPerform = {},
             onBack = {},
@@ -313,6 +334,12 @@ class PullScreens {
                 ),
                 canReact = true,
             )
+
+        /** 書き換える前の本文 */
+        const val SOURCE =
+            "スマートフォンの縦画面では、長い行が画面に収まらない。\n" +
+                "**折り返し**と横送りを切り替えられるようにし、`LineDisplay` で既定を選ぶ。\n\n" +
+                "- 折り返した続きの行は、元の字下げより深くする\n- [x] 確かめた項目\n- [ ] まだの項目"
 
         /** GitHub の `bodyHTML` と同じ形の本文 */
         val BODY =

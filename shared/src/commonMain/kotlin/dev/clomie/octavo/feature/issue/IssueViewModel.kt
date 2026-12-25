@@ -16,8 +16,10 @@ import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceEditing
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
@@ -41,6 +43,15 @@ class IssueViewModel(
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { issue -> mutableState.update { it.copy(issue = issue) } }
+
+    private val sources =
+        SourceEditing(
+            api.sources,
+            tasks,
+            reload = changes::reload,
+            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
+            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+        )
 
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
@@ -70,6 +81,7 @@ class IssueViewModel(
             is IssueAction.SetAssignee -> setAssignee(issue, action.assignee, action.isOn)
             IssueAction.FindLabels -> labelFinder.find(word = "")
             is IssueAction.SetLabel -> setLabel(issue, action.label, action.isOn)
+            is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
     }
@@ -151,6 +163,8 @@ data class IssueUiState(
     val ref: IssueRef,
     val issue: Issue? = null,
     val progress: Progress = Progress(),
+    /** 書き換えるために読んだ文。入力欄を閉じていれば null */
+    val opened: OpenedSource? = null,
     /** 文を送り終えた相手。書きかけの文を空にするまで残す */
     val sentTo: Recipient? = null,
     /** 見つけたメンションの候補 */
