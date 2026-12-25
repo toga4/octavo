@@ -21,12 +21,18 @@ updates:
       default-days: 7
 
   - package-ecosystem: npm
-    directory: /config/mermaid
+    directory: /config/npm
     schedule:
       interval: weekly
       day: monday
       time: "05:00"
       timezone: Asia/Tokyo
+    groups:
+      # 本体と書体の版をそろえる
+      mathjax:
+        patterns:
+          - "mathjax"
+          - "@mathjax/*"
     cooldown:
       default-days: 7
 

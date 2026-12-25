@@ -35,7 +35,7 @@ internal fun readBlocks(
 }
 
 private fun HtmlNode.Element.isBlock(): Boolean =
-    tag in BlockTags || (tag !in InlineTags && children.any { it is HtmlNode.Element && it.isBlock() })
+    tag in BlockTags || isEquation() || (tag !in InlineTags && children.any { it is HtmlNode.Element && it.isBlock() })
 
 private fun readBlock(
     element: HtmlNode.Element,
@@ -58,6 +58,7 @@ private fun readGitHubBlock(element: HtmlNode.Element): List<MarkdownBlock>? {
     val alert = AlertClasses.entries.firstOrNull { element.hasClass(it.key) }?.value
     return when {
         alert != null -> listOf(readAlert(element, alert))
+        element.isEquation() -> listOf(MarkdownBlock.Equation(readFormula(element)))
         element.hasClass("highlight") -> readHighlight(element)
         element.hasClass("js-suggested-changes-blob") -> listOf(readSuggestion(element))
         element.hasClass("Box") -> readEmbeddedCode(element)

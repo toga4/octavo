@@ -28,38 +28,69 @@ import coil3.compose.AsyncImage
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.color
+import dev.clomie.octavo.core.formula.Formula
+import dev.clomie.octavo.core.formula.FormulaResult
 
 @Composable
 internal fun Spans(
     spans: List<MarkdownSpan>,
     style: TextStyle,
+    actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
     val code = OctavoTheme.type.metaCode.fontFamily
-    val text = remember(spans, colors, code) { buildAnnotatedString { append(spans, colors, code) } }
-    Text(text, modifier, inlineContent = remember(spans) { spans.inlineImages() }, style = style)
+    val formulas = remember(spans) { spans.mapNotNull { it.formula }.distinct() }
+    DrawFormulas(formulas, actions.formulas)
+    val results = formulas.associateWith { actions.formulas[it] }
+    val text = remember(spans, colors, code, results) { buildAnnotatedString { append(spans, colors, code, results) } }
+    val images = remember(spans) { spans.inlineImages() }
+    Text(text, modifier, inlineContent = images + rememberInlineFormulas(results, style), style = style)
 }
 
-/** [code] は、文の中のコードの書体 */
+/** [code] は、文の中のコードの書体で、[formulas] は、数式を描いた結果である */
 internal fun AnnotatedString.Builder.append(
     spans: List<MarkdownSpan>,
     colors: OctavoColors,
     code: FontFamily?,
+    formulas: Map<Formula, FormulaResult?> = emptyMap(),
 ) {
     for (span in spans) {
-        if (span.image?.isInline == true) {
-            appendInlineContent(span.image.url, span.text)
-            continue
-        }
-        val style = span.style.toSpanStyle(colors, code)
-        val url = span.style.url
-        if (url == null) {
-            withStyle(style) { append(span.text) }
-        } else {
-            withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
+        when {
+            span.image?.isInline == true -> appendInlineContent(span.image.url, span.text)
+            span.formula != null -> append(span, span.formula, formulas[span.formula], colors, code)
+            else -> append(span, colors, code)
         }
     }
+}
+
+private fun AnnotatedString.Builder.append(
+    span: MarkdownSpan,
+    colors: OctavoColors,
+    code: FontFamily?,
+) {
+    val style = span.style.toSpanStyle(colors, code)
+    val url = span.style.url
+    if (url == null) {
+        withStyle(style) { append(span.text) }
+    } else {
+        withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
+    }
+}
+
+private fun AnnotatedString.Builder.append(
+    span: MarkdownSpan,
+    formula: Formula,
+    result: FormulaResult?,
+    colors: OctavoColors,
+    code: FontFamily?,
+) = when (result) {
+    is FormulaResult.Drawn -> appendInlineContent(formula.inlineId, span.text)
+
+    FormulaResult.Failed -> append(span.copy(style = span.style.copy(isCode = true)), colors, code)
+
+    // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
+    null -> withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
 }
 
 /** 絵文字などの、文字と同じ行に置く画像 */

@@ -85,6 +85,7 @@ private fun List<MarkdownBlock>.mapItems(transform: (Item) -> Item): List<Markdo
             is MarkdownBlock.Images,
             is MarkdownBlock.Code,
             is MarkdownBlock.Diagram,
+            is MarkdownBlock.Equation,
             MarkdownBlock.Divider,
             -> {
                 block

@@ -48,7 +48,7 @@ internal fun CodeBlock(
     val type = OctavoTheme.type
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colors.surface)) {
         if (code.title.isNotEmpty()) {
-            Spans(code.title, type.meta, Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+            Spans(code.title, type.meta, actions, Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
             HorizontalDivider(color = colors.line)
         }
         WideContent(button = { CopyButton(code.source, actions.onCopy) }) { display ->

@@ -40,6 +40,13 @@ fun installImages(
     SingletonImageLoader.setUnsafe(loader)
 }
 
+/** 通信をせずに、URL の中にある画像だけを、本物の部品でデコードする */
+@OptIn(DelicateCoilApi::class)
+fun installEmbeddedImages(dispatcher: CoroutineDispatcher = Dispatchers.Unconfined) =
+    SingletonImageLoader.setUnsafe(
+        ImageLoader.Builder(PlatformContext.INSTANCE).coroutineContext(dispatcher).build(),
+    )
+
 /** 画像の読み込みとデコードを本物の部品で行い、通信だけを [respond] に替える */
 @OptIn(DelicateCoilApi::class, ExperimentalCoilApi::class)
 fun installImageServer(respond: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =

@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -122,7 +123,7 @@ class PullScreens {
             onOpenChecks = {},
             onOpenInBrowser = {},
             onCopy = {},
-            bodyActions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+            bodyActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = now,
         )
     }

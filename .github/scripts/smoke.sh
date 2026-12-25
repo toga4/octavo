@@ -30,5 +30,5 @@ test_package=dev.clomie.octavo.shared.test
 adb install -t "$(find device-tests -name '*.apk')"
 # am instrument は、テストが失敗しても 0 で終わる
 adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner" | tee smoke/tests.txt
-for image in diagram text; do adb exec-out run-as "$test_package" cat "files/$image.png" > "smoke/$image.png"; done
+for image in diagram formula text; do adb exec-out run-as "$test_package" cat "files/$image.png" > "smoke/$image.png"; done
 grep -q '^OK (' smoke/tests.txt

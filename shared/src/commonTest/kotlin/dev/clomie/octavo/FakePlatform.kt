@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.formula.ScriptException
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.platform.Platform
 import io.ktor.client.engine.mock.MockEngine
@@ -19,6 +20,8 @@ class FakePlatform(
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
+
+    override suspend fun openScriptEngine() = throw ScriptException(UnsupportedOperationException())
 
     override fun openInBrowser(url: String) {
         opened += url

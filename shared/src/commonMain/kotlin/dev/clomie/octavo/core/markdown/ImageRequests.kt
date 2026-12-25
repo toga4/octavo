@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.IntSize
 import coil3.Image
 import coil3.PlatformContext
 import coil3.annotation.ExperimentalCoilApi
@@ -44,10 +45,35 @@ internal fun imageRequest(
         .build()
 }
 
+/**
+ * 見せる大きさ [size] (px) が決まっている SVG の取得。
+ *
+ * GPU によっては、文字のように細かい図形の縁がぎざぎざになる。そのため、CPU で画素に直してから見せる。
+ */
+@Composable
+internal fun rememberDrawnRequest(
+    url: String,
+    size: IntSize,
+): ImageRequest {
+    val context = LocalPlatformContext.current
+    return remember(context, url, size) {
+        ImageRequest
+            .Builder(context)
+            .data(url)
+            .size(size.width, size.height)
+            .decoderFactory(DrawnSvgFactory)
+            .build()
+    }
+}
+
 /** 拡大してもぼやけないように、SVG を画素に直さずに描く */
 @OptIn(ExperimentalCoilApi::class)
 private val SvgFactory =
     SvgDecoder.Factory(parser = { SizedSvg(Svg.Parser.DEFAULT.parse(it)) }, renderToBitmap = false)
+
+@OptIn(ExperimentalCoilApi::class)
+private val DrawnSvgFactory =
+    SvgDecoder.Factory(parser = { SizedSvg(Svg.Parser.DEFAULT.parse(it)) }, renderToBitmap = true)
 
 /**
  * 描く先の大きさに左右されない SVG。

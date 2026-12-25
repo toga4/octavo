@@ -87,7 +87,7 @@ class DiagramBlockTest {
         checkNotNull(DiagramPage.fileOf("${DiagramPage.ORIGIN}/$name")) { name }.read().decodeToString()
 
     private fun ComposeUiTest.show(renderer: DiagramRenderer): MarkdownActions {
-        val actions = MarkdownActions(onCopy = {}, onReload = {}, renderer)
+        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(renderer))
         val blocks =
             readMarkdown("""<section data-type="mermaid"><div data-plain="$SOURCE"></div></section>""")
         setContent { OctavoTheme { MarkdownView(blocks, actions) } }

@@ -39,7 +39,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 /**
  * 本文の中でできる操作と、画面を開いている間の記録。一覧の項目の外で作る。
  *
- * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。[diagramRenderer] が null なら、図の元の文を見せる。
+ * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。
  */
 @Stable
 class MarkdownActions private constructor(
@@ -48,23 +48,32 @@ class MarkdownActions private constructor(
     internal val images: ImageRecords,
     /** 図の文ごとの結果。一覧の項目に戻ったときに、描き終わる前から同じ高さで場所を空ける */
     internal val diagrams: MutableMap<String, DiagramResult>,
+    internal val formulas: FormulaRecords,
     /** チェックボックスを番号で切り替える。null なら、本文を変えられない */
     internal val onToggleTask: ((Int) -> Unit)?,
 ) {
     constructor(
         onCopy: (String) -> Unit,
         onReload: () -> Unit,
-        diagramRenderer: DiagramRenderer?,
-    ) : this(onCopy, diagramRenderer, ImageRecords(onReload), mutableStateMapOf(), onToggleTask = null)
+        renderers: MarkdownRenderers,
+    ) : this(
+        onCopy,
+        renderers.diagram,
+        ImageRecords(onReload),
+        mutableStateMapOf(),
+        FormulaRecords(renderers.formula),
+        onToggleTask = null,
+    )
 
     /** 1 つの本文を変える操作を足す */
     internal fun withTasks(onToggle: ((Int) -> Unit)?) =
-        MarkdownActions(onCopy, diagramRenderer, images, diagrams, onToggle)
+        MarkdownActions(onCopy, diagramRenderer, images, diagrams, formulas, onToggle)
 
-    /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図をもう一度読む */
+    /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図と数式をもう一度読む */
     fun retry() {
         images.retry()
         val _ = diagrams.values.removeAll { it == DiagramResult.Failed }
+        formulas.retry()
     }
 }
 
@@ -104,10 +113,11 @@ private fun Block(
     actions: MarkdownActions,
 ) {
     when (block) {
-        is MarkdownBlock.Heading -> Heading(block)
-        is MarkdownBlock.Paragraph -> Paragraph(block, style)
+        is MarkdownBlock.Heading -> Heading(block, actions)
+        is MarkdownBlock.Paragraph -> Paragraph(block, style, actions)
         is MarkdownBlock.Items -> Items(block, style, actions)
         is MarkdownBlock.Diagram -> DiagramBlock(block, actions)
+        is MarkdownBlock.Equation -> EquationBlock(block, style, actions)
         is MarkdownBlock.Images -> ImagesBlock(block, actions)
         is MarkdownBlock.Table -> TableBlock(block, actions)
         is MarkdownBlock.Quote -> Quote(block, style, actions)
@@ -120,15 +130,18 @@ private fun Block(
 }
 
 @Composable
-private fun Heading(heading: MarkdownBlock.Heading) {
+private fun Heading(
+    heading: MarkdownBlock.Heading,
+    actions: MarkdownActions,
+) {
     val type = OctavoTheme.type
     if (heading.level <= 2) {
         Column(Modifier.padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Spans(heading.text, type.heading.copy(fontSize = 15.5.sp, lineHeight = 22.sp))
+            Spans(heading.text, type.heading.copy(fontSize = 15.5.sp, lineHeight = 22.sp), actions)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
     } else {
-        Spans(heading.text, type.heading.copy(fontSize = 13.5.sp), Modifier.padding(top = 4.dp))
+        Spans(heading.text, type.heading.copy(fontSize = 13.5.sp), actions, Modifier.padding(top = 4.dp))
     }
 }
 
@@ -136,22 +149,24 @@ private fun Heading(heading: MarkdownBlock.Heading) {
 private fun Paragraph(
     paragraph: MarkdownBlock.Paragraph,
     style: TextStyle,
+    actions: MarkdownActions,
 ) {
     when (paragraph.alignment) {
         MarkdownAlignment.Start -> {
-            Spans(paragraph.text, style)
+            Spans(paragraph.text, style, actions)
         }
 
         MarkdownAlignment.Center -> {
             Spans(
                 paragraph.text,
                 style.copy(textAlign = TextAlign.Center),
+                actions,
                 Modifier.fillMaxWidth(),
             )
         }
 
         MarkdownAlignment.End -> {
-            Spans(paragraph.text, style.copy(textAlign = TextAlign.End), Modifier.fillMaxWidth())
+            Spans(paragraph.text, style.copy(textAlign = TextAlign.End), actions, Modifier.fillMaxWidth())
         }
     }
 }
@@ -190,7 +205,7 @@ private fun DetailsBlock(
                     .heightIn(min = 34.dp),
         ) {
             GlyphIcon(Glyph.Next, null, Modifier.rotate(if (isOpen) 90f else 0f), size = 13.dp, strokeWidth = 2.6f)
-            Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold))
+            Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold), actions)
         }
         if (isOpen) Blocks(details.content, style, actions, Modifier.padding(start = 19.dp))
     }

@@ -1,0 +1,10 @@
+{
+  "name": "octavo-npm",
+  "description": "アプリに入れる npm の部品の版。shared/build.gradle.kts が読み、npm の配布物から要るファイルだけを取り出す",
+  "private": true,
+  "dependencies": {
+    "@mathjax/mathjax-newcm-font": "4.1.3",
+    "mathjax": "4.1.3",
+    "mermaid": "13.0.0"
+  }
+}

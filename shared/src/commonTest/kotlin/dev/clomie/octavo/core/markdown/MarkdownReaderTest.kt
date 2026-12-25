@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.markdown
 
 import dev.clomie.octavo.core.diff.SyntaxSpan
+import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
 import dev.clomie.octavo.core.markdown.MarkdownBlock.Item
@@ -199,6 +200,31 @@ class MarkdownReaderTest {
             listOf(paragraph("a b"), paragraph("c"), paragraph("d")),
             readMarkdown("<new-inline>a <x>b</x></new-inline><new-block><div>c</div>d</new-block>"),
         )
+
+    @Test
+    fun readsFormulas() {
+        val html =
+            """
+            <p>幅は <math-renderer class="js-inline-math">${'$'}n &lt; 2^k${'$'}</math-renderer> で、</p>
+            <p>前<math-renderer class="js-display-math">${'$'}${'$'}\frac{a}{b}${'$'}${'$'}</math-renderer>後</p>
+            """
+
+        assertEquals(
+            listOf(
+                Paragraph(
+                    listOf(
+                        MarkdownSpan("幅は "),
+                        MarkdownSpan("${'$'}n < 2^k${'$'}", formula = Formula("n < 2^k", isBlock = false)),
+                        MarkdownSpan(" で、"),
+                    ),
+                ),
+                paragraph("前"),
+                MarkdownBlock.Equation(Formula("\\frac{a}{b}", isBlock = true)),
+                paragraph("後"),
+            ),
+            readMarkdown(html),
+        )
+    }
 
     private fun paragraph(
         text: String,
