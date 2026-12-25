@@ -30,3 +30,18 @@ jobs:
       - env:
           INPUTS: ${{ toJSON(inputs) }}
         run: echo "$INPUTS"
+  pack:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: date > result.txt
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: result-${{ github.run_attempt }}
+          path: result.txt
+          retention-days: 1
+  fails:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
