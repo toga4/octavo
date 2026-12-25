@@ -29,6 +29,12 @@ grep -q 'Octavo' smoke/ui.xml
 test_package=dev.clomie.octavo.shared.test
 adb install -t "$(find device-tests -name '*.apk')"
 # am instrument は、テストが失敗しても 0 で終わる
+for number in {1..40}; do
+  adb exec-out screencap -p > "smoke/frame-$number.png"
+  sleep 1
+done &
 adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner" | tee smoke/tests.txt
+adb shell dumpsys window windows > smoke/windows.txt
+wait
 adb exec-out run-as "$test_package" cat files/diagram.png > smoke/diagram.png
 grep -q '^OK (' smoke/tests.txt

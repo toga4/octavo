@@ -44,15 +44,20 @@ class WebViewDiagramRendererTest {
             val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
             showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
 
-            lateinit var screen: Bitmap
-            waitUntil(timeoutMillis = TIMEOUT_MILLIS) {
-                screen = takeScreen()
-                screen.hasDrawing()
-            }
-
-            save(screen)
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { actions.diagrams[DIAGRAM] != null }
             // 図を描けないと、元の文を見せる。その文を、図と取り違えない
+            assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
             val _ = onNodeWithContentDescription("図").assertIsDisplayed()
+
+            lateinit var screen: Bitmap
+            try {
+                waitUntil(timeoutMillis = DRAWING_MILLIS) {
+                    screen = takeScreen()
+                    screen.hasDrawing()
+                }
+            } finally {
+                save(screen)
+            }
         }
 
     private fun resultOf(source: String): DiagramResult? {
@@ -106,7 +111,8 @@ class WebViewDiagramRendererTest {
 
     private companion object {
         const val DIAGRAM = "graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"
-        const val TIMEOUT_MILLIS = 60_000L
+        const val TIMEOUT_MILLIS = 30_000L
+        const val DRAWING_MILLIS = 15_000L
         const val EDGE_PART = 10
 
         /** 図の枠の線だけでは、この割合に届かない */
