@@ -40,14 +40,14 @@ class GitHubClientTest {
         runTest {
             val engine = engine { respond("""{"data":{"viewer":{"login":"octo"}}}""") }
 
-            val data = client(engine).graphql<ViewerData>("query") { put("first", 3) }.complete()
+            val data = client(engine).graphql<ViewerData>(VIEWER_QUERY) { put("first", 3) }.complete()
 
             val request = engine.requestHistory.single()
             val body = engine.sentBody()
             assertEquals("octo", data.viewer?.login)
             assertEquals("https://api.github.com/graphql", request.url.toString())
             assertEquals("Bearer token-1", request.headers[HttpHeaders.Authorization])
-            assertEquals("query", body.getValue("query").jsonPrimitive.content)
+            assertEquals(VIEWER_QUERY, body.getValue("query").jsonPrimitive.content)
             assertEquals(
                 "3",
                 body
@@ -63,7 +63,7 @@ class GitHubClientTest {
         runTest {
             val client = client(engine { respond("""{"data":{"viewer":null},"errors":[{"message":"no access"}]}""") })
 
-            val response = client.graphql<ViewerData>("query")
+            val response = client.graphql<ViewerData>(VIEWER_QUERY)
 
             assertNull(response.readable.viewer)
             assertEquals("no access", response.error)
@@ -75,7 +75,7 @@ class GitHubClientTest {
         runTest {
             val client = client(engine { respond("""{"data":{"viewer":null},"errors":[{"message":"no access"}]}""") })
 
-            val error = assertFailsWith<GitHubException.Refused> { client.graphql<RequiredViewerData>("query") }
+            val error = assertFailsWith<GitHubException.Refused> { client.graphql<RequiredViewerData>(VIEWER_QUERY) }
 
             assertEquals("no access", error.message)
         }
@@ -101,7 +101,10 @@ class GitHubClientTest {
             for (data in listOf("""{"closePullRequest":null}""", "null")) {
                 val client = client(engine { respond("""{"data":$data,"errors":[{"message":"no access"}]}""") })
 
-                val error = assertFailsWith<GitHubException.Refused> { client.mutate("closePullRequest") {} }
+                val error =
+                    assertFailsWith<GitHubException.Refused> {
+                        client.mutate("closePullRequest") { put("pullRequestId", "pull-1") }
+                    }
 
                 assertEquals("no access", error.message)
             }
@@ -112,7 +115,7 @@ class GitHubClientTest {
         runTest {
             val client = client(engine { respond("""{"message":"Bad credentials"}""", HttpStatusCode.Unauthorized) })
 
-            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>("query") }
+            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>(VIEWER_QUERY) }
 
             assertIs<Session.State.SignedOut>(session.state.value)
             assertNull(store.token)
@@ -129,7 +132,7 @@ class GitHubClientTest {
                     },
                 )
 
-            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>("query") }
+            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>(VIEWER_QUERY) }
 
             assertEquals("token-2", assertIs<Session.State.SignedIn>(session.state.value).token)
             assertEquals("token-2", store.token)
@@ -140,7 +143,7 @@ class GitHubClientTest {
         runTest {
             val client = client(engine { respond("""{"message":"rate limited"}""", HttpStatusCode.Forbidden) })
 
-            val error = assertFailsWith<GitHubException.BadStatus> { client.graphql<ViewerData>("query") }
+            val error = assertFailsWith<GitHubException.BadStatus> { client.graphql<ViewerData>(VIEWER_QUERY) }
 
             assertEquals(403, error.status)
             assertEquals("rate limited", error.message)
@@ -152,7 +155,7 @@ class GitHubClientTest {
             for (response in listOf("<html>", "[]", "{}", """{"data":{}}""")) {
                 val client = client(engine { respond(response) })
 
-                assertFailsWith<GitHubException.Unreadable>(response) { client.graphql<ViewerData>("query") }
+                assertFailsWith<GitHubException.Unreadable>(response) { client.graphql<ViewerData>(VIEWER_QUERY) }
             }
         }
 
@@ -161,7 +164,7 @@ class GitHubClientTest {
         runTest {
             val client = client(engine { throw IOException("unreachable") })
 
-            assertFailsWith<GitHubException.Offline> { client.graphql<ViewerData>("query") }
+            assertFailsWith<GitHubException.Offline> { client.graphql<ViewerData>(VIEWER_QUERY) }
         }
 
     @Test
@@ -186,7 +189,7 @@ class GitHubClientTest {
                     },
                 )
 
-            val requests = (1..REQUESTS).map { async { client.graphql<ViewerData>("query") } }
+            val requests = (1..REQUESTS).map { async { client.graphql<ViewerData>(VIEWER_QUERY) } }
             repeat(MAX_CONCURRENT) { started.receive() }
             // 上限を超える要求は、先の要求が終わるまで送らない
             runCurrent()
@@ -210,6 +213,7 @@ class GitHubClientTest {
     }
 
     private companion object {
+        const val VIEWER_QUERY = "{ viewer { login } }"
         const val REQUESTS = 12
         const val MAX_CONCURRENT = 5
     }

@@ -21,6 +21,15 @@ class EditableBodyTest {
             assertContains(sent.single(), """"input":{"pullRequestReviewCommentId":"body-1","body":"- [x] a"}""")
         }
 
+    /** テストの GitHub が、どの種類の変更もスキーマと照らす */
+    @Test
+    fun sendsEveryKind() =
+        runTest {
+            EditableBody.Kind.entries.forEach { toggle(it) }
+
+            assertEquals(EditableBody.Kind.entries.size, sent.size)
+        }
+
     /** 画面に見せた後でほかの人が書き換えた本文を、古い内容で上書きしない */
     @Test
     fun refusesWhenBodyIsChanged() =

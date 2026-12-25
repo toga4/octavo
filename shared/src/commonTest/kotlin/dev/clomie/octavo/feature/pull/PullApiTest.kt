@@ -147,5 +147,25 @@ class PullApiTest {
             assertContains(bodies.last(), """"input":{"pullRequestId":"pull-1"}""")
         }
 
+    /** テストの GitHub が、どの変更もスキーマと照らす */
+    @Test
+    fun sendsEveryChange() =
+        runTest {
+            val sent = mutableListOf<String>()
+            val api =
+                PullApi(
+                    fakeGitHub {
+                        if ("mutation" in it) sent += it
+                        if ("mutation" in it) """{"data": {}}""" else pullResponse()
+                    },
+                )
+            val pull = api.load(ref)
+
+            PullChange.entries.forEach { api.changeState(it, pull) }
+
+            PullChange.entries.zip(sent).forEach { (change, request) -> assertContains(request, change.mutation) }
+            assertEquals(PullChange.entries.size, sent.size)
+        }
+
     private suspend fun load(answer: suspend (String) -> String): Pull = PullApi(fakeGitHub(answer)).load(ref)
 }
