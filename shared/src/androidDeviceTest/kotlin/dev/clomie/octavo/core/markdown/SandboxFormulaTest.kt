@@ -83,17 +83,18 @@ class SandboxFormulaTest {
                     isBlock = true,
                 ),
             )
+
+        /** 本文と同じく、GitHub が返す HTML から読む */
         val Blocks =
-            listOf(
-                MarkdownBlock.Paragraph(
-                    listOf(
-                        MarkdownSpan("1 行の計算は "),
-                        MarkdownSpan("", formula = Formulas[0]),
-                        MarkdownSpan(" で、分数 "),
-                        MarkdownSpan("", formula = Formulas[1]),
-                        MarkdownSpan(" が入っても、x と H の下の端がそろう。"),
-                    ),
-                ),
-            ) + Formulas.filter { it.isBlock }.map { MarkdownBlock.Equation(it) }
+            readMarkdown(
+                "<p>1 行の計算は ${Formulas[0].toHtml()} で、分数 ${Formulas[1].toHtml()} が入っても、x と H の下の端がそろう。</p>" +
+                    Formulas.filter { it.isBlock }.joinToString("") { "<p>${it.toHtml()}</p>" },
+            )
+
+        fun Formula.toHtml(): String {
+            val text = source.replace("&", "&amp;").replace(">", "&gt;")
+            val (name, mark) = if (isBlock) "js-display-math" to "$$" else "js-inline-math" to "$"
+            return "<math-renderer class=\"$name\">$mark$text$mark</math-renderer>"
+        }
     }
 }
