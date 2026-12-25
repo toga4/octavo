@@ -47,6 +47,28 @@ class IssueViewModelTest : ViewModelTest() {
             assertContains(sent.single(), "setIssueStatus")
         }
 
+    /** 元の Issue を選ぶと、Duplicate にして閉じる。Duplicate にした後で選び直しても、送らない */
+    @Test
+    fun closesAsDuplicate() =
+        runTest {
+            val viewModel = viewModel()
+            val issue = viewModel.load()
+            val duplicate = issue.statusChoices.single { it.isDuplicate }
+
+            viewModel.perform(IssueAction.FindOriginals(""))
+            val original =
+                viewModel.state
+                    .first { !it.originalChoices.isSearching }
+                    .originalChoices.items
+                    .single()
+            repeat(2) {
+                viewModel.perform(IssueAction.SetStatus(duplicate, original))
+                val _ = viewModel.state.first { it.progress == Progress() && it.issue?.status == duplicate }
+            }
+
+            assertContains(sent.single(), """"statusId":"Duplicate","duplicateIssueId":"original"""")
+        }
+
     @Test
     fun keepsStatusWhenOffline() =
         runTest {
@@ -255,6 +277,14 @@ class IssueViewModelTest : ViewModelTest() {
                         LABELS
                     }
 
+                    "hasNumber" in request -> {
+                        """{"data": {"repository": {"issues": ${nodes(relatedNode("original", 5, "元の Issue"))}}}}"""
+                    }
+
+                    "nodes(ids" in request -> {
+                        """{"data": {"nodes": []}}"""
+                    }
+
                     "planningStatuses" in request -> {
                         statusResponse(status)
                     }
@@ -273,6 +303,7 @@ class IssueViewModelTest : ViewModelTest() {
             IssueApi(gitHub),
             AssigneeApi(gitHub),
             LabelApi(gitHub),
+            OriginalApi(gitHub),
             PeopleApi(gitHub),
         )
     }

@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
@@ -36,6 +37,7 @@ import kotlin.time.Instant
 class IssueScreenTest {
     private val todo = IssueStatus("1", "Todo", IssueStatus.Stage.Planned)
     private val done = IssueStatus("2", "Done", IssueStatus.Stage.Completed)
+    private val duplicate = IssueStatus("3", "Duplicate", IssueStatus.Stage.Duplicate)
     private val issue =
         Issue(
             id = "issue",
@@ -43,7 +45,8 @@ class IssueScreenTest {
             title = "一覧を足す",
             body = post(0),
             status = todo,
-            statusChoices = listOf(todo, done),
+            statusChoices = listOf(todo, done, duplicate),
+            duplicateOf = null,
             assignees = emptyList(),
             canSetAssignees = true,
             labels = emptyList(),
@@ -52,8 +55,8 @@ class IssueScreenTest {
             pulls = emptyList(),
             subIssues =
                 listOf(
-                    RelatedIssue(IssueRef("toga4", "octavo", 13), "1 件を開く", done),
-                    RelatedIssue(IssueRef("hana-k", "sample-app", 5), "API を足す", todo),
+                    RelatedIssue("13", IssueRef("toga4", "octavo", 13), "1 件を開く", done),
+                    RelatedIssue("5", IssueRef("hana-k", "sample-app", 5), "API を足す", todo),
                 ),
             comments = List(20) { post(it + 1) },
         )
@@ -90,6 +93,40 @@ class IssueScreenTest {
             onNodeWithText("Done").performClick()
 
             assertEquals(listOf<IssueAction>(IssueAction.SetStatus(done)), performed)
+        }
+
+    /** Duplicate は、元の Issue を選ぶまで送らない */
+    @Test
+    fun closesAsDuplicateAfterPickingOriginal() =
+        runComposeUiTest {
+            val original = RelatedIssue("8", IssueRef("toga4", "octavo", 8), "元の Issue", todo)
+            val other = RelatedIssue("9", IssueRef("toga4", "octavo", 9), "別の Issue", done)
+            state = state.copy(originalChoices = Choices(listOf(other, original), isSearching = false))
+            showIssue()
+
+            onNodeWithText("Todo").performClick()
+            waitForOne(hasText("Duplicate"))
+            onNodeWithText("Duplicate").performClick()
+            waitForOne(hasText("元の Issue"))
+            assertEquals(listOf<IssueAction>(IssueAction.FindOriginals("")), performed)
+            onNodeWithContentDescription("元の Issue の題名か番号").performTextInput("元の")
+            onNodeWithText("別の Issue").assertDoesNotExist()
+            onNode(hasText("元の Issue")).performClick()
+
+            assertEquals(IssueAction.SetStatus(duplicate, original), performed.last())
+            onNodeWithContentDescription("元の Issue の題名か番号").assertDoesNotExist()
+        }
+
+    @Test
+    fun opensOriginalOfDuplicate() =
+        runComposeUiTest {
+            val original = RelatedIssue("8", IssueRef("toga4", "octavo", 8), "前からある Issue", todo)
+            state = state.copy(issue = issue.copy(status = duplicate, duplicateOf = original))
+            showIssue()
+
+            onNodeWithText("前からある Issue").performClick()
+
+            assertEquals(listOf<ItemRef>(original.ref), opened)
         }
 
     /** 別のリポジトリの sub-issue には、リポジトリの名前を付ける */

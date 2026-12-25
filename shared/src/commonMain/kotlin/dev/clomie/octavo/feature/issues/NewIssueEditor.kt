@@ -32,8 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,6 +48,7 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
 import dev.clomie.octavo.core.post.TitleField
@@ -123,15 +122,10 @@ private fun Header(
     onPerform: (NewIssueAction) -> Unit,
     onClose: () -> Unit,
 ) {
-    var width by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    EditorHeader(
-        size,
-        onClose,
-        Modifier.onSizeChanged { width = with(density) { it.width.toDp() } },
-        closeLabel = "閉じる",
-    ) {
-        RepositoryButton(state, menuWidth = width - 12.dp, onPerform, Modifier.weight(1f))
+    MeasuredBox { width ->
+        EditorHeader(size, onClose, closeLabel = "閉じる") {
+            RepositoryButton(state, menuWidth = width - 12.dp, onPerform, Modifier.weight(1f))
+        }
     }
 }
 

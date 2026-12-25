@@ -37,6 +37,8 @@ class StateChoice<T>(
     val isCurrent: Boolean = false,
     /** 前の項目との間を、線で区切る */
     val startsGroup: Boolean = false,
+    /** 押すと、続けて選ぶものがある */
+    val opensMore: Boolean = false,
 )
 
 /** 今の状態。押すと、変えられる先の [choices] を選べる */
@@ -82,7 +84,7 @@ fun <T> StateBadge(
         ChoiceMenu(
             isOpen,
             choices.map { choice ->
-                MenuChoice(choice.value, choice.look.label, choice.isCurrent, choice.startsGroup) {
+                MenuChoice(choice.value, choice.look.label, choice.isCurrent, choice.startsGroup, choice.opensMore) {
                     GlyphIcon(choice.look.glyph, null, tint = choice.look.color, strokeWidth = 2.2f)
                 }
             },

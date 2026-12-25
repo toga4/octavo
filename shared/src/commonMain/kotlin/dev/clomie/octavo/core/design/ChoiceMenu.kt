@@ -19,6 +19,8 @@ class MenuChoice<T>(
     val isCurrent: Boolean = false,
     /** 前の項目との間を、線で区切る */
     val startsGroup: Boolean = false,
+    /** 押すと、続けて選ぶものがある */
+    val opensMore: Boolean = false,
     val icon: (@Composable () -> Unit)? = null,
 )
 
@@ -44,7 +46,11 @@ fun <T> ChoiceMenu(
                 text = { Text(choice.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
                 leadingIcon = choice.icon,
                 trailingIcon = {
-                    if (choice.isCurrent) GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
+                    if (choice.isCurrent) {
+                        GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
+                    } else if (choice.opensMore) {
+                        GlyphIcon(Glyph.Next, null, size = 13.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.6f)
+                    }
                 },
                 onClick = {
                     onClose()

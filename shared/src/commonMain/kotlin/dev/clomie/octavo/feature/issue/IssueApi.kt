@@ -62,22 +62,25 @@ class IssueApi(
             null
         }
 
-    /** 状態を変える。閉じた状態にすると Issue が閉じ、開いた状態にすると開き直る */
+    /** 状態を変える。閉じた状態にすると Issue が閉じ、開いた状態にすると開き直る。Duplicate にするには [original] が要る */
     suspend fun setStatus(
         issue: Issue,
         status: IssueStatus,
+        original: RelatedIssue? = null,
     ) = when {
         status.id != null -> {
             gitHub.mutate("setIssueStatus") {
                 put("issueId", issue.id)
                 put("statusId", status.id)
+                original?.let { put("duplicateIssueId", it.id) }
             }
         }
 
         status.isClosed -> {
             gitHub.mutate("closeIssue") {
                 put("issueId", issue.id)
-                put("stateReason", if (status.stage == IssueStatus.Stage.Completed) "COMPLETED" else "NOT_PLANNED")
+                put("stateReason", reasonToClose(status))
+                original?.let { put("duplicateIssueId", it.id) }
             }
         }
 
@@ -85,6 +88,13 @@ class IssueApi(
             gitHub.mutate("reopenIssue") { put("issueId", issue.id) }
         }
     }
+
+    private fun reasonToClose(status: IssueStatus) =
+        when (status.stage) {
+            IssueStatus.Stage.Completed -> "COMPLETED"
+            IssueStatus.Stage.Duplicate -> "DUPLICATE"
+            else -> "NOT_PLANNED"
+        }
 
     suspend fun send(
         issue: Issue,
@@ -122,6 +132,7 @@ class IssueApi(
                   assignedActors(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.PERSON_FIELDS} } }
                   ${LabelNode.FIELDS}
                   parent { ${RelatedIssueNode.FIELDS} }
+                  duplicateOf { ${RelatedIssueNode.FIELDS} }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
                   closedByPullRequestsReferences(first: 100, includeClosedPrs: true) {
                     ${Nodes.PAGE_INFO} nodes { ${RelatedPullNode.FIELDS} }
@@ -150,6 +161,7 @@ class IssueApi(
                   viewerCanSetStatus
                   ${IssueWithStatusNode.FIELDS}
                   parent { ${IssueWithStatusNode.FIELDS} }
+                  duplicateOf { ${IssueWithStatusNode.FIELDS} }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
                 }
               }
@@ -197,6 +209,7 @@ private class IssueNode(
     val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
     val parent: RelatedIssueNode? = null,
+    val duplicateOf: RelatedIssueNode? = null,
     val subIssues: Nodes<RelatedIssueNode>? = null,
     val closedByPullRequestsReferences: Nodes<RelatedPullNode>? = null,
     val comments: Nodes<PostNode>,
@@ -207,7 +220,8 @@ private class IssueNode(
         statuses: StatusRepositoryNode?,
         error: String?,
     ): Issue {
-        val status = statuses?.statusOf(id) ?: IssueStatus.of(state, stateReason)
+        val statusOf = { id: String -> statuses?.statusOf(id) }
+        val status = statusOf(id) ?: IssueStatus.of(state, stateReason)
         return Issue(
             id = id,
             ref = ref,
@@ -222,14 +236,15 @@ private class IssueNode(
                 ),
             status = status,
             statusChoices = statuses?.choices()?.ifEmpty { null } ?: basicChoices(status),
+            duplicateOf = duplicateOf?.toRelated(statusOf),
             // 担当者は 10 人、sub-issue は 100 件までしか付けられない。PR も、100 件を超えれば並べても読めない
             assignees = assignedActors?.firstPage().orEmpty().map { it.toAssignee() },
             canSetAssignees = viewerCanAssign,
             labels = LabelNode.toLabels(labels),
             canSetLabels = viewerCanLabel,
-            parent = parent?.toRelated(statuses),
+            parent = parent?.toRelated(statusOf),
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
-            subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statuses) },
+            subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
             comments =
                 comments
                     .filter { !it.isMinimized }
@@ -243,28 +258,6 @@ private class IssueNode(
     private fun basicChoices(status: IssueStatus): List<IssueStatus> {
         val canChange = if (status.isClosed) viewerCanReopen else viewerCanClose
         return if (canChange) IssueStatus.Basic.filter { it.isClosed != status.isClosed } else emptyList()
-    }
-}
-
-@Serializable
-private class RelatedIssueNode(
-    val id: String,
-    val number: Int,
-    val title: String,
-    val state: String,
-    val stateReason: String? = null,
-    val repository: RepositoryNameNode,
-) {
-    fun toRelated(statuses: StatusRepositoryNode?) =
-        RelatedIssue(
-            ref = IssueRef(repository.owner.login, repository.name, number),
-            title = title,
-            status = statuses?.statusOf(id) ?: IssueStatus.of(state, stateReason),
-        )
-
-    companion object {
-        const val FIELDS =
-            "id number title state stateReason(enableDuplicate: true) ${RepositoryNameNode.FIELDS}"
     }
 }
 
@@ -289,21 +282,6 @@ private class RelatedPullNode(
 }
 
 @Serializable
-private class RepositoryNameNode(
-    val name: String,
-    val owner: OwnerNode,
-) {
-    companion object {
-        const val FIELDS = "repository { name owner { login } }"
-    }
-}
-
-@Serializable
-private class OwnerNode(
-    val login: String,
-)
-
-@Serializable
 private class StatusData(
     val repository: StatusRepositoryNode,
 )
@@ -317,13 +295,12 @@ private class StatusRepositoryNode(
 
     /** この Issue・親・sub-issue のうち、[id] の状態。GitHub が状態を付けていなければ null */
     fun statusOf(id: String): IssueStatus? =
-        (listOfNotNull(issue.own, issue.parent) + issue.subIssues?.firstPage().orEmpty())
+        (listOfNotNull(issue.own, issue.parent, issue.duplicateOf) + issue.subIssues?.firstPage().orEmpty())
             .find { it.id == id }
             ?.status
             ?.toStatus(all)
 
-    fun choices(): List<IssueStatus> =
-        if (issue.viewerCanSetStatus) all.filter { !it.isDuplicate }.map { it.toStatus(all) } else emptyList()
+    fun choices(): List<IssueStatus> = if (issue.viewerCanSetStatus) all.map { it.toStatus(all) } else emptyList()
 }
 
 @Serializable
@@ -332,6 +309,7 @@ private class StatusIssueNode(
     private val id: String,
     private val status: IssueStatusNode? = null,
     val parent: IssueWithStatusNode? = null,
+    val duplicateOf: IssueWithStatusNode? = null,
     val subIssues: Nodes<IssueWithStatusNode>? = null,
 ) {
     val own: IssueWithStatusNode get() = IssueWithStatusNode(id, status)

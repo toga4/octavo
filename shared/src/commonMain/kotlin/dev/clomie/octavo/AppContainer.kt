@@ -17,6 +17,7 @@ import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
+import dev.clomie.octavo.feature.issue.OriginalApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.issues.NewIssueApi
@@ -55,6 +56,7 @@ class AppContainer(
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val assigneeApi = AssigneeApi(gitHub)
+    val originalApi = OriginalApi(gitHub)
     val labelApi = LabelApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)

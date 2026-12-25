@@ -68,16 +68,17 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 ### Issue
 
-- 1 つの Issue を 1 つの画面に収め、会話の画面を分けない。題名・状態・担当者・ラベル・親の Issue・つながっている PR・本文・sub-issue・コメントの順に並べる
+- 1 つの Issue を 1 つの画面に収め、会話の画面を分けない。題名・状態・元の Issue・担当者・ラベル・親の Issue・つながっている PR・本文・sub-issue・コメントの順に並べる
 - コメントは新しい順に並べる。書き始めるボタンは、PR の概要と同じく、コメントの見出しの右端に置く
 - 担当者からつながっている PR までと sub-issue は、あるものだけを見せる。担当者とラベルは、まだ無くても、変えられるときには行を見せる。親・PR・sub-issue は、押すとアプリの中で開く。別のリポジトリのものには、リポジトリの名前を付ける
 - つながっている PR は、マージすると Issue を閉じる PR である。閉じた PR も、PR の一覧と同じアイコンで状態を分けて見せる
 - sub-issue は、閉じた数の割合を棒で示し、棒の行を押すと一覧を畳む。残っているものが目に入るように、閉じたものの題名を薄くする
-- 状態は、GitHub の Draft・Backlog・Todo・In progress・In review・Done・Not planned を、押して選ぶ。Done と Not planned を選ぶと Issue が閉じ、ほかを選ぶと開き直る
+- 状態は、GitHub の Draft・Backlog・Todo・In progress・In review・Done・Not planned・Duplicate を、押して選ぶ。Done・Not planned・Duplicate を選ぶと Issue が閉じ、ほかを選ぶと開き直る
 - 一覧の行は、左端に状態のアイコンを、題名の下に担当者・sub-issue の進み具合・つながっている開いた PR・コメントの数を示す
-- 状態のアイコンは、円の中の弧の長さで進み具合を示す。一覧・Issue の画面・sub-issue の行で同じものを使う。色は、開いているものを緑、完了を紫、Draft と Not planned を灰にする
+- 状態のアイコンは、円の中の弧の長さで進み具合を示す。一覧・Issue の画面・sub-issue の行で同じものを使う。色は、開いているものを緑、完了を紫、Draft・Not planned・Duplicate を灰にする
 - 状態の名前は GitHub から読む。この API は public preview なので、読めないときは、開いているか閉じているかだけを見せる。状態を選ぶ権限が無い Issue でも、閉じる権限があれば、閉じて開き直せる
-- Duplicate は、元の Issue を選ぶ画面が要るため、メニューに出さない
+- Duplicate を選ぶと、同じ場所に元の Issue の一覧を開き、選ぶまで状態を変えない。一覧は、同じリポジトリの Issue を新しい順に並べ、題名か番号で絞る。元の Issue は、担当者の行の上に見せる
+- 元の Issue を選び直すときは、一度ほかの状態にする。GitHub が、Duplicate のまま元の Issue だけを変えることを受け付けないためである
 - 新しい Issue は、Issue の一覧の右上の「+」から、広げた入力欄で書く。担当者とラベルは、作った後に開く Issue の画面で付ける
 - 作るリポジトリは、入力欄の見出しで選ぶ。かかわりのあるリポジトリを、最後に push があったものから順に並べる。次に作るときは、前に選んだリポジトリから始める
 - リポジトリに雛形があれば、題名の上に並べて選べるようにし、初めの雛形を選んでおく。雛形が決めるラベルと担当者は、GitHub が付ける。質問に答える形の雛形 (issue forms) は GitHub の API が返さないため、並べない

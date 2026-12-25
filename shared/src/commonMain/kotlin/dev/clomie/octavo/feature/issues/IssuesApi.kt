@@ -4,20 +4,16 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.Found
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.RepositoryNode
-import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.search
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.issue.IssueStatusNode
+import dev.clomie.octavo.core.issue.issueStatuses
 import dev.clomie.octavo.core.listing.ListedItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.add
-import kotlinx.serialization.json.putJsonArray
 import kotlin.time.Instant
 
 /** 一覧の 1 件。一覧は、開いている Issue だけを探す */
@@ -64,37 +60,7 @@ class IssuesApi(
     private suspend fun search(condition: String): Found<ItemNode> =
         gitHub.search("is:open is:issue $condition", "... on Issue { ${ItemNode.FIELDS} }", ItemNode.serializer())
 
-    /**
-     * [ids] の Issue の細かい状態。GitHub が状態を付けていない Issue は、結果に含めない。
-     *
-     * public preview の API なので、読めなければ、すべて含めない。
-     */
-    suspend fun statuses(ids: List<String>): Map<String, IssueStatus> =
-        try {
-            val data = gitHub.graphql<StatusesData>(STATUSES_QUERY) { putJsonArray("ids") { ids.forEach(::add) } }
-            data.readable.nodes
-                .filterNotNull()
-                .mapNotNull { node -> node.toStatus()?.let { node.id to it } }
-                .toMap()
-        } catch (_: GitHubException.Refused) {
-            emptyMap()
-        } catch (_: GitHubException.Unreadable) {
-            emptyMap()
-        }
-
-    private companion object {
-        const val STATUSES_QUERY = """
-            query(${'$'}ids: [ID!]!) {
-              nodes(ids: ${'$'}ids) {
-                ... on Issue {
-                  id
-                  status { ${IssueStatusNode.FIELDS} }
-                  repository { planningStatuses(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueStatusNode.FIELDS} } } }
-                }
-              }
-            }
-        """
-    }
+    suspend fun statuses(ids: List<String>): Map<String, IssueStatus> = gitHub.issueStatuses(ids)
 }
 
 @Serializable
@@ -149,23 +115,4 @@ private class PullNode(
 @Serializable
 private class CountNode(
     val totalCount: Int,
-)
-
-@Serializable
-private class StatusesData(
-    val nodes: List<StatusNode?>,
-)
-
-@Serializable
-private class StatusNode(
-    val id: String,
-    private val status: IssueStatusNode? = null,
-    private val repository: StatusRepositoryNode,
-) {
-    fun toStatus(): IssueStatus? = status?.toStatus(repository.planningStatuses?.firstPage().orEmpty())
-}
-
-@Serializable
-private class StatusRepositoryNode(
-    val planningStatuses: Nodes<IssueStatusNode>? = null,
 )
