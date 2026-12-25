@@ -44,13 +44,13 @@ class WebViewDiagramRendererTest {
             val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
             showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
 
-            var screen: Bitmap? = null
+            lateinit var screen: Bitmap
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) {
                 screen = takeScreen()
-                screen?.hasDrawing() == true
+                screen.hasDrawing()
             }
 
-            save(checkNotNull(screen))
+            save(screen)
             // 図を描けないと、元の文を見せる。その文を、図と取り違えない
             val _ = onNodeWithContentDescription("図").assertIsDisplayed()
         }
