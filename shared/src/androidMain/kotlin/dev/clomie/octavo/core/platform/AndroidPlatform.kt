@@ -74,6 +74,11 @@ class AndroidPlatform(
         clipboard.setPrimaryClip(ClipData.newPlainText("Octavo", text))
     }
 
+    override fun download(
+        url: String,
+        name: String,
+    ) = context.saveToDownloads(url, name)
+
     override fun opensGitHubLinks(): Boolean {
         val state =
             context

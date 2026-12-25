@@ -197,7 +197,7 @@ class GitHubClient(
         vararg path: String,
         maxBytes: Int,
     ): FileTail {
-        val location = locate(path.asList())
+        val location = locate(path.asList(), JSON)
         try {
             // 転送先が使う Azure Blob は、末尾からの範囲 (`bytes=-N`) を無視するため、大きさを先に調べる
             val probe =
@@ -233,15 +233,19 @@ class GitHubClient(
     }
 
     /**
-     * [path] のファイルの転送先を返す。
+     * [accept] の形式で頼んだ [path] のファイルの、転送先の URL を返す。
      *
+     * URL は署名を含み、知っている人ならだれでも、しばらくの間ファイルを読める。画面やログに出さない。
      * リポジトリの名前を変えた後は、GitHub の API が別のパスの API へ転送する。
      * その転送先は、トークンを付けて読み直す。
      */
-    private suspend fun locate(path: List<String>): String {
+    suspend fun locate(
+        path: List<String>,
+        accept: String,
+    ): String {
         var current = path
         repeat(MAX_API_REDIRECTS) { _ ->
-            val reply = call(noRedirect, HttpMethod.Get, current) {}
+            val reply = call(noRedirect, HttpMethod.Get, current) { headers[HttpHeaders.Accept] = accept }
             if (reply.status.value !in REDIRECT_STATUSES) failUnlessSuccess(reply.status, reply.text)
             // 転送先が https でなければ、署名つきの URL を暗号化せずに送ることになる
             val location =
@@ -299,7 +303,7 @@ class GitHubClient(
                     client.request {
                         this.method = method
                         url { appendPathSegments(path) }
-                        header(HttpHeaders.Accept, "application/vnd.github+json")
+                        header(HttpHeaders.Accept, JSON)
                         bearerAuth(signedIn.token)
                         configure()
                     }
@@ -319,14 +323,16 @@ class GitHubClient(
         }
     }
 
-    private companion object {
-        const val CONNECT_TIMEOUT_MILLIS = 10_000L
-        const val REQUEST_TIMEOUT_MILLIS = 30_000L
-        const val MAX_CONCURRENT_REQUESTS = 5
-        val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
-        const val MAX_API_REDIRECTS = 3
-        const val API_HOST = "api.github.com"
-        const val BOM = "\uFEFF"
+    companion object {
+        /** GitHub が勧める、REST API の応答の形式 */
+        const val JSON = "application/vnd.github+json"
+        private const val CONNECT_TIMEOUT_MILLIS = 10_000L
+        private const val REQUEST_TIMEOUT_MILLIS = 30_000L
+        private const val MAX_CONCURRENT_REQUESTS = 5
+        private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
+        private const val MAX_API_REDIRECTS = 3
+        private const val API_HOST = "api.github.com"
+        private const val BOM = "\uFEFF"
     }
 }
 

@@ -21,6 +21,9 @@ class FakePlatform(
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
 
+    /** 保存を頼んだファイルの、URL と名前 */
+    val downloaded = mutableListOf<Pair<String, String>>()
+
     override suspend fun openScriptEngine() = throw ScriptException(UnsupportedOperationException())
 
     override fun openInBrowser(url: String) {
@@ -29,6 +32,13 @@ class FakePlatform(
 
     override fun copyText(text: String) {
         copied += text
+    }
+
+    override fun download(
+        url: String,
+        name: String,
+    ) {
+        downloaded += url to name
     }
 
     override fun opensGitHubLinks() = false

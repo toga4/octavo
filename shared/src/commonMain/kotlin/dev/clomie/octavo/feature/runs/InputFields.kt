@@ -15,10 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -43,10 +37,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.BoxShape
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
+import dev.clomie.octavo.core.design.TextBox
+import dev.clomie.octavo.core.design.box
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.Pick
@@ -110,28 +107,12 @@ private fun TextInput(
     keyboardType: KeyboardType,
     onWrite: (String) -> Unit,
 ) {
-    val colors = OctavoTheme.colors
     val text = rememberTextFieldState(value)
     val currentOnWrite by rememberUpdatedState(onWrite)
     LaunchedEffect(text) { snapshotFlow { "${text.text}" }.drop(1).collect { currentOnWrite(it) } }
     Labeled(input) {
-        BasicTextField(
-            state = text,
-            textStyle = OctavoTheme.type.body.copy(color = colors.text),
-            cursorBrush = SolidColor(colors.mark),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = input.label },
-            decorator = { field ->
-                Box(Modifier.field(), contentAlignment = Alignment.CenterStart) {
-                    // 空のまま実行すると、GitHub が既定の値を使う
-                    if (text.text.isEmpty()) {
-                        Text(input.default, style = OctavoTheme.type.body, color = colors.subtle, maxLines = 1)
-                    }
-                    field()
-                }
-            },
-        )
+        // 空のまま実行すると、GitHub が既定の値を使う
+        TextBox(text, input.label, hint = input.default, keyboardOptions = KeyboardOptions(keyboardType = keyboardType))
     }
 }
 
@@ -231,9 +212,9 @@ private fun PickButton(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .clip(FieldShape)
+                    .clip(BoxShape)
                     .clickable(onClickLabel = "${name}を選ぶ", role = Role.DropdownList) { isOpen = true }
-                    .field(),
+                    .box(),
         ) {
             Text(
                 value?.name.orEmpty(),
@@ -294,16 +275,6 @@ private fun InputLabel(
 }
 
 private val WorkflowInput.label: String get() = description ?: name
-
-@Composable
-private fun Modifier.field(): Modifier =
-    fillMaxWidth()
-        .background(OctavoTheme.colors.background, FieldShape)
-        .border(1.dp, OctavoTheme.colors.line, FieldShape)
-        .heightIn(min = 40.dp)
-        .padding(horizontal = 12.dp)
-
-private val FieldShape = RoundedCornerShape(8.dp)
 
 /** 選択肢がこれより多ければ、検索欄のある一覧から選ぶ */
 private const val MAX_PILLS = 5

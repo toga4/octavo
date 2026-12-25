@@ -2,6 +2,9 @@ package dev.clomie.octavo.feature.runs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.Gate
+import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
@@ -16,10 +19,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.time.Instant
 
 class RunsViewModel(
     repository: RepositoryRef,
     api: RunsApi,
+    private val actionsApi: ActionsApi,
 ) : ViewModel(),
     Refreshable {
     private val mutableState = MutableStateFlow(RunsUiState())
@@ -31,7 +36,7 @@ class RunsViewModel(
             tasks,
             key = { it.ref.id },
             load = { page -> api.page(repository, state.value.filter, page) },
-            onShow = { runs -> mutableState.update { it.copy(runs = runs) } },
+            onShow = ::show,
         )
     private val allWorkflows = SharedRead(viewModelScope) { api.workflows(repository) }
     private val workflows =
@@ -55,6 +60,9 @@ class RunsViewModel(
             onShow = { found -> mutableState.update { it.copy(actors = found.distinct()) } },
         )
 
+    /** 待っている environment を読んだときの、実行が止まった時刻。実行の番号ごとに持つ */
+    private val gatesReadAt = mutableMapOf<Long, Instant?>()
+
     override val isChangingItself: Boolean
         get() = state.value.run { runs?.items?.any { it.state.isActive } == true && progress.error == null }
 
@@ -67,6 +75,19 @@ class RunsViewModel(
             is RunsAction.FindBranches -> branches.find(action.word)
             is RunsAction.FindActors -> actors.find(action.word)
             RunsAction.ReadMore -> reader.readMore()
+        }
+    }
+
+    private fun show(runs: PagedList<RunItem>?) {
+        mutableState.update { it.copy(runs = runs) }
+        for (run in runs?.items.orEmpty()) {
+            // 実行ごとに読むため、待つものが変わったときだけ読み直す
+            if (run.state != RunState.Waiting || gatesReadAt[run.ref.id] == run.stoppedAt) continue
+            gatesReadAt[run.ref.id] = run.stoppedAt
+            tasks.readAlongside(onFailure = { gatesReadAt -= run.ref.id }) {
+                val gates = actionsApi.gates(run.ref)
+                mutableState.update { it.copy(gates = it.gates + (run.ref.id to gates)) }
+            }
         }
     }
 
@@ -120,6 +141,8 @@ data class RunsUiState(
     val filter: RunFilter = RunFilter(),
     /** まだ読んでいないか、絞り込みを変えて読み直していれば null */
     val runs: PagedList<RunItem>? = null,
+    /** 承認待ちの実行が待っている environment。実行の番号ごとに持つ */
+    val gates: Map<Long, List<Gate>> = emptyMap(),
     val workflows: Choices<Workflow> = Choices(),
     val branches: Choices<NameChoice> = Choices(),
     val actors: Choices<ActorChoice> = Choices(),

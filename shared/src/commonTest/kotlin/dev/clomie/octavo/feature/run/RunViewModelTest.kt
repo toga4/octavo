@@ -1,9 +1,12 @@
 package dev.clomie.octavo.feature.run
 
+import dev.clomie.octavo.FakePlatform
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.TestRun
+import dev.clomie.octavo.core.actions.gateResponse
 import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.jobsResponse
 import dev.clomie.octavo.core.actions.runResponse
@@ -11,6 +14,7 @@ import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.fakeRestGitHub
@@ -20,8 +24,10 @@ import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -34,7 +40,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RunViewModelTest : ViewModelTest() {
@@ -43,6 +51,9 @@ class RunViewModelTest : ViewModelTest() {
 
     /** GitHub が操作を受け付けた後に、読める内容を変える */
     private var onSend: (path: String) -> Unit = {}
+    private var onRead: (path: String) -> Unit = {}
+    private var gates = emptyList<String>()
+    private val platform = FakePlatform { error("使わない") }
     private val sent = mutableListOf<Pair<String, String>>()
     private val requests = mutableListOf<String>()
 
@@ -165,6 +176,80 @@ class RunViewModelTest : ViewModelTest() {
             )
         }
 
+    /** 承認すると、待っているものが無くなるまで読み直す */
+    @Test
+    fun approvesWaitingEnvironments() =
+        runTest {
+            run = runResponse("waiting", conclusion = null)
+            jobs = jobsResponse(jobResponse(11, "publish", conclusion = null, status = "waiting"))
+            val team = """{"type": "Team", "reviewer": {"id": 2, "name": "Ops", "slug": "ops"}}"""
+            gates =
+                listOf(
+                    gateResponse(7, "production"),
+                    gateResponse(8, "staging", canApprove = false, team),
+                    gateResponse(9, "canary", canApprove = true, reviewer = null, waitMinutes = 30),
+                )
+            val viewModel = loaded()
+            assertEquals(
+                listOf(
+                    Gate(7, "production", listOf("toga4"), canReview = true, opensAt = null),
+                    Gate(8, "staging", listOf("ops"), canReview = false, opensAt = null),
+                    // 承認する人がいなければ、時間が経つのを待つだけで、承認はできない
+                    Gate(9, "canary", emptyList(), canReview = false, Instant.parse("2026-01-01T00:30:00Z")),
+                ),
+                viewModel.state.value.gates,
+            )
+            onSend = { gates = gates.drop(1) }
+
+            viewModel.perform(RunAction.Review(setOf(7), isApproved = true, "出してよい"))
+            advanceUntilIdle()
+
+            val body = """{"environment_ids":[7],"state":"approved","comment":"出してよい"}"""
+            assertEquals(listOf("$RUN_PATH/pending_deployments" to body), sent)
+            assertEquals(
+                listOf("staging", "canary"),
+                viewModel.state.value.gates
+                    .map { it.environment },
+            )
+            viewModel.perform(RunAction.Review(setOf(8), isApproved = false, ""))
+            advanceUntilIdle()
+            assertEquals("""{"environment_ids":[8],"state":"rejected","comment":""}""", sent.last().second)
+        }
+
+    @Test
+    fun downloadsArtifact() =
+        runTest {
+            val viewModel = loaded()
+            val (screens, old) = viewModel.state.value.artifacts
+            assertEquals(Triple("screens", 22_400_000L, false), Triple(screens.name, screens.bytes, screens.isExpired))
+            assertTrue(old.isExpired)
+
+            viewModel.perform(RunAction.Download(screens))
+            advanceUntilIdle()
+
+            assertEquals(listOf(BLOB to "screens.zip"), platform.downloaded)
+            assertEquals(setOf(screens.id), viewModel.state.value.downloaded)
+        }
+
+    /** GitHub は最後の回の成果物だけを返すため、前の回の成果物として見せない */
+    @Test
+    fun hidesArtifactsOfPastAttempt() =
+        runTest {
+            run = runResponse(attempt = 2)
+            val viewModel = loaded()
+            assertEquals(2, viewModel.state.value.artifacts.size)
+            // 前の回の応答だけを変える
+            onRead =
+                { path ->
+                    if ("/attempts/1" in path) run = runResponse(attempt = 1) else run = runResponse(attempt = 2)
+                }
+
+            viewModel.perform(RunAction.ShowAttempt(1))
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), viewModel.state.value.artifacts)
+        }
+
     @Test
     fun showsPastAttempt() =
         runTest {
@@ -217,7 +302,13 @@ class RunViewModelTest : ViewModelTest() {
             }.first
         val causeApi = CauseApi(gitHub, testDispatcher())
         val viewModel =
-            RunViewModel(TestRun, RunApi(gitHub), ActionsApi(gitHub), causeApi, ChecksApi(gitHub, causeApi))
+            RunViewModel(
+                TestRun,
+                RunApi(gitHub, FileDownloader(gitHub, platform)),
+                ActionsApi(gitHub),
+                causeApi,
+                ChecksApi(gitHub, causeApi),
+            )
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel
@@ -234,6 +325,8 @@ class RunViewModelTest : ViewModelTest() {
                 "annotationLevel" in body -> "notices"
                 else -> path
             }
+        onRead(path)
+        if (path.endsWith("/zip")) return respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, BLOB))
         return respond(
             when (requests.last()) {
                 "pull" -> {
@@ -249,20 +342,28 @@ class RunViewModelTest : ViewModelTest() {
                 }
 
                 else -> {
-                    if (path.endsWith("/annotations")) {
-                        ANNOTATIONS
-                    } else if (path.endsWith("/jobs")) {
-                        jobs
-                    } else {
-                        run
-                    }
+                    answerOfRest(path.substringAfterLast('/'))
                 }
             },
         )
     }
 
+    private fun answerOfRest(kind: String) =
+        when (kind) {
+            "annotations" -> ANNOTATIONS
+            "jobs" -> jobs
+            "artifacts" -> ARTIFACTS
+            "pending_deployments" -> gates.toString()
+            else -> run
+        }
+
     private companion object {
         const val RUN_PATH = "/repos/toga4/octavo/actions/runs/5000"
+        const val BLOB = "https://blob.example.com/file?sig=a%2Fb%3D"
+        const val ARTIFACTS =
+            """{"total_count": 2, "artifacts": [
+            {"id": 1, "name": "screens", "size_in_bytes": 22400000, "expires_at": "2026-01-15T00:00:00Z"},
+            {"id": 2, "name": "old", "size_in_bytes": 10, "expired": true, "expires_at": "2026-01-02T00:00:00Z"}]}"""
         const val ANNOTATIONS =
             """[{"path": "ui/DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]"""
         val PULL =
