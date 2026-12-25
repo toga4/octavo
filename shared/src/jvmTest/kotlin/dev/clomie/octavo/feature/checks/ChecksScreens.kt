@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.checks
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Clock
@@ -63,7 +64,7 @@ class ChecksScreens {
         render("checks-empty", state(Checks(null, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())))
 
     @Test
-    fun loading() = render("checks-loading", ChecksUiState(ref))
+    fun loading() = render("checks-loading", ChecksUiState(ref, progress = Progress(isLoading = true)))
 
     @Test
     fun causesInEveryState() {

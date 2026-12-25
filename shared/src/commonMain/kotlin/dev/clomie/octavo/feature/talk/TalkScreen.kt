@@ -14,10 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +34,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabPagerState
@@ -78,7 +77,6 @@ fun TalkRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TalkScreen(
     state: TalkUiState,
@@ -110,7 +108,7 @@ fun TalkScreen(
         }
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         if (showsTalks) {
-            PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
                 TabPager(tabs, Modifier.fillMaxSize()) { tab ->
                     val talks = state.of(tab).orEmpty()
                     val list = listStates.getValue(tab)
