@@ -23,7 +23,7 @@ class DownloadsTest {
 
         val downloads = shadowOf(context.getSystemService(DownloadManager::class.java))
         assertEquals(1, downloads.requestCount)
-        val request = shadowOf(downloads.getRequest(1))
+        val request = shadowOf(downloads.getRequest(0))
         assertEquals(URL.toUri(), request.uri)
         assertEquals("octavo-0.1.0.apk", request.destination.lastPathSegment)
         assertEquals(APK, request.mimeType)
