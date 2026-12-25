@@ -222,7 +222,7 @@ internal fun SubIssues(
                     modifier = Modifier.padding(start = 27.dp),
                     minHeight = 32.dp,
                     gap = 8.dp,
-                    titleColor = if (child.status.isClosed) colors.subtle else colors.text,
+                    titleColor = if (child.status.isClosed) colors.faint else colors.text,
                 ) { GlyphIcon(look.glyph, look.label, size = 15.dp, tint = look.color, strokeWidth = 2.2f) }
             }
         }
