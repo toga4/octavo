@@ -140,4 +140,5 @@ main に push すると、GitHub Actions が署名済みの APK を [Releases](h
 Android 17 以上の端末のブラウザで GitHub にログインし、最新の Release の APK をダウンロードして開く。
 main に入れる前の変更は、PR の CI の成果物にある APK で試せる。
 
-書体は IBM Plex Sans JP と M PLUS 1 Code で、ライセンス (SIL Open Font License 1.1) は [licenses](licenses) にある。
+文章は端末の標準の書体、コードは [HackGen](https://github.com/yuru7/HackGen) で書く。
+テストと画面の描画では、文章を Noto Sans JP で書く。同梱する書体のライセンスは [licenses](licenses) にある。

@@ -46,6 +46,13 @@ head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 run=$(find_run "$head")
 wait_for "$run"
 require_success
+# CI が始まった後に付けたラベルは効かず、エミュレータの確認を飛ばしたまま成功する
+smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
+label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
+if [[ -n $label && $smoke != success ]]; then
+  echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。push し直す" >&2
+  exit 1
+fi
 gh pr ready "$pr"
 gh pr merge "$pr" --merge --match-head-commit "$head"
 

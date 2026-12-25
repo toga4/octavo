@@ -4,12 +4,17 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.saveAs
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
@@ -21,47 +26,82 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class WebViewDiagramRendererTest {
     @Test
-    fun drawsDiagram() {
-        val drawn = assertIs<DiagramResult.Drawn>(draw("graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"))
+    fun measuresDiagram() {
+        val drawn = assertIs<DiagramResult.Drawn>(resultOf(DIAGRAM))
 
         assertTrue(drawn.height > drawn.width, "$drawn")
     }
 
     @Test
     fun reportsBrokenDiagram() {
-        assertEquals(DiagramResult.Failed, draw("graph TD\n  A -->"))
+        assertEquals(DiagramResult.Failed, resultOf("graph TD\n  A -->"))
     }
 
-    /** 図を描き、結果を返す。描いた画面を `diagram.png` に残す */
-    private fun draw(source: String): DiagramResult? {
+    /** 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す */
+    @Test
+    fun showsDiagramInBody() =
+        runComposeUiTest {
+            val actions = MarkdownActions(onCopy = {}, onReload = {}, WebViewDiagramRenderer)
+            val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
+            showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
+
+            lateinit var screen: Bitmap
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) {
+                screen = takeScreen()
+                screen.hasDrawing()
+            }
+
+            screen.saveAs("diagram.png")
+            // 図を描けないと、元の文を見せる。その文を、図と取り違えない
+            val _ = onNodeWithContentDescription("図").assertIsDisplayed()
+        }
+
+    private fun resultOf(source: String): DiagramResult? {
         var result: DiagramResult? = null
         runComposeUiTest {
-            setContent {
-                OctavoTheme {
-                    Box(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
-                        WebViewDiagramRenderer.Diagram(
-                            DiagramRequest(source, OctavoTheme.colors.toDiagramTheme()),
-                            isZoomable = true,
-                            onResult = { result = it },
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                }
+            showOnBackground {
+                WebViewDiagramRenderer.Diagram(
+                    DiagramRequest(source, OctavoTheme.colors.toDiagramTheme()),
+                    isZoomable = true,
+                    onResult = { result = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
-            waitUntil(timeoutMillis = 60_000) { result != null }
-            waitForIdle()
-            if (result is DiagramResult.Drawn) saveScreen()
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { result != null }
         }
         return result
     }
 
-    private fun saveScreen() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val file = instrumentation.targetContext.filesDir.resolve("diagram.png")
-        val isSaved =
-            file.outputStream().use {
-                instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
+    private fun ComposeUiTest.showOnBackground(content: @Composable () -> Unit) =
+        setContent {
+            OctavoTheme {
+                Box(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) { content() }
             }
-        assertTrue(isSaved)
+        }
+
+    private fun takeScreen(): Bitmap =
+        InstrumentationRegistry
+            .getInstrumentation()
+            .uiAutomation
+            .takeScreenshot()
+            .copy(Bitmap.Config.ARGB_8888, false)
+
+    /** 時刻や操作の帯がある上下の端を除いて、背景と違う色が、図の箱や文字と言えるだけあるか */
+    private fun Bitmap.hasDrawing(): Boolean {
+        val edge = height / EDGE_PART
+        val pixels = IntArray(width * (height - 2 * edge))
+        getPixels(pixels, 0, width, 0, edge, width, height - 2 * edge)
+        // 図は画面の上に寄せて置き、下の端までは届かない
+        val background = pixels.last()
+        return pixels.count { it != background } > pixels.size / DRAWN_PART
+    }
+
+    private companion object {
+        const val DIAGRAM = "graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"
+        const val TIMEOUT_MILLIS = 60_000L
+        const val EDGE_PART = 10
+
+        /** 図の枠の線だけでは、この割合に届かない */
+        const val DRAWN_PART = 100
     }
 }
