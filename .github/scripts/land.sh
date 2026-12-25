@@ -74,7 +74,10 @@ require_success() {
 # bash はスクリプトを少しずつ読むため、待っている間に書き換えると、途中から別の行を実行する。
 # 関数にして、終わりの exit と同じ行で呼ぶと、実行する前にすべて読み終える
 land() {
-  head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
+  # push した直後は、PR がまだ前のコミットを指していることがある。
+  # そのまま使うと、前のコミットの CI の結果でマージしようとするため、ブランチの先頭を読む
+  branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
+  head=$(gh api "repos/{owner}/{repo}/git/ref/heads/$branch" --jq .object.sha)
   run=$(find_run "$head")
   wait_for "$run"
   # ラベルを付けると、GitHub は前の CI を取り消し、同じコミットの CI を始め直す
