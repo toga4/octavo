@@ -14,6 +14,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.saveAs
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
@@ -56,7 +57,7 @@ class WebViewDiagramRendererTest {
                     screen.hasDrawing()
                 }
             } finally {
-                save(screen)
+                screen.saveAs("diagram.png")
             }
         }
 
@@ -98,15 +99,6 @@ class WebViewDiagramRendererTest {
         // 図は画面の上に寄せて置き、下の端までは届かない
         val background = pixels.last()
         return pixels.count { it != background } > pixels.size / DRAWN_PART
-    }
-
-    private fun save(screen: Bitmap) {
-        val file =
-            InstrumentationRegistry
-                .getInstrumentation()
-                .targetContext.filesDir
-                .resolve("diagram.png")
-        assertTrue(file.outputStream().use { screen.compress(Bitmap.CompressFormat.PNG, 100, it) })
     }
 
     private companion object {

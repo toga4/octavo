@@ -6,6 +6,7 @@
 - `<画面>.dc.html` は、`{{ }}`・`sc-if`・`sc-for` を使うテンプレートと、その値を作る `Component` からなる。値と押したときの動きは、ファイルの後ろの `Component` を読む
 - `dc-import` だけの短いファイルは、別の画面を、違う状態や配色で表示する
 - 出てくる PR・利用者・コードは、すべて架空の例である
+- 書体は Google Fonts から読む。コードの書体は、そこに HackGen が無いため、M PLUS 1 Code で代える
 
 次のコマンドで、画面を `design/build` に画像で描く。Chrome と Python が要る。
 

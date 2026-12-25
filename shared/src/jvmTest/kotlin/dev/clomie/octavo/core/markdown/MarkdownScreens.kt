@@ -49,6 +49,25 @@ class MarkdownScreens {
         renderScreen("markdown-images", content = { View(readMarkdown(IMAGES)) })
     }
 
+    /** 画面に収まらない表とコード。初めは横に送り、収まるものには切り替えのボタンを出さない */
+    @Test
+    fun wide() = renderScreen("markdown-wide") { View(readMarkdown(WIDE)) }
+
+    @Test
+    fun wideFolded() =
+        renderScreen(
+            "markdown-wide-folded",
+            interact = {
+                // 表を折り返すと下のコードが動くため、下から順に押す
+                for (y in listOf(CODE_TOGGLE_Y, TABLE_TOGGLE_Y)) {
+                    down(if (y == TABLE_TOGGLE_Y) TABLE_TOGGLE_X else CODE_TOGGLE_X, y)
+                    advance(32)
+                    up(if (y == TABLE_TOGGLE_Y) TABLE_TOGGLE_X else CODE_TOGGLE_X, y)
+                    advance(480)
+                }
+            },
+        ) { View(readMarkdown(WIDE)) }
+
     /** GitHub が HTML の形を変えたときや、読む要素を足し忘れたときに、文を失わない */
     @Test
     fun keepsEveryText() {
@@ -179,6 +198,25 @@ class MarkdownScreens {
 
     private companion object {
         val Samples = File("src/jvmTest/resources/markdown")
+
+        /** 切り替えのボタンの位置 (dp) */
+        const val TABLE_TOGGLE_X = 383f
+        const val TABLE_TOGGLE_Y = 42f
+        const val CODE_TOGGLE_X = 349f
+        const val CODE_TOGGLE_Y = 194f
+
+        const val WIDE = """
+            <p>一覧と本文の見せ方を、次のように変える。</p>
+            <table><thead><tr><th>項目</th><th>今の動き</th><th>変えた後の動き</th><th>関係するファイル</th><th>備考</th></tr></thead><tbody>
+            <tr><td>一覧の絞り込み</td><td>すべてのリポジトリの PR を、更新の新しい順に並べる</td><td>選んだリポジトリの PR だけを並べる</td><td><code>PullsScreen.kt</code></td><td>選んだ条件は、アプリを閉じても残す</td></tr>
+            <tr><td>コードの折り返し</td><td>折り返さず、横に送る</td><td>ボタンで、折り返しと横の送りを切り替える</td><td><code>CodeBlock.kt</code></td><td>差分の画面と同じ印を使う</td></tr>
+            </tbody></table>
+            <pre>fun List&lt;Pull&gt;.inRepositories(selected: Set&lt;String&gt;): List&lt;Pull&gt; =
+    if (selected.isEmpty()) this else filter { pull -&gt; pull.repository.nameWithOwner in selected }</pre>
+            <p>画面に収まる表とコードには、切り替えのボタンを出さない。</p>
+            <table><tr><th>表示</th><th>既定</th></tr><tr><td>折り返し</td><td>いいえ</td></tr></table>
+            <pre>val hanging = line.indent + 2</pre>
+        """
 
         const val IMAGES = """
             <p>縦に長い画面の画像。</p>

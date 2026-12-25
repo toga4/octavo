@@ -32,6 +32,7 @@ class PullRowTest {
                     PullItem(
                         id = "1",
                         ref = PullRequestRef("toga4", "octavo", 42),
+                        owner = Actor("toga4", avatarUrl = null, isPerson = true),
                         title = "差分を読みやすくする",
                         isDraft = isDraft,
                         author = Actor("hana-k", avatarUrl = null, isPerson = true),

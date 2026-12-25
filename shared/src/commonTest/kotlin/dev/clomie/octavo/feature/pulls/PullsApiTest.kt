@@ -123,7 +123,7 @@ class PullsApiTest {
     ) = """{
           "id": "$id", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
           "updatedAt": "2026-01-02T03:04:05Z",
-          "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+          "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}},
           "author": {"__typename": "User", "login": "toga4", "avatarUrl": "https://example.com/a.png"},
           "reviewRequests": ${nodes("""{"requestedReviewer": {"__typename": "User", "login": "hana-k"}}""")},
           "latestOpinionatedReviews": null,

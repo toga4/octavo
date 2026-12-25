@@ -3,12 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- 図の文は、PR を書いただれかの入力である。同梱のファイルのほかは何も読ませず、文の中のスクリプトも動かさない -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; font-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=10">
 <title>図</title>
 <style>
-@font-face { font-family: Plex; font-weight: 400; src: url(regular.ttf); }
-@font-face { font-family: Plex; font-weight: 600 700; src: url(semibold.ttf); }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 /* 画面の大きさはアプリが決めるため、図をその中いっぱいに置く */
 body > svg { display: block; width: 100%; height: 100%; max-width: none !important; }

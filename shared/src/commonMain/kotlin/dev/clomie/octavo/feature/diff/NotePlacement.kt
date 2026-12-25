@@ -3,7 +3,7 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
 import dev.clomie.octavo.core.notes.Note
-import kotlin.math.abs
+import dev.clomie.octavo.core.notes.findIn
 
 /** 1 つのファイルのコメントを見せる場所 */
 internal class NotePlacement(
@@ -24,7 +24,6 @@ internal class NotePlacement(
 /**
  * [rows] のうち、[notes] を付けた行を探す。
  *
- * push で行がずれても追えるように、書いた時点のコードと同じ行のうち、元の行番号にいちばん近いものを選ぶ。
  * 省いた行を開いて書いたコメントは、読み直すと行が閉じるため、行番号が入る省いた所の下に置く。
  */
 internal fun placeNotes(
@@ -33,46 +32,29 @@ internal fun placeNotes(
 ): NotePlacement {
     if (notes.isEmpty()) return NotePlacement.Empty
     val lines = rows.filterIsInstance<DiffRow.Line>()
-    val numbered = DiffSide.entries.associateWith { lines.numberedIn(it) }
+    val sides = DiffSide.entries.associateWith { side -> SideLines(lines.filter { it.line.numberIn(side) != null }) }
     val gaps = DiffSide.entries.associateWith { lazy { rows.gapRanges(it) } }
     val byRow = mutableMapOf<String, MutableList<Note>>()
     val detached = mutableListOf<Note>()
     for (note in notes) {
         val key =
-            numbered
+            sides
                 .getValue(note.side)
-                .lastLineOf(note)
-                ?.row
-                ?.key ?: gaps.getValue(note.side).value.keyOf(note)
+                .keyOf(note) ?: gaps.getValue(note.side).value.keyOf(note)
         if (key == null) detached += note else byRow.getOrPut(key) { mutableListOf() } += note
     }
     return NotePlacement(byRow, detached)
 }
 
-/** [note] のコードと同じ並びの、最後の行 */
-private fun List<NumberedLine>.lastLineOf(note: Note): NumberedLine? {
-    val code = note.code
-    if (code.isEmpty()) return null
-    val last = code.size - 1
-    val starts =
-        (0..size - code.size).filter { start ->
-            // 最初の行が合う所だけを調べる。省いた所をまたぐ並びは、続いた行ではない
-            this[start].row.line.text == code.first() &&
-                this[start + last].number - this[start].number == last &&
-                (1..last).all { this[start + it].row.line.text == code[it] }
-        }
-    val start =
-        if (code.hasWord()) {
-            starts.minByOrNull { abs(this[it].number - note.start) }
-        } else {
-            // 閉じ括弧や空行は同じ行が多く、遠くの別の行に付いてしまうため、場所が確かなときだけ付ける
-            starts.firstOrNull { this[it].number == note.start } ?: starts.singleOrNull()
-        }
-    return start?.let { this[it + last] }
-}
+/** 片方の版にある行 */
+private class SideLines(
+    private val rows: List<DiffRow.Line>,
+) {
+    private val lines = rows.map { it.line }
 
-/** 文字か数字を含むコードかどうか */
-private fun List<String>.hasWord(): Boolean = any { line -> line.any { it.isLetterOrDigit() } }
+    /** [note] を付けた行のうち、最後の行の名前 */
+    fun keyOf(note: Note): String? = note.findIn(lines)?.let { rows[it.last].key }
+}
 
 /** 省いた所の名前と、そこに入る [DiffSide] の版での行番号 */
 private class GapRange(

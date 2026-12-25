@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 class PullsViewModel(
     private val api: PullsApi,
     private val notes: JsonFile<Notes>,
+    private val filter: JsonFile<PullFilter>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullsUiState())
     val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
@@ -26,6 +27,9 @@ class PullsViewModel(
         viewModelScope.launch {
             notes.state.collect { saved -> mutableState.update { it.copy(notes = saved) } }
         }
+        viewModelScope.launch {
+            filter.state.collect { saved -> mutableState.update { it.copy(filter = saved) } }
+        }
     }
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
@@ -35,6 +39,8 @@ class PullsViewModel(
             mutableState.update { it.copy(lists = lists) }
             loadStatuses(lists)
         }
+
+    fun changeFilter(transform: (PullFilter) -> PullFilter) = tasks.runAlongside { filter.update(transform) }
 
     private suspend fun loadStatuses(lists: PullLists) =
         coroutineScope {
@@ -56,7 +62,16 @@ data class PullsUiState(
     val lists: PullLists? = null,
     val statuses: Map<String, PullStatus> = emptyMap(),
     val notes: Notes = Notes(),
+    val filter: PullFilter = PullFilter(),
     val progress: Progress = Progress(),
 ) {
     val error: String? get() = progress.error ?: lists?.error
+
+    /** [filter] で絞った一覧 */
+    val shownLists: PullLists?
+        get() =
+            lists?.copy(
+                mine = lists.mine.filter { filter.shows(it.ref) },
+                requested = lists.requested.filter { filter.shows(it.ref) },
+            )
 }

@@ -19,8 +19,6 @@ object DiagramPage {
             "index.html" to File("files/diagram/index.html", "text/html"),
             "diagram.js" to File("files/diagram/diagram.js", "text/javascript"),
             "mermaid.min.js" to File("files/diagram/mermaid.min.js", "text/javascript"),
-            "regular.ttf" to File("font/ibm_plex_sans_jp_regular.ttf", "font/ttf"),
-            "semibold.ttf" to File("font/ibm_plex_sans_jp_semibold.ttf", "font/ttf"),
         )
 
     /** ページが読むファイル。[url] がページのファイルでなければ null */

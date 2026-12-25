@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.notes.ReviewButton
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -44,6 +45,7 @@ fun PullRoute(
     viewModel: PullViewModel,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -67,6 +69,7 @@ fun PullRoute(
         onToggleTask = viewModel::toggleTask,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
+        onOpenReview = onOpenReview,
         onOpenTalk = onOpenTalk,
         onOpenChecks = onOpenChecks,
         onOpenInBrowser = onOpenInBrowser,
@@ -85,6 +88,7 @@ fun PullScreen(
     onToggleTask: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -133,7 +137,7 @@ fun PullScreen(
         }
         if (pull != null) {
             HorizontalDivider(color = OctavoTheme.colors.line)
-            BottomBar(pull, state.progress.isChanging, onOpenDiff, onPerform)
+            BottomBar(pull, state.noteCount, state.progress.isChanging, onOpenDiff, onOpenReview, onPerform)
         }
     }
 }
@@ -179,8 +183,10 @@ private fun Content(
 @Composable
 private fun BottomBar(
     pull: Pull,
+    noteCount: Int,
     isChanging: Boolean,
     onOpenDiff: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onPerform: (PullAction) -> Unit,
 ) {
     val next =
@@ -195,10 +201,12 @@ private fun BottomBar(
     ) {
         if (next != null && pull.canUpdate) {
             OutlinedPillButton(onClick = { onPerform(next) }, enabled = !isChanging) {
-                GlyphIcon(next.glyph, null, strokeWidth = 2.2f)
-                Text(next.label)
+                // ほかの人の PR では、レビューのボタンに場所を譲る
+                GlyphIcon(next.glyph, if (pull.isMine) null else next.label, strokeWidth = 2.2f)
+                if (pull.isMine) Text(next.label)
             }
         }
+        if (!pull.isMine) ReviewButton(noteCount, onClick = { onOpenReview(pull.headCommit) })
         PillButton(onClick = onOpenDiff, modifier = Modifier.weight(1f)) {
             Text("差分")
         }

@@ -32,7 +32,7 @@ class PullsScreens {
     @Test
     fun swiping() =
         stage(
-            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, now = now) },
+            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, {}, now = now) },
         ) {
             advance(100)
             drag(fromX = 330f, toX = 206f, y = 366f)
@@ -41,6 +41,22 @@ class PullsScreens {
 
     @Test
     fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "GitHub に接続できない")))
+
+    /** 絞った一覧。札で、選んだものを 1 つずつ外せる */
+    @Test
+    fun filtered() = render("pulls-filtered", darkTheme = true, filtered)
+
+    @Test
+    fun filterMenu() =
+        renderScreen(
+            "pulls-filter-menu",
+            interact = {
+                down(FILTER_X, FILTER_Y)
+                advance(32)
+                up(FILTER_X, FILTER_Y)
+                advance(480)
+            },
+        ) { PullsScreen(filtered, {}, {}, {}, {}, now = now) }
 
     private fun render(
         name: String,
@@ -51,6 +67,7 @@ class PullsScreens {
         PullsScreen(
             state.copy(notes = notes),
             onRefresh = {},
+            onChangeFilter = {},
             onOpenPull = {},
             onOpenSettings = {},
             initialTab = initialTab,
@@ -107,16 +124,37 @@ class PullsScreens {
                 ),
         )
 
+    private val filtered =
+        state.copy(
+            lists =
+                state.lists?.let {
+                    it.copy(
+                        mine =
+                            it.mine +
+                                item(318, "検索の並び順を、更新が新しい順に変える", 1.days, "nagi/api") +
+                                item(77, "設定画面の入力欄に、保存前の確認を足す", 2.days, "nagi/web"),
+                    )
+                },
+            filter = PullFilter(listOf(PullScope("nagi", "api"), PullScope("toga4"))),
+        )
+
+    private companion object {
+        const val FILTER_X = 335f
+        const val FILTER_Y = 21f
+    }
+
     private fun item(
         number: Int,
         title: String,
         age: Duration,
+        repo: String = "toga4/octavo",
         isDraft: Boolean = false,
         reviewers: List<Reviewer> = emptyList(),
         threads: Int = 0,
     ) = PullItem(
         id = "$number",
-        ref = PullRequestRef("toga4", "octavo", number),
+        ref = PullRequestRef(repo.substringBefore('/'), repo.substringAfter('/'), number),
+        owner = Actor(repo.substringBefore('/'), avatarUrl = null, isPerson = repo.startsWith("toga4")),
         title = title,
         isDraft = isDraft,
         author = hana,

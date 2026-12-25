@@ -27,12 +27,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.notes.unhanded
-import dev.clomie.octavo.core.settings.LineDisplay
 
 /** 差分の右下に浮かせる操作 */
 @Composable
@@ -40,12 +40,24 @@ internal fun DiffToolbar(
     state: DiffUiState,
     listState: DiffListState,
     onOpenPanel: (DiffPanel) -> Unit,
+    onOpenReview: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Toolbar(modifier) {
         FilesButton(state.viewedCount, onClick = { onOpenPanel(DiffPanel.Files) })
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
-        NotesButton(state.notes, onClick = { onOpenPanel(DiffPanel.Notes) })
+        // 自分の PR へのコメントは Claude に渡し、ほかの人の PR へのコメントはレビューとして送る
+        when (state.isMine) {
+            true -> {
+                NotesButton(state.notes, onClick = { onOpenPanel(DiffPanel.Notes) })
+            }
+
+            false -> {
+                ReviewButton(state.notes.unhanded().size, onOpenReview)
+            }
+
+            null -> {}
+        }
     }
 }
 
@@ -116,21 +128,5 @@ private fun NotesButton(
             style = OctavoTheme.type.label,
             color = if (count > 0) colors.onMark else colors.subtle,
         )
-    }
-}
-
-@Composable
-private fun LineDisplayButton(
-    lineDisplay: LineDisplay,
-    onChange: (LineDisplay) -> Unit,
-) {
-    when (lineDisplay) {
-        LineDisplay.Wrap -> {
-            GlyphButton(Glyph.Wrap, "折り返して表示中", { onChange(LineDisplay.Scroll) }, glyphSize = 16.dp)
-        }
-
-        LineDisplay.Scroll -> {
-            GlyphButton(Glyph.Scroll, "横に送って表示中", { onChange(LineDisplay.Wrap) }, glyphSize = 16.dp)
-        }
     }
 }

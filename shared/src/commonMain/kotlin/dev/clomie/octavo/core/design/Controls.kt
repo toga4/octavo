@@ -39,12 +39,20 @@ fun GlyphButton(
     glyphSize: Dp = 18.dp,
     tint: Color = LocalContentColor.current,
     strokeWidth: Float = 2f,
+    isFilled: Boolean = false,
 ) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier.size(size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
     ) {
-        GlyphIcon(glyph, contentDescription, size = glyphSize, tint = tint, strokeWidth = strokeWidth)
+        GlyphIcon(
+            glyph,
+            contentDescription,
+            size = glyphSize,
+            tint = tint,
+            strokeWidth = strokeWidth,
+            isFilled = isFilled,
+        )
     }
 }
 
@@ -137,6 +145,8 @@ fun CheckMark(
     checked: Boolean,
     modifier: Modifier = Modifier,
     size: Dp = 17.dp,
+    /** 一部だけを選んでいることを、横線で示す */
+    isPartial: Boolean = false,
     color: Color = OctavoTheme.colors.subtle,
     tickColor: Color = OctavoTheme.colors.background,
 ) {
@@ -154,6 +164,9 @@ fun CheckMark(
                     RoundedCornerShape(corner - border),
                 ),
     ) {
-        if (checked) GlyphIcon(Glyph.Check, null, size = size * 0.65f, tint = tickColor, strokeWidth = 4f)
+        if (checked) {
+            val glyph = if (isPartial) Glyph.Minus else Glyph.Check
+            GlyphIcon(glyph, null, size = size * 0.65f, tint = tickColor, strokeWidth = 4f)
+        }
     }
 }

@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
@@ -26,6 +28,7 @@ class DiffViewModel(
     private val api: DiffApi,
     private val settings: JsonFile<DisplaySettings>,
     private val notes: JsonFile<Notes>,
+    peopleApi: PeopleApi,
     /** 差分を初めて読んだときに移る場所 */
     private var initialTarget: DiffPosition? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
@@ -39,6 +42,9 @@ class DiffViewModel(
     private val viewedChanges = Mutex()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    private val finder =
+        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
     init {
         viewModelScope.launch {
@@ -69,6 +75,7 @@ class DiffViewModel(
             is NoteAction.MoveSelection -> mutableState.update { it.moveSelection(action.edge, action.to) }
             is NoteAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
             is NoteAction.Add -> addNote(action.text)
+            is NoteAction.FindPeople -> finder.find(action.word)
             NoteAction.DraftCleared -> mutableState.update { it.copy(isNoteSaved = false) }
             is NoteAction.Remove -> updateNotes { it.remove(action.id) }
             is NoteAction.Hand -> updateNotes { it.hand(action.ids) }
@@ -106,6 +113,8 @@ class DiffViewModel(
                 mutableState.update {
                     it.copy(
                         title = diff.title,
+                        isMine = diff.isMine,
+                        headCommit = diff.headCommit,
                         files = next.initialFiles,
                         omittedFiles = diff.omittedFiles,
                         openKinds = initialKinds(diff.files),

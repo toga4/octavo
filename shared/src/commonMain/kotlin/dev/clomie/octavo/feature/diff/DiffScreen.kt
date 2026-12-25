@@ -46,13 +46,14 @@ import dev.clomie.octavo.core.editor.rememberEditorSize
 fun DiffRoute(
     viewModel: DiffViewModel,
     onBack: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 画面に戻ったときに読み直さない。読み直すと、読んでいる位置と開いた行が消える
     val state by viewModel.state.collectAsStateWithLifecycle()
-    DiffScreen(state, viewModel::perform, onBack, onOpenInBrowser, onCopy, modifier)
+    DiffScreen(state, viewModel::perform, onBack, onOpenReview, onOpenInBrowser, onCopy, modifier)
 }
 
 @Composable
@@ -60,6 +61,7 @@ fun DiffScreen(
     state: DiffUiState,
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -88,6 +90,7 @@ fun DiffScreen(
                     draft,
                     onPerform,
                     onBack,
+                    onOpenReview,
                     onOpenInBrowser,
                     onCopy,
                     onOpenPanel = { panel = it },
@@ -131,6 +134,7 @@ private fun DiffBody(
     draft: TextFieldState,
     onPerform: (DiffAction) -> Unit,
     onBack: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
@@ -155,7 +159,15 @@ private fun DiffBody(
             Box(Modifier.weight(1f)) {
                 FileList(state, listState, textSelection, onPerform, onOpenInBrowser, onCopy)
                 if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-                if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
+                if (anchor == null) {
+                    DiffToolbar(
+                        state,
+                        listState,
+                        onOpenPanel,
+                        onOpenReview = { onOpenReview(state.headCommit) },
+                        Modifier.align(Alignment.BottomEnd),
+                    )
+                }
             }
         }
         if (anchor != null && editorSize != null) {
@@ -165,6 +177,7 @@ private fun DiffBody(
                 draft,
                 editorSize,
                 state.isSavingNote,
+                state.people.takeIf { state.isMine == false },
                 textSelection,
                 rememberCodeMetrics(state.display.codeSize).style,
                 onPerform,

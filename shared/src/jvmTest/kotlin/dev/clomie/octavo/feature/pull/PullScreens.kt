@@ -40,6 +40,8 @@ class PullScreens {
             commits = 3,
             labels = LABELS,
             canUpdate = true,
+            isMine = true,
+            headCommit = "head",
         )
 
     @Test
@@ -83,6 +85,19 @@ class PullScreens {
             ),
         )
 
+    /** ほかの人の PR。状態を変えるボタンはアイコンだけにして、レビューのボタンを並べる */
+    @Test
+    fun others() = render("pull-others", draft.copy(author = hana, isMine = false))
+
+    @Test
+    fun othersWithNotes() =
+        render(
+            "pull-others-notes",
+            draft.copy(state = PullState.Open, author = hana, isMine = false),
+            darkTheme = false,
+            noteCount = 2,
+        )
+
     @Test
     fun merged() = render("pull-merged", draft.copy(state = PullState.Merged))
 
@@ -90,14 +105,16 @@ class PullScreens {
         name: String,
         pull: Pull,
         darkTheme: Boolean = true,
+        noteCount: Int = 0,
     ) = renderScreen(name, darkTheme) {
         PullScreen(
-            state = PullUiState(pull.ref, pull),
+            state = PullUiState(pull.ref, pull, noteCount),
             onRefresh = {},
             onPerform = {},
             onToggleTask = {},
             onBack = {},
             onOpenDiff = {},
+            onOpenReview = {},
             onOpenTalk = {},
             onOpenChecks = {},
             onOpenInBrowser = {},

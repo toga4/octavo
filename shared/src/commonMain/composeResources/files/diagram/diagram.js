@@ -4,8 +4,6 @@
 addEventListener('message', async ({ data, ports: [port] }) => {
   try {
     const { source, theme } = JSON.parse(data);
-    // Mermaid は文字の幅を測って箱の大きさを決めるため、先に書体を読む
-    await Promise.all([400, 600].map((weight) => document.fonts.load(`${weight} 14px Plex`, source)));
     mermaid.initialize({
       startOnLoad: false,
       securityLevel: 'strict',
@@ -13,7 +11,7 @@ addEventListener('message', async ({ data, ports: [port] }) => {
       maxEdges: 500,
       suppressErrorRendering: true,
       theme: 'base',
-      fontFamily: 'Plex, sans-serif',
+      fontFamily: 'sans-serif',
       themeVariables: theme,
     });
     const { svg } = await mermaid.render('diagram', source);

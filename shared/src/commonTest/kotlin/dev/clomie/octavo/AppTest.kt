@@ -276,12 +276,13 @@ abstract class AppTest {
             {"data": {"search": {"pageInfo": {"hasNextPage": false}, "nodes": [{
               "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
               "updatedAt": "2026-01-02T03:04:05Z",
-              "repository": {"name": "octavo", "owner": {"login": "toga4"}},
+              "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}},
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}
             }]}, "nodes": []}}
         """
         const val THREAD = """{
-          "id": "thread", "isResolved": false, "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
+          "id": "thread", "isResolved": false, "viewerCanReply": true, "viewerCanResolve": true, "viewerCanUnresolve": false,
+          "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
           "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
             "id": "comment", "createdAt": "2026-01-02T03:04:05Z", "bodyHTML": "定数にしませんか?",
             "isMinimized": false, "viewerCanUpdate": false, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
@@ -289,7 +290,7 @@ abstract class AppTest {
         }"""
         const val ENTRIES = """
             {"data": {"repository": {"pullRequest": {
-              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",
+              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
               "changedFiles": 1,
               "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}
@@ -308,7 +309,8 @@ abstract class AppTest {
             {"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "bodyHTML": "本文の文章", "state": "OPEN", "isDraft": true,
               "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
-              "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
+              "headRefName": "line-display", "headRefOid": "head", "baseRefName": "main",
+              "viewerCanUpdate": true, "viewerDidAuthor": true,
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},
               "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
             }}}}

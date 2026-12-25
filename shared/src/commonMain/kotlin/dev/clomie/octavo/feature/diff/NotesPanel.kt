@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,14 +23,13 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
-import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.NoteItem
 import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.notes.unhanded
 
@@ -95,26 +93,3 @@ fun NotesPanel(
 
 /** まだ渡していないコメント。すべて渡した後は、もう一度渡せるようにすべてを返す */
 internal fun List<Note>.toHand(): List<Note> = unhanded().ifEmpty { this }
-
-@Composable
-private fun NoteItem(
-    note: Note,
-    onRemove: () -> Unit,
-) {
-    val type = OctavoTheme.type
-    Column {
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        Column(Modifier.padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    note.path.substringAfterLast('/'),
-                    style = type.label.copy(fontSize = 12.sp),
-                    modifier = Modifier.weight(1f),
-                )
-                Text(note.range, style = type.body.copy(fontSize = 12.sp), color = OctavoTheme.colors.subtle)
-            }
-            CodeSnippet(note.code, note.side, type.code(11.sp))
-            NoteBubble(note, onRemove, showsRange = false)
-        }
-    }
-}

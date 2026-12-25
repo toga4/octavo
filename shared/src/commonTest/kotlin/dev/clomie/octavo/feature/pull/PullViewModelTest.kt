@@ -7,12 +7,17 @@ import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import kotlinx.serialization.serializer
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -128,7 +133,12 @@ class PullViewModelTest : ViewModelTest() {
                     pullResponse(isDraft = isDraft, bodyHtml = taskHtml(markdown))
                 }
             }
-        val viewModel = PullViewModel(PullRequestRef("toga4", "octavo", 42), PullApi(gitHub))
+        val viewModel =
+            PullViewModel(
+                PullRequestRef("toga4", "octavo", 42),
+                PullApi(gitHub),
+                JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
+            )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }
         return viewModel

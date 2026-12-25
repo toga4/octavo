@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
 <style>
 body{margin:0}
 :root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
@@ -18,7 +18,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 :focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
 </style>
 </helmet>
-<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: 'IBM Plex Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
 
 <header style="display: flex; align-items: center; gap: 6px; padding: 2px 4px 2px 12px; flex-shrink: 0; border-bottom: 1px solid var(--ln)">
 <h1 style="margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; display: flex; align-items: center" aria-label="確認済み"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-right: 4px"><path d="M5 12.500l4.500 4.500L19 7.500"></path></svg>{{done}}<span style="font-weight: 400; color: var(--sub)">/{{total}}</span></h1>

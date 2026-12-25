@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -11,7 +12,9 @@ import dev.clomie.octavo.feature.checks.ChecksApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
+import dev.clomie.octavo.feature.pulls.PullFilter
 import dev.clomie.octavo.feature.pulls.PullsApi
+import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -27,8 +30,10 @@ class AppContainer(
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
     val diffApi = DiffApi(gitHub)
+    val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val checksApi = ChecksApi(gitHub)
+    val peopleApi = PeopleApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     val displaySettings =
@@ -43,6 +48,16 @@ class AppContainer(
     val notes =
         JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", serializer<Notes>(), default = Notes())
 
+    /** PR の一覧で選んだ、organization とリポジトリ */
+    val pullFilter =
+        JsonFile(
+            platform.fileSystem,
+            platform.dataDirectory,
+            "pull-filter.json",
+            serializer<PullFilter>(),
+            default = PullFilter(),
+        )
+
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 
     /** ほかのアプリや本文から開くように頼まれた URL。ログインが終わるまで待たせる */
@@ -52,6 +67,7 @@ class AppContainer(
     suspend fun restore() {
         displaySettings.load()
         notes.load()
+        pullFilter.load()
         session.restore()
     }
 

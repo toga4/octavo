@@ -13,6 +13,9 @@ data class Talk(
     /** コードへのコメントが指す場所。PR 全体へのコメントでは null */
     val place: TalkPlace? = null,
     val isResolved: Boolean = false,
+    val canReply: Boolean = false,
+    /** 解決済みにしたり、未解決に戻したりできる */
+    val canResolve: Boolean = false,
 ) {
     val isUnresolved: Boolean get() = place != null && !isResolved
 }
@@ -23,6 +26,8 @@ data class Post(
     val body: List<MarkdownBlock>,
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? = null,
+    /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
+    val isPending: Boolean = false,
 )
 
 /** コメントを付けたコード */
