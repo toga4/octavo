@@ -101,3 +101,46 @@ private fun nextChecksQuery(fields: String) =
       }
     }
     """
+
+/** GraphQL の `Commit` から、そのコミットのチェックを読む形。問い合わせには [FIELDS] を使う */
+@Serializable
+class CheckedCommitNode(
+    private val id: String,
+    private val statusCheckRollup: CommitNode.Rollup? = null,
+) {
+    /** すべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む */
+    suspend fun allChecks(gitHub: GitHubClient): List<CheckNode> =
+        contexts.all { after ->
+            gitHub
+                .graphql<CheckedCommitData>(CHECKED_COMMIT_QUERY) {
+                    put("id", id)
+                    put("after", after)
+                }.complete()
+                .node.contexts
+        }
+
+    private val contexts: Nodes<CheckNode> get() = statusCheckRollup?.contexts ?: Nodes.none()
+
+    companion object {
+        const val FIELDS =
+            "id statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } } }"
+    }
+}
+
+@Serializable
+private class CheckedCommitData(
+    val node: CheckedCommitNode,
+)
+
+private const val CHECKED_COMMIT_QUERY = """
+    query(${'$'}id: ID!, ${'$'}after: String!) {
+      node(id: ${'$'}id) {
+        ... on Commit {
+          id
+          statusCheckRollup {
+            contexts(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } }
+          }
+        }
+      }
+    }
+"""

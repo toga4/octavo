@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +37,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.SearchField
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -131,7 +127,6 @@ internal fun SearchHeader(
     onPerform: (JobAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     val field = rememberTextFieldState(word)
     val currentPerform by rememberUpdatedState(onPerform)
     val text = field.text.toString()
@@ -143,14 +138,7 @@ internal fun SearchHeader(
         onBackCompleted = { onPerform(JobAction.CloseSearch) },
     )
     Row(modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.padding(horizontal = 12.dp)) { GlyphIcon(Glyph.Search, null, tint = colors.subtle) }
-        BasicTextField(
-            state = field,
-            textStyle = OctavoTheme.type.body.copy(color = colors.text),
-            cursorBrush = SolidColor(colors.mark),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            modifier = Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = "ログの中を探す" },
-        )
+        SearchField(field, "ログの中を探す", Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus))
         GlyphButton(Glyph.Close, "探すのをやめる", onClick = { onPerform(JobAction.CloseSearch) })
     }
 }

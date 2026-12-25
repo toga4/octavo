@@ -31,8 +31,8 @@ internal fun IssueRow(
     ItemRow(
         look = (status ?: IssueStatus.of("OPEN", reason = null)).look(OctavoTheme.colors),
         title = item.title,
-        ref = item.ref,
-        updatedAt = item.updatedAt,
+        label = "${item.ref.repo} #${item.ref.number}",
+        time = item.updatedAt,
         now = now,
         onClick = onClick,
     ) {

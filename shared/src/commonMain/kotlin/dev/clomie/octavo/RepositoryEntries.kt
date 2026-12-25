@@ -1,0 +1,74 @@
+package dev.clomie.octavo
+
+import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.feature.job.JobRoute
+import dev.clomie.octavo.feature.job.JobViewModel
+import dev.clomie.octavo.feature.repository.RepositoryRoute
+import dev.clomie.octavo.feature.repository.RepositoryTab
+import dev.clomie.octavo.feature.repository.RepositoryViewModel
+import dev.clomie.octavo.feature.run.RunRoute
+import dev.clomie.octavo.feature.run.RunViewModel
+import dev.clomie.octavo.feature.runs.RunsRoute
+import dev.clomie.octavo.feature.runs.RunsViewModel
+
+@Composable
+internal fun RepositoryEntry(
+    route: Route.Repository,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    RepositoryRoute(
+        viewModel =
+            viewModel { RepositoryViewModel(route.ref, container.repositoryApi, container.pinnedRepositories) },
+        onBack = navigator::back,
+        onOpenInBrowser = container.platform::openInBrowser,
+    ) { tab ->
+        when (tab) {
+            RepositoryTab.Actions -> {
+                RunsRoute(
+                    viewModel { RunsViewModel(route.ref, container.runsApi) },
+                    onOpen = { navigator.open(Route.Run(it)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RunEntry(
+    route: Route.Run,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    RunRoute(
+        viewModel =
+            viewModel {
+                RunViewModel(
+                    route.ref,
+                    container.runApi,
+                    container.actionsApi,
+                    container.causeApi,
+                    container.checksApi,
+                    route.attempt,
+                )
+            },
+        onBack = navigator::back,
+        onOpen = navigator::open,
+        onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+internal fun JobEntry(
+    route: Route.Job,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    JobRoute(
+        viewModel = viewModel { JobViewModel(route.ref, container.jobApi, container.actionsApi) },
+        onBack = navigator::back,
+        onOpenRun = navigator::openRunOfJob,
+        onOpenInBrowser = container.platform::openInBrowser,
+    )
+}

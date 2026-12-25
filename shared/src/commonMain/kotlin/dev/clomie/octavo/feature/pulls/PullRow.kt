@@ -39,8 +39,8 @@ internal fun PullRow(
     ItemRow(
         look = StateLook(item.state.name, item.state.glyph, item.state.color(colors)),
         title = item.title,
-        ref = item.ref,
-        updatedAt = item.updatedAt,
+        label = "${item.ref.repo} #${item.ref.number}",
+        time = item.updatedAt,
         now = now,
         onClick = onClick,
     ) {

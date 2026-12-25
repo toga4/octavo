@@ -1,0 +1,74 @@
+package dev.clomie.octavo
+
+import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.github.GitHubLink
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.feature.run.RunPage
+
+/** 画面を重ねる・戻る操作 */
+internal class Navigator(
+    private val backStack: MutableList<NavKey>,
+    private val onOpenInBrowser: (String) -> Unit,
+) {
+    fun back() {
+        backStack.removeLastOrNull()
+    }
+
+    /** 同じ画面を続けて重ねない */
+    fun open(route: Route) {
+        if (backStack.lastOrNull() != route) backStack.add(route)
+    }
+
+    fun open(ref: ItemRef) =
+        when (ref) {
+            is PullRequestRef -> open(Route.Pull(ref))
+            is IssueRef -> open(Route.Issue(ref))
+        }
+
+    fun open(link: GitHubLink) =
+        when (link) {
+            is GitHubLink.Pull -> open(Route.Pull(link.ref))
+            is GitHubLink.Diff -> openInPull(Route.Diff(link.ref))
+            is GitHubLink.Checks -> openInPull(Route.Checks(link.ref))
+            is GitHubLink.Commits -> openInPull(Route.Recheck(link.ref))
+            is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
+            is GitHubLink.Issue -> open(Route.Issue(link.ref))
+            is GitHubLink.Actions -> open(Route.Repository(link.repository))
+            is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
+            is GitHubLink.Job -> openJob(link.ref)
+            is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
+        }
+
+    fun open(page: RunPage) =
+        when (page) {
+            is RunPage.JobLog -> open(Route.Job(page.ref))
+            is RunPage.Pull -> open(page.ref)
+            is RunPage.Commit -> openInPull(Route.Commit(page.pull, page.sha))
+            is RunPage.Diff -> openInPull(Route.Diff(page.pull, page.position))
+            is RunPage.Web -> onOpenInBrowser(page.url)
+        }
+
+    /** ジョブを開く。戻ると、同じ実行の画面が出るようにする */
+    private fun openJob(ref: JobRef) {
+        open(Route.Run(ref.run))
+        open(Route.Job(ref))
+    }
+
+    /** ジョブの画面から、それを含む実行の画面へ移る。実行の画面から開いていたら、そこへ戻る */
+    fun openRunOfJob(ref: RunRef) {
+        val before = backStack.getOrNull(backStack.lastIndex - 1)
+        if (before is Route.Run && before.ref == ref) back() else open(Route.Run(ref))
+    }
+
+    /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
+    fun openInPull(page: Route.InPull) {
+        val current = backStack.lastOrNull()
+        if (current is Route.InPull && current.covers(page)) return
+        open(Route.Pull(page.ref))
+        open(page)
+    }
+}

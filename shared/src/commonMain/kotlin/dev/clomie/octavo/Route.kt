@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.recheck.RecheckTab
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -18,7 +19,7 @@ import kotlinx.serialization.modules.subclassesOfSealed
 /** 画面の場所。アプリを閉じても開いていた画面に戻れるように、保存できる値だけを持つ */
 @Serializable
 sealed interface Route : NavKey {
-    /** PR と Issue の一覧。前の版が端末に保存した画面の場所を読めるように、名前を変える前の名前で保存する */
+    /** PR・Issue・リポジトリの一覧。前の版が端末に保存した画面の場所を読めるように、名前を変える前の名前で保存する */
     @Serializable
     @SerialName("dev.clomie.octavo.Route.Pulls")
     data object Home : Route
@@ -84,6 +85,12 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
+    ) : Route
+
+    /** リポジトリの中のタブ */
+    @Serializable
+    data class Repository(
+        val ref: RepositoryRef,
     ) : Route
 
     /** GitHub Actions の 1 回の実行 */
