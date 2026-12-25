@@ -49,6 +49,19 @@ class ArchitectureTest {
         assertEquals(emptyList(), unhandedViolations("$SOURCES/feature/x/X.kt", "if (note.isHanded) Check"))
     }
 
+    /** 応答を待たずに見せる変更は、`InstantChanges` で送る。画面ごとに元へ戻す処理を書くと、続けて押したときに戻し間違える */
+    @Test
+    fun showsInstantChangesInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && "/core/task/" !in it.path }
+                .filter { ".changeInOrder" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =

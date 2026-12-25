@@ -1,0 +1,49 @@
+package dev.clomie.octavo.core.task
+
+import dev.clomie.octavo.core.github.GitHubException
+
+/**
+ * GitHub の応答を待たずに見せる変更。チェックボックスのように、続けて押す変更に使う。
+ *
+ * [load] で読んだ内容に、送り終えていない変更を押した順に重ね、[onShow] に渡す。
+ * 送れなかった変更は、重ねるのをやめて画面から消す。変更ごとに元へ戻す処理を書くと、同じ所を続けて変えたときに、戻す順番を間違える。
+ */
+class InstantChanges<T : Any>(
+    private val tasks: TaskRunner,
+    private val load: suspend () -> T,
+    private val onShow: (T) -> Unit,
+) {
+    private var loaded: T? = null
+    private val pending = mutableListOf<(T) -> T>()
+
+    suspend fun reload() {
+        loaded = load()
+        show()
+    }
+
+    /** [change] をすぐに見せ、前の変更が終わった後に [send] で送る。送れなければ、今の内容を読み直す */
+    fun perform(
+        change: (T) -> T,
+        send: suspend () -> Unit,
+    ) {
+        pending += change
+        show()
+        tasks.changeInOrder {
+            try {
+                send()
+            } catch (e: GitHubException) {
+                // 読み直せなくても、変えられなかったことを見せる
+                pending -= change
+                show()
+                reload()
+                throw e
+            }
+            pending -= change
+            loaded = loaded?.let(change)
+        }
+    }
+
+    private fun show() {
+        loaded?.let { onShow(pending.fold(it) { shown, change -> change(shown) }) }
+    }
+}

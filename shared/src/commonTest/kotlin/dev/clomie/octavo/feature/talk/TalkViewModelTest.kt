@@ -76,6 +76,22 @@ class TalkViewModelTest : ViewModelTest() {
             assertEquals(listOf(false, true), viewModel.shownTasks())
         }
 
+    /** 同じ項目を続けて押し、どちらも送れなかったときも、元に戻す */
+    @Test
+    fun revertsRepeatedTaskWhenOffline() =
+        runTest {
+            markdown = "- [ ] a"
+            val viewModel = viewModel()
+            val post = viewModel.loadedPost()
+            isOffline = true
+
+            viewModel.perform(TalkAction.ToggleTask(post, index = 0))
+            viewModel.perform(TalkAction.ToggleTask(post, index = 0))
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(listOf(false), viewModel.shownTasks())
+        }
+
     @Test
     fun sendsAndShowsReply() =
         runTest {

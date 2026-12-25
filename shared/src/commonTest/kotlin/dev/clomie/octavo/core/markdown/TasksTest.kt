@@ -16,10 +16,19 @@ class TasksTest {
             )
         assertEquals("a b C d e", blocks.summary())
 
-        assertEquals("a B C d e", blocks.toggleTask(1).summary())
-        assertEquals("a b c d e", blocks.toggleTask(2).summary())
-        assertEquals("a b C D e", blocks.toggleTask(3).summary())
-        assertEquals("a b C d E", blocks.toggleTask(4).summary())
+        assertEquals("a B C d e", blocks.toggleTask(blocks.tasks(), 1).summary())
+        assertEquals("a b c d e", blocks.toggleTask(blocks.tasks(), 2).summary())
+        assertEquals("a b C D e", blocks.toggleTask(blocks.tasks(), 3).summary())
+        assertEquals("a b C d E", blocks.toggleTask(blocks.tasks(), 4).summary())
+    }
+
+    @Test
+    fun keepsTaskChangedAfterReading() {
+        val before = readMarkdown("<ul>${task("a")}${task("b")}</ul>")
+        val current = readMarkdown("<ul>${task("a", isDone = true)}${task("c")}</ul>")
+
+        assertEquals("A c", current.toggleTask(before.tasks(), 0).summary())
+        assertEquals("A c", current.toggleTask(before.tasks(), 1).summary())
     }
 
     @Test

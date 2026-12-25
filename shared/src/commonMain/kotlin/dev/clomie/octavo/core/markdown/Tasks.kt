@@ -28,20 +28,16 @@ private fun MarkdownBlock?.plainText(): String =
         else -> ""
     }
 
-/** 上から [index] 番目のチェックボックスを切り替える */
-fun List<MarkdownBlock>.toggleTask(index: Int): List<MarkdownBlock> =
-    mapItems { item ->
+/** [before] の [index] 番目のチェックボックスを切り替える。[before] の後に読み直して、別の項目になっていれば変えない */
+fun List<MarkdownBlock>.toggleTask(
+    before: List<MarkdownTask>,
+    index: Int,
+): List<MarkdownBlock> {
+    if (tasks().getOrNull(index) != before[index]) return this
+    return mapItems { item ->
         val task = item.marker as? Marker.Task
         if (task?.index == index) item.copy(marker = task.copy(isDone = !task.isDone)) else item
     }
-
-/** [before] の [index] 番目を切り替えた項目を、元に戻す。その後に読み直して別の内容になっていれば、変えない */
-fun List<MarkdownBlock>.untoggleTask(
-    index: Int,
-    before: List<MarkdownBlock>,
-): List<MarkdownBlock> {
-    val task = before.tasks()[index]
-    return if (tasks().getOrNull(index) == task.copy(isDone = !task.isDone)) toggleTask(index) else this
 }
 
 internal fun List<MarkdownBlock>.numberTasks(): List<MarkdownBlock> {
