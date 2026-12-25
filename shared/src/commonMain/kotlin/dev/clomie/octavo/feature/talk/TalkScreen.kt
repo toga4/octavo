@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.time.toAgoText
@@ -53,15 +54,19 @@ fun TalkRoute(
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
     onCopy: (String) -> Unit,
+    diagramRenderer: DiagramRenderer?,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val actions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
+    val actions =
+        remember(viewModel, onCopy, diagramRenderer) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, diagramRenderer)
+        }
     TalkScreen(
         state = state,
         onRefresh = {
-            actions.retryImages()
+            actions.retry()
             viewModel.refresh(byUser = true)
         },
         onBack = onBack,

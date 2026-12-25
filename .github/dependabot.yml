@@ -20,6 +20,16 @@ updates:
     cooldown:
       default-days: 7
 
+  - package-ecosystem: npm
+    directory: /config/mermaid
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: uv
     directory: /config/lint
     schedule:

@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
@@ -47,15 +48,19 @@ fun PullRoute(
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    diagramRenderer: DiagramRenderer?,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val bodyActions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
+    val bodyActions =
+        remember(viewModel, onCopy, diagramRenderer) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, diagramRenderer)
+        }
     PullScreen(
         state = state,
         onRefresh = {
-            bodyActions.retryImages()
+            bodyActions.retry()
             viewModel.refresh(byUser = true)
         },
         onPerform = viewModel::perform,
