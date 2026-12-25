@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -20,11 +23,11 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.formula.FormulaResult
 import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.saveAs
+import kotlin.test.assertIs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Test
 import org.junit.runner.RunWith
-import kotlin.test.assertIs
 
 /** 数式を描く JavaScript の環境は、Robolectric に無いため、エミュレータで確かめる */
 @RunWith(AndroidJUnit4::class)
@@ -53,15 +56,22 @@ class SandboxFormulaTest {
             for (formula in Formulas) {
                 val _ = assertIs<FormulaResult.Drawn>(actions.formulas[formula], formula.source)
             }
-            waitForIdle()
-            // 画像のデコードは、Compose の外で進む
-            Thread.sleep(DECODING_MILLIS)
-            onRoot().captureToImage().asAndroidBitmap().saveAs("formula.png")
+            // 画像にする処理は、Compose の外で進む
+            try {
+                waitUntil(timeoutMillis = DRAWING_MILLIS) { Formulas.all { isDrawn(it) } }
+            } finally {
+                onRoot().captureToImage().asAndroidBitmap().saveAs("formula.png")
+            }
         }
+
+    private fun ComposeUiTest.isDrawn(formula: Formula): Boolean {
+        val pixels = onNodeWithContentDescription(formula.source).captureToImage().toPixelMap()
+        return pixels.buffer.distinct().size > 1
+    }
 
     private companion object {
         const val TIMEOUT_MILLIS = 30_000L
-        const val DECODING_MILLIS = 2_000L
+        const val DRAWING_MILLIS = 15_000L
 
         val Formulas =
             listOf(
