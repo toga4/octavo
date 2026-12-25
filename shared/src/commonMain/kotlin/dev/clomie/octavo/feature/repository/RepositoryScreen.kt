@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,6 +28,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.rememberTabPagerState
 
 /** リポジトリの中のタブ。できたものだけを並べる */

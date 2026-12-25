@@ -1,22 +1,29 @@
 package dev.clomie.octavo.core.markdown
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.CENTER_HEIGHT
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 
 @Composable
 internal fun Items(
@@ -44,7 +51,8 @@ private fun RowScope.Marker(
     val text =
         when (marker) {
             MarkdownBlock.Marker.Bullet -> {
-                "•"
+                Bullet(style)
+                return
             }
 
             is MarkdownBlock.Marker.Number -> {
@@ -60,7 +68,25 @@ private fun RowScope.Marker(
                 return
             }
         }
-    Text(text, style = style, modifier = Modifier.alignByBaseline().widthIn(min = 17.dp).padding(end = 5.dp))
+    Text(
+        text,
+        style = style,
+        textAlign = TextAlign.End,
+        modifier = Modifier.alignByBaseline().widthIn(min = MarkerWidth).padding(end = 5.dp),
+    )
+}
+
+/** 項目の頭の点。書体によって大きさと位置が違うため、文字では書かず、文字の大きさに合わせて描く */
+@Composable
+private fun RowScope.Bullet(style: TextStyle) {
+    val color = OctavoTheme.colors.text
+    val size = with(LocalDensity.current) { (style.fontSize * BULLET_SIZE).toDp() }
+    Canvas(
+        centerOnText(style)
+            .width(MarkerWidth)
+            .padding(end = 7.dp)
+            .height(size),
+    ) { drawCircle(color, center = Offset(this.size.width - this.size.height / 2, this.size.height / 2)) }
 }
 
 /**
@@ -83,16 +109,22 @@ private fun RowScope.TaskMark(
             state.toggleable(task.isDone, role = Role.Checkbox) { onToggle(task.index) }
         }
     val size = with(LocalDensity.current) { style.fontSize.toDp() }
-    val centerHeight = with(LocalDensity.current) { (style.fontSize * CENTER_HEIGHT).roundToPx() }
     CheckMark(
         task.isDone,
-        Modifier
-            .alignBy { it.measuredHeight / 2 + centerHeight }
+        centerOnText(style)
             .then(click)
             .padding(top = 2.dp, end = 7.dp, bottom = 2.dp),
         size,
     )
 }
 
-/** 日本語の字の中心の、ベースラインからの高さ。字の大きさに対する割合で、多くの書体が同じ値を使う */
-private const val CENTER_HEIGHT = 0.38f
+/** [style] で書いた、ベースラインでそろえる文字と、中心をそろえる */
+@Composable
+private fun RowScope.centerOnText(style: TextStyle): Modifier {
+    val centerHeight = with(LocalDensity.current) { (style.fontSize * CENTER_HEIGHT).roundToPx() }
+    return Modifier.alignBy { it.measuredHeight / 2 + centerHeight }
+}
+
+/** 項目の頭の点の直径の、文字の大きさに対する割合 */
+private const val BULLET_SIZE = 0.4f
+private val MarkerWidth = 17.dp

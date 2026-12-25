@@ -2,7 +2,6 @@ package dev.clomie.octavo.core.listing
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.task.TaskRunner
 
 /** すべてを読むには多すぎるため、下まで送るたびに続きを読む一覧。GitHub は、新しいものから順に返す */

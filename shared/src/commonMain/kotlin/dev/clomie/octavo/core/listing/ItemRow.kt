@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +18,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
@@ -41,7 +42,7 @@ fun ItemRow(
         GlyphIcon(
             look.glyph,
             look.label,
-            Modifier.padding(top = 2.dp),
+            Modifier.centerOnFirstLine(OctavoTheme.type.item, 15.dp),
             size = 15.dp,
             tint = look.color,
             strokeWidth = 2.4f,

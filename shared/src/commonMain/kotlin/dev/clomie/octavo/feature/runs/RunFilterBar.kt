@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +24,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel

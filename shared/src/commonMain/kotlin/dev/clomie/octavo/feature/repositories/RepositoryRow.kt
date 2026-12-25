@@ -2,8 +2,6 @@ package dev.clomie.octavo.feature.repositories
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +17,8 @@ import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.ListRow
@@ -36,7 +36,7 @@ internal fun RepositoryRow(
     time = item.pushedAt,
     now = now,
     onClick = onClick,
-    icon = { Avatar(item.owner, Modifier.padding(top = 1.dp)) },
+    icon = { Avatar(item.owner, Modifier.centerOnFirstLine(OctavoTheme.type.item, 18.dp)) },
     title = { Title(item, isPinned) },
 ) {
     if (status != null) {

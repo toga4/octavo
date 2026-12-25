@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -45,9 +45,10 @@ fun PostItem(
             Reviewer(post.author, post.verdict, isRequested = false),
             size = 20.dp,
             // 右下の印がはみ出しても、名前と文の位置を、印の無い文とそろえる
-            Modifier.padding(top = 1.dp).width(20.dp).wrapContentWidth(Alignment.Start, unbounded = true),
+            Modifier.width(20.dp).wrapContentWidth(Alignment.Start, unbounded = true),
         )
-        Column(Modifier.weight(1f)) {
+        // 名前の行の中心を、左の絵とそろえる
+        Column(Modifier.weight(1f).padding(top = 1.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(post.author.name, style = OctavoTheme.type.label, modifier = Modifier.alignByBaseline())
                 Text(

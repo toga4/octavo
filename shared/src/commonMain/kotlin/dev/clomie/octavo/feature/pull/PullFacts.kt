@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +28,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel
@@ -163,7 +163,7 @@ internal fun PeopleLine(
                 horizontalArrangement = Arrangement.spacedBy(11.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
                 itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 6.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 9.dp),
             ) {
                 val reviewTint =
                     when (pull.isReviewSatisfied) {
