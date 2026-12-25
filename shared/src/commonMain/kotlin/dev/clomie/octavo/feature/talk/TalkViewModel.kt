@@ -10,6 +10,8 @@ import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress

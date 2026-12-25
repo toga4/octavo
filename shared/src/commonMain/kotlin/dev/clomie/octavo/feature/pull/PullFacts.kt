@@ -172,39 +172,4 @@ private fun LinkCell(
     )
 }
 
-@Composable
-internal fun LabelsLine(labels: List<PullLabel>) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp).padding(vertical = 6.dp),
-    ) {
-        GlyphIcon(Glyph.Tag, "ラベル", tint = colors.subtle)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            labels.forEach { Label(it) }
-        }
-    }
-}
-
-/** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */
-@Composable
-private fun Label(label: PullLabel) {
-    val colors = OctavoTheme.colors
-    val style = label.color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
-    Text(
-        label.name,
-        style = OctavoTheme.type.body.copy(fontSize = 12.sp),
-        color = style.content,
-        modifier =
-            Modifier
-                .background(style.background, CircleShape)
-                .border(1.dp, style.border, CircleShape)
-                .padding(horizontal = 9.dp, vertical = 1.dp),
-    )
-}
-
 private const val MAX_FAILED = 2

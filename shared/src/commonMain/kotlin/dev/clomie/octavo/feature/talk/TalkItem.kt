@@ -17,17 +17,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownView
-import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.reaction.ReactionRow
-import dev.clomie.octavo.core.time.toAgoText
+import dev.clomie.octavo.core.post.PostItem
+import dev.clomie.octavo.core.post.Recipient
 import kotlin.time.Instant
 
 /** 1 つの会話と、返信・解決のボタン */
@@ -46,7 +43,15 @@ internal fun TalkItem(
                 PlaceLink(talk.place, talk.isResolved, onClick = { onOpenDiff(talk.place.position) })
             }
             talk.posts.forEachIndexed { index, post ->
-                PostItem(post, onPerform, actions, now) {
+                PostItem(
+                    post,
+                    onToggleTask = { onPerform(TalkAction.ToggleTask(post, it)) },
+                    onSetReaction = { kind, isOn ->
+                        onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
+                    },
+                    actions,
+                    now,
+                ) {
                     // 高さを抑えるため、会話のボタンは、最後のコメントのリアクションと同じ行に置く
                     if (index == talk.posts.lastIndex) TalkButtons(talk, onWrite, onPerform)
                 }
@@ -119,48 +124,4 @@ private fun PlaceLink(
         }
         if (place.code.isNotEmpty()) CodeSnippet(place.code, place.position.side, OctavoTheme.type.code(11.sp))
     }
-}
-
-@Composable
-private fun PostItem(
-    post: Post,
-    onPerform: (TalkAction) -> Unit,
-    actions: MarkdownActions,
-    now: Instant,
-    buttons: @Composable () -> Unit,
-) {
-    val onSetReaction = { kind: ReactionKind, isOn: Boolean ->
-        onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Avatar(post.author, Modifier.padding(top = 1.dp), size = 20.dp)
-        Column(Modifier.weight(1f)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(post.author.name, style = OctavoTheme.type.label, modifier = Modifier.alignByBaseline())
-                Text(
-                    (now - post.createdAt).toAgoText(),
-                    style = OctavoTheme.type.meta,
-                    color = OctavoTheme.colors.subtle,
-                    modifier = Modifier.alignByBaseline(),
-                )
-                if (post.isPending) PendingMark(Modifier.alignByBaseline())
-            }
-            MarkdownView(
-                post.body,
-                actions,
-                onToggleTask =
-                    if (post.editableBody == null) null else ({ onPerform(TalkAction.ToggleTask(post, it)) }),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f))
-                buttons()
-            }
-        }
-    }
-}
-
-/** まだ送っていないレビューに入っていることを示す */
-@Composable
-private fun PendingMark(modifier: Modifier = Modifier) {
-    Text("送信前", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
 }

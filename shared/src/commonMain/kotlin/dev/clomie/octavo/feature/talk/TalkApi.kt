@@ -4,8 +4,6 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
 import dev.clomie.octavo.core.diff.parsePatch
-import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
@@ -13,8 +11,8 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownTask
-import dev.clomie.octavo.core.markdown.readMarkdown
-import dev.clomie.octavo.core.reaction.ReactionGroupNode
+import dev.clomie.octavo.core.post.PostNode
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.coroutines.async
@@ -23,7 +21,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.put
-import kotlin.time.Instant
 
 class TalkApi(
     private val gitHub: GitHubClient,
@@ -33,8 +30,8 @@ class TalkApi(
         coroutineScope {
             val threads =
                 async { all<ThreadNode>(ref, "reviewThreads", ThreadNode.FIELDS).map { async { toTalk(it) } } }
-            val comments = async { posts(ref, "comments", CommentNode.FIELDS, EditableBody.Kind.Comment) }
-            val reviews = async { posts(ref, "reviews", CommentNode.FIELDS_IN_REVIEW, EditableBody.Kind.Review) }
+            val comments = async { posts(ref, "comments", PostNode.FIELDS, EditableBody.Kind.Comment) }
+            val reviews = async { posts(ref, "reviews", PostNode.FIELDS_IN_REVIEW, EditableBody.Kind.Review) }
             (threads.await().awaitAll() + comments.await() + reviews.await())
                 .filter { it.posts.isNotEmpty() }
                 .sortedBy { it.posts.first().createdAt }
@@ -53,7 +50,7 @@ class TalkApi(
         to: Recipient,
         text: String,
     ) = when (to) {
-        Recipient.Pull -> {
+        Recipient.Whole -> {
             val pullId = pull<PullId>(ref, "id") {}.id
             gitHub.mutate("addComment") {
                 put("subjectId", pullId)
@@ -87,7 +84,7 @@ class TalkApi(
         fields: String,
         kind: EditableBody.Kind,
     ): List<Talk> =
-        all<CommentNode>(ref, list, fields)
+        all<PostNode>(ref, list, fields)
             .filter { it.bodyHTML.isNotBlank() && !it.isMinimized }
             .map { Talk(it.id, listOf(it.toPost(kind))) }
 
@@ -158,7 +155,7 @@ class TalkApi(
                 ... on PullRequestReviewThread {
                   comments(first: 100, after: ${'$'}after) {
                     ${Nodes.PAGE_INFO}
-                    nodes { ${CommentNode.FIELDS_IN_THREAD} }
+                    nodes { ${PostNode.FIELDS_IN_THREAD} }
                   }
                 }
               }
@@ -194,44 +191,8 @@ private class NextCommentsData(
 
 @Serializable
 private class CommentsNode(
-    val comments: Nodes<CommentNode>,
+    val comments: Nodes<PostNode>,
 )
-
-/** PR 全体へのコメント・レビューに添えた文・コードへのコメント */
-@Serializable
-private class CommentNode(
-    val id: String,
-    val author: ActorNode? = null,
-    val createdAt: Instant,
-    val bodyHTML: String,
-    /** GitHub が畳んで見せるコメント */
-    val isMinimized: Boolean,
-    val viewerCanUpdate: Boolean,
-    val viewerCanReact: Boolean,
-    val reactionGroups: List<ReactionGroupNode>? = null,
-    /** レビューと、コードへのコメントだけが持つ */
-    val state: String? = null,
-    /** コードへのコメントだけが持つ */
-    val diffHunk: String? = null,
-) {
-    fun toPost(kind: EditableBody.Kind) =
-        Post(
-            author = author?.toActor() ?: Actor.Ghost,
-            createdAt = createdAt,
-            body = readMarkdown(bodyHTML),
-            reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
-            editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
-            isPending = state == "PENDING",
-        )
-
-    companion object {
-        const val FIELDS =
-            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate " +
-                ReactionGroupNode.FIELDS
-        const val FIELDS_IN_REVIEW = "$FIELDS state"
-        const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"
-    }
-}
 
 @Serializable
 private class ThreadNode(
@@ -247,7 +208,7 @@ private class ThreadNode(
     val originalStartLine: Int? = null,
     /** 書いた時点の行番号。ファイル全体へのコメントでは null */
     val originalLine: Int? = null,
-    val comments: Nodes<CommentNode>,
+    val comments: Nodes<PostNode>,
 ) {
     fun toPlace(diffHunk: String?): TalkPlace {
         val side = if (diffSide == "LEFT") DiffSide.Before else DiffSide.After
@@ -264,6 +225,6 @@ private class ThreadNode(
         const val FIELDS =
             "id isResolved viewerCanReply viewerCanResolve viewerCanUnresolve " +
                 "path diffSide line originalStartLine originalLine " +
-                "comments(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CommentNode.FIELDS_IN_THREAD} } }"
+                "comments(first: 100) { ${Nodes.PAGE_INFO} nodes { ${PostNode.FIELDS_IN_THREAD} } }"
     }
 }

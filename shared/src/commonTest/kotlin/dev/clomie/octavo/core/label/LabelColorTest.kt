@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.pull
+package dev.clomie.octavo.core.label
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb

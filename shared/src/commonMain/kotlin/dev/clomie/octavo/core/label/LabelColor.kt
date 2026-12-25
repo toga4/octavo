@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.pull
+package dev.clomie.octavo.core.label
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -6,12 +6,6 @@ import kotlin.jvm.JvmInline
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-
-/** PR に付いたラベル。[color] は、読めない形だったときに null になる */
-data class PullLabel(
-    val name: String,
-    val color: LabelColor?,
-)
 
 /** ラベルを描く 3 つの色 */
 @Immutable

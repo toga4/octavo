@@ -45,6 +45,10 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.editor.rememberEditorSize
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.post.PostEditor
+import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.WriteBar
+import dev.clomie.octavo.core.post.rememberWriting
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -126,10 +130,10 @@ fun TalkScreen(
             }
         }
         if (to == null || editorSize == null) {
-            WriteBar(onClick = { writing.start(Recipient.Pull) })
+            WriteBar(onClick = { writing.start(Recipient.Whole) })
         } else {
             writing.Draft(to) {
-                TalkEditor(
+                PostEditor(
                     replyTo =
                         state.talks
                             ?.find { it.isAnsweredBy(to) }

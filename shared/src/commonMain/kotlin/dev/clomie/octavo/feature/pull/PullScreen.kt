@@ -17,24 +17,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.label.LabelsLine
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -151,26 +148,6 @@ fun PullScreen(
 }
 
 @Composable
-private fun TitleBar(
-    ref: PullRequestRef,
-    onBack: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
-) {
-    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-        Text(
-            "${ref.owner}/${ref.repo} #${ref.number}",
-            style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
-            color = OctavoTheme.colors.subtle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(ref.url) }, glyphSize = 17.dp)
-    }
-}
-
-@Composable
 private fun Content(
     pull: Pull,
     isChanging: Boolean,
@@ -184,7 +161,9 @@ private fun Content(
 ) {
     Column {
         Text(pull.title, style = OctavoTheme.type.title)
-        IdentityLine(pull, isChanging, onChangeState = { onPerform(PullAction.ChangeState(it)) }, now)
+        IdentityLine(pull.author, pull.createdAt, now) {
+            PullStateBadge(pull, isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
+        }
         BranchLine(pull, onCopy)
         ChecksLine(pull, onClick = onOpenChecks)
         HorizontalDivider(color = OctavoTheme.colors.line)

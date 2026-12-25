@@ -4,6 +4,8 @@ import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
@@ -58,7 +60,7 @@ class PullApiTest {
                     pullResponse(labels = labels)
                 }
 
-            assertEquals(listOf(PullLabel("bug", LabelColor.parse("d73a4a")), PullLabel("odd", null)), pull.labels)
+            assertEquals(listOf(Label("bug", LabelColor.parse("d73a4a")), Label("odd", null)), pull.labels)
         }
 
     @Test

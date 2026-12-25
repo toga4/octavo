@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -168,7 +169,7 @@ class TalkApiTest {
                 )
             val ref = PullRequestRef("toga4", "octavo", 42)
 
-            api.send(ref, Recipient.Pull, "全体へ")
+            api.send(ref, Recipient.Whole, "全体へ")
             api.send(ref, Recipient.Thread("thread-1"), "返信")
             api.setResolved("thread-1", isResolved = true)
             api.setResolved("thread-1", isResolved = false)
