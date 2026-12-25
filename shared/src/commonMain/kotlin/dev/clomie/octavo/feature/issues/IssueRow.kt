@@ -1,0 +1,68 @@
+package dev.clomie.octavo.feature.issues
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.issue.SubIssuesBar
+import dev.clomie.octavo.core.issue.look
+import dev.clomie.octavo.core.listing.CountMark
+import dev.clomie.octavo.core.listing.ItemRow
+import kotlin.time.Instant
+
+/** Issue の一覧の 1 行。[status] は、細かい状態を読むまでと、読めないときに null になる */
+@Composable
+internal fun IssueRow(
+    item: IssueItem,
+    status: IssueStatus?,
+    now: Instant,
+    onClick: () -> Unit,
+) {
+    ItemRow(
+        look = (status ?: IssueStatus.of("OPEN", reason = null)).look(OctavoTheme.colors),
+        title = item.title,
+        ref = item.ref,
+        updatedAt = item.updatedAt,
+        now = now,
+        onClick = onClick,
+    ) {
+        if (item.assignees.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item.assignees.take(MAX_ASSIGNEES).forEach { Avatar(it, size = 15.dp) }
+            }
+        }
+        if (item.subIssues.total > 0) SubIssues(item.subIssues)
+        if (item.pulls.isNotEmpty()) {
+            val rest = item.pulls.size - 1
+            val text = "#${item.pulls.first()}" + if (rest > 0) " 他 $rest" else ""
+            // 場所が足りないときは、違う数に見えないように、後ろのコメントの数ではなく、ここを省く
+            CountMark(Glyph.Open, "つながっている PR $text", text, Modifier.weight(1f, fill = false))
+        }
+        if (item.comments > 0) CountMark(Glyph.Talk, "コメント ${item.comments}", "${item.comments}")
+    }
+}
+
+@Composable
+private fun SubIssues(count: SubIssueCount) {
+    val text = "${count.closed}/${count.total}"
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "sub-issue $text" },
+    ) {
+        SubIssuesBar(count.closed, count.total, thickness = 5.dp, Modifier.width(26.dp))
+        Text(text, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+    }
+}
+
+private const val MAX_ASSIGNEES = 3

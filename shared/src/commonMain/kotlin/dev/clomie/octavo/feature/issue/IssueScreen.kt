@@ -32,8 +32,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.editor.rememberEditorSize
-import dev.clomie.octavo.core.github.IssueRef
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -51,8 +50,7 @@ import kotlin.time.Instant
 fun IssueRoute(
     viewModel: IssueViewModel,
     onBack: () -> Unit,
-    onOpenIssue: (IssueRef) -> Unit,
-    onOpenPull: (PullRequestRef) -> Unit,
+    onOpen: (ItemRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -72,8 +70,7 @@ fun IssueRoute(
         },
         onPerform = viewModel::perform,
         onBack = onBack,
-        onOpenIssue = onOpenIssue,
-        onOpenPull = onOpenPull,
+        onOpen = onOpen,
         onOpenInBrowser = onOpenInBrowser,
         actions = actions,
         modifier = modifier,
@@ -86,8 +83,7 @@ fun IssueScreen(
     onRefresh: () -> Unit,
     onPerform: (IssueAction) -> Unit,
     onBack: () -> Unit,
-    onOpenIssue: (IssueRef) -> Unit,
-    onOpenPull: (PullRequestRef) -> Unit,
+    onOpen: (ItemRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -116,10 +112,10 @@ fun IssueScreen(
                 ) {
                     if (issue != null) {
                         item {
-                            Heading(issue, state.progress.isChanging, onPerform, onOpenIssue, onOpenPull, actions, now)
+                            Heading(issue, state.progress.isChanging, onPerform, onOpen, actions, now)
                         }
                         if (issue.subIssues.isNotEmpty()) {
-                            item { SubIssues(issue, onOpenIssue, Modifier.padding(top = 9.dp)) }
+                            item { SubIssues(issue, onOpen, Modifier.padding(top = 9.dp)) }
                         }
                         items(issue.comments, key = { it.reactions.subjectId }) { Comment(it, onPerform, actions, now) }
                     }
@@ -170,8 +166,7 @@ private fun Heading(
     issue: Issue,
     isChanging: Boolean,
     onPerform: (IssueAction) -> Unit,
-    onOpenIssue: (IssueRef) -> Unit,
-    onOpenPull: (PullRequestRef) -> Unit,
+    onOpen: (ItemRef) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
@@ -181,7 +176,7 @@ private fun Heading(
         IdentityLine(body.author, body.createdAt, now) {
             IssueStatusBadge(issue, isChanging, onChange = { onPerform(IssueAction.SetStatus(it)) })
         }
-        IssueFacts(issue, onOpenIssue, onOpenPull, Modifier.padding(top = 2.dp))
+        IssueFacts(issue, onOpen, Modifier.padding(top = 2.dp))
         MarkdownView(
             body.body,
             actions,

@@ -3,7 +3,7 @@ package dev.clomie.octavo.core.github
 import kotlinx.serialization.Serializable
 
 /** PR か Issue の場所 */
-interface ItemRef {
+sealed interface ItemRef {
     val owner: String
     val repo: String
     val number: Int

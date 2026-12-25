@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -14,8 +15,10 @@ import kotlinx.serialization.modules.subclassesOfSealed
 /** 画面の場所。アプリを閉じても開いていた画面に戻れるように、保存できる値だけを持つ */
 @Serializable
 sealed interface Route : NavKey {
+    /** PR と Issue の一覧。前の版が端末に保存した画面の場所を読めるように、名前を変える前の名前で保存する */
     @Serializable
-    data object Pulls : Route
+    @SerialName("dev.clomie.octavo.Route.Pulls")
+    data object Home : Route
 
     @Serializable
     data class Pull(

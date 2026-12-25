@@ -10,6 +10,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
@@ -18,8 +21,6 @@ import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
-import dev.clomie.octavo.feature.pulls.PullsRoute
-import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
@@ -30,7 +31,7 @@ import dev.clomie.octavo.feature.talk.TalkViewModel
 /** ログインした後の画面 */
 @Composable
 internal fun SignedInApp(container: AppContainer) {
-    val backStack = rememberNavBackStack(RouteConfiguration, Route.Pulls)
+    val backStack = rememberNavBackStack(RouteConfiguration, Route.Home)
     val navigator = remember(backStack) { Navigator(backStack) }
     LaunchedEffect(container, navigator) {
         container.links.collect { link ->
@@ -53,7 +54,7 @@ internal fun SignedInApp(container: AppContainer) {
             ),
     ) { key ->
         when (val route = key as Route) {
-            Route.Pulls -> PullsEntry(container, navigator)
+            Route.Home -> Home(container, navigator::open, onOpenSettings = { navigator.open(Route.Settings) })
             is Route.Pull -> PullEntry(route, container, navigator)
             is Route.Diff -> DiffEntry(route, container, navigator)
             is Route.Review -> ReviewEntry(route, container, navigator)
@@ -78,6 +79,12 @@ private class Navigator(
         if (backStack.lastOrNull() != route) backStack.add(route)
     }
 
+    fun open(ref: ItemRef) =
+        when (ref) {
+            is PullRequestRef -> open(Route.Pull(ref))
+            is IssueRef -> open(Route.Issue(ref))
+        }
+
     /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
     fun openInPull(page: Route.InPull) {
         val current = backStack.lastOrNull()
@@ -85,18 +92,6 @@ private class Navigator(
         open(Route.Pull(page.ref))
         open(page)
     }
-}
-
-@Composable
-private fun PullsEntry(
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    PullsRoute(
-        viewModel = viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter) },
-        onOpenPull = { navigator.open(Route.Pull(it)) },
-        onOpenSettings = { navigator.open(Route.Settings) },
-    )
 }
 
 @Composable
@@ -198,8 +193,7 @@ private fun IssueEntry(
     IssueRoute(
         viewModel = viewModel { IssueViewModel(route.ref, container.issueApi, container.peopleApi) },
         onBack = navigator::back,
-        onOpenIssue = { navigator.open(Route.Issue(it)) },
-        onOpenPull = { navigator.open(Route.Pull(it)) },
+        onOpen = navigator::open,
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,

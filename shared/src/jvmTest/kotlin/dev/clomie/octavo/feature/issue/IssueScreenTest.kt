@@ -17,6 +17,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
@@ -54,7 +55,7 @@ class IssueScreenTest {
         )
     private var state by mutableStateOf(IssueUiState(issue.ref, issue))
     private val performed = mutableListOf<IssueAction>()
-    private val openedIssues = mutableListOf<IssueRef>()
+    private val opened = mutableListOf<ItemRef>()
 
     /** 送った後に、一番下のコメントを見せる */
     @Test
@@ -93,7 +94,7 @@ class IssueScreenTest {
             onNodeWithText("1/2").assertIsDisplayed()
 
             onNodeWithText("hana-k/sample-app#5").performClick()
-            assertEquals(listOf(IssueRef("hana-k", "sample-app", 5)), openedIssues)
+            assertEquals(listOf<ItemRef>(IssueRef("hana-k", "sample-app", 5)), opened)
 
             onNodeWithText("1/2").performClick()
             onNodeWithText("1 件を開く").assertDoesNotExist()
@@ -111,8 +112,7 @@ class IssueScreenTest {
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},
-                    onOpenIssue = { openedIssues += it },
-                    onOpenPull = {},
+                    onOpen = { opened += it },
                     onOpenInBrowser = {},
                     actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                 )

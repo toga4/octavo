@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -84,6 +85,12 @@ fun CountMark(
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = description },
     ) {
         GlyphIcon(glyph, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
-        Text(text, style = OctavoTheme.type.meta, color = colors.subtle, maxLines = 1)
+        Text(
+            text,
+            style = OctavoTheme.type.meta,
+            color = colors.subtle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

@@ -1,17 +1,13 @@
 package dev.clomie.octavo.feature.issue
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -38,9 +33,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.label.LabelsLine
 
@@ -48,8 +42,7 @@ import dev.clomie.octavo.core.label.LabelsLine
 @Composable
 internal fun IssueFacts(
     issue: Issue,
-    onOpenIssue: (IssueRef) -> Unit,
-    onOpenPull: (PullRequestRef) -> Unit,
+    onOpen: (ItemRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -59,14 +52,14 @@ internal fun IssueFacts(
             if (issue.labels.isNotEmpty()) add { LabelsLine(issue.labels) }
             issue.parent?.let { parent ->
                 add {
-                    RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpenIssue(parent.ref) }) {
+                    RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
                         GlyphIcon(Glyph.ArrowUp, "親の Issue", tint = colors.subtle)
                     }
                 }
             }
             issue.pulls.forEach { pull ->
                 add {
-                    RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpenPull(pull.ref) }) {
+                    RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpen(pull.ref) }) {
                         val description = "つながっている PR (${pull.state.name})"
                         GlyphIcon(pull.state.glyph, description, tint = pull.state.color(colors), strokeWidth = 2.2f)
                     }
@@ -160,7 +153,7 @@ private fun ItemRef.shortNameFrom(current: ItemRef): String =
 @Composable
 internal fun SubIssues(
     issue: Issue,
-    onOpenIssue: (IssueRef) -> Unit,
+    onOpen: (ItemRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -180,7 +173,7 @@ internal fun SubIssues(
                     title = child.title,
                     ref = child.ref,
                     current = issue.ref,
-                    onClick = { onOpenIssue(child.ref) },
+                    onClick = { onOpen(child.ref) },
                     modifier = Modifier.padding(start = 27.dp),
                     minHeight = 32.dp,
                     gap = 8.dp,
@@ -210,20 +203,7 @@ private fun SubIssuesProgress(
                 .semantics { stateDescription = if (isOpen) "開いている" else "閉じている" },
     ) {
         GlyphIcon(Glyph.SubIssues, "sub-issue", tint = colors.subtle)
-        Box(
-            Modifier
-                .weight(1f)
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(colors.raised),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(closed / total.toFloat())
-                    .height(6.dp)
-                    .background(colors.type),
-            )
-        }
+        SubIssuesBar(closed, total, thickness = 6.dp, Modifier.weight(1f))
         Text(
             "$closed/$total",
             style = OctavoTheme.type.body.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
