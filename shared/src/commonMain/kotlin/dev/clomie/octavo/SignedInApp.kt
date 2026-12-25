@@ -213,7 +213,14 @@ private fun ReviewEntry(
     ReviewRoute(
         viewModel =
             viewModel {
-                ReviewViewModel(route.ref, route.commit, container.reviewApi, container.notes, container.peopleApi)
+                ReviewViewModel(
+                    route.ref,
+                    route.commit,
+                    container.reviewApi,
+                    container.notes,
+                    container.reviewDrafts,
+                    container.peopleApi,
+                )
             },
         onClose = navigator::back,
     )

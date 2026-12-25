@@ -19,7 +19,8 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** レビューの結論 */
+/** レビューの結論。書きかけのレビューと一緒に、名前を端末に保存する */
+@Serializable
 enum class Verdict(
     internal val event: String,
 ) {
