@@ -45,6 +45,10 @@ data class Pull(
     val commits: Int,
     val labels: List<PullLabel>,
     val canUpdate: Boolean,
+    /** 自分が作った PR */
+    val isMine: Boolean,
+    /** 先端のコミット */
+    val headCommit: String,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 ) {
@@ -104,7 +108,7 @@ class PullApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
-                  headRefName baseRefName reviewDecision viewerCanUpdate
+                  headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
@@ -140,9 +144,11 @@ private class PullNode(
     val deletions: Int,
     val changedFiles: Int,
     val headRefName: String,
+    val headRefOid: String,
     val baseRefName: String,
     val reviewDecision: String? = null,
     val viewerCanUpdate: Boolean,
+    val viewerDidAuthor: Boolean,
     val author: ActorNode? = null,
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
@@ -181,6 +187,8 @@ private class PullNode(
         // 1 ページに収まらないほど多いラベルは、並べても読めないため捨てる
         labels = labels?.firstPage().orEmpty().map { PullLabel(it.name, LabelColor.parse(it.color)) },
         canUpdate = viewerCanUpdate,
+        isMine = viewerDidAuthor,
+        headCommit = headRefOid,
     )
 }
 

@@ -13,6 +13,7 @@ import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pulls.PullsApi
+import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,7 @@ class AppContainer(
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
     val diffApi = DiffApi(gitHub)
+    val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)

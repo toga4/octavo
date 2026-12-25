@@ -38,7 +38,14 @@ class LargeDiffTest {
                 measureTime {
                     setContent {
                         OctavoTheme {
-                            DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+                            DiffScreen(
+                                state,
+                                onPerform = {},
+                                onBack = {},
+                                onOpenReview = {},
+                                onOpenInBrowser = {},
+                                onCopy = {},
+                            )
                         }
                     }
                     waitForIdle()

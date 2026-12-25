@@ -71,6 +71,13 @@ class DiffScreens {
     @Test
     fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
 
+    /** ほかの人の PR では、Claude の代わりにレビューを出す */
+    @Test
+    fun others() = render("diff-others", state.copy(isMine = false))
+
+    @Test
+    fun othersWithNotes() = render("diff-others-notes", state.copy(isMine = false, notes = DiffSamples.notes))
+
     @Test
     fun editor() = render("diff-editor", selected(25, 27))
 
@@ -150,7 +157,7 @@ class DiffScreens {
             advance(160)
         },
     ) {
-        DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+        DiffScreen(state, onPerform = {}, onBack = {}, onOpenReview = {}, onOpenInBrowser = {}, onCopy = {})
     }
 
     private fun selected(
@@ -188,6 +195,6 @@ class DiffScreens {
         state: DiffUiState,
         darkTheme: Boolean = true,
     ) = renderScreen(name, darkTheme) {
-        DiffScreen(state, onPerform = {}, onBack = {}, onOpenInBrowser = {}, onCopy = {})
+        DiffScreen(state, onPerform = {}, onBack = {}, onOpenReview = {}, onOpenInBrowser = {}, onCopy = {})
     }
 }

@@ -19,6 +19,8 @@ data class Diff(
     val id: String,
     val title: String,
     val headCommit: String,
+    /** 自分が作った PR */
+    val isMine: Boolean,
     val files: List<DiffFile>,
     /** 確認済みにした後に変わっていないファイル */
     val viewedPaths: Set<String>,
@@ -66,6 +68,7 @@ class DiffApi(
                 id = pull.id,
                 title = pull.title,
                 headCommit = pull.headRefOid,
+                isMine = pull.viewerDidAuthor,
                 files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) },
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
                 omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
@@ -185,7 +188,7 @@ class DiffApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
-                  id title headRefOid baseRefOid changedFiles
+                  id title headRefOid baseRefOid changedFiles viewerDidAuthor
                   files(first: 100, after: ${'$'}after) {
                     ${Nodes.PAGE_INFO}
                     nodes { path changeType viewerViewedState }
@@ -252,6 +255,7 @@ private class PullNode(
     val id: String,
     val title: String,
     val headRefOid: String,
+    val viewerDidAuthor: Boolean,
     val baseRefOid: String,
     val changedFiles: Int,
     val files: Nodes<EntryNode>,

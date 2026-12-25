@@ -21,6 +21,7 @@ class RouteTest {
                 Route.Diff(ref, DiffPosition("a.kt", line = 3)),
                 Route.Checks(ref),
                 Route.Talk(ref),
+                Route.Review(ref, "head"),
                 Route.Settings,
             )
         val json = Json { serializersModule = RouteConfiguration.serializersModule }

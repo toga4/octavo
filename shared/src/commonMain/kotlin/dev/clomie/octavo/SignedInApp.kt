@@ -18,6 +18,8 @@ import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
+import dev.clomie.octavo.feature.review.ReviewRoute
+import dev.clomie.octavo.feature.review.ReviewViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
 import dev.clomie.octavo.feature.talk.TalkRoute
@@ -51,6 +53,7 @@ internal fun SignedInApp(container: AppContainer) {
             Route.Pulls -> PullsEntry(container, navigator)
             is Route.Pull -> PullEntry(route, container, navigator)
             is Route.Diff -> DiffEntry(route, container, navigator)
+            is Route.Review -> ReviewEntry(route, container, navigator)
             is Route.Talk -> TalkEntry(route, container, navigator)
             is Route.Checks -> ChecksEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
@@ -99,9 +102,10 @@ private fun PullEntry(
     navigator: Navigator,
 ) {
     PullRoute(
-        viewModel = viewModel { PullViewModel(route.ref, container.pullApi) },
+        viewModel = viewModel { PullViewModel(route.ref, container.pullApi, container.notes) },
         onBack = navigator::back,
         onOpenDiff = { navigator.openInPull(Route.Diff(route.ref)) },
+        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenTalk = { navigator.open(Route.Talk(route.ref)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
@@ -128,8 +132,24 @@ private fun DiffEntry(
                 )
             },
         onBack = navigator::back,
+        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun ReviewEntry(
+    route: Route.Review,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    ReviewRoute(
+        viewModel =
+            viewModel {
+                ReviewViewModel(route.ref, route.commit, container.reviewApi, container.notes, container.peopleApi)
+            },
+        onClose = navigator::back,
     )
 }
 

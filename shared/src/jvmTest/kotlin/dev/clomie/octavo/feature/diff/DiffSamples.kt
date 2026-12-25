@@ -193,6 +193,7 @@ object DiffSamples {
         DiffUiState(
             ref = ref,
             title = "長い行の見せ方を選べるようにする",
+            isMine = true,
             files = files.map { DiffFileState(it, DiffRows(it).build()) },
             openKinds = setOf(FileKind.Source),
         )

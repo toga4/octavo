@@ -290,7 +290,7 @@ abstract class AppTest {
         }"""
         const val ENTRIES = """
             {"data": {"repository": {"pullRequest": {
-              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",
+              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
               "changedFiles": 1,
               "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}
@@ -309,7 +309,8 @@ abstract class AppTest {
             {"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "bodyHTML": "本文の文章", "state": "OPEN", "isDraft": true,
               "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
-              "headRefName": "line-display", "baseRefName": "main", "viewerCanUpdate": true,
+              "headRefName": "line-display", "headRefOid": "head", "baseRefName": "main",
+              "viewerCanUpdate": true, "viewerDidAuthor": true,
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},
               "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
             }}}}

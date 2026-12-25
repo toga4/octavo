@@ -212,7 +212,7 @@ class DiffApiTest {
                         val hasNext = start + 100 < changeTypes.size
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base",
+                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
                                 "changedFiles": ${changeTypes.size},
                                 "files": {
                                   "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},

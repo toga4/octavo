@@ -106,6 +106,8 @@ class DiffViewModel(
                 mutableState.update {
                     it.copy(
                         title = diff.title,
+                        isMine = diff.isMine,
+                        headCommit = diff.headCommit,
                         files = next.initialFiles,
                         omittedFiles = diff.omittedFiles,
                         openKinds = initialKinds(diff.files),

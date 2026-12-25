@@ -45,6 +45,13 @@ sealed interface Route : NavKey {
     ) : InPull
 
     @Serializable
+    data class Review(
+        override val ref: PullRequestRef,
+        /** 開く前に見ていたコミット */
+        val commit: String,
+    ) : InPull
+
+    @Serializable
     data object Settings : Route
 }
 

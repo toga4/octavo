@@ -12,6 +12,10 @@ data class DiffUiState(
     val ref: PullRequestRef,
     val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
+    /** 自分が作った PR か。差分を読むまでは null */
+    val isMine: Boolean? = null,
+    /** 見せている差分の、先端のコミット */
+    val headCommit: String = "",
     val files: List<DiffFileState> = emptyList(),
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,

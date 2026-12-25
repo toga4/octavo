@@ -446,7 +446,7 @@ class DiffViewModelTest : ViewModelTest() {
                             }
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base",
+                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
                                 "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
                             }}}}""",
                         )
