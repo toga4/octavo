@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,10 +30,8 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.time.toAgoText
-import kotlinx.coroutines.delay
-import kotlin.time.Clock
+import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 /** 実行中のチェック。前に終わるまでにかかった時間が分かれば、進み具合の棒を見せる */
@@ -207,16 +203,17 @@ private fun Count(
     }
 }
 
-/** 実行中のチェックの経過時間のために、[isTicking] の間は 1 秒ごとに時刻を進める */
-@Composable
-internal fun rememberNow(
-    clock: Clock,
-    isTicking: Boolean,
-): State<Instant> =
-    produceState(clock.now(), isTicking, clock) {
-        value = clock.now()
-        while (isTicking) {
-            delay(1.seconds)
-            value = clock.now()
-        }
-    }
+/**
+ * 実行中のチェックの進み具合を、0 から [MAX_PROGRESS] までの割合で表す。
+ *
+ * 前回より長くかかっているときも、終わった印にならないように、[MAX_PROGRESS] で止める。
+ */
+internal fun progressOf(
+    elapsed: Duration,
+    previous: Duration,
+): Float {
+    if (previous <= Duration.ZERO) return 0f
+    return (elapsed / previous).toFloat().coerceIn(0f, MAX_PROGRESS)
+}
+
+private const val MAX_PROGRESS = 0.95f

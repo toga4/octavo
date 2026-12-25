@@ -3,6 +3,9 @@ package dev.clomie.octavo.core.checks
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckResults
+import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.FailedCheck
 import kotlin.time.Duration
 import kotlin.time.Instant
@@ -27,6 +30,9 @@ data class Check(
     /** 同じ名前のチェックを、やり直した結果や別のコミットの結果と結び付ける印 */
     val key: Pair<String?, String> get() = workflow to name
 
+    /** ログなどを見せる画面がある */
+    val hasPage: Boolean get() = source is CheckSource.ActionsJob || url != null
+
     /** 終わったチェックの所要時間。始まりが終わりより後に記録された、実行しなかったチェックでは 0 */
     val duration: Duration?
         get() {
@@ -42,7 +48,9 @@ sealed interface CheckSource {
         val jobId: Long,
         /** ジョブを含むワークフローの実行 */
         val runId: Long,
-    ) : CheckSource
+    ) : CheckSource {
+        fun refIn(repository: RepositoryRef) = JobRef(RunRef(repository, runId), jobId)
+    }
 
     /** Actions 以外のアプリのチェック */
     data class CheckRun(

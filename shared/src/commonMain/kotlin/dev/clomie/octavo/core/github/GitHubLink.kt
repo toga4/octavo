@@ -31,6 +31,18 @@ sealed interface GitHubLink {
         val ref: IssueRef,
     ) : GitHubLink
 
+    /** GitHub Actions の 1 回の実行 */
+    data class Run(
+        val ref: RunRef,
+        /** URL が指す回。null なら最後の回 */
+        val attempt: Int? = null,
+    ) : GitHubLink
+
+    /** 実行の中の 1 つのジョブ */
+    data class Job(
+        val ref: JobRef,
+    ) : GitHubLink
+
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
         val url: String,
@@ -50,7 +62,7 @@ sealed interface GitHubLink {
             return urls.firstNotNullOfOrNull(::parse) ?: urls.firstOrNull()?.let(::Unsupported)
         }
 
-        private fun parse(url: String): GitHubLink? = parsePull(url) ?: parseIssue(url)
+        private fun parse(url: String): GitHubLink? = parsePull(url) ?: parseIssue(url) ?: parseRun(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -70,6 +82,13 @@ sealed interface GitHubLink {
             return Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null))
         }
 
+        private fun parseRun(url: String): GitHubLink? {
+            val (owner, repo, id, attempt, job) = RunUrl.matchEntire(url)?.destructured ?: return null
+            val run = RunRef(RepositoryRef(owner, repo), id.toLongOrNull() ?: return null)
+            if (job.isNotEmpty()) return Job(JobRef(run, job.toLongOrNull() ?: return null))
+            return Run(run, attempt.toIntOrNull())
+        }
+
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"
 
@@ -83,6 +102,12 @@ sealed interface GitHubLink {
         private val IssueUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+        private val RunUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/actions/runs/(\d+)""" +
+                    """(?:/attempts/(\d+))?(?:/job/(\d+))?/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
     }

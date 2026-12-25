@@ -8,8 +8,11 @@ import dev.clomie.octavo.core.text.takeWhole
  * [log] は、ログの後ろの一部でよい。行は、時刻と色の記号を取り除いて返す。
  * 選べなかったときは空のリストを返す。
  */
-internal fun excerptOfLog(log: String): List<String> {
-    val lines = log.lineSequence().map(::cleanLogLine).toList()
+internal fun excerptOfLog(log: String): List<String> =
+    causeInLog(log.lineSequence().map(::cleanLogLine).toList()).map { (_, text) -> text.takeWhole(MAX_LINE_LENGTH) }
+
+/** [excerptOfLog] が選ぶ行の番号と、前後の空白や `##[error]` を除いた文。[lines] は [cleanLogLine] で整えたログの行である */
+internal fun causeInLog(lines: List<String>): List<Pair<Int, String>> {
     val errorIndexes = lines.indices.filter { lines[it].startsWith(ERROR_PREFIX) }
     // 失敗したステップは、最後の `##[error]` を含む。ステップの先頭から後ろだけを調べる
     val start = errorIndexes.lastOrNull()?.let { stepStart(lines, it) } ?: 0
@@ -76,7 +79,7 @@ private fun continuation(
 private fun pick(
     candidates: List<Pair<Int, String>>,
     fromEnd: Boolean = false,
-): List<String> {
+): List<Pair<Int, String>> {
     val unique = candidates.distinctBy { it.second }
     val ranked = (if (fromEnd) unique.asReversed() else unique).sortedBy { (_, text) -> rankOf(text) }
     val useful = ranked.filter { (_, text) -> rankOf(text) != Rank.Boilerplate }
@@ -84,7 +87,6 @@ private fun pick(
         .ifEmpty { ranked }
         .take(MAX_LINES)
         .sortedBy { it.first }
-        .map { it.second.takeWhole(MAX_LINE_LENGTH) }
 }
 
 private enum class Rank { Location, Specific, Summary, Boilerplate }
@@ -102,13 +104,12 @@ private fun lastLinesOf(
     lines: List<String>,
     start: Int,
     end: Int,
-): List<String> =
+): List<Pair<Int, String>> =
     (outputStart(lines, start) until end)
-        .map { lines[it].trim() }
-        .filter {
-            it.isNotEmpty() && !it.startsWith("##[") && !isNoise(it) && it.any(Char::isLetterOrDigit)
+        .map { it to lines[it].trim() }
+        .filter { (_, text) ->
+            text.isNotEmpty() && !text.startsWith("##[") && !isNoise(text) && text.any(Char::isLetterOrDigit)
         }.takeLast(LAST_LINES)
-        .map { it.takeWhole(MAX_LINE_LENGTH) }
 
 private fun isMeaningful(text: String) = text.isNotEmpty() && !isGenericFailure(text)
 

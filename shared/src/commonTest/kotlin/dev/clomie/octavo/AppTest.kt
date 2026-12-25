@@ -18,6 +18,10 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.actions.jobResponse
+import dev.clomie.octavo.core.actions.jobsResponse
+import dev.clomie.octavo.core.actions.runResponse
+import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.feature.issue.issueResponse
@@ -428,6 +432,47 @@ abstract class AppTest {
             }
         }
 
+    /** CI の画面から失敗したジョブのログを開き、そのジョブを含む実行の画面へ移る */
+    @Test
+    fun opensLogAndRunFromChecks() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    when {
+                        request.url.host == BLOB_HOST -> serveFile(request, JOB_LOG.encodeToByteArray())
+                        path.endsWith("/logs") -> redirectToBlob()
+                        path.endsWith("/annotations") -> respond(ANNOTATIONS)
+                        path.endsWith("/runs/5000/jobs") -> respond(jobsResponse(jobResponse(11, "lint", "failure")))
+                        path.endsWith("/jobs/11") -> respond(jobResponse(11, "lint", "failure", steps = JOB_STEP))
+                        path.endsWith("/runs/5000") -> respond(runResponse(conclusion = "failure"))
+                        "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))
+                        "files(first" in body -> respond(CHANGED_FILES)
+                        else -> respond("""{"data": {"repository": {"object": null}, "nodes": []}}""")
+                    }
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42/checks")
+            waitForOne(hasText("長すぎる"))
+
+            onNodeWithContentDescription("ログ全文").performClick()
+            waitForOne(hasText("Error: 行が長すぎる"))
+            onNodeWithContentDescription("そのほか").performClick()
+            onNodeWithText("実行の全体を見る").performClick()
+
+            waitForOne(hasText("長い行の見せ方を選べるようにする"))
+            // 実行の画面から同じジョブを開き、また実行の画面へ移ると、重ねずに戻る
+            onNodeWithText("lint").performClick()
+            waitForOne(hasText("Error: 行が長すぎる"))
+            onNodeWithContentDescription("そのほか").performClick()
+            onNodeWithText("実行の全体を見る").performClick()
+            waitForOne(hasText("長い行の見せ方を選べるようにする"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("Error: 行が長すぎる"))
+        }
+
     @Test
     fun opensLinkAfterSigningIn() =
         runComposeUiTest {
@@ -587,6 +632,11 @@ abstract class AppTest {
         const val CHANGED_FILES =
             """{"data": {"repository": {"pullRequest": {"files":
               {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt"}]}}}}}"""
+        val JOB_STEP = stepResponse(1, "Run ./gradlew lint", "failure")
+        const val JOB_LOG =
+            "2026-01-01T00:00:10.0Z ##[group]Run ./gradlew lint\n" +
+                "2026-01-01T00:00:10.0Z ##[endgroup]\n" +
+                "2026-01-01T00:00:20.0Z ##[error]行が長すぎる\n"
         const val GENERATED = """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
         const val PATCHES = """
             [{"filename": "DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0,

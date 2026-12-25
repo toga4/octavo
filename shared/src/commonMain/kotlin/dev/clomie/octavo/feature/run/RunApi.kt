@@ -1,0 +1,221 @@
+package dev.clomie.octavo.feature.run
+
+import dev.clomie.octavo.core.actions.Job
+import dev.clomie.octavo.core.actions.RunNode
+import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.actions.jobs
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.github.get
+import dev.clomie.octavo.core.github.graphql
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlin.time.Duration
+import kotlin.time.Instant
+
+/** ワークフローの 1 回の実行 */
+data class Run(
+    val ref: RunRef,
+    val workflow: String,
+    val number: Int,
+    /** 見せている回。動かし直すと 1 増える */
+    val attempt: Int,
+    /** 最後の回 */
+    val lastAttempt: Int,
+    val title: String,
+    val state: RunState,
+    val actor: Actor,
+    val sha: String,
+    val branch: String?,
+    /** この回が始まった時刻 */
+    val startedAt: Instant,
+    val jobs: List<Job>,
+) {
+    /** 最後の回が終わっていて、動かし直せる */
+    val canRerun: Boolean get() = !state.isActive && attempt == lastAttempt
+
+    val failed: List<Job> get() = jobs.filter { it.state == RunState.Failed }
+
+    /** この回で動いたジョブ。失敗したジョブだけを動かし直した回は、前の回で成功したジョブも [jobs] に含む */
+    internal val ran: List<Job>
+        get() = jobs.filter { it.startedAt != null && it.state != RunState.Skipped && it.startedAt >= startedAt }
+
+    /** この回が始まってから、最後のジョブが終わるまでの時間。動いているジョブがあれば、[now] までの時間。まだ何も動いていなければ null */
+    fun elapsed(now: Instant): Duration? = ran.maxOfOrNull { it.completedAt ?: now }?.let { it - startedAt }
+}
+
+/** 実行したコミットの PR */
+data class RunPull(
+    val ref: PullRequestRef,
+    val title: String,
+    val state: PullState,
+    /** PR の最新のコミットを実行した。違えば、PR の差分は、実行したコードと行がずれている */
+    val isLatest: Boolean,
+)
+
+/** 失敗の原因として見せない、ジョブへの注意 */
+data class RunNotice(
+    val message: String,
+    /** 同じ注意が付いたジョブの名前 */
+    val jobs: List<String>,
+)
+
+class RunApi(
+    private val gitHub: GitHubClient,
+) {
+    /** [attempt] 回目の実行を読む。null なら、最後の回を読む */
+    suspend fun load(
+        ref: RunRef,
+        attempt: Int?,
+    ): Run =
+        coroutineScope {
+            val jobs = async { gitHub.jobs(ref, attempt) }
+            val past = attempt?.let { async { gitHub.get<RunNode>(ref.path + listOf("attempts", "$it")) } }
+            val last = gitHub.get<RunNode>(ref.path)
+            val run = past?.await() ?: last
+            Run(
+                ref = ref,
+                workflow = run.name.orEmpty(),
+                number = run.number,
+                attempt = run.attempt,
+                lastAttempt = last.attempt,
+                title = run.title,
+                state = run.state,
+                actor = run.toActor(),
+                sha = run.sha,
+                branch = run.branch,
+                startedAt = run.startedAt,
+                jobs = jobs.await(),
+            )
+        }
+
+    /**
+     * [run] のブランチの PR。無ければ null を返す。
+     *
+     * PR をマージするかブランチを消すと、実行の情報から PR が消えるため、コミットから探す。
+     * main のコミットからは、マージした PR が見つかる。その PR の実行ではないため、ブランチの名前も比べる。
+     */
+    suspend fun pull(run: Run): RunPull? {
+        val (owner, name) = run.ref.repository
+        val node =
+            gitHub
+                .graphql<PullData>(PULL_QUERY) {
+                    put("owner", owner)
+                    put("repo", name)
+                    put("sha", run.sha)
+                }.complete()
+                .repository.`object`
+                ?.associatedPullRequests
+                ?.firstPage()
+                ?.firstOrNull { it.headRefName == run.branch } ?: return null
+        return RunPull(
+            PullRequestRef(owner, name, node.number),
+            node.title,
+            PullState.of(node.state, node.isDraft),
+            isLatest = node.headRefOid == run.sha,
+        )
+    }
+
+    /** [jobs] に付いた注意。失敗したジョブの失敗は、原因として見せるため除く */
+    suspend fun notices(jobs: List<Job>): List<RunNotice> {
+        val found =
+            jobs.chunked(MAX_IDS).flatMap { chunk ->
+                val nodes =
+                    gitHub
+                        .graphql<NoticesData>(NOTICES_QUERY) {
+                            putJsonArray("ids") { chunk.forEach { add(it.nodeId) } }
+                        }.readable.nodes
+                chunk.zip(nodes).flatMap { (job, node) ->
+                    // 1 つのジョブに多くの注意が付いても、続きは読まない
+                    node
+                        ?.annotations
+                        ?.firstPage()
+                        .orEmpty()
+                        .filter { it.annotationLevel != "FAILURE" || job.state != RunState.Failed }
+                        .map { it.message.trim() to job.name }
+                }
+            }
+        return found.groupBy({ it.first }, { it.second }).map { (message, names) ->
+            RunNotice(message, names.distinct())
+        }
+    }
+
+    private companion object {
+        /** `nodes` で 1 回に読める数 */
+        const val MAX_IDS = 100
+
+        const val PULL_QUERY = """
+            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}sha: GitObjectID!) {
+              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+                object(oid: ${'$'}sha) {
+                  ... on Commit {
+                    associatedPullRequests(first: 20) {
+                      ${Nodes.PAGE_INFO}
+                      nodes { number title state isDraft headRefName headRefOid }
+                    }
+                  }
+                }
+              }
+            }
+        """
+
+        const val NOTICES_QUERY = """
+            query(${'$'}ids: [ID!]!) {
+              nodes(ids: ${'$'}ids) {
+                ... on CheckRun {
+                  annotations(first: 20) { ${Nodes.PAGE_INFO} nodes { annotationLevel message } }
+                }
+              }
+            }
+        """
+    }
+}
+
+@Serializable
+private class PullData(
+    val repository: PullRepository,
+)
+
+@Serializable
+private class PullRepository(
+    val `object`: PullCommit? = null,
+)
+
+@Serializable
+private class PullCommit(
+    val associatedPullRequests: Nodes<PullNode>? = null,
+)
+
+@Serializable
+private class PullNode(
+    val number: Int,
+    val title: String,
+    val state: String,
+    val isDraft: Boolean,
+    val headRefName: String,
+    val headRefOid: String,
+)
+
+@Serializable
+private class NoticesData(
+    val nodes: List<NoticesNode?>,
+)
+
+@Serializable
+private class NoticesNode(
+    val annotations: Nodes<NoticeNode>? = null,
+)
+
+@Serializable
+private class NoticeNode(
+    val annotationLevel: String? = null,
+    val message: String,
+)

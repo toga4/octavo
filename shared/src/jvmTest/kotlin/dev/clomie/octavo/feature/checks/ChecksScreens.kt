@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.checks
 
 import dev.clomie.octavo.core.checks.Cause
 import dev.clomie.octavo.core.checks.CausePlace
+import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
@@ -142,7 +143,7 @@ class ChecksScreens {
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
-            onOpenInBrowser = {},
+            onOpenLog = {},
             onCopy = {},
             initialOpen = initialOpen,
             clock =

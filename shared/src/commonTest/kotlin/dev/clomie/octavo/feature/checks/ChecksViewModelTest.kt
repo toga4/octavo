@@ -1,6 +1,9 @@
 package dev.clomie.octavo.feature.checks
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.checks.CauseApi
+import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.ChecksPull
 import dev.clomie.octavo.core.checks.appCheck
@@ -10,6 +13,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.status
@@ -360,7 +364,8 @@ class ChecksViewModelTest : ViewModelTest() {
                 if (isOffline && kind.endsWith("/annotations")) throw IOException("接続できない")
                 answer(kind)
             }.first
-        return ChecksViewModel(ChecksPull, ChecksApi(gitHub, testDispatcher()), notes)
+        val api = ChecksApi(gitHub, CauseApi(gitHub, testDispatcher()))
+        return ChecksViewModel(ChecksPull, api, ActionsApi(gitHub), notes)
     }
 
     /** 要求の種類。`requests` に残して、読み込みの回数を数える */

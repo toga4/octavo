@@ -18,6 +18,11 @@ suspend inline fun <reified T> GitHubClient.get(
     query: Map<String, String> = emptyMap(),
 ): T = get(path.asList(), query, serializer<T>())
 
+suspend inline fun <reified T> GitHubClient.get(
+    path: List<String>,
+    query: Map<String, String> = emptyMap(),
+): T = get(path, query, serializer<T>())
+
 suspend inline fun <reified T> GitHubClient.put(
     vararg path: String,
     alsoReads: Set<Int> = emptySet(),
@@ -46,3 +51,28 @@ internal fun mutationQuery(
     name: String,
     call: String,
 ) = "mutation(\$input: ${name.replaceFirstChar(Char::uppercaseChar)}Input!) { $call }"
+
+/** 権限が無い・見つからない・読めない形など、時間を空けても読めない情報は、null にする。通信の失敗とログアウトは、そのまま投げる */
+suspend fun <T> optional(block: suspend () -> T): T? =
+    try {
+        block()
+    } catch (e: GitHubException.SignedOut) {
+        throw e
+    } catch (e: GitHubException) {
+        if (e.isTemporary) throw e
+        null
+    }
+
+/** REST API の一覧を、最後のページまで読む。[load] は、渡した番号のページを [REST_PAGE_SIZE] 件ずつ読む */
+suspend fun <T> allPages(load: suspend (page: Int) -> List<T>): List<T> {
+    val items = mutableListOf<T>()
+    var page = 1
+    do {
+        val next = load(page++)
+        items += next
+    } while (next.size == REST_PAGE_SIZE)
+    return items
+}
+
+/** REST API が 1 回で返す件数の上限 */
+const val REST_PAGE_SIZE = 100

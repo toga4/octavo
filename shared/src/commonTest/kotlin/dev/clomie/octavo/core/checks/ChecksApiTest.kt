@@ -9,9 +9,7 @@ import dev.clomie.octavo.nodes
 import dev.clomie.octavo.redirectToBlob
 import dev.clomie.octavo.serveFile
 import dev.clomie.octavo.status
-import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -412,26 +410,6 @@ class ChecksApiTest {
             assertNull(cause(statusContext("coverage")))
         }
 
-    @Test
-    fun rerunsJobAndFailedJobsOfEachRun() =
-        runTest {
-            val (client, engine) = fakeRestGitHub { _, _ -> respond("", HttpStatusCode.Created) }
-            val api = ChecksApi(client)
-
-            api.rerun(ChecksPull, CheckSource.ActionsJob(jobId = 11, runId = 22))
-            api.rerunFailed(ChecksPull, listOf(22, 23))
-
-            assertEquals(
-                listOf(
-                    "/repos/toga4/octavo/actions/jobs/11/rerun",
-                    "/repos/toga4/octavo/actions/runs/22/rerun-failed-jobs",
-                    "/repos/toga4/octavo/actions/runs/23/rerun-failed-jobs",
-                ),
-                engine.requestHistory.map { it.url.encodedPath },
-            )
-            assertTrue(engine.requestHistory.all { it.method == HttpMethod.Post })
-        }
-
     private fun baseResponse(contexts: String) =
         """{"data": {"repository": {"pullRequest": {"baseRef": {"target": {"statusCheckRollup": {"contexts": $contexts}}}}}}}"""
 
@@ -497,7 +475,7 @@ class ChecksApiTest {
                     }
                 }
             }
-        return ChecksApi(client)
+        return ChecksApi(client, CauseApi(client))
     }
 }
 

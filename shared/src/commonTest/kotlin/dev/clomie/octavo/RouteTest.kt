@@ -3,7 +3,10 @@ package dev.clomie.octavo
 import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.recheck.RecheckTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
@@ -19,6 +22,7 @@ class RouteTest {
     private val json = Json { serializersModule = RouteConfiguration.serializersModule }
     private val serializer = PolymorphicSerializer(NavKey::class)
     private val pull = PullRequestRef("toga4", "octavo", 42)
+    private val run = RunRef(RepositoryRef("toga4", "octavo"), 5000)
     private val routes =
         listOf(
             Route.Home,
@@ -34,6 +38,9 @@ class RouteTest {
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
+            Route.Run(run),
+            Route.Run(run, attempt = 1),
+            Route.Job(JobRef(run, 7)),
         )
 
     /** 登録が漏れた画面は、開いたままアプリを離れたときに保存に失敗し、アプリが落ちる */
@@ -55,7 +62,8 @@ class RouteTest {
     @Test
     fun keepsStoredNames() {
         val names =
-            listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings")
+            listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings") +
+                listOf("Run", "Job")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }

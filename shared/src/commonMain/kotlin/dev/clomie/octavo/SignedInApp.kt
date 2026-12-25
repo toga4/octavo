@@ -12,7 +12,9 @@ import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
@@ -20,6 +22,8 @@ import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
+import dev.clomie.octavo.feature.job.JobRoute
+import dev.clomie.octavo.feature.job.JobViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
@@ -27,6 +31,9 @@ import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.recheck.RecheckViewModel
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
+import dev.clomie.octavo.feature.run.RunPage
+import dev.clomie.octavo.feature.run.RunRoute
+import dev.clomie.octavo.feature.run.RunViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
 
@@ -57,6 +64,8 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Recheck -> RecheckEntry(route, container, navigator)
             is Route.Commit -> CommitEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
+            is Route.Run -> RunEntry(route, container, navigator)
+            is Route.Job -> JobEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
         }
     }
@@ -90,8 +99,31 @@ private class Navigator(
             is GitHubLink.Commits -> openInPull(Route.Recheck(link.ref))
             is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
+            is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
+            is GitHubLink.Job -> openJob(link.ref)
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
         }
+
+    fun open(page: RunPage) =
+        when (page) {
+            is RunPage.JobLog -> open(Route.Job(page.ref))
+            is RunPage.Pull -> open(page.ref)
+            is RunPage.Commit -> openInPull(Route.Commit(page.pull, page.sha))
+            is RunPage.Diff -> openInPull(Route.Diff(page.pull, page.position))
+            is RunPage.Web -> onOpenInBrowser(page.url)
+        }
+
+    /** ジョブを開く。戻ると、同じ実行の画面が出るようにする */
+    private fun openJob(ref: JobRef) {
+        open(Route.Run(ref.run))
+        open(Route.Job(ref))
+    }
+
+    /** ジョブの画面から、それを含む実行の画面へ移る。実行の画面から開いていたら、そこへ戻る */
+    fun openRunOfJob(ref: RunRef) {
+        val before = backStack.getOrNull(backStack.lastIndex - 1)
+        if (before is Route.Run && before.ref == ref) back() else open(Route.Run(ref))
+    }
 
     /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
     fun openInPull(page: Route.InPull) {
@@ -235,11 +267,51 @@ private fun ChecksEntry(
     navigator: Navigator,
 ) {
     ChecksRoute(
-        viewModel = viewModel { ChecksViewModel(route.ref, container.checksApi, container.notes) },
+        viewModel =
+            viewModel { ChecksViewModel(route.ref, container.checksApi, container.actionsApi, container.notes) },
         onBack = navigator::back,
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
+        onOpenJob = { navigator.open(Route.Job(it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun RunEntry(
+    route: Route.Run,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    RunRoute(
+        viewModel =
+            viewModel {
+                RunViewModel(
+                    route.ref,
+                    container.runApi,
+                    container.actionsApi,
+                    container.causeApi,
+                    container.checksApi,
+                    route.attempt,
+                )
+            },
+        onBack = navigator::back,
+        onOpen = navigator::open,
+        onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun JobEntry(
+    route: Route.Job,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    JobRoute(
+        viewModel = viewModel { JobViewModel(route.ref, container.jobApi, container.actionsApi) },
+        onBack = navigator::back,
+        onOpenRun = navigator::openRunOfJob,
+        onOpenInBrowser = container.platform::openInBrowser,
     )
 }
 

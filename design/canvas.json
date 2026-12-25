@@ -521,6 +521,102 @@
    "h": 915,
    "title": "Duplicate にした後",
    "is_interactive": true
+  },
+  "HomeRepos.dc.html": {
+   "x": 0,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの一覧",
+   "is_interactive": true
+  },
+  "Repo.dc.html": {
+   "x": 492,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの Actions",
+   "is_interactive": true
+  },
+  "RepoFlow.dc.html": {
+   "x": 984,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ワークフローで絞る",
+   "is_interactive": true
+  },
+  "RepoRun.dc.html": {
+   "x": 1476,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "手動で実行する",
+   "is_interactive": true
+  },
+  "Run.dc.html": {
+   "x": 1968,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "1 回の実行 (失敗)",
+   "is_interactive": true
+  },
+  "RunAgain.dc.html": {
+   "x": 2460,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "再実行を選ぶ",
+   "is_interactive": true
+  },
+  "RunLive.dc.html": {
+   "x": 2952,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "実行中",
+   "is_interactive": true
+  },
+  "RunWait.dc.html": {
+   "x": 3444,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "公開の承認を待っている実行",
+   "is_interactive": true
+  },
+  "Job.dc.html": {
+   "x": 3936,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ジョブのログ",
+   "is_interactive": true
+  },
+  "JobLive.dc.html": {
+   "x": 4428,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "実行中のジョブ",
+   "is_interactive": true
+  },
+  "RepoReleases.dc.html": {
+   "x": 4920,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの Releases",
+   "is_interactive": true
+  },
+  "Release.dc.html": {
+   "x": 5412,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "1 つの Release",
+   "is_interactive": true
   }
  },
  "order": [
@@ -580,7 +676,19 @@
   "IssueNew.dc.html",
   "IssueNewRepo.dc.html",
   "IssueFind.dc.html",
-  "IssueDuplicate.dc.html"
+  "IssueDuplicate.dc.html",
+  "HomeRepos.dc.html",
+  "Repo.dc.html",
+  "RepoFlow.dc.html",
+  "RepoRun.dc.html",
+  "Run.dc.html",
+  "RunAgain.dc.html",
+  "RunLive.dc.html",
+  "RunWait.dc.html",
+  "Job.dc.html",
+  "JobLive.dc.html",
+  "RepoReleases.dc.html",
+  "Release.dc.html"
  ],
  "notes": {
   "row1": {
@@ -631,6 +739,13 @@
    "text": "Issue",
    "kind": "title1",
    "maxW": 3856
+  },
+  "row9": {
+   "x": 0,
+   "y": 10940,
+   "text": "リポジトリ",
+   "kind": "title1",
+   "maxW": 5824
   }
  },
  "designSystems": []
