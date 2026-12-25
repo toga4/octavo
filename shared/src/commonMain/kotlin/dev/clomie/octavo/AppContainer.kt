@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -29,6 +30,7 @@ class AppContainer(
     val diffApi = DiffApi(gitHub)
     val talkApi = TalkApi(gitHub)
     val checksApi = ChecksApi(gitHub)
+    val peopleApi = PeopleApi(gitHub)
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     val displaySettings =

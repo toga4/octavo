@@ -9,6 +9,7 @@ import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 class TalkApiTest {
@@ -96,12 +97,72 @@ class TalkApiTest {
         return TalkApi(gitHub).load(PullRequestRef("toga4", "octavo", 42))
     }
 
+    @Test
+    fun readsWhatViewerCanDo() =
+        runTest {
+            val comments = nodes(threadComment("質問"), threadComment("書きかけの返信", state = "PENDING"))
+            val talks =
+                load(
+                    threads =
+                        nodes(
+                            thread("open", comments = comments),
+                            thread("done", comments = comments, isResolved = true),
+                        ),
+                    comments = nodes(comment("comment", minute = 1)),
+                ).associateBy { it.id }
+
+            assertEquals(
+                listOf(true, true, false),
+                listOf("open", "done", "comment").map { talks.getValue(it).canReply },
+            )
+            // 解決済みの会話は、未解決に戻せるかどうかで決まる
+            assertEquals(
+                listOf(true, false, false),
+                listOf("open", "done", "comment").map { talks.getValue(it).canResolve },
+            )
+            assertEquals(listOf(false, true), talks.getValue("open").posts.map { it.isPending })
+        }
+
+    @Test
+    fun writesToGitHub() =
+        runTest {
+            val sent = mutableListOf<String>()
+            val api =
+                TalkApi(
+                    fakeGitHub { body ->
+                        sent += body
+                        """{"data": {"repository": {"pullRequest": {"id": "pull-1"}}}}"""
+                    },
+                )
+            val ref = PullRequestRef("toga4", "octavo", 42)
+
+            api.send(ref, Recipient.Pull, "全体へ")
+            api.send(ref, Recipient.Thread("thread-1"), "返信")
+            api.setResolved("thread-1", isResolved = true)
+            api.setResolved("thread-1", isResolved = false)
+
+            val mutations = sent.filter { "mutation" in it }
+            listOf(
+                "addComment" to """"input":{"subjectId":"pull-1","body":"全体へ"}""",
+                "addPullRequestReviewThreadReply" to
+                    """"input":{"pullRequestReviewThreadId":"thread-1","body":"返信"}""",
+                "resolveReviewThread" to """"input":{"threadId":"thread-1"}""",
+                "unresolveReviewThread" to """"input":{"threadId":"thread-1"}""",
+            ).zip(mutations).forEach { (expected, mutation) ->
+                assertContains(mutation, "${expected.first}(input")
+                assertContains(mutation, expected.second)
+            }
+            assertEquals(4, mutations.size)
+        }
+
     private fun thread(
         id: String,
         lines: String = """"line": 2, "originalLine": 2""",
         comments: String,
         side: String = "RIGHT",
-    ) = """{"id": "$id", "isResolved": false, "path": "src/Line.kt", "diffSide": "$side", $lines,
+        isResolved: Boolean = false,
+    ) = """{"id": "$id", "isResolved": $isResolved, "viewerCanReply": true,
+        "viewerCanResolve": ${!isResolved}, "viewerCanUnresolve": false, "path": "src/Line.kt", "diffSide": "$side", $lines,
         "comments": $comments}"""
 
     private fun threadComment(
@@ -109,8 +170,10 @@ class TalkApiTest {
         minute: Int = 0,
         login: String? = "hana-k",
         isMinimized: Boolean = false,
-    ) = """{"author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized,
+        state: String = "SUBMITTED",
+    ) =
+        """{"id": "comment-$minute", "state": "$state", "author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
+        "isMinimized": $isMinimized, "viewerCanUpdate": true,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
     private fun comment(
@@ -119,7 +182,7 @@ class TalkApiTest {
         body: String = "本文",
         isMinimized: Boolean = false,
     ) = """{"id": "$id", "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized}"""
+        "isMinimized": $isMinimized, "viewerCanUpdate": true}"""
 
     private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }
 }

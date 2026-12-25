@@ -1,0 +1,132 @@
+package dev.clomie.octavo.feature.talk
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.editor.EditorField
+import dev.clomie.octavo.core.editor.EditorHeader
+import dev.clomie.octavo.core.editor.EditorPanel
+import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.editor.FormatBar
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.mention.MentionBox
+import dev.clomie.octavo.core.mention.Person
+
+/** GitHub に送る文を書く。[replyTo] は返信する相手のコメントで、PR 全体へのコメントでは null */
+@Composable
+internal fun TalkEditor(
+    replyTo: Post?,
+    size: EditorSize,
+    canSend: Boolean,
+    onSend: (String) -> Unit,
+    onClose: () -> Unit,
+    people: List<Person>,
+    onFindPeople: (String) -> Unit,
+    actions: MarkdownActions,
+    modifier: Modifier = Modifier,
+) {
+    val draft = rememberTextFieldState()
+    val field = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(field, keyboard) {
+        field.requestFocus()
+        keyboard?.show()
+    }
+    EditorPanel(size, onBack = onClose, modifier) {
+        EditorHeader(
+            title = replyTo?.author?.name ?: "コメント",
+            size = size,
+            onClose = {
+                draft.clearText()
+                onClose()
+            },
+            glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
+        )
+        if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions)
+        MentionBox(draft, people, isFilled = size.isExpanded, onFindPeople) { EditorField(draft, field, size) }
+        FormatBar(draft, Modifier.padding(top = 2.dp)) {
+            PillButton(
+                onClick = { onSend(draft.text.toString()) },
+                enabled = canSend && draft.text.isNotBlank(),
+                minHeight = 34.dp,
+            ) { GlyphIcon(Glyph.Send, "送信", size = 17.dp, strokeWidth = 2.2f) }
+        }
+    }
+}
+
+/** 返信する相手の文。欄を広げて会話が見えない間も、何への返信かを見せる */
+@Composable
+private fun RepliedPost(
+    post: Post,
+    actions: MarkdownActions,
+) {
+    val line = OctavoTheme.colors.line
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(end = 10.dp, bottom = 8.dp)
+            .drawBehind { drawRect(line, size = Size(3.dp.toPx(), size.height)) }
+            .padding(start = 11.dp)
+            .heightIn(max = 120.dp)
+            .verticalScroll(rememberScrollState()),
+    ) { MarkdownView(post.body, actions) }
+}
+
+/** PR 全体へのコメントを書き始める、画面の下のボタン */
+@Composable
+internal fun WriteBar(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    Column(modifier) {
+        HorizontalDivider(color = colors.line)
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier =
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .fillMaxWidth()
+                    .clip(CircleShape)
+                    .border(1.dp, colors.line, CircleShape)
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = 38.dp)
+                    .padding(horizontal = 14.dp),
+        ) { Text("コメント", style = OctavoTheme.type.body, color = colors.subtle) }
+    }
+}

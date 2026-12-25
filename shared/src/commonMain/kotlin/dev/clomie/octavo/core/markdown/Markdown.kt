@@ -33,8 +33,10 @@ sealed interface MarkdownBlock {
             val value: Int,
         ) : Marker
 
+        /** チェックボックス。[index] は、本文の上から数えた番号 */
         data class Task(
             val isDone: Boolean,
+            val index: Int,
         ) : Marker
 
         /** 用語の説明のように、字下げだけをする項目 */

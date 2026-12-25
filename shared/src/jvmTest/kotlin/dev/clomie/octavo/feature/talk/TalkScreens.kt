@@ -37,6 +37,7 @@ class TalkScreens {
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
+            onPerform = {},
             actions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
             initialTab = tab,
             now = now,
@@ -62,6 +63,8 @@ class TalkScreens {
                 id = "2",
                 posts = listOf(post(ren, 1.hours, "ここで毎回 <code>filter</code> すると、ファイルが多い PR で重くなりそうです。")),
                 place = place("DiffList.kt", 88..88, "        val shown = files.filter { it.group in openGroups }"),
+                canReply = true,
+                canResolve = true,
             ),
             Talk(
                 id = "3",
@@ -83,12 +86,16 @@ class TalkScreens {
                         "    }",
                         side = DiffSide.Before,
                     ),
+                canReply = true,
+                canResolve = true,
             ),
             Talk(
                 id = "4",
                 posts = listOf(post(ren, 1.hours, "下限も決めておきませんか?"), post(me, 50.minutes, "9 を下限にしました。")),
                 place = place("DisplaySettings.kt", 9..9, "    val codeSize: Int = 11,"),
                 isResolved = true,
+                canReply = true,
+                canResolve = true,
             ),
             Talk(id = "5", posts = listOf(post(bot, 8.minutes, "確認用の APK を作りました。"))),
         )
