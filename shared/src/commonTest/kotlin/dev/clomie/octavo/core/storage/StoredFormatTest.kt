@@ -8,6 +8,9 @@ import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.feature.review.ReviewDraft
+import dev.clomie.octavo.feature.review.ReviewDrafts
+import dev.clomie.octavo.feature.review.Verdict
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -100,6 +103,35 @@ class StoredFormatTest {
                 )
 
             assertEquals(RepositoryFilter(listOf(RepositoryScope("nagi"), RepositoryScope("toga4", "octavo"))), filter)
+        }
+
+    @Test
+    fun readsReviewDraftsWrittenByPreviousVersion() =
+        runTest {
+            val drafts =
+                read(
+                    "review-drafts.json",
+                    serializer<ReviewDrafts>(),
+                    """
+                    {"items":[
+                      {"pull":{"owner":"nagi","repo":"web","number":80},"verdict":"RequestChanges","text":"直して"},
+                      {"pull":{"owner":"nagi","repo":"api","number":321},"verdict":"Approve"},
+                      {"pull":{"owner":"toga4","repo":"octavo","number":42},"verdict":"Comment","text":"質問"}
+                    ]}
+                    """.trimIndent(),
+                    default = ReviewDrafts(),
+                )
+
+            assertEquals(
+                ReviewDrafts(
+                    listOf(
+                        ReviewDraft(PullRequestRef("nagi", "web", 80), Verdict.RequestChanges, "直して"),
+                        ReviewDraft(PullRequestRef("nagi", "api", 321), Verdict.Approve),
+                        ReviewDraft(PullRequestRef("toga4", "octavo", 42), text = "質問"),
+                    ),
+                ),
+                drafts,
+            )
         }
 
     private suspend fun <T> read(

@@ -23,6 +23,7 @@ import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
 import dev.clomie.octavo.feature.review.ReviewApi
+import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -69,6 +70,15 @@ class AppContainer(
     val notes =
         JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", serializer<Notes>(), default = Notes())
 
+    val reviewDrafts =
+        JsonFile(
+            platform.fileSystem,
+            platform.dataDirectory,
+            "review-drafts.json",
+            serializer<ReviewDrafts>(),
+            default = ReviewDrafts(),
+        )
+
     /** PR の一覧で選んだ、organization とリポジトリ */
     val pullFilter = repositoryFilter("pull-filter.json")
 
@@ -93,6 +103,7 @@ class AppContainer(
     suspend fun restore() {
         displaySettings.load()
         notes.load()
+        reviewDrafts.load()
         pullFilter.load()
         issueFilter.load()
         session.restore()
