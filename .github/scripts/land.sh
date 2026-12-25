@@ -8,7 +8,9 @@ cd "$(dirname "$0")"
 
 # $1 (コミットかブランチ) の CI のうち、最後に始まったものの番号を出す。
 # gh run list は、始まった CI を数分のあいだ返さないことがあるため、コミットからたどる。
-# 同じ時刻に始まった CI は、並びが決まらないため、番号のいちばん大きいものを選ぶ
+# 同じ時刻に始まった CI は、並びが決まらないため、番号のいちばん大きいものを選ぶ。
+# ただし、ラベルを付けて PR を作ると CI が 2 つ始まり、番号の大きい方を GitHub が取り消すことがある。
+# そのため、取り消していない CI があれば、番号によらずにそれを選ぶ
 latest_run() {
   # shellcheck disable=SC2016 # $ は GraphQL の変数である
   gh api graphql -F owner='{owner}' -F repo='{repo}' -f at="$1" -f query='
@@ -16,13 +18,14 @@ latest_run() {
       repository(owner: $owner, name: $repo) {
         object(expression: $at) {
           ... on Commit {
-            checkSuites(first: 100) { nodes { workflowRun { databaseId workflow { resourcePath } } } }
+            checkSuites(first: 100) { nodes { conclusion workflowRun { databaseId workflow { resourcePath } } } }
           }
         }
       }
     }' --jq '
-      [.data.repository.object.checkSuites.nodes[].workflowRun // empty
-        | select(.workflow.resourcePath | endswith("/ci.yaml")) | .databaseId] | max // empty'
+      [.data.repository.object.checkSuites.nodes[]
+        | select(.workflowRun.workflow.resourcePath // "" | endswith("/ci.yaml"))]
+      | max_by([.conclusion != "CANCELLED", .workflowRun.databaseId]) | .workflowRun.databaseId // empty'
 }
 
 # コミットの CI を探し、その番号を出す
