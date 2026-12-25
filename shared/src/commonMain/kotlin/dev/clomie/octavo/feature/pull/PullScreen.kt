@@ -37,6 +37,9 @@ import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
+import dev.clomie.octavo.core.reaction.ReactionButton
+import dev.clomie.octavo.core.reaction.ReactionChips
+import dev.clomie.octavo.core.reaction.ReactionKind
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -66,7 +69,6 @@ fun PullRoute(
             viewModel.refresh(byUser = true)
         },
         onPerform = viewModel::perform,
-        onToggleTask = viewModel::toggleTask,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
         onOpenReview = onOpenReview,
@@ -85,7 +87,6 @@ fun PullScreen(
     state: PullUiState,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
-    onToggleTask: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
@@ -124,7 +125,6 @@ fun PullScreen(
                         it,
                         state.progress.isChanging,
                         onPerform,
-                        onToggleTask,
                         onOpenTalk,
                         onOpenChecks,
                         onOpenInBrowser,
@@ -147,7 +147,6 @@ private fun Content(
     pull: Pull,
     isChanging: Boolean,
     onPerform: (PullAction) -> Unit,
-    onToggleTask: (Int) -> Unit,
     onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -157,7 +156,7 @@ private fun Content(
 ) {
     Column {
         Text(pull.title, style = OctavoTheme.type.title)
-        IdentityLine(pull, isChanging, onPerform, now)
+        IdentityLine(pull, isChanging, onChangeState = { onPerform(PullAction.ChangeState(it)) }, now)
         BranchLine(pull, onCopy)
         ChecksLine(pull, onClick = onOpenChecks)
         HorizontalDivider(color = OctavoTheme.colors.line)
@@ -175,8 +174,10 @@ private fun Content(
             pull.body,
             bodyActions,
             Modifier.padding(top = 10.dp, bottom = 14.dp),
-            onToggleTask = if (pull.canUpdate) onToggleTask else null,
+            onToggleTask = if (pull.canUpdate) ({ onPerform(PullAction.ToggleTask(it)) }) else null,
         )
+        val onSetReaction = { kind: ReactionKind, isOn: Boolean -> onPerform(PullAction.SetReaction(kind, isOn)) }
+        ReactionChips(pull.reactions, onSetReaction) { ReactionButton(pull.reactions, onSetReaction) }
     }
 }
 
@@ -191,8 +192,8 @@ private fun BottomBar(
 ) {
     val next =
         when (pull.state) {
-            PullState.Draft -> PullAction.Ready
-            PullState.Closed -> PullAction.Reopen
+            PullState.Draft -> PullChange.Ready
+            PullState.Closed -> PullChange.Reopen
             PullState.Open, PullState.Merged -> null
         }
     Row(
@@ -200,7 +201,7 @@ private fun BottomBar(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         if (next != null && pull.canUpdate) {
-            OutlinedPillButton(onClick = { onPerform(next) }, enabled = !isChanging) {
+            OutlinedPillButton(onClick = { onPerform(PullAction.ChangeState(next)) }, enabled = !isChanging) {
                 // ほかの人の PR では、レビューのボタンに場所を譲る
                 GlyphIcon(next.glyph, if (pull.isMine) null else next.label, strokeWidth = 2.2f)
                 if (pull.isMine) Text(next.label)

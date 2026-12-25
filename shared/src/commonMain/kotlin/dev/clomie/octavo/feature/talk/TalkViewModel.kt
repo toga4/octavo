@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -44,6 +45,7 @@ class TalkViewModel(
         when (action) {
             is TalkAction.ToggleTask -> toggleTask(action.post, action.index)
             is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
+            is TalkAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
             is TalkAction.Send -> send(action.to, action.text)
             is TalkAction.FindPeople -> finder.find(action.word)
             TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
@@ -72,6 +74,18 @@ class TalkViewModel(
     ) = changes.perform({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
         api.setResolved(id, isResolved)
     }
+
+    private fun setReaction(
+        subjectId: String,
+        kind: ReactionKind,
+        isOn: Boolean,
+    ) = changes.perform(
+        { talks ->
+            talks.changePosts {
+                if (it.reactions.subjectId == subjectId) it.copy(reactions = it.reactions.set(kind, isOn)) else it
+            }
+        },
+    ) { api.setReaction(subjectId, kind, isOn) }
 
     private fun send(
         to: Recipient,

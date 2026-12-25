@@ -30,7 +30,7 @@ import kotlin.time.Instant
 internal fun IdentityLine(
     pull: Pull,
     isChanging: Boolean,
-    onPerform: (PullAction) -> Unit,
+    onChangeState: (PullChange) -> Unit,
     now: Instant,
 ) {
     val type = OctavoTheme.type
@@ -39,7 +39,7 @@ internal fun IdentityLine(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp),
     ) {
-        StateBadge(pull, isChanging, onPerform)
+        StateBadge(pull, isChanging, onChangeState)
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,

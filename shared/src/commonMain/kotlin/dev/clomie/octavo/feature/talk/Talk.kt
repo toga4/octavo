@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.reaction.Reactions
 import kotlin.time.Instant
 
 /** 返信をまとめた、1 つの会話 */
@@ -24,6 +25,7 @@ data class Post(
     val author: Actor,
     val createdAt: Instant,
     val body: List<MarkdownBlock>,
+    val reactions: Reactions,
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? = null,
     /** 送っていないレビューに入っていて、自分にだけ見えるコメント */

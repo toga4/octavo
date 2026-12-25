@@ -8,6 +8,8 @@ import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
@@ -35,7 +37,7 @@ class PullViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.Ready)
+            viewModel.perform(PullAction.ChangeState(PullChange.Ready))
 
             assertEquals(
                 PullState.Open,
@@ -52,11 +54,11 @@ class PullViewModelTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             sent = CompletableDeferred()
 
-            viewModel.perform(PullAction.Ready)
+            viewModel.perform(PullAction.ChangeState(PullChange.Ready))
             viewModel.state.first { it.progress.isChanging }
             // 変更の途中で画面に戻ると、読み直しも始まる
             viewModel.refresh(byUser = false)
-            viewModel.perform(PullAction.Ready)
+            viewModel.perform(PullAction.ChangeState(PullChange.Ready))
             sent.complete(Unit)
             viewModel.state.first { it.progress == Progress() && it.pull?.state == PullState.Open }
 
@@ -70,8 +72,8 @@ class PullViewModelTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             sent = CompletableDeferred()
 
-            viewModel.toggleTask(0)
-            viewModel.toggleTask(1)
+            viewModel.perform(PullAction.ToggleTask(0))
+            viewModel.perform(PullAction.ToggleTask(1))
             // 応答を待たずに見せる
             assertEquals(listOf(true, true), viewModel.shownTasks())
             sent.complete(Unit)
@@ -87,7 +89,7 @@ class PullViewModelTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             markdown = "- [ ] 書き換えた項目"
 
-            viewModel.toggleTask(0)
+            viewModel.perform(PullAction.ToggleTask(0))
             val failed = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
 
             assertEquals(listOf(MarkdownTask(isDone = false, "書き換えた項目")), failed.pull?.body?.tasks())
@@ -100,12 +102,24 @@ class PullViewModelTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             isOffline = true
 
-            viewModel.toggleTask(0)
-            viewModel.toggleTask(1)
+            viewModel.perform(PullAction.ToggleTask(0))
+            viewModel.perform(PullAction.ToggleTask(1))
             assertEquals(listOf(true, true), viewModel.shownTasks())
             val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
 
             assertEquals(listOf(false, false), viewModel.shownTasks())
+        }
+
+    @Test
+    fun setsReaction() =
+        runTest {
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(PullAction.SetReaction(ReactionKind.Rocket, isOn = true))
+            val done = viewModel.state.first { it.progress == Progress() }
+
+            assertEquals(1, mutations)
+            assertEquals(listOf(Reaction(ReactionKind.Rocket, 1, isMine = true)), done.pull?.reactions?.items)
         }
 
     private fun PullViewModel.shownTasks() =

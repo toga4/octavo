@@ -39,10 +39,10 @@ import dev.clomie.octavo.core.github.PullState
 internal fun StateBadge(
     pull: Pull,
     isChanging: Boolean,
-    onPerform: (PullAction) -> Unit,
+    onChange: (PullChange) -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val actions = if (pull.canUpdate) pull.state.actions else emptyList()
+    val changes = if (pull.canUpdate) pull.state.changes else emptyList()
     var isOpen by remember { mutableStateOf(false) }
     val content = if (pull.state == PullState.Draft) colors.text else colors.background
     Box {
@@ -54,16 +54,16 @@ internal fun StateBadge(
                     .clip(CircleShape)
                     .background(pull.state.badgeColor(colors))
                     .clickable(
-                        enabled = actions.isNotEmpty() && !isChanging,
+                        enabled = changes.isNotEmpty() && !isChanging,
                         onClickLabel = "状態を変える",
                         role = Role.DropdownList,
                     ) { isOpen = true }
                     .heightIn(min = 30.dp)
-                    .padding(start = 10.dp, end = if (actions.isEmpty()) 12.dp else 8.dp),
+                    .padding(start = 10.dp, end = if (changes.isEmpty()) 12.dp else 8.dp),
         ) {
             GlyphIcon(pull.state.glyph, null, size = 14.dp, tint = content, strokeWidth = 2.4f)
             Text(pull.state.name, style = OctavoTheme.type.label, color = content)
-            if (actions.isNotEmpty()) {
+            if (changes.isNotEmpty()) {
                 GlyphIcon(
                     if (isChanging) Glyph.Running else Glyph.Down,
                     contentDescription = null,
@@ -79,13 +79,13 @@ internal fun StateBadge(
             shape = RoundedCornerShape(12.dp),
             containerColor = colors.raised,
         ) {
-            actions.forEach { action ->
+            changes.forEach { change ->
                 DropdownMenuItem(
-                    text = { Text(action.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
-                    leadingIcon = { GlyphIcon(action.glyph, null, tint = action.color(colors), strokeWidth = 2.2f) },
+                    text = { Text(change.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
+                    leadingIcon = { GlyphIcon(change.glyph, null, tint = change.color(colors), strokeWidth = 2.2f) },
                     onClick = {
                         isOpen = false
-                        onPerform(action)
+                        onChange(change)
                     },
                 )
             }
@@ -93,24 +93,24 @@ internal fun StateBadge(
     }
 }
 
-internal val PullAction.label: String
+internal val PullChange.label: String
     get() =
         when (this) {
-            PullAction.Ready -> "Ready"
-            PullAction.ConvertToDraft -> "Convert to draft"
-            PullAction.Close -> "Close"
-            PullAction.Reopen -> "Reopen"
+            PullChange.Ready -> "Ready"
+            PullChange.ConvertToDraft -> "Convert to draft"
+            PullChange.Close -> "Close"
+            PullChange.Reopen -> "Reopen"
         }
 
-/** 操作の後の PR の状態。操作のアイコンと色は、その状態と同じにする */
-private val PullAction.resultState: PullState
+/** 変更の後の PR の状態。変更のアイコンと色は、その状態と同じにする */
+private val PullChange.resultState: PullState
     get() =
         when (this) {
-            PullAction.Ready, PullAction.Reopen -> PullState.Open
-            PullAction.ConvertToDraft -> PullState.Draft
-            PullAction.Close -> PullState.Closed
+            PullChange.Ready, PullChange.Reopen -> PullState.Open
+            PullChange.ConvertToDraft -> PullState.Draft
+            PullChange.Close -> PullState.Closed
         }
 
-internal val PullAction.glyph: Glyph get() = resultState.glyph
+internal val PullChange.glyph: Glyph get() = resultState.glyph
 
-private fun PullAction.color(colors: OctavoColors): Color = resultState.color(colors)
+private fun PullChange.color(colors: OctavoColors): Color = resultState.color(colors)

@@ -13,6 +13,9 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.reaction.ReactionGroupNode
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -64,6 +67,12 @@ class TalkApi(
             }
         }
     }
+
+    suspend fun setReaction(
+        subjectId: String,
+        kind: ReactionKind,
+        isOn: Boolean,
+    ) = gitHub.setReaction(subjectId, kind, isOn)
 
     suspend fun setResolved(
         threadId: String,
@@ -197,6 +206,8 @@ private class CommentNode(
     /** GitHub が畳んで見せるコメント */
     val isMinimized: Boolean,
     val viewerCanUpdate: Boolean,
+    val viewerCanReact: Boolean,
+    val reactionGroups: List<ReactionGroupNode>? = null,
     /** レビューと、コードへのコメントだけが持つ */
     val state: String? = null,
     /** コードへのコメントだけが持つ */
@@ -207,12 +218,15 @@ private class CommentNode(
             author = author?.toActor() ?: Actor.Ghost,
             createdAt = createdAt,
             body = readMarkdown(bodyHTML),
+            reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
             isPending = state == "PENDING",
         )
 
     companion object {
-        const val FIELDS = "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate"
+        const val FIELDS =
+            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate " +
+                ReactionGroupNode.FIELDS
         const val FIELDS_IN_REVIEW = "$FIELDS state"
         const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"
     }

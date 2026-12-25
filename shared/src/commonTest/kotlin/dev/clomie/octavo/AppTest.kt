@@ -285,7 +285,7 @@ abstract class AppTest {
           "path": "DiffLine.kt", "diffSide": "RIGHT", "line": 2, "originalLine": 2,
           "comments": {"pageInfo": {"hasNextPage": false}, "nodes": [{
             "id": "comment", "createdAt": "2026-01-02T03:04:05Z", "bodyHTML": "定数にしませんか?",
-            "isMinimized": false, "viewerCanUpdate": false, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
+            "isMinimized": false, "viewerCanUpdate": false, "viewerCanReact": true, "diffHunk": "@@ -1,1 +1,2 @@\n fun a() {\n+    val hanging = 2"
           }]}
         }"""
         const val ENTRIES = """
@@ -310,7 +310,7 @@ abstract class AppTest {
               "id": "a", "title": "差分を読みやすくする", "bodyHTML": "本文の文章", "state": "OPEN", "isDraft": true,
               "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
               "headRefName": "line-display", "headRefOid": "head", "baseRefName": "main",
-              "viewerCanUpdate": true, "viewerDidAuthor": true,
+              "viewerCanUpdate": true, "viewerCanReact": true, "viewerDidAuthor": true,
               "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},
               "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
             }}}}

@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -90,6 +92,37 @@ class TalkViewModelTest : ViewModelTest() {
             val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
 
             assertEquals(listOf(false), viewModel.shownTasks())
+        }
+
+    /** 続けて付け外ししても、押した順に送る */
+    @Test
+    fun setsReactionsInOrder() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.load()
+
+            viewModel.perform(TalkAction.SetReaction("a", ReactionKind.Heart, isOn = true))
+            assertEquals(listOf(Reaction(ReactionKind.Heart, 1, isMine = true)), viewModel.shownReactions())
+            viewModel.perform(TalkAction.SetReaction("a", ReactionKind.Heart, isOn = false))
+            val _ = viewModel.state.first { it.progress == Progress() }
+
+            assertEquals(listOf("addReaction", "removeReaction"), sent.map { Mutation.find(it)!!.value })
+            sent.forEach { assertContains(it, """"subjectId":"a","content":"HEART"""") }
+            assertEquals(emptyList(), viewModel.shownReactions())
+        }
+
+    /** 送れず、読み直しもできないときも、付けたように見せない */
+    @Test
+    fun revertsReactionWhenOffline() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.load()
+            isOffline = true
+
+            viewModel.perform(TalkAction.SetReaction("a", ReactionKind.Heart, isOn = true))
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(emptyList(), viewModel.shownReactions())
         }
 
     @Test
@@ -199,6 +232,14 @@ class TalkViewModelTest : ViewModelTest() {
             ?.tasks()
             ?.map { it.isDone }
 
+    private fun TalkViewModel.shownReactions() =
+        state.value.talks
+            ?.single { it.id == "a" }
+            ?.posts
+            ?.single()
+            ?.reactions
+            ?.items
+
     private suspend fun viewModel(): TalkViewModel {
         val gitHub =
             fakeGitHub { body ->
@@ -227,13 +268,13 @@ class TalkViewModelTest : ViewModelTest() {
 
     private fun comment() =
         """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
-            "isMinimized": false, "viewerCanUpdate": true}"""
+            "isMinimized": false, "viewerCanUpdate": true, "viewerCanReact": true}"""
 
     private fun thread(): String {
         val posts =
             replies.mapIndexed { index, text ->
                 """{"id": "post-$index", "createdAt": "2026-01-01T00:0$index:00Z", "bodyHTML": "$text",
-                    "isMinimized": false, "viewerCanUpdate": false}"""
+                    "isMinimized": false, "viewerCanUpdate": false, "viewerCanReact": true}"""
             }
         return """{"id": "thread", "isResolved": false, "path": "a.kt", "diffSide": "RIGHT",
             "viewerCanReply": true, "viewerCanResolve": true, "viewerCanUnresolve": false,
@@ -248,6 +289,7 @@ class TalkViewModelTest : ViewModelTest() {
         const val RELATED =
             """{"data": {"viewer": {"login": "me"},
                 "repository": {"pullRequest": {"author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
+        val Mutation = Regex("(add|remove)Reaction")
         val Body = Regex(""""body":"([^"]*)"""")
     }
 }
