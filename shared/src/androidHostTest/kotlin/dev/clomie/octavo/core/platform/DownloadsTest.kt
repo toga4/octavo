@@ -1,7 +1,6 @@
 package dev.clomie.octavo.core.platform
 
 import android.app.DownloadManager
-import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -16,8 +15,6 @@ class DownloadsTest {
 
     @Test
     fun savesWithNameAndType() {
-        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("apk", APK)
-
         context.saveToDownloads(URL, "octavo-0.1.0.apk")
 
         val downloads = shadowOf(context.getSystemService(DownloadManager::class.java))
