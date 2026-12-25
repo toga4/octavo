@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -114,6 +115,7 @@ class RunsScreens {
                 )
             return RunsUiState(
                 runs = PagedList(runs, nextPage = 2),
+                gates = mapOf(41L to listOf(Gate(1, "production", listOf("toga4"), canReview = true, opensAt = null))),
                 workflows =
                     Choices(
                         listOf(

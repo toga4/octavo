@@ -4,16 +4,20 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunNode
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.jobs
+import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.REST_PAGE_SIZE
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
@@ -42,6 +46,9 @@ data class Run(
     /** 最後の回が終わっていて、動かし直せる */
     val canRerun: Boolean get() = !state.isActive && attempt == lastAttempt
 
+    /** 最後の回のジョブが、公開の承認か、決めた時間が経つのを待っている */
+    val isWaiting: Boolean get() = attempt == lastAttempt && jobs.any { it.state == RunState.Waiting }
+
     val failed: List<Job> get() = jobs.filter { it.state == RunState.Failed }
 
     /** この回で動いたジョブ。失敗したジョブだけを動かし直した回は、前の回で成功したジョブも [jobs] に含む */
@@ -68,8 +75,19 @@ data class RunNotice(
     val jobs: List<String>,
 )
 
+/** 実行が残したファイル。GitHub は、決めた日数が経つと消す */
+data class Artifact(
+    val id: Long,
+    val name: String,
+    val bytes: Long,
+    val expiresAt: Instant?,
+    /** GitHub が中身を消し、名前だけが残っている */
+    val isExpired: Boolean,
+)
+
 class RunApi(
     private val gitHub: GitHubClient,
+    private val downloader: FileDownloader,
 ) {
     /** [attempt] 回目の実行を読む。null なら、最後の回を読む */
     suspend fun load(
@@ -148,6 +166,28 @@ class RunApi(
         }
     }
 
+    /** [run] の成果物。失敗したジョブだけを動かし直した回では、前の回の成果物も含む */
+    suspend fun artifacts(run: RunRef): List<Artifact> =
+        allPages { page ->
+            gitHub
+                .get<ArtifactsPage>(
+                    run.path + "artifacts",
+                    mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
+                ).artifacts
+        }.map { Artifact(it.id, it.name, it.bytes, it.expiresAt, it.isExpired) }
+
+    /** [artifact] を端末に保存する。複数のファイルは、GitHub が zip にまとめる */
+    suspend fun download(
+        run: RunRef,
+        artifact: Artifact,
+    ) {
+        val (owner, name) = run.repository
+        downloader.download(
+            listOf("repos", owner, name, "actions", "artifacts", "${artifact.id}", "zip"),
+            name = "${artifact.name}.zip",
+        )
+    }
+
     private companion object {
         /** `nodes` で 1 回に読める数 */
         const val MAX_IDS = 100
@@ -178,6 +218,20 @@ class RunApi(
         """
     }
 }
+
+@Serializable
+private class ArtifactsPage(
+    val artifacts: List<ArtifactNode>,
+)
+
+@Serializable
+private class ArtifactNode(
+    val id: Long,
+    val name: String,
+    @SerialName("size_in_bytes") val bytes: Long,
+    @SerialName("expires_at") val expiresAt: Instant? = null,
+    @SerialName("expired") val isExpired: Boolean = false,
+)
 
 @Serializable
 private class PullData(

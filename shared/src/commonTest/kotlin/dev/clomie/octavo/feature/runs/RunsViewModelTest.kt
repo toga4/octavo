@@ -1,9 +1,12 @@
 package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.TestRun
+import dev.clomie.octavo.core.actions.gateResponse
 import dev.clomie.octavo.core.actions.runResponse
+import dev.clomie.octavo.core.actions.toLabel
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -26,6 +29,7 @@ import kotlin.time.Instant
 class RunsViewModelTest : ViewModelTest() {
     private var runs = listOf(runResponse())
     private var isBroken = false
+    private var gate = ""
 
     /** REST の要求。条件は、名前の順に並べる */
     private val requests = mutableListOf<String>()
@@ -135,6 +139,31 @@ class RunsViewModelTest : ViewModelTest() {
             assertEquals(1, requests.count { it == "workflows" })
         }
 
+    /** 何を待っているかは、実行が動いて別のものを待つまで、読み直さない */
+    @Test
+    fun readsWhatRunWaitsFor() =
+        runTest {
+            runs = listOf(runResponse("waiting", conclusion = null))
+            gate = gateResponse(7, "staging")
+            val viewModel = loaded()
+            assertEquals("staging の承認待ち", viewModel.labels().single())
+
+            gate = gateResponse(8, "production", canApprove = false, reviewer = null, waitMinutes = 30)
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+            assertEquals("staging の承認待ち", viewModel.labels().single())
+            runs = listOf(runs.single().replace("00:05:00Z", "00:06:00Z"))
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+
+            assertEquals("production の公開待ち", viewModel.labels().single())
+            assertEquals(2, requests.count { it.endsWith("pending_deployments") })
+        }
+
+    private fun RunsViewModel.labels() =
+        state.value.gates.values
+            .map { it.toLabel() }
+
     /** 消したブランチの実行も選べる。bot は GitHub の検索に出ないため、読んだ実行から足す */
     @Test
     fun findsBranchesAndPeople() =
@@ -190,6 +219,10 @@ class RunsViewModelTest : ViewModelTest() {
                         status(HttpStatusCode.InternalServerError, "Server Error")
                     }
 
+                    path.endsWith("/pending_deployments") -> {
+                        respond("[$gate]")
+                    }
+
                     path.endsWith("/workflows") -> {
                         respond(WORKFLOWS)
                     }
@@ -199,7 +232,7 @@ class RunsViewModelTest : ViewModelTest() {
                     }
                 }
             }.first
-        val viewModel = RunsViewModel(TestRun.repository, RunsApi(gitHub))
+        val viewModel = RunsViewModel(TestRun.repository, RunsApi(gitHub), ActionsApi(gitHub))
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel

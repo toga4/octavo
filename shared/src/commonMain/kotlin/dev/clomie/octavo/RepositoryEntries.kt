@@ -28,7 +28,7 @@ internal fun RepositoryEntry(
         when (tab) {
             RepositoryTab.Actions -> {
                 RunsRoute(
-                    viewModel { RunsViewModel(route.ref, container.runsApi) },
+                    viewModel { RunsViewModel(route.ref, container.runsApi, container.actionsApi) },
                     if (head?.canWrite == true) {
                         viewModel { DispatchViewModel(route.ref, container.dispatchApi, container.runsApi) }
                     } else {

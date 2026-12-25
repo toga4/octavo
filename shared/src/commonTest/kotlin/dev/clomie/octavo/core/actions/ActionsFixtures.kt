@@ -42,3 +42,14 @@ internal fun stepResponse(
     startedAt: String = "2026-01-01T00:00:10Z",
 ) = """{"number": $number, "name": "$name", "status": "${if (conclusion == null) "in_progress" else "completed"}",
     "conclusion": ${conclusion?.let { "\"$it\"" }}, "started_at": "$startedAt", "completed_at": null}"""
+
+/** REST API の、公開を待っている environment の応答 */
+internal fun gateResponse(
+    id: Long,
+    name: String,
+    canApprove: Boolean = true,
+    reviewer: String? = """{"type": "User", "reviewer": {"id": 1, "login": "toga4"}}""",
+    waitMinutes: Int = 0,
+) = """{"environment": {"id": $id, "node_id": "EN_$id", "name": "$name"}, "wait_timer": $waitMinutes,
+    "wait_timer_started_at": ${if (waitMinutes > 0) "\"2026-01-01T00:00:00Z\"" else null},
+    "current_user_can_approve": $canApprove, "reviewers": [${reviewer.orEmpty()}]}"""
