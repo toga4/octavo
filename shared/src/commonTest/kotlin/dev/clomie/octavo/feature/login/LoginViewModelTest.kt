@@ -3,7 +3,7 @@ package dev.clomie.octavo.feature.login
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Session
-import io.ktor.client.engine.mock.MockEngine
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
@@ -64,9 +64,9 @@ class LoginViewModelTest : ViewModelTest() {
     @IgnorableReturnValue
     private suspend inline fun <reified T : LoginUiState> LoginViewModel.first(): T = assertIs(state.first { it is T })
 
-    private fun viewModel(): LoginViewModel {
+    private suspend fun viewModel(): LoginViewModel {
         val engine =
-            MockEngine { request ->
+            testEngine { request ->
                 when {
                     request.url.encodedPath != "/login/device/code" -> {
                         respond(answer)

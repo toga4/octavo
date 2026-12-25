@@ -1,27 +1,22 @@
 package dev.clomie.octavo.feature.checks
 
-import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.nodes
+import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,6 +24,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ChecksViewModelTest : ViewModelTest() {
     private var checks = checksResponse(job("lint", "FAILURE", jobId = 11), job("build"))
     private val annotations =
@@ -41,15 +37,6 @@ class ChecksViewModelTest : ViewModelTest() {
     /** 次の読み込みに返す応答。空になれば、[checks] を返す */
     private val queuedChecks = mutableListOf<String>()
     private val requests = mutableListOf<String>()
-    private val viewModels = mutableListOf<ChecksViewModel>()
-
-    /** 読み込みの途中で終わったテストの処理が、次のテストの Dispatchers.Main の差し替えと重ならないようにする */
-    @AfterTest
-    fun closeViewModels() =
-        runTest {
-            viewModels.forEach { it.viewModelScope.cancel() }
-            settleInRealTime()
-        }
 
     @Test
     fun readsCauseOnlyOnceForEachCheck() =
@@ -74,7 +61,7 @@ class ChecksViewModelTest : ViewModelTest() {
             assertEquals(listOf("長すぎる"), cause.lines)
             // 読み直しても、見えているだけでも、同じチェックの原因は読み直さない
             viewModel.refresh(byUser = true)
-            awaitRequests("graphql:checks", 2)
+            runCurrent()
             viewModel.perform(
                 ChecksAction.Show(
                     viewModel.state.value.checks!!
@@ -82,7 +69,7 @@ class ChecksViewModelTest : ViewModelTest() {
                         .single(),
                 ),
             )
-            settleInRealTime()
+            runCurrent()
             assertEquals(1, requests.count { it.endsWith("/annotations") })
         }
 
@@ -264,7 +251,7 @@ class ChecksViewModelTest : ViewModelTest() {
 
             // 実行中のチェックが無くなれば、問い合わせない
             testScheduler.advanceTimeBy(60.seconds)
-            settleInRealTime()
+            runCurrent()
             assertEquals(2, requests.count { it == "graphql:checks" })
         }
 
@@ -281,7 +268,7 @@ class ChecksViewModelTest : ViewModelTest() {
             testScheduler.advanceTimeBy(20.seconds + 1.milliseconds)
             viewModel.state.first { it.progress.error != null }
             testScheduler.advanceTimeBy(60.seconds)
-            settleInRealTime()
+            runCurrent()
 
             assertEquals(2, requests.count { it == "graphql:checks" })
         }
@@ -302,7 +289,7 @@ class ChecksViewModelTest : ViewModelTest() {
             val state = viewModel.state.first { it.previousDurations.isNotEmpty() }
             viewModel.refresh(byUser = true)
             viewModel.state.first { !it.progress.isLoading }
-            settleInRealTime()
+            runCurrent()
 
             val running = state.checks!!.running.associateBy { it.name }
             // 同じコミットでやり直す前の、成功した結果と、ベースブランチの結果
@@ -319,7 +306,7 @@ class ChecksViewModelTest : ViewModelTest() {
                 if (isOffline && kind.endsWith("/annotations")) throw IOException("接続できない")
                 answer(kind)
             }.first
-        return ChecksViewModel(ChecksPull, ChecksApi(gitHub)).also { viewModels += it }
+        return ChecksViewModel(ChecksPull, ChecksApi(gitHub, testDispatcher()))
     }
 
     /** 要求の種類。`requests` に残して、読み込みの回数を数える */
@@ -351,24 +338,7 @@ class ChecksViewModelTest : ViewModelTest() {
     private fun annotationsOf(path: String) =
         annotations[path.substringBefore("/annotations").substringAfterLast('/').toLong()] ?: "[]"
 
-    /** 別のスレッドで動く MockEngine に [kind] の要求が [count] 回届くまで、実際の時間で待つ */
-    private suspend fun awaitRequests(
-        kind: String,
-        count: Int,
-        dispatcher: CoroutineDispatcher = Dispatchers.Default,
-    ) = withContext(dispatcher) {
-        withTimeout(AWAIT_LIMIT) {
-            while (requests.count { it == kind } < count) delay(10.milliseconds)
-        }
-    }
-
-    /** 別のスレッドで動く MockEngine の応答を待つために、仮想の時計ではなく実際の時間を進める */
-    private suspend fun settleInRealTime(dispatcher: CoroutineDispatcher = Dispatchers.Default) =
-        withContext(dispatcher) { delay(100.milliseconds) }
-
     private companion object {
-        val AWAIT_LIMIT = 10.seconds
-
         val CHANGED_FILES =
             """{"data": {"repository": {"pullRequest": {"files": ${nodes("""{"path": "ui/diff/DiffLine.kt"}""")}}}}}"""
 

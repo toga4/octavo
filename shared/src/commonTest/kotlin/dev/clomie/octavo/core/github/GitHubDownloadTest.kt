@@ -5,6 +5,7 @@ import dev.clomie.octavo.BLOB_URL
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.redirectToBlob
 import dev.clomie.octavo.serveFile
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -58,7 +59,7 @@ class GitHubDownloadTest {
     fun followsMovedRepositoryWithTokenBeforeLeavingGitHub() =
         runTest {
             val engine =
-                MockEngine { request ->
+                testEngine { request ->
                     when {
                         request.url.encodedPath == "/repos/old/name/actions/jobs/7/logs" -> {
                             respond(
@@ -145,9 +146,9 @@ class GitHubDownloadTest {
     @Test
     fun failsByStatusNotByContent() =
         runTest {
-            val gone = client(MockEngine { respond("""{"message": "Logs expired"}""", HttpStatusCode.Gone) })
+            val gone = client(testEngine { respond("""{"message": "Logs expired"}""", HttpStatusCode.Gone) })
             val forbidden =
-                client(MockEngine { respond("""{"message": "Must have admin rights"}""", HttpStatusCode.Forbidden) })
+                client(testEngine { respond("""{"message": "Must have admin rights"}""", HttpStatusCode.Forbidden) })
             val blobMissing =
                 client(
                     redirectingEngine { respond("<Error>BlobNotFound</Error>", HttpStatusCode.NotFound) },
@@ -181,7 +182,7 @@ class GitHubDownloadTest {
         runTest {
             val client =
                 client(
-                    MockEngine {
+                    testEngine {
                         respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "http://$BLOB_HOST/x"))
                     },
                 )
@@ -192,7 +193,7 @@ class GitHubDownloadTest {
     @Test
     fun postsAsSignedInUser() =
         runTest {
-            val engine = MockEngine { respond("", HttpStatusCode.Created) }
+            val engine = testEngine { respond("", HttpStatusCode.Created) }
 
             client(engine).post("repos", "o", "r", "actions", "jobs", "7", "rerun")
 
@@ -207,7 +208,7 @@ class GitHubDownloadTest {
         runTest {
             val client =
                 client(
-                    MockEngine {
+                    testEngine {
                         respond("""{"message": "Must have admin rights to Repository."}""", HttpStatusCode.Forbidden)
                     },
                 )
@@ -223,10 +224,10 @@ class GitHubDownloadTest {
         }
 
     /** API は [BLOB_URL] へ転送し、[BLOB_URL] は範囲の指定に応じて [file] を返す */
-    private fun engineServing(
+    private suspend fun engineServing(
         file: String,
         supportsRange: Boolean = true,
-    ) = MockEngine { request ->
+    ) = testEngine { request ->
         if (request.url.host == API_HOST) {
             redirectToBlob()
         } else {
@@ -235,8 +236,8 @@ class GitHubDownloadTest {
     }
 
     /** API は [BLOB_URL] へ転送し、転送先は [blob] の応答を返す */
-    private fun redirectingEngine(blob: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
-        MockEngine { if (it.url.host == API_HOST) redirectToBlob() else blob(it) }
+    private suspend fun redirectingEngine(blob: MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
+        testEngine { if (it.url.host == API_HOST) redirectToBlob() else blob(it) }
 
     private suspend fun client(engine: MockEngine): GitHubClient {
         session.restore()

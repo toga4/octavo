@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.login
 
 import dev.clomie.octavo.core.github.GitHubException
-import io.ktor.client.engine.mock.MockEngine
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -23,7 +23,7 @@ class DeviceFlowTest {
     @Test
     fun requestsCodeWithScopes() =
         runTest {
-            val engine = MockEngine { respond(CODE) }
+            val engine = testEngine { respond(CODE) }
 
             val code = DeviceFlow(engine, "client-1").requestCode()
 
@@ -90,7 +90,7 @@ class DeviceFlowTest {
     private suspend fun TestScope.await(vararg answers: MockRequestHandler): DeviceFlow.Answer {
         val handlers = ArrayDeque(answers.toList())
         val engine =
-            MockEngine { request ->
+            testEngine { request ->
                 if (request.url.encodedPath == "/login/device/code") respond(CODE) else handlers.removeFirst()(request)
             }
         engine.config.dispatcher = StandardTestDispatcher(testScheduler)

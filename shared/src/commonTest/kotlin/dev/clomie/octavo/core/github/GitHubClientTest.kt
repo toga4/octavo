@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.github
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -8,16 +9,14 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -31,6 +30,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GitHubClientTest {
     private val store = FakeTokenStore("token-1")
     private val session = Session(store)
@@ -189,7 +189,7 @@ class GitHubClientTest {
             val requests = (1..REQUESTS).map { async { client.graphql<ViewerData>("query") } }
             repeat(MAX_CONCURRENT) { started.receive() }
             // 上限を超える要求は、先の要求が終わるまで送らない
-            waitInRealTime(100)
+            runCurrent()
             assertTrue(started.tryReceive().isFailure, "上限を超えて同時に送った")
             release.complete(Unit)
             requests.awaitAll()
@@ -197,18 +197,12 @@ class GitHubClientTest {
             assertEquals(MAX_CONCURRENT, peak)
         }
 
-    /** 別のスレッドで動く MockEngine の応答を待つために、仮想の時計ではなく実際の時間を進める */
-    private suspend fun waitInRealTime(
-        millis: Long,
-        dispatcher: CoroutineDispatcher = Dispatchers.Default,
-    ) = withContext(dispatcher) { delay(millis) }
-
     private suspend fun MockEngine.sentBody(): JsonObject {
         val body = requestHistory.single().body
         return GitHubJson.parseToJsonElement(body.toByteArray().decodeToString()).jsonObject
     }
 
-    private fun engine(handler: MockRequestHandler) = MockEngine(handler)
+    private suspend fun engine(handler: MockRequestHandler) = testEngine(handler)
 
     private suspend fun client(engine: MockEngine): GitHubClient {
         session.restore()
