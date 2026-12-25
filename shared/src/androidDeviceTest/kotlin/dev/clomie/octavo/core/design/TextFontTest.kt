@@ -47,8 +47,9 @@ class TextFontTest {
     fun keepsLineHeightInJapanese() {
         measure()
 
+        // 上下の余白を整数の画素に丸めるため、1 dp に満たない違いは残る
         val heights = layouts.mapValues { (_, it) -> it.first.size.height to it.second.size.height }
-        assertEquals(emptyMap(), heights.filterValues { (latin, japanese) -> latin != japanese })
+        assertEquals(emptyMap(), heights.filterValues { (latin, japanese) -> abs(latin - japanese) >= DENSITY })
     }
 
     /** 並べた文字の見た目を、`text.png` に残す */
