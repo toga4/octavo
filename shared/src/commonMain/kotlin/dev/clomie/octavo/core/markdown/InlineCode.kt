@@ -63,23 +63,35 @@ internal fun rememberInlineCodeBoxes(): InlineCodeBoxes = remember { InlineCodeB
 private fun TextLayoutResult.inlineCodeBoxes(): List<Rect> {
     val text = layoutInput.text
     val fontSize = with(layoutInput.density) { layoutInput.style.fontSize.toPx() }
-    return text.getStringAnnotations(TAG, 0, text.length).flatMap { code ->
-        val space = getBoundingBox(code.start).width
-        (getLineForOffset(code.start)..getLineForOffset(code.end - 1)).mapNotNull { line ->
-            val start = maxOf(code.start, getLineStart(line))
-            val end = minOf(code.end, getLineEnd(line, visibleEnd = true))
-            if (start >= end || text.substring(start, end).isBlank()) return@mapNotNull null
+    return text.getStringAnnotations(TAG, 0, text.length).map { laidOut(it.start)..<laidOut(it.end) }.flatMap { code ->
+        val space = getBoundingBox(code.first).width
+        (getLineForOffset(code.first)..getLineForOffset(code.last)).mapNotNull { line ->
+            val start = maxOf(code.first, getLineStart(line))
+            val last = minOf(code.last, getLineEnd(line, visibleEnd = true) - 1)
+            // 余白の空白だけの行には、描かない
+            if ((start..last).all { it == code.first || it == code.last }) return@mapNotNull null
             val baseline = getLineBaseline(line)
             Rect(
                 // 折り返した所には空白が無いため、文の端から同じ幅だけはみ出させる
-                left = getBoundingBox(start).left - if (start == code.start) 0f else space,
+                left = getBoundingBox(start).left - if (start == code.first) 0f else space,
                 top = baseline - ASCENT * fontSize,
-                right = getBoundingBox(end - 1).right + if (end == code.end) 0f else space,
+                right = getBoundingBox(last).right + if (last == code.last) 0f else space,
                 bottom = baseline + DESCENT * fontSize,
             )
         }
     }
 }
+
+/** 元の文の [offset] 文字目が、文字を並べた結果の何文字目か */
+private fun TextLayoutResult.laidOut(offset: Int): Int =
+    if (countsPlaceholderAsOne) {
+        offset - layoutInput.placeholders.filter { it.end <= offset }.sumOf { it.end - it.start - 1 }
+    } else {
+        offset
+    }
+
+/** 文字を並べる部品が、文中の画像や数式を、元の文の長さによらずに 1 文字と数えるか */
+internal expect val countsPlaceholderAsOne: Boolean
 
 private const val TAG = "inline-code"
 private const val FIRST_NON_ASCII = 0x80
