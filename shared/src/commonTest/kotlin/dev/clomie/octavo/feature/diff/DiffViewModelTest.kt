@@ -14,7 +14,7 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.nodes
-import io.ktor.client.engine.mock.MockEngine
+import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
@@ -407,7 +407,7 @@ class DiffViewModelTest : ViewModelTest() {
 
     private suspend fun TestScope.viewModel(paths: List<String>): DiffViewModel {
         val engine =
-            MockEngine { request ->
+            testEngine { request ->
                 val body = request.body.toByteArray().decodeToString()
                 requests += request.url.encodedPath
                 when {
