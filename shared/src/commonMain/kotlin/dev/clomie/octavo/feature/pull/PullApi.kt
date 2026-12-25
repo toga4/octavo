@@ -108,8 +108,9 @@ class PullApi(
         val checks = node.lastCommit.allChecks(gitHub, node.id)
         val facts = repository.toMergeFacts(checks)
         val pull = node.toPull(ref, CheckSummary.of(checks))
+        val canMerge = pull.state == PullState.Open && repository.canMerge
         return pull.copy(
-            merge = if (pull.state == PullState.Open && repository.canMerge) mergeStatus(ref, node, facts) else null,
+            merge = if (canMerge) mergeStatus(ref, repository, facts) else null,
             isBaseFrozen = facts.isBaseFrozen && pull.isOpen,
             canSetReviewers = repository.canTriage && pull.isOpen,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
@@ -118,14 +119,16 @@ class PullApi(
 
     private suspend fun mergeStatus(
         ref: PullRequestRef,
-        node: PullNode,
+        repository: RepositoryNode,
         facts: MergeFacts,
     ): MergeStatus {
         val holds = facts.holds()
         return MergeStatus(
             blockers = holds.map { it.blocker },
-            canBypass = gitHub.canBypass(ref, holds, node.viewerCanMergeAsAdmin),
+            canBypass = gitHub.canBypass(ref, holds, repository.pullRequest.viewerCanMergeAsAdmin),
             method = facts.method,
+            methods = facts.methods,
+            autoMerge = repository.autoMerge,
         )
     }
 
@@ -135,6 +138,23 @@ class PullApi(
         method: MergeMethod?,
         bypassesRules: Boolean,
     ) = gitHub.merge(pull.ref, pull.headCommit, method, bypassesRules)
+
+    /**
+     * 条件がそろったときに GitHub が [pull] を [method] でマージするように、予約するか、予約を取り消す。
+     *
+     * 画面に見せていたコミットの後に push があれば、GitHub は予約を断る。
+     */
+    suspend fun setAutoMerge(
+        pull: Pull,
+        isOn: Boolean,
+        method: MergeMethod?,
+    ) = gitHub.mutate(if (isOn) "enablePullRequestAutoMerge" else "disablePullRequestAutoMerge") {
+        put("pullRequestId", pull.id)
+        if (isOn) {
+            put("expectedHeadOid", pull.headCommit)
+            if (method != null) put("mergeMethod", method.name.uppercase())
+        }
+    }
 
     suspend fun changeState(
         change: PullChange,
@@ -159,9 +179,10 @@ class PullApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 viewerPermission viewerDefaultMergeMethod
-                mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed
+                mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed
                 pullRequest(number: ${'$'}number) {
                   mergeStateStatus isInMergeQueue isMergeQueueEnabled viewerCanMergeAsAdmin
+                  viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod }
                   approvals: latestOpinionatedReviews(first: 100, writersOnly: true) {
                     ${Nodes.PAGE_INFO} nodes { state }
                   }
@@ -194,10 +215,29 @@ private class RepositoryNode(
     private val mergeCommitAllowed: Boolean,
     private val squashMergeAllowed: Boolean,
     private val rebaseMergeAllowed: Boolean,
+    private val autoMergeAllowed: Boolean,
     val pullRequest: PullNode,
 ) {
     val canMerge: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
     val canTriage: Boolean get() = canMerge || viewerPermission == "TRIAGE"
+
+    val autoMerge: AutoMerge?
+        get() {
+            val request = pullRequest.autoMergeRequest
+            return when {
+                request != null -> {
+                    AutoMerge(true, pullRequest.viewerCanDisableAutoMerge, MergeMethod.of(request.mergeMethod))
+                }
+
+                autoMergeAllowed && pullRequest.viewerCanEnableAutoMerge -> {
+                    AutoMerge(false)
+                }
+
+                else -> {
+                    null
+                }
+            }
+        }
 
     fun toMergeFacts(checks: List<CheckNode>) =
         MergeFacts(
@@ -231,6 +271,9 @@ private class PullNode(
     val isInMergeQueue: Boolean,
     val isMergeQueueEnabled: Boolean,
     val viewerCanMergeAsAdmin: Boolean,
+    val viewerCanEnableAutoMerge: Boolean,
+    val viewerCanDisableAutoMerge: Boolean,
+    val autoMergeRequest: AutoMergeNode? = null,
     val approvals: Nodes<ReviewNode>? = null,
     val baseRef: BaseRefNode? = null,
     val id: String,
@@ -288,6 +331,11 @@ private class PullNode(
         headCommit = headRefOid,
     )
 }
+
+@Serializable
+private class AutoMergeNode(
+    val mergeMethod: String,
+)
 
 @Serializable
 private class Count(

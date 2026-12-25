@@ -10,14 +10,27 @@ data class MergeStatus(
     val blockers: List<MergeBlocker>,
     /** 見ている人が、[blockers] をすべて bypass できる */
     val canBypass: Boolean,
-    /** merge queue が決めるときは null */
+    /** 初めに選んでおく方法。merge queue が決めるときは null */
     val method: MergeMethod?,
+    /** 選べる方法。merge queue が決めるときは空 */
+    val methods: List<MergeMethod> = listOfNotNull(method),
+    /** 予約していなくて、見ている人が予約もできないときは null */
+    val autoMerge: AutoMerge? = null,
 ) {
     val isAllowed: Boolean get() = blockers.isEmpty()
 
     /** GitHub の答えが出ていない */
     val isChecking: Boolean get() = MergeBlocker.Checking in blockers
 }
+
+/** 条件がそろったときに GitHub がマージする予約 (auto-merge) */
+data class AutoMerge(
+    val isOn: Boolean,
+    /** 見ている人が、予約するか、予約を取り消すことができる */
+    val canChange: Boolean = true,
+    /** 予約したときに選んだ方法。予約していなければ null */
+    val method: MergeMethod? = null,
+)
 
 /** マージできない理由 */
 sealed interface MergeBlocker {
@@ -115,14 +128,16 @@ internal class MergeFacts(
     private val allowedMethods =
         guards.fold(methods.allowed) { allowed, guard -> allowed intersect guard.allowedMethods }
 
-    /** 許された方法が 1 つも無ければ、bypass するときに使う、リポジトリの方法を返す。merge queue が決めるときは null */
-    val method: MergeMethod? =
+    /** 選べる方法。許された方法が 1 つも無ければ、bypass するときに使う、リポジトリの方法を返す。merge queue が決めるときは空 */
+    val methods: List<MergeMethod> =
         if (methods.isDecidedByQueue) {
-            null
+            emptyList()
         } else {
-            val choices = allowedMethods.ifEmpty { methods.allowed }
-            methods.preferred.takeIf { it in choices } ?: choices.minOrNull() ?: methods.preferred
+            allowedMethods.ifEmpty { methods.allowed }.ifEmpty { setOf(methods.preferred) }.sorted()
         }
+
+    /** 初めに選んでおく方法。merge queue が決めるときは null */
+    val method: MergeMethod? = methods.preferred.takeIf { it in this.methods } ?: this.methods.firstOrNull()
 
     /** base のブランチの更新を、ルールが禁止している */
     val isBaseFrozen: Boolean = !isAllowed && guards.any { it.forbidsUpdate }

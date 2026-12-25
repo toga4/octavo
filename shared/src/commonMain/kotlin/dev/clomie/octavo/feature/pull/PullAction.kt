@@ -55,6 +55,16 @@ sealed interface MergeAction : PullAction {
     /** 確かめる表示か、理由の吹き出しを閉じる */
     data object Leave : MergeAction
 
+    /** マージの方法を選び直す */
+    data class ChooseMethod(
+        val method: MergeMethod,
+    ) : MergeAction
+
+    /** 条件がそろったらマージするように、予約するか、予約を取り消す */
+    data class SetAutoMerge(
+        val isOn: Boolean,
+    ) : MergeAction
+
     /** 確かめた後に、マージする */
     data object Merge : MergeAction
 }

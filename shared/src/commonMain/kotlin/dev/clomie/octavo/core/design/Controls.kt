@@ -65,6 +65,7 @@ fun PillButton(
     color: Color = OctavoTheme.colors.text,
     contentColor: Color = OctavoTheme.colors.background,
     minHeight: Dp = 42.dp,
+    contentPadding: Dp = PillPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -77,7 +78,7 @@ fun PillButton(
                 .background(if (enabled) color else colors.surface)
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = minHeight)
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = contentPadding),
     ) {
         CompositionLocalProvider(LocalContentColor provides if (enabled) contentColor else colors.subtle) {
             ProvideTextStyle(OctavoTheme.type.label.copy(fontSize = 13.5.sp)) { content() }
@@ -85,12 +86,16 @@ fun PillButton(
     }
 }
 
+/** [PillButton] の左右の余白 */
+val PillPadding = 18.dp
+
 /** [PillButton] の隣に置く、線で囲んだボタン */
 @Composable
 fun OutlinedPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contentPadding: Dp = PillPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -100,6 +105,7 @@ fun OutlinedPillButton(
         enabled = enabled,
         color = Color.Transparent,
         contentColor = colors.text,
+        contentPadding = contentPadding,
         content = content,
     )
 }
@@ -136,6 +142,25 @@ fun <T> SegmentedChoice(
                 Text(label, style = OctavoTheme.type.label, color = if (on) colors.text else colors.subtle)
             }
         }
+    }
+}
+
+/** 入っているか切れているかを示すつまみ。押す処理は、つまみを置く行に付ける */
+@Composable
+fun SwitchMark(
+    isOn: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    Box(
+        contentAlignment = if (isOn) Alignment.CenterEnd else Alignment.CenterStart,
+        modifier =
+            modifier
+                .size(width = 34.dp, height = 20.dp)
+                .background(if (isOn) colors.added else colors.line, CircleShape)
+                .padding(3.dp),
+    ) {
+        Box(Modifier.size(14.dp).background(if (isOn) colors.background else colors.text, CircleShape))
     }
 }
 
