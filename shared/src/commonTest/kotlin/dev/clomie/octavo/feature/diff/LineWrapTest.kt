@@ -78,16 +78,19 @@ class LineWrapTest {
 
     @Test
     fun keepsCombiningMarkWithItsLetter() {
-        assertEquals("abcdefghe\u0301\n  f", wrapLine("abcdefghe\u0301f", columns = 9).text)
+        // 合わせて全角の「é」になり、9 桁に収まらない。「e」とアクセントの間では折り返さない
+        assertEquals("abcdefgh\n  e\u0301f", wrapLine("abcdefghe\u0301f", columns = 9).text)
     }
 
     @Test
     fun countsColumnsOfCharactersInFont() {
-        // 書体で半角の記号とラテン文字
-        assertEquals(10, "…—’•─│≠≤×ễ".columns())
+        assertEquals(11, "fun a() -> ".columns())
         assertEquals(4, "あ漢".columns())
-        // 結合文字は幅が無く、補助平面の文字は 1 文字として数える
-        assertEquals(1, "e\u0301".columns())
+        // 書体が全角で描く記号と、アクセント付きの文字
+        assertEquals(16, "…—’─│≠×é".columns())
+        // 結合文字は、前の文字と合わせて全角の「é」になる
+        assertEquals("é".columns(), "e\u0301".columns())
+        // 補助平面の文字は、1 文字として数える
         assertEquals(2, "𠮷".columns())
         assertEquals(6, "𠮷😀漢".columns())
         // 書体に無く、代わりの書体で描く文字は全角と数える
