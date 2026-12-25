@@ -2,7 +2,6 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -26,9 +24,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -36,8 +36,9 @@ import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
+import dev.clomie.octavo.core.settings.LineDisplay
 
-/** コード。長い行は折り返さず、横に送って読む */
+/** コード。コピーのボタンを、右上に重ねる */
 @Composable
 internal fun CodeBlock(
     code: MarkdownBlock.Code,
@@ -50,49 +51,96 @@ internal fun CodeBlock(
             Spans(code.title, type.meta, Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
             HorizontalDivider(color = colors.line)
         }
-        Box {
-            // 行の色を、送った先でも端から端まで塗る。そのため、送らない外側に描く
-            var layout by remember(code) { mutableStateOf<TextLayoutResult?>(null) }
-            Row(
-                Modifier.fillMaxWidth().drawBehind {
-                    code.lines.forEachIndexed { index, line ->
-                        val color = line.change?.background(colors)
-                        val text = layout
-                        if (color != null && text != null && index < text.lineCount) {
-                            val top = text.getLineTop(index) + VerticalPadding.toPx()
-                            drawRect(
-                                color,
-                                Offset(0f, top),
-                                Size(size.width, text.getLineBottom(index) - text.getLineTop(index)),
-                            )
-                        }
-                    }
-                },
-            ) {
-                val style = type.code(11.5.sp)
-                if (code.lines.any { it.number != null }) {
-                    Text(
-                        code.lines.joinToString("\n") { it.number?.toString().orEmpty() },
-                        style = style.copy(textAlign = TextAlign.End),
-                        color = colors.subtle,
-                        modifier = Modifier.padding(start = 10.dp, top = VerticalPadding, bottom = VerticalPadding),
-                    )
-                }
-                Text(
-                    remember(code, colors) { code.lines.toAnnotatedString(colors) },
-                    style = style,
-                    softWrap = false,
-                    onTextLayout = { layout = it },
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(start = 10.dp, top = VerticalPadding, end = 38.dp, bottom = VerticalPadding),
-                )
+        WideContent(button = { CopyButton(code.source, actions.onCopy) }) { display ->
+            val style = type.code(11.5.sp)
+            when (display) {
+                LineDisplay.Scroll -> ScrolledCode(code, style)
+                LineDisplay.Wrap -> WrappedCode(code, style)
             }
-            CopyButton(code.source, actions.onCopy, Modifier.align(Alignment.TopEnd))
         }
     }
+}
+
+@Composable
+private fun ScrolledCode(
+    code: MarkdownBlock.Code,
+    style: TextStyle,
+) {
+    val colors = OctavoTheme.colors
+    // 行の色を、送った先でも端から端まで塗る。そのため、送らない外側に描く
+    var layout by remember(code) { mutableStateOf<TextLayoutResult?>(null) }
+    Row(
+        Modifier.fillMaxWidth().drawBehind {
+            code.lines.forEachIndexed { index, line ->
+                val color = line.change?.background(colors)
+                val text = layout
+                if (color != null && text != null && index < text.lineCount) {
+                    val top = text.getLineTop(index) + VerticalPadding.toPx()
+                    drawRect(
+                        color,
+                        Offset(0f, top),
+                        Size(size.width, text.getLineBottom(index) - text.getLineTop(index)),
+                    )
+                }
+            }
+        },
+    ) {
+        val numbers = code.numbers()
+        if (numbers != null) LineNumber(numbers.joinToString("\n"), style, Modifier.padding(vertical = VerticalPadding))
+        Text(
+            remember(code, colors) { code.lines.toAnnotatedString(colors) },
+            style = style,
+            softWrap = false,
+            onTextLayout = { layout = it },
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = VerticalPadding),
+        )
+    }
+}
+
+/** 折り返したコード。続きの行は、差分と同じく、元の字下げより深くする */
+@Composable
+private fun WrappedCode(
+    code: MarkdownBlock.Code,
+    style: TextStyle,
+) {
+    val colors = OctavoTheme.colors
+    val numbers = code.numbers()
+    Column(Modifier.fillMaxWidth().padding(vertical = VerticalPadding)) {
+        code.lines.forEachIndexed { index, line ->
+            val text = remember(line, colors) { listOf(line).toAnnotatedString(colors) }
+            val indent = text.text.takeWhile { it == ' ' }.length + EXTRA_INDENT
+            Row(Modifier.fillMaxWidth().background(line.change?.background(colors) ?: Color.Transparent)) {
+                if (numbers != null) LineNumber(numbers[index], style)
+                Text(
+                    text,
+                    style =
+                        style.copy(
+                            textIndent =
+                                TextIndent(restLine = (indent.coerceAtMost(MAX_INDENT) * HALF_WIDTH).em),
+                        ),
+                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LineNumber(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) = Text(text, modifier.padding(start = 10.dp), OctavoTheme.colors.subtle, style = style, softWrap = false)
+
+/** 右にそろえた行番号。行番号の無いコードでは null */
+private fun MarkdownBlock.Code.numbers(): List<String>? {
+    val numbers = lines.map { it.number?.toString().orEmpty() }
+    val length = numbers.maxOf { it.length }
+    return if (length == 0) null else numbers.map { it.padStart(length) }
 }
 
 /** コピーした後は、済んだことを印で示す */
@@ -142,3 +190,10 @@ private fun Change.background(colors: OctavoColors): Color =
     }
 
 private val VerticalPadding = 6.dp
+private const val EXTRA_INDENT = 2
+
+/** 字下げの深い行でも、続きを書く幅を残す */
+private const val MAX_INDENT = 16
+
+/** 半角の文字の幅 (em) */
+private const val HALF_WIDTH = 0.5f
