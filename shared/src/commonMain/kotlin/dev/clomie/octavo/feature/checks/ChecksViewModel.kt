@@ -2,6 +2,11 @@ package dev.clomie.octavo.feature.checks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.CheckSource
+import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef

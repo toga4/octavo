@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import dev.clomie.octavo.feature.checks.checksResponse
-import dev.clomie.octavo.feature.checks.job
+import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.job
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test

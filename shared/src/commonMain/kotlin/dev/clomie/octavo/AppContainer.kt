@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
@@ -10,7 +11,6 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
-import dev.clomie.octavo.feature.checks.ChecksApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi

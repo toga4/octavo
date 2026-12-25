@@ -1,5 +1,11 @@
 package dev.clomie.octavo.feature.checks
 
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.CausePlace
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.CheckSource
+import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.PullRequestRef

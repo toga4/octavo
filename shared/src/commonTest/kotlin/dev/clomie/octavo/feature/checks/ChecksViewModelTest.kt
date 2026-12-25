@@ -1,6 +1,13 @@
 package dev.clomie.octavo.feature.checks
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.ChecksPull
+import dev.clomie.octavo.core.checks.appCheck
+import dev.clomie.octavo.core.checks.checksGitHub
+import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.checks.status
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.testDispatcher
