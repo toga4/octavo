@@ -70,7 +70,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 - 1 つの Issue を 1 つの画面に収め、会話の画面を分けない。題名・状態・元の Issue・担当者・ラベル・親の Issue・つながっている PR・本文・sub-issue・コメントの順に並べる
 - コメントは新しい順に並べる。書き始めるボタンは、PR の概要と同じく、コメントの見出しの右端に置く
-- 担当者からつながっている PR までと sub-issue は、あるものだけを見せる。担当者とラベルは、まだ無くても、変えられるときには行を見せる。親・PR・sub-issue は、押すとアプリの中で開く。別のリポジトリのものには、リポジトリの名前を付ける
+- 担当者からつながっている PR までと sub-issue は、あるものだけを見せる。担当者とラベルは、まだ無くても、変えられるときには行を見せる。元の Issue・親・PR・sub-issue は、押すとアプリの中で開く。別のリポジトリのものには、リポジトリの名前を付ける
 - つながっている PR は、マージすると Issue を閉じる PR である。閉じた PR も、PR の一覧と同じアイコンで状態を分けて見せる
 - sub-issue は、閉じた数の割合を棒で示し、棒の行を押すと一覧を畳む。残っているものが目に入るように、閉じたものの題名を薄くする
 - 状態は、GitHub の Draft・Backlog・Todo・In progress・In review・Done・Not planned・Duplicate を、押して選ぶ。Done・Not planned・Duplicate を選ぶと Issue が閉じ、ほかを選ぶと開き直る

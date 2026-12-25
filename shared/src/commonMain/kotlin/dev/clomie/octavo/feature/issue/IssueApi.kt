@@ -293,7 +293,7 @@ private class StatusRepositoryNode(
 ) {
     private val all get() = planningStatuses?.firstPage().orEmpty()
 
-    /** この Issue・親・sub-issue のうち、[id] の状態。GitHub が状態を付けていなければ null */
+    /** この Issue・親・元の Issue・sub-issue のうち、[id] の状態。GitHub が状態を付けていなければ null */
     fun statusOf(id: String): IssueStatus? =
         (listOfNotNull(issue.own, issue.parent, issue.duplicateOf) + issue.subIssues?.firstPage().orEmpty())
             .find { it.id == id }
