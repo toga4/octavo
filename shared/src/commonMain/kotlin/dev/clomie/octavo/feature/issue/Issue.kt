@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.issue
 
-import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
@@ -16,8 +15,10 @@ data class Issue(
     val status: IssueStatus,
     /** 変えられる先の状態。変えられないときは空 */
     val statusChoices: List<IssueStatus>,
-    val assignees: List<Actor>,
+    val assignees: List<Assignee>,
+    val canSetAssignees: Boolean,
     val labels: List<Label>,
+    val canSetLabels: Boolean,
     val parent: RelatedIssue?,
     /** マージすると、この Issue を閉じる PR */
     val pulls: List<RelatedPull>,

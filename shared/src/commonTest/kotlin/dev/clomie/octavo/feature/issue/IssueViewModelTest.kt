@@ -4,6 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
+import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
@@ -156,6 +157,40 @@ class IssueViewModelTest : ViewModelTest() {
             assertEquals(listOf("hana-k", "ren-m"), found.people.map { it.login })
         }
 
+    @Test
+    fun setsAssigneeAndLabel() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.load()
+
+            viewModel.perform(IssueAction.FindAssignees(""))
+            viewModel.perform(IssueAction.FindLabels)
+            val found = viewModel.state.first { !it.assigneeChoices.isSearching && !it.labelChoices.isSearching }
+            val hana = found.assigneeChoices.items.single()
+            val label = found.labelChoices.items.single()
+            viewModel.perform(IssueAction.SetAssignee(hana, isOn = true))
+            viewModel.perform(IssueAction.SetLabel(label, isOn = true))
+            assertEquals(listOf("ren-m", "hana-k"), viewModel.shownAssignees())
+            assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
+            val _ = viewModel.state.first { it.progress == Progress() }
+
+            // GitHub が受け付けなかった担当者は、送った後に消す
+            assertEquals(listOf("ren-m"), viewModel.shownAssignees())
+            assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
+            assertContains(sent[0], """"assigneeIds":["hana-id"]""")
+            assertContains(sent[1], """"labelIds":["label-2"]""")
+        }
+
+    private fun IssueViewModel.shownAssignees() =
+        state.value.issue
+            ?.assignees
+            ?.map { it.actor.name }
+
+    private fun IssueViewModel.shownLabels() =
+        state.value.issue
+            ?.labels
+            ?.map { it.name }
+
     @IgnorableReturnValue
     private suspend fun IssueViewModel.load(): Issue {
         refresh(byUser = false)
@@ -188,6 +223,14 @@ class IssueViewModelTest : ViewModelTest() {
                         RELATED
                     }
 
+                    "suggestedActors" in request -> {
+                        ASSIGNEES
+                    }
+
+                    "labels(first: 100, after" in request -> {
+                        LABELS
+                    }
+
                     "planningStatuses" in request -> {
                         statusResponse(status)
                     }
@@ -201,7 +244,13 @@ class IssueViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        return IssueViewModel(IssueRef("toga4", "octavo", 12), IssueApi(gitHub), PeopleApi(gitHub))
+        return IssueViewModel(
+            IssueRef("toga4", "octavo", 12),
+            IssueApi(gitHub),
+            AssigneeApi(gitHub),
+            LabelApi(gitHub),
+            PeopleApi(gitHub),
+        )
     }
 
     private fun change(request: String) {
@@ -226,6 +275,14 @@ class IssueViewModelTest : ViewModelTest() {
     private companion object {
         val Body = Regex(""""body":"([^"]*)"""")
         val StatusId = Regex(""""statusId":"([^"]*)"""")
+        val ASSIGNEES =
+            """{"data": {"repository": {"issue": {"suggestedActors": ${nodes(
+                """{"__typename": "User", "id": "hana-id", "login": "hana-k"}""",
+            )}}}}}"""
+        val LABELS =
+            """{"data": {"repository": {"labels": ${nodes(
+                """{"id": "label-2", "name": "bug", "color": "d73a4a"}""",
+            )}}}}"""
         const val RELATED =
             """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {"__typename": "Issue",
                 "author": {"login": "hana-k"}, "participants": {"nodes": []}, "assignees": {"nodes": [{"login": "ren-m"}]}},

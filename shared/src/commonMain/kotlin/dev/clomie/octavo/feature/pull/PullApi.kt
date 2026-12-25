@@ -54,6 +54,8 @@ data class Pull(
     val commits: Int,
     val labels: List<Label>,
     val canUpdate: Boolean,
+    val canSetLabels: Boolean,
+    val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
     val isMine: Boolean,
     /** 先端のコミット */
@@ -65,6 +67,9 @@ data class Pull(
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 ) {
+    /** マージも閉じてもいない */
+    val isOpen: Boolean get() = state == PullState.Draft || state == PullState.Open
+
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? get() = if (canUpdate) EditableBody(EditableBody.Kind.Pull, id) else null
 }
@@ -105,7 +110,8 @@ class PullApi(
         val pull = node.toPull(ref, CheckSummary.of(checks))
         return pull.copy(
             merge = if (pull.state == PullState.Open && repository.canMerge) mergeStatus(ref, node, facts) else null,
-            isBaseFrozen = facts.isBaseFrozen && pull.state in setOf(PullState.Draft, PullState.Open),
+            isBaseFrozen = facts.isBaseFrozen && pull.isOpen,
+            canSetReviewers = repository.canTriage && pull.isOpen,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
         )
     }
@@ -161,7 +167,7 @@ class PullApi(
                   }
                   baseRef { ${BaseRefNode.FIELDS} }
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
-                  headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
+                  headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerCanLabel viewerDidAuthor
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
@@ -191,6 +197,7 @@ private class RepositoryNode(
     val pullRequest: PullNode,
 ) {
     val canMerge: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+    val canTriage: Boolean get() = canMerge || viewerPermission == "TRIAGE"
 
     fun toMergeFacts(checks: List<CheckNode>) =
         MergeFacts(
@@ -240,6 +247,7 @@ private class PullNode(
     val baseRefName: String,
     val reviewDecision: String? = null,
     val viewerCanUpdate: Boolean,
+    val viewerCanLabel: Boolean,
     val viewerDidAuthor: Boolean,
     val viewerCanReact: Boolean,
     val reactionGroups: List<ReactionGroupNode>? = null,
@@ -275,6 +283,7 @@ private class PullNode(
         commits = commits.totalCount,
         labels = LabelNode.toLabels(labels),
         canUpdate = viewerCanUpdate,
+        canSetLabels = viewerCanLabel,
         isMine = viewerDidAuthor,
         headCommit = headRefOid,
     )

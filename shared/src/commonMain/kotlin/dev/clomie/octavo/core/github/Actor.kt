@@ -5,10 +5,14 @@ import kotlinx.serialization.Serializable
 
 /** 利用者・bot・チーム */
 data class Actor(
+    /** 利用者と bot のログイン名。チームでは `organization/チーム` */
     val name: String,
     val avatarUrl: String?,
     val isPerson: Boolean,
 ) {
+    /** ログイン名には `/` を使えない */
+    val isTeam: Boolean get() = '/' in name
+
     companion object {
         /** 退会した利用者。GitHub の画面と同じ名前で示す */
         val Ghost = Actor("ghost", avatarUrl = null, isPerson = true)
@@ -20,10 +24,16 @@ data class Actor(
 class ActorNode(
     @SerialName("__typename") private val type: String,
     private val login: String? = null,
-    private val name: String? = null,
+    private val combinedSlug: String? = null,
     private val avatarUrl: String? = null,
+    /** [USER_FIELDS] と [PERSON_FIELDS] だけが読む */
+    val id: String = "",
+    /** 利用者が GitHub に登録した名前か、チームの名前。選ぶ一覧の問い合わせだけが読む */
+    private val name: String? = null,
 ) {
-    fun toActor() = Actor(login ?: name ?: "ghost", avatarUrl, isPerson = type == "User" || type == "Mannequin")
+    val displayName: String? get() = name?.ifBlank { null }
+
+    fun toActor() = Actor(login ?: combinedSlug ?: "ghost", avatarUrl, isPerson = type == "User" || type == "Mannequin")
 
     companion object {
         const val FIELDS = "__typename login avatarUrl(size: 64)"
@@ -32,6 +42,16 @@ class ActorNode(
                 "... on User { login avatarUrl(size: 64) } " +
                 "... on Bot { login avatarUrl(size: 64) } " +
                 "... on Mannequin { login avatarUrl(size: 64) } " +
-                "... on Team { name avatarUrl(size: 64) }"
+                "... on Team { combinedSlug avatarUrl(size: 64) }"
+
+        /** 選ぶ一覧に並べる利用者。GraphQL の `User` の一覧に使う */
+        const val USER_FIELDS = "__typename id login name avatarUrl(size: 64)"
+
+        /** 選ぶ一覧に並べる利用者と bot。GraphQL の `Actor` に使う */
+        const val PERSON_FIELDS =
+            "__typename " +
+                "... on User { id login name avatarUrl(size: 64) } " +
+                "... on Bot { id login avatarUrl(size: 64) } " +
+                "... on Mannequin { id login avatarUrl(size: 64) }"
     }
 }

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -11,6 +12,7 @@ import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -24,6 +26,19 @@ class PullScreens {
     private val author = Actor("toga4", avatarUrl = null, isPerson = true)
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
     private val bot = Actor("review-bot", avatarUrl = null, isPerson = false)
+
+    private val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
+    private val candidates =
+        Choices(
+            listOf(
+                Candidate(hana, "花"),
+                Candidate(Actor("aoi-s", avatarUrl = null, isPerson = true), "葵"),
+                Candidate(Actor("a-candidate-with-a-very-long-name", avatarUrl = null, isPerson = true), "とても長い名前の人"),
+                Candidate(bot),
+                Candidate(Actor("nagi/design", avatarUrl = null, isPerson = false), "Design"),
+            ),
+            isSearching = false,
+        )
 
     private val draft =
         Pull(
@@ -47,6 +62,8 @@ class PullScreens {
             commits = 3,
             labels = LABELS,
             canUpdate = true,
+            canSetLabels = true,
+            canSetReviewers = true,
             isMine = true,
             headCommit = "head",
         )
@@ -68,7 +85,7 @@ class PullScreens {
                 reviewers =
                     listOf(
                         Reviewer(hana, Reviewer.State.Approved),
-                        Reviewer(bot, Reviewer.State.Pending),
+                        Reviewer(bot, lastReview = null),
                         Reviewer(hana.copy(name = "a-reviewer-with-a-long-name"), Reviewer.State.ChangesRequested),
                     ),
                 isReviewSatisfied = true,
@@ -118,7 +135,7 @@ class PullScreens {
 
     private val waiting =
         green.copy(
-            reviewers = listOf(Reviewer(hana, Reviewer.State.Pending)),
+            reviewers = listOf(Reviewer(hana, lastReview = null)),
             isReviewSatisfied = false,
             unresolvedThreads = PartialCount(2),
             merge =
@@ -218,7 +235,29 @@ class PullScreens {
         MergeStatus(blockers.toList(), canBypass = false, MergeMethod.Merge)
 
     @Test
-    fun merged() = render("pull-merged", draft.copy(state = PullState.Merged))
+    fun merged() =
+        render("pull-merged", draft.copy(state = PullState.Merged, labels = emptyList(), canSetReviewers = false))
+
+    @Test
+    fun pickingReviewers() =
+        render(
+            "pull-pick-reviewers",
+            green.copy(reviewers = listOf(Reviewer(hana, Reviewer.State.Approved), Reviewer(ren, lastReview = null))),
+            interact = { press(REVIEWERS_X, REVIEWERS_Y) },
+        )
+
+    @Test
+    fun pickingLabels() = render("pull-pick-labels", green, darkTheme = false, interact = { press(LABELS_X, LABELS_Y) })
+
+    private fun Stage.press(
+        x: Float,
+        y: Float,
+    ) {
+        down(x, y)
+        advance(32)
+        up(x, y)
+        advance(480)
+    }
 
     private fun render(
         name: String,
@@ -226,9 +265,10 @@ class PullScreens {
         darkTheme: Boolean = true,
         noteCount: Int = 0,
         merging: Merging = Merging(),
-    ) = renderScreen(name, darkTheme) {
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
-            state = PullUiState(pull.ref, pull, noteCount, merging),
+            state = PullUiState(pull.ref, pull, noteCount, merging, candidates, Choices(LABELS, isSearching = false)),
             onRefresh = {},
             onPerform = {},
             onBack = {},
@@ -244,6 +284,12 @@ class PullScreens {
     }
 
     private companion object {
+        /** レビュアーとラベルを選ぶボタンの位置 */
+        const val REVIEWERS_X = 210f
+        const val REVIEWERS_Y = 191f
+        const val LABELS_X = 390f
+        const val LABELS_Y = 240f
+
         /** 色の違うラベル。明るい色・暗い色・中間の色・ごく明るい色・ごく暗い色・読めない色 */
         val LABELS =
             listOf(
@@ -255,7 +301,7 @@ class PullScreens {
                 "wontfix" to "ffffff",
                 "darkest" to "000000",
                 "色が読めない" to "red",
-            ).map { (name, color) -> Label(name, LabelColor.parse(color)) }
+            ).map { (name, color) -> Label(name, name, LabelColor.parse(color)) }
 
         val REACTIONS =
             Reactions(

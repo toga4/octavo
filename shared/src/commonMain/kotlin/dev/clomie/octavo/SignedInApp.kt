@@ -101,7 +101,16 @@ private fun PullEntry(
     navigator: Navigator,
 ) {
     PullRoute(
-        viewModel = viewModel { PullViewModel(route.ref, container.pullApi, container.notes) },
+        viewModel =
+            viewModel {
+                PullViewModel(
+                    route.ref,
+                    container.pullApi,
+                    container.reviewerApi,
+                    container.labelApi,
+                    container.notes,
+                )
+            },
         onBack = navigator::back,
         onOpenDiff = { navigator.openInPull(Route.Diff(route.ref)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
@@ -191,7 +200,16 @@ private fun IssueEntry(
     navigator: Navigator,
 ) {
     IssueRoute(
-        viewModel = viewModel { IssueViewModel(route.ref, container.issueApi, container.peopleApi) },
+        viewModel =
+            viewModel {
+                IssueViewModel(
+                    route.ref,
+                    container.issueApi,
+                    container.assigneeApi,
+                    container.labelApi,
+                    container.peopleApi,
+                )
+            },
         onBack = navigator::back,
         onOpen = navigator::open,
         onOpenInBrowser = container.platform::openInBrowser,

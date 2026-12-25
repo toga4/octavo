@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.ReactionKind
 
@@ -31,6 +32,24 @@ sealed interface IssueAction {
     /** 名前が [word] に合う、メンションの候補を探す */
     data class FindPeople(
         val word: String,
+    ) : IssueAction
+
+    /** 名前が [word] に合う、担当者の候補を探す */
+    data class FindAssignees(
+        val word: String,
+    ) : IssueAction
+
+    data class SetAssignee(
+        val assignee: Assignee,
+        val isOn: Boolean,
+    ) : IssueAction
+
+    /** ラベルの候補を読む */
+    data object FindLabels : IssueAction
+
+    data class SetLabel(
+        val label: Label,
+        val isOn: Boolean,
     ) : IssueAction
 
     /** [IssueUiState.sentTo] を受けて、書きかけの文を空にした */

@@ -9,6 +9,7 @@ internal fun pullResponse(
     reviewDecision: String? = null,
     checks: String = nodes(),
     labels: String? = null,
+    requests: String = nodes(),
     error: String? = null,
     errorField: String? = null,
     bodyHtml: String = "本文の文章",
@@ -31,9 +32,11 @@ internal fun pullResponse(
           "id": "pull-1", "title": "差分を読みやすくする", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "state": "$state", "isDraft": $isDraft,
           "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
           "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "main",
-          "viewerCanUpdate": true, "viewerCanReact": true, "viewerDidAuthor": true,
+          "viewerCanUpdate": true, "viewerCanLabel": true, "viewerCanReact": true, "viewerDidAuthor": true,
           "reviewDecision": ${reviewDecision.quoted()},
-          "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(*merge.threads())}, "commits": {"totalCount": 3},
+          "reviewRequests": $requests, "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(
+        *merge.threads(),
+    )}, "commits": {"totalCount": 3},
           "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}
         }}}$errors}
     """

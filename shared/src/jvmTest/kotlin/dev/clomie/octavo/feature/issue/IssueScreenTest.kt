@@ -43,7 +43,9 @@ class IssueScreenTest {
             status = todo,
             statusChoices = listOf(todo, done),
             assignees = emptyList(),
+            canSetAssignees = true,
             labels = emptyList(),
+            canSetLabels = false,
             parent = null,
             pulls = emptyList(),
             subIssues =

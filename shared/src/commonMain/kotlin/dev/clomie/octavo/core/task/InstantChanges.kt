@@ -21,9 +21,14 @@ class InstantChanges<T : Any>(
         show()
     }
 
-    /** [change] をすぐに見せ、前の変更が終わった後に [send] で送る。送れなければ、今の内容を読み直す */
+    /**
+     * [change] をすぐに見せ、前の変更が終わった後に [send] で送る。送れなければ、今の内容を読み直す。
+     *
+     * GitHub が、成功と答えても頼んだとおりには変えないことがある変更では、[reloadsAfter] を true にして、送った後にも読み直す。
+     */
     fun perform(
         change: (T) -> T,
+        reloadsAfter: Boolean = false,
         send: suspend () -> Unit,
     ) {
         pending += change
@@ -40,6 +45,7 @@ class InstantChanges<T : Any>(
             }
             pending -= change
             loaded = loaded?.let(change)
+            if (reloadsAfter) reload()
         }
     }
 

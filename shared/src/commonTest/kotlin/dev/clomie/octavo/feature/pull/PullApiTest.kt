@@ -54,13 +54,26 @@ class PullApiTest {
                 load {
                     val labels =
                         nodes(
-                            """{"name": "bug", "color": "d73a4a"}""",
-                            """{"name": "odd", "color": "red"}""",
+                            """{"id": "1", "name": "bug", "color": "d73a4a"}""",
+                            """{"id": "2", "name": "odd", "color": "red"}""",
                         )
                     pullResponse(labels = labels)
                 }
 
-            assertEquals(listOf(Label("bug", LabelColor.parse("d73a4a")), Label("odd", null)), pull.labels)
+            assertEquals(listOf(Label("1", "bug", LabelColor.parse("d73a4a")), Label("2", "odd", null)), pull.labels)
+        }
+
+    /** 書き込みか triage の権限があり、マージも閉じてもいない PR でだけ、レビュアーを変えられる */
+    @Test
+    fun readsWhoCanSetReviewers() =
+        runTest {
+            suspend fun canSet(
+                permission: String?,
+                state: String = "OPEN",
+            ) = load { pullResponse(state = state, merge = MergeAnswer(permission = permission)) }.canSetReviewers
+
+            assertEquals(listOf(true, true, false), listOf("WRITE", "TRIAGE", "READ").map { canSet(it) })
+            assertEquals(false, canSet("ADMIN", state = "MERGED"))
         }
 
     @Test

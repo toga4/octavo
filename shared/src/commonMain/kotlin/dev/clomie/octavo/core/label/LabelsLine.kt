@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,32 +15,68 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.Pick
+import dev.clomie.octavo.core.pick.PickLine
 
-/** ラベルを並べた行 */
+/** ラベルを並べた行。[pick] があれば、右端のボタンから選べる */
 @Composable
 fun LabelsLine(
     labels: List<Label>,
+    pick: Pick<Label>?,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().heightIn(min = 35.dp).padding(vertical = 6.dp),
-    ) {
-        GlyphIcon(Glyph.Tag, "ラベル", tint = colors.subtle)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+    PickLine(pick, label = "ラベルを選ぶ", hint = "ラベル", item = { LabelChoice(it) }, modifier) { button ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp),
         ) {
-            labels.forEach { LabelChip(it) }
+            GlyphIcon(Glyph.Tag, "ラベル", tint = colors.subtle)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+            ) {
+                labels.forEach { LabelChip(it) }
+            }
+            button()
         }
     }
+}
+
+/** ラベルを選ぶ一覧。[onFind] は、候補を読むときに呼ぶ */
+fun labelPick(
+    labels: List<Label>,
+    choices: Choices<Label>,
+    onFind: () -> Unit,
+    onSet: (Label, Boolean) -> Unit,
+): Pick<Label> =
+    Pick(
+        picked = labels,
+        choices = choices,
+        onFind = { onFind() },
+        onPick = { label -> onSet(label, labels.none { it.id == label.id }) },
+    )
+
+@Composable
+private fun RowScope.LabelChoice(label: Label) {
+    LabelChip(label)
+    Text(
+        label.description.orEmpty(),
+        style = OctavoTheme.type.meta,
+        color = OctavoTheme.colors.subtle,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f),
+    )
 }
 
 /** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */

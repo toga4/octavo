@@ -68,6 +68,32 @@ class InstantChangesTest {
             assertEquals(Progress(error = "refused"), progress)
         }
 
+    /** GitHub が頼んだとおりに変えなければ、送った後に、GitHub にある内容を見せる */
+    @Test
+    fun showsWhatGitHubAccepted() =
+        runTest {
+            val changes = changes()
+            val sent = CompletableDeferred<Unit>()
+
+            changes.perform({ it + "ignored" }, reloadsAfter = true) { sent.await() }
+            assertEquals(setOf("a", "ignored"), shown)
+
+            sent.complete(Unit)
+            assertEquals(setOf("a"), shown)
+        }
+
+    /** 送った後の読み直しだけが失敗したら、変更は残し、失敗を見せる */
+    @Test
+    fun keepsChangeWhenOnlyReloadFails() =
+        runTest {
+            val changes = changes()
+
+            changes.perform({ it + "b" }, reloadsAfter = true) { remote = null }
+
+            assertEquals(setOf("a", "b"), shown)
+            assertEquals(Progress(error = "offline"), progress)
+        }
+
     private fun refuse(): Unit = throw GitHubException.Refused("refused")
 
     private suspend fun TestScope.changes(): InstantChanges<Set<String>> {

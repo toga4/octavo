@@ -113,10 +113,10 @@ class IssueApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 issue(number: ${'$'}number) {
                   ${RelatedIssueNode.FIELDS}
-                  bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen
+                  bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen viewerCanAssign viewerCanLabel
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
-                  assignees(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.FIELDS} } }
+                  assignedActors(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.PERSON_FIELDS} } }
                   ${LabelNode.FIELDS}
                   parent { ${RelatedIssueNode.FIELDS} }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
@@ -186,10 +186,12 @@ private class IssueNode(
     val viewerCanUpdate: Boolean,
     val viewerCanClose: Boolean,
     val viewerCanReopen: Boolean,
+    val viewerCanAssign: Boolean,
+    val viewerCanLabel: Boolean,
     val viewerCanReact: Boolean,
     val reactionGroups: List<ReactionGroupNode>? = null,
     val author: ActorNode? = null,
-    val assignees: Nodes<ActorNode>? = null,
+    val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
     val parent: RelatedIssueNode? = null,
     val subIssues: Nodes<RelatedIssueNode>? = null,
@@ -218,8 +220,10 @@ private class IssueNode(
             status = status,
             statusChoices = statuses?.choices()?.ifEmpty { null } ?: basicChoices(status),
             // 担当者は 10 人、sub-issue は 100 件までしか付けられない。PR も、100 件を超えれば並べても読めない
-            assignees = assignees?.firstPage().orEmpty().map { it.toActor() },
+            assignees = assignedActors?.firstPage().orEmpty().map { it.toAssignee() },
+            canSetAssignees = viewerCanAssign,
             labels = LabelNode.toLabels(labels),
+            canSetLabels = viewerCanLabel,
             parent = parent?.toRelated(statuses),
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statuses) },
