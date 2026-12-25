@@ -159,7 +159,8 @@ fun PullScreen(
                 if (pull != null && state.merging.step == Merging.Step.Explaining) {
                     MergeReasons(
                         pull,
-                        onClose = { onPerform(MergeAction.Leave) },
+                        state.merging,
+                        onPerform,
                         onOpenChecks = onOpenChecks,
                         onOpenTalk = list::showUnresolvedTalks,
                         onShowReviewers = list::showTop,

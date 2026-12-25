@@ -274,6 +274,50 @@ class PullScreens {
             merging = explaining,
         )
 
+    private val reservable =
+        green.copy(
+            reviewers = listOf(Reviewer(hana, Reviewer.State.Approved), Reviewer(ren, lastReview = null)),
+            isReviewSatisfied = false,
+            merge =
+                blockedBy(MergeBlocker.Approvals(1, 1))
+                    .copy(methods = MergeMethod.entries, autoMerge = AutoMerge(isOn = false)),
+        )
+
+    private fun Pull.reserve(method: MergeMethod) = copy(merge = merge?.copy(autoMerge = AutoMerge(true, true, method)))
+
+    @Test
+    fun reservableMerge() = render("pull-merge-auto", reservable, merging = explaining)
+
+    @Test
+    fun reservedMerge() = render("pull-merge-auto-on", reservable.reserve(MergeMethod.Merge))
+
+    @Test
+    fun cancellableMerge() =
+        render(
+            "pull-merge-auto-off",
+            reservable.reserve(MergeMethod.Squash),
+            darkTheme = false,
+            merging = explaining,
+        )
+
+    /** ほかの人の PR の、鍵の付いたボタンの予約 */
+    @Test
+    fun othersReservedMerge() =
+        render(
+            "pull-merge-auto-others",
+            waiting.copy(author = hana, isMine = false).reserve(MergeMethod.Merge),
+            merging = explaining,
+        )
+
+    @Test
+    fun choosingMethod() =
+        render(
+            "pull-merge-methods",
+            green.copy(merge = green.merge?.copy(methods = MergeMethod.entries)),
+            merging = Merging(Merging.Step.Confirming, chosenMethod = MergeMethod.Squash),
+            interact = { press(METHODS_X, METHODS_Y) },
+        )
+
     private fun blockedBy(vararg blockers: MergeBlocker) =
         MergeStatus(blockers.toList(), canBypass = false, MergeMethod.Merge)
 
@@ -339,6 +383,10 @@ class PullScreens {
         const val REACTION_X = 48f
         const val REACTION_Y = 178f
         const val LABELS_Y = 240f
+
+        /** マージの方法を選ぶボタンの位置 */
+        const val METHODS_X = 380f
+        const val METHODS_Y = 880f
 
         /** 色の違うラベル。明るい色・暗い色・中間の色・ごく明るい色・ごく暗い色・読めない色 */
         val LABELS =

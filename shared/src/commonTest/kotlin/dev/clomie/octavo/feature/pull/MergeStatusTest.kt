@@ -170,6 +170,47 @@ class MergeStatusTest {
             assertEquals(MergeMethod.Merge, method("SQUASH", reviewRule(0, methods = """"REBASE", "MERGE"""")))
         }
 
+    /** リポジトリの設定とルールの両方が許す方法だけを、選べるようにする */
+    @Test
+    fun offersMethodsThatEveryRuleAllows() =
+        runTest {
+            val all = setOf("REBASE", "SQUASH", "MERGE")
+
+            assertEquals(MergeMethod.entries, status(MergeAnswer(methods = all)).methods)
+            assertEquals(
+                listOf(MergeMethod.Squash, MergeMethod.Rebase),
+                status(MergeAnswer(methods = all, rules = listOf(linear()))).methods,
+            )
+            assertEquals(listOf(MergeMethod.Merge), status(MergeAnswer(methods = setOf("MERGE"))).methods)
+        }
+
+    /** 予約できない PR では見せないが、ほかの人が予約していれば、取り消せなくても見せる */
+    @Test
+    fun readsAutoMerge() =
+        runTest {
+            suspend fun autoMerge(
+                allows: Boolean = true,
+                canChange: Boolean = true,
+                method: String? = null,
+            ) = status(
+                MergeAnswer(
+                    "BLOCKED",
+                    allowsAutoMerge = allows,
+                    canChangeAutoMerge = canChange,
+                    autoMergeMethod = method,
+                ),
+            ).autoMerge
+
+            assertEquals(AutoMerge(isOn = false), autoMerge())
+            assertNull(autoMerge(allows = false))
+            assertNull(autoMerge(canChange = false))
+            assertEquals(AutoMerge(isOn = true, method = MergeMethod.Squash), autoMerge(method = "SQUASH"))
+            assertEquals(
+                AutoMerge(isOn = true, canChange = false, MergeMethod.Merge),
+                autoMerge(canChange = false, method = "MERGE"),
+            )
+        }
+
     /** merge queue を使うブランチでは、方法が合わなくても queue に入れられる */
     @Test
     fun leavesMethodToQueue() =
@@ -178,6 +219,7 @@ class MergeStatusTest {
 
             assertTrue(status.isAllowed)
             assertNull(status.method)
+            assertEquals(emptyList(), status.methods)
         }
 
     @Test

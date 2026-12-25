@@ -1,0 +1,56 @@
+package dev.clomie.octavo.core.design
+
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** [ChoiceMenu] の 1 項目 */
+class MenuChoice<T>(
+    val value: T,
+    val label: String,
+    /** 今の値 */
+    val isCurrent: Boolean = false,
+    /** 前の項目との間を、線で区切る */
+    val startsGroup: Boolean = false,
+    val icon: (@Composable () -> Unit)? = null,
+)
+
+/** 押したボタンから開き、[choices] から 1 つを選ぶメニュー。ボタンと同じ親の中に置く */
+@Composable
+fun <T> ChoiceMenu(
+    isOpen: Boolean,
+    choices: List<MenuChoice<T>>,
+    onClose: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    DropdownMenu(
+        expanded = isOpen,
+        onDismissRequest = onClose,
+        shape = RoundedCornerShape(12.dp),
+        containerColor = OctavoTheme.colors.raised,
+    ) {
+        choices.forEach { choice ->
+            if (choice.startsGroup) HorizontalDivider(color = OctavoTheme.colors.line)
+            DropdownMenuItem(
+                // Material の高さでは、Issue の状態を並べたときに画面の半分を覆う
+                modifier = Modifier.height(40.dp),
+                text = { Text(choice.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
+                leadingIcon = choice.icon,
+                trailingIcon = {
+                    if (choice.isCurrent) GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
+                },
+                onClick = {
+                    onClose()
+                    onSelect(choice.value)
+                },
+            )
+        }
+    }
+}

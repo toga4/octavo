@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -19,6 +22,7 @@ import dev.clomie.octavo.core.design.Balloon
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.SwitchMark
 import io.ktor.http.encodeURLParameter
 
 /** 理由を押したときに移る場所 */
@@ -106,11 +110,12 @@ private val Pull.rulesPage: ReasonPlace
         return ReasonPlace.Page("https://github.com/${ref.owner}/${ref.repo}/rules?ref=$branch")
     }
 
-/** マージできない理由を、マージのボタンの上に並べる。理由を押すと、その場所へ移る */
+/** マージできない理由を、マージのボタンの上に並べる。理由を押すと、その場所へ移る。その下で、条件がそろったときのマージを予約できる */
 @Composable
 internal fun BoxScope.MergeReasons(
     pull: Pull,
-    onClose: () -> Unit,
+    merging: Merging,
+    onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onShowReviewers: () -> Unit,
@@ -118,6 +123,7 @@ internal fun BoxScope.MergeReasons(
     modifier: Modifier = Modifier,
 ) {
     val status = pull.merge ?: return
+    val onClose = { onPerform(MergeAction.Leave) }
     // マージのボタンの中のアイコンを指す
     val tail =
         when {
@@ -141,6 +147,52 @@ internal fun BoxScope.MergeReasons(
                 },
             )
         }
+        status.autoMerge?.let {
+            HorizontalDivider(Modifier.padding(top = 4.dp), color = OctavoTheme.colors.line)
+            AutoMergeRow(it, status, merging, onPerform)
+        }
+    }
+}
+
+/** 条件がそろったらマージする予約の切り替え。予約する前は、マージの方法も選べる */
+@Composable
+private fun AutoMergeRow(
+    autoMerge: AutoMerge,
+    status: MergeStatus,
+    merging: Merging,
+    onPerform: (PullAction) -> Unit,
+) {
+    val method = if (autoMerge.isOn) autoMerge.method else merging.methodFor(status)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .toggleable(autoMerge.isOn, enabled = autoMerge.canChange, role = Role.Switch) {
+                    onPerform(MergeAction.SetAutoMerge(it))
+                }.heightIn(min = 44.dp)
+                .padding(start = 12.dp, end = 14.dp),
+    ) {
+        GlyphIcon(
+            Glyph.Clock,
+            contentDescription = null,
+            tint = if (autoMerge.isOn) OctavoTheme.colors.added else OctavoTheme.colors.subtle,
+            strokeWidth = 2.2f,
+        )
+        Text(
+            "そろったら${method.label}",
+            style = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+        )
+        if (!autoMerge.isOn && status.methods.size > 1) {
+            MergeMethodMenu(
+                status.methods,
+                method,
+                onSelect = { onPerform(MergeAction.ChooseMethod(it)) },
+                tint = OctavoTheme.colors.subtle,
+            )
+        }
+        SwitchMark(autoMerge.isOn, Modifier.padding(start = 14.dp))
     }
 }
 

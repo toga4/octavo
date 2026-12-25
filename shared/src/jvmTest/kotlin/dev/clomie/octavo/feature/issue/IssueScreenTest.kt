@@ -86,7 +86,7 @@ class IssueScreenTest {
             showIssue()
 
             onNodeWithText("Todo").performClick()
-            waitForOne(hasContentDescription("今の状態"))
+            waitForOne(hasContentDescription("今の値"))
             onNodeWithText("Done").performClick()
 
             assertEquals(listOf<IssueAction>(IssueAction.SetStatus(done)), performed)

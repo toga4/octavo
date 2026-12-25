@@ -22,10 +22,13 @@ internal fun pullResponse(
         {"data": {"repository": {
           "viewerPermission": ${merge.permission.quoted()}, "viewerDefaultMergeMethod": "${merge.preferredMethod}",
           "mergeCommitAllowed": ${"MERGE" in merge.methods}, "squashMergeAllowed": ${"SQUASH" in merge.methods},
-          "rebaseMergeAllowed": ${"REBASE" in merge.methods},
+          "rebaseMergeAllowed": ${"REBASE" in merge.methods}, "autoMergeAllowed": ${merge.allowsAutoMerge},
           "pullRequest": {
           "mergeStateStatus": "${merge.state}", "isInMergeQueue": ${merge.isInQueue},
           "isMergeQueueEnabled": ${merge.usesQueue},
+          "viewerCanEnableAutoMerge": ${merge.canChangeAutoMerge && merge.autoMergeMethod == null},
+          "viewerCanDisableAutoMerge": ${merge.canChangeAutoMerge && merge.autoMergeMethod != null},
+          "autoMergeRequest": ${merge.autoMergeMethod?.let { """{"mergeMethod": "$it"}""" }},
           "viewerCanMergeAsAdmin": ${merge.canMergeAsAdmin}, "approvals": ${nodes(*merge.approvals())},
           "baseRef": {"rules": ${nodes(*merge.rules.toTypedArray())}, "branchProtectionRule": ${merge.protection},
             "refUpdateRule": ${merge.updateRule}},
@@ -51,6 +54,10 @@ internal class MergeAnswer(
     val isInQueue: Boolean = false,
     val usesQueue: Boolean = false,
     val canMergeAsAdmin: Boolean = false,
+    val allowsAutoMerge: Boolean = false,
+    val canChangeAutoMerge: Boolean = allowsAutoMerge,
+    /** 予約したときの方法。null なら、予約していない */
+    val autoMergeMethod: String? = null,
     private val approvalCount: Int = 0,
     private val unresolvedCount: Int = 0,
     val rules: List<String> = emptyList(),

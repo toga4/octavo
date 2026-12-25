@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.pull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.cancel
 import dev.clomie.octavo.core.github.request
@@ -47,6 +46,8 @@ class PullViewModel(
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { pull -> mutableState.update { it.show(pull) } }
 
+    private val merges = MergePerformer(mutableState, api, tasks, changes)
+
     private val reviewerFinder =
         ChoiceFinder(viewModelScope, search = { word -> reviewerApi.candidates(ref, word) }) { choices ->
             mutableState.update { it.copy(reviewerChoices = choices) }
@@ -89,44 +90,7 @@ class PullViewModel(
             is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
             PullAction.FindLabels -> labelFinder.find(word = "")
             is PullAction.SetLabel -> setLabel(pull, action.label, action.isOn)
-            is MergeAction -> performOnMerge(pull, action)
-        }
-    }
-
-    private fun performOnMerge(
-        pull: Pull,
-        action: MergeAction,
-    ) = when (action) {
-        MergeAction.Press -> pressMerge(pull)
-        MergeAction.ToggleLock -> mutableState.update { it.copy(merging = it.merging.toggleLock()) }
-        MergeAction.Leave -> mutableState.update { it.copy(merging = Merging()) }
-        MergeAction.Merge -> merge(pull)
-    }
-
-    /** ルールは途中で切り替わることがあるため、押したときに読み直す。結果が変われば [PullUiState.show] が表示を合わせる */
-    private fun pressMerge(pull: Pull) {
-        val status = pull.merge ?: return
-        mutableState.update { it.copy(merging = it.merging.press(status)) }
-        refresh(byUser = false)
-    }
-
-    private fun merge(pull: Pull) {
-        val status = pull.merge ?: return
-        val merging = state.value.merging
-        if (merging.step != Merging.Step.Confirming || !merging.canMerge(status)) return
-        tasks.change {
-            // 押した後にルールか先端のコミットが変わっていると、読み直したときに merging が変わる。見ていないものは送らない
-            changes.reload()
-            if (state.value.merging != merging) return@change
-            try {
-                api.merge(pull, status.method, bypassesRules = merging.bypasses(status))
-            } catch (e: GitHubException) {
-                // できなかった理由が変わっていることがあるため、読み直してから失敗を見せる
-                mutableState.update { it.copy(merging = Merging()) }
-                changes.reload()
-                throw e
-            }
-            changes.reload()
+            is MergeAction -> merges.perform(pull, action)
         }
     }
 

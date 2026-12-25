@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.PillPadding
 
 /** マージのボタンの見た目。マージできるかを、文ではなく色で示す */
 internal enum class MergeLook {
@@ -43,6 +45,9 @@ internal enum class MergeLook {
     Allowed,
 
     Blocked,
+
+    /** まだマージできないが、条件がそろったら GitHub がマージするように予約してある */
+    Reserved,
 
     /** 鍵を開けて、ルールを bypass する */
     Bypass,
@@ -56,7 +61,7 @@ internal enum class MergeLook {
         ): MergeLook =
             when {
                 merging.bypasses(status) -> Bypass
-                !status.isAllowed -> Blocked
+                !status.isAllowed -> if (status.autoMerge?.isOn == true) Reserved else Blocked
                 pull.checks.failed.isEmpty() && pull.checks.running == 0 -> Clean
                 else -> Allowed
             }
@@ -66,7 +71,7 @@ internal enum class MergeLook {
 private fun MergeLook.container(colors: OctavoColors): Color =
     when (this) {
         MergeLook.Clean -> colors.added
-        MergeLook.Allowed -> Color.Transparent
+        MergeLook.Allowed, MergeLook.Reserved -> Color.Transparent
         MergeLook.Blocked -> colors.surface
         MergeLook.Bypass -> colors.removed
     }
@@ -76,7 +81,24 @@ private fun MergeLook.content(colors: OctavoColors): Color =
         MergeLook.Clean, MergeLook.Bypass -> colors.background
         MergeLook.Allowed -> colors.text
         MergeLook.Blocked -> colors.subtle
+        MergeLook.Reserved -> colors.added
     }
+
+private fun MergeLook.border(colors: OctavoColors): Color =
+    when (this) {
+        MergeLook.Allowed -> colors.subtle
+        MergeLook.Reserved -> colors.added
+        MergeLook.Clean, MergeLook.Blocked, MergeLook.Bypass -> Color.Transparent
+    }
+
+/** 色だけで示した状態を、読み上げでも伝える */
+private val MergeLook.description: String?
+    get() =
+        when (this) {
+            MergeLook.Blocked -> "できない"
+            MergeLook.Reserved -> "予約済み"
+            MergeLook.Clean, MergeLook.Allowed, MergeLook.Bypass -> null
+        }
 
 /**
  * マージのボタン。できないときも押せて、押すと理由を見せる。
@@ -100,7 +122,7 @@ internal fun MergeButton(
             modifier
                 .clip(CircleShape)
                 .background(look.container(colors))
-                .border(1.5.dp, if (look == MergeLook.Allowed) colors.subtle else Color.Transparent, CircleShape),
+                .border(1.5.dp, look.border(colors), CircleShape),
     ) {
         if (status.canBypass) Lock(merging.isUnlocked, enabled, onToggle = { onPerform(MergeAction.ToggleLock) })
         Row(
@@ -111,7 +133,7 @@ internal fun MergeButton(
                     .clickable(enabled = enabled, role = Role.Button) { onPerform(MergeAction.Press) }
                     .semantics(mergeDescendants = true) {
                         contentDescription = "マージ"
-                        if (look == MergeLook.Blocked) stateDescription = "できない"
+                        look.description?.let { stateDescription = it }
                     }.heightIn(min = 42.dp)
                     .padding(
                         start =
@@ -126,7 +148,8 @@ internal fun MergeButton(
                     ).alpha(if (look == MergeLook.Blocked) 0.6f else 1f),
         ) {
             val content = look.content(colors)
-            GlyphIcon(Glyph.Merge, null, size = 17.dp, tint = content, strokeWidth = 2.2f)
+            val glyph = if (look == MergeLook.Reserved) Glyph.Clock else Glyph.Merge
+            GlyphIcon(glyph, null, size = 17.dp, tint = content, strokeWidth = 2.2f)
             if (pull.isMine) {
                 Text("マージ", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)
             }
@@ -170,14 +193,33 @@ internal fun MergeConfirmation(
     modifier: Modifier = Modifier,
 ) {
     val status = pull.merge ?: return
-    val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         GlyphButton(Glyph.Close, "マージをやめる", { onPerform(MergeAction.Leave) }, size = 42.dp)
-        val look = MergeLook.of(pull, status, merging)
+        ConfirmButton(pull, status, merging, isChanging, onPerform, Modifier.weight(1f))
+    }
+}
+
+/** マージするボタン。選べる方法が 2 つ以上あれば、右端に「∨」を出す */
+@Composable
+private fun ConfirmButton(
+    pull: Pull,
+    status: MergeStatus,
+    merging: Merging,
+    isChanging: Boolean,
+    onPerform: (PullAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    val look = MergeLook.of(pull, status, merging)
+    val method = merging.methodFor(status)
+    val hasChoices = status.methods.size > 1 && !isChanging
+    // 文を真ん中に置くために、「∨」の反対側にも同じ幅を空ける
+    val padding = if (hasChoices) MenuWidth else PillPadding
+    Box(modifier) {
         val onClick = { onPerform(MergeAction.Merge) }
         val content: @Composable () -> Unit = {
             GlyphIcon(if (isChanging) Glyph.Running else Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
@@ -189,28 +231,34 @@ internal fun MergeConfirmation(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text(" へ${status.method.label}", maxLines = 1)
+                Text(" へ${method.label}", maxLines = 1)
             }
         }
         if (look == MergeLook.Allowed) {
-            OutlinedPillButton(onClick, Modifier.weight(1f), enabled = !isChanging) { content() }
+            OutlinedPillButton(onClick, Modifier.fillMaxWidth(), enabled = !isChanging, padding) { content() }
         } else {
             PillButton(
                 onClick,
-                Modifier.weight(1f),
+                Modifier.fillMaxWidth(),
                 enabled = !isChanging,
                 color = look.container(colors),
                 contentColor = look.content(colors),
+                contentPadding = padding,
             ) { content() }
+        }
+        if (hasChoices) {
+            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(1.dp, 42.dp).background(look.content(colors).copy(alpha = 0.3f)))
+                MergeMethodMenu(
+                    status.methods,
+                    method,
+                    onSelect = { onPerform(MergeAction.ChooseMethod(it)) },
+                    tint = look.content(colors),
+                )
+            }
         }
     }
 }
 
-/** 履歴の残り方が変わるため、マージコミットを作らない方法は、名前を見せる */
-private val MergeMethod?.label: String
-    get() =
-        when (this) {
-            null, MergeMethod.Merge -> "マージ"
-            MergeMethod.Squash -> " squash マージ"
-            MergeMethod.Rebase -> " rebase マージ"
-        }
+/** 「∨」と、区切りの線の幅 */
+private val MenuWidth = 43.dp
