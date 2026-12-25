@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.notes.NoteBubble
 import dev.clomie.octavo.core.settings.LineDisplay
 
 @Composable

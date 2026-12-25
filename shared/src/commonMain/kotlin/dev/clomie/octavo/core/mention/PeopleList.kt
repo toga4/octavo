@@ -43,13 +43,12 @@ import kotlinx.coroutines.flow.filterNotNull
  * 文を書く欄 [field] に、メンションの候補を重ねる。
  *
  * カーソルの前に書きかけの名前があると、[onFind] を呼び、[people] のうち名前の合う人を出す。
- * 候補は欄の上に出し、[isFilled] で欄が画面いっぱいなら、欄の中の下の端に出す。
  */
 @Composable
 fun MentionBox(
     draft: TextFieldState,
     people: List<Person>,
-    isFilled: Boolean,
+    place: ListPlace,
     onFind: (String) -> Unit,
     modifier: Modifier = Modifier,
     field: @Composable () -> Unit,
@@ -66,17 +65,34 @@ fun MentionBox(
             candidates,
             onSelect = { person -> draft.change { it.mention(written, person) } },
             Modifier
-                .then(if (isFilled) Modifier.align(Alignment.BottomStart) else Modifier.aboveParent())
-                .padding(end = 10.dp),
+                .then(
+                    when (place) {
+                        ListPlace.Above -> Modifier.outside { listHeight -> -listHeight }
+                        ListPlace.Inside -> Modifier.align(Alignment.BottomStart)
+                        ListPlace.Below -> Modifier.align(Alignment.BottomStart).outside { 0 }
+                    },
+                ).padding(end = 10.dp),
         )
     }
 }
 
-/** 親の上の端に、下の端を合わせて置く。親の大きさは変えない */
-private fun Modifier.aboveParent(): Modifier =
+/** メンションの候補を出す場所 */
+enum class ListPlace {
+    /** 欄の上。下にキーボードがある欄で使う */
+    Above,
+
+    /** 欄の中の、下の端。画面いっぱいに広げた欄で使う */
+    Inside,
+
+    /** 欄の下。画面の上のほうにある欄で使う */
+    Below,
+}
+
+/** 自身の高さから [y] が決めた位置にずらして置く。親の大きさは変えない */
+private fun Modifier.outside(y: (listHeight: Int) -> Int): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints.copy(minHeight = 0))
-        layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+        layout(placeable.width, 0) { placeable.place(0, y(placeable.height)) }
     }
 
 @Composable

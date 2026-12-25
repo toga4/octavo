@@ -43,6 +43,7 @@ import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.FormatBar
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.mention.ListPlace
 import dev.clomie.octavo.core.mention.MentionBox
 import dev.clomie.octavo.core.mention.Person
 
@@ -77,7 +78,9 @@ internal fun TalkEditor(
             glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
         )
         if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions)
-        MentionBox(draft, people, isFilled = size.isExpanded, onFindPeople) { EditorField(draft, field, size) }
+        MentionBox(draft, people, if (size.isExpanded) ListPlace.Inside else ListPlace.Above, onFindPeople) {
+            EditorField(draft, field, size)
+        }
         FormatBar(draft, Modifier.padding(top = 2.dp)) {
             PillButton(
                 onClick = { onSend(draft.text.toString()) },
