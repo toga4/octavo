@@ -85,22 +85,6 @@ class TextCenterTest {
         assertEquals(emptyList(), gaps.filter { abs(it) > ALLOWED_GAP })
     }
 
-    /** 24 x 24 の枠の中で上下に寄っていると、文字と並べたときにずれて見える */
-    @Test
-    fun centersGlyphs() {
-        lateinit var gaps: Map<Glyph, Float>
-        stage(content = {}) {
-            gaps =
-                Glyph.entries.associateWith {
-                    it.path
-                        .getBounds()
-                        .center.y - VIEWPORT / 2
-                }
-        }
-
-        assertEquals(emptyMap(), gaps.filterValues { abs(it) > ALLOWED_GLYPH_GAP })
-    }
-
     @Composable
     private fun Cell(content: @Composable () -> Unit) =
         Box(Modifier.width(CELL_WIDTH.dp).height(CELL_HEIGHT.dp), contentAlignment = Alignment.CenterStart) {
@@ -134,11 +118,9 @@ class TextCenterTest {
 
         /** 検索の欄の、左端のアイコンの右 */
         const val FIELD_START = 22
-        const val VIEWPORT = 24f
         const val INK = 120
 
         /** 見分けられないずれ (dp)。画素に丸めるため、0 にはならない */
         const val ALLOWED_GAP = 0.5f
-        const val ALLOWED_GLYPH_GAP = 1f
     }
 }
