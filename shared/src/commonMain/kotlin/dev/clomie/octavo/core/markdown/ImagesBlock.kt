@@ -29,10 +29,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ZoomBox
 
@@ -71,22 +70,10 @@ private fun BlockImage(
     if (actions.images.isFailed(url)) {
         MissingImage(image, onClick = { uriHandler.openUri(image.link ?: url) })
     } else {
-        AsyncImage(
+        LoadedImage(
             model = rememberImageRequest(url, InlineImage),
             contentDescription = image.description,
-            onState = { state ->
-                when (state) {
-                    is AsyncImagePainter.State.Success -> {
-                        actions.images.onLoad(url, state.painter.intrinsicSize)
-                    }
-
-                    is AsyncImagePainter.State.Error -> {
-                        actions.images.onFailure(url)
-                    }
-
-                    else -> {}
-                }
-            },
+            onState = { actions.images.onState(url, it) },
             modifier =
                 Modifier
                     .imageSize(image, loaded)
@@ -102,7 +89,7 @@ private fun BlockImage(
     if (isOpen) {
         FullScreenDialog(onClose = { isOpen = false }) {
             ZoomBox(Modifier.fillMaxSize()) {
-                AsyncImage(
+                LoadedImage(
                     model = rememberImageRequest(url, FullImage),
                     contentDescription = image.description,
                     contentScale = ContentScale.Fit,

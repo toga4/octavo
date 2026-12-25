@@ -30,7 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import coil3.compose.AsyncImage
+import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.formula.FormulaResult
 import kotlin.io.encoding.Base64
@@ -140,7 +140,7 @@ private fun FormulaImage(
             val em = style.fontSize.toPx() * scale
             IntSize((drawn.width * em).roundToInt(), ((drawn.ascent + drawn.descent) * em).roundToInt())
         }
-    AsyncImage(
+    LoadedImage(
         rememberDrawnRequest(remember(drawn, color) { drawn.toUrl(color) }, size),
         contentDescription = formula.source,
         // 画素の数と大きさをそろえ、拡大や縮小でぼやけないようにする

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.ui.geometry.Size
+import coil3.compose.AsyncImagePainter
 
 /**
  * 本文の画像の、読めた大きさと、読めなかった URL の記録。
@@ -24,7 +25,22 @@ internal class ImageRecords(
 
     fun isFailed(url: String): Boolean = url in failedUrls
 
-    fun onLoad(
+    fun onState(
+        url: String,
+        state: AsyncImagePainter.State,
+    ) = when (state) {
+        is AsyncImagePainter.State.Success -> {
+            onLoad(url, state.painter.intrinsicSize)
+        }
+
+        is AsyncImagePainter.State.Error -> {
+            onFailure(url)
+        }
+
+        AsyncImagePainter.State.Empty, is AsyncImagePainter.State.Loading -> {}
+    }
+
+    private fun onLoad(
         url: String,
         size: Size,
     ) {
@@ -38,7 +54,7 @@ internal class ImageRecords(
      *
      * 新しい URL でも読めなければ、読み直しを繰り返さない。
      */
-    fun onFailure(url: String) {
+    private fun onFailure(url: String) {
         val _ = failedUrls.add(url)
         val key = imageKey(url)
         if (url != key && reloadedKeys.add(key)) onReload()
