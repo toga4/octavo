@@ -40,6 +40,10 @@ import dev.clomie.octavo.core.editor.EditorField
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorPanel
 import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.editor.FormatBar
+import dev.clomie.octavo.core.mention.ListPlace
+import dev.clomie.octavo.core.mention.MentionBox
+import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.text.takeWhole
 
@@ -51,12 +55,13 @@ internal fun NoteEditor(
     draft: TextFieldState,
     size: EditorSize,
     isSaving: Boolean,
+    /** GitHub に送るコメントの、メンションの候補。Claude に渡すコメントでは null */
+    people: List<Person>?,
     textSelection: SelectionState,
     codeStyle: TextStyle,
     onPerform: (NoteAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val selectedCode by remember(textSelection) { derivedStateOf { textSelection.sourceText } }
@@ -84,15 +89,30 @@ internal fun NoteEditor(
                 },
         )
         if (size.isExpanded) SelectedCode(anchor, codeStyle)
-        EditorField(draft, field, size) {
-            PillButton(
-                onClick = { onPerform(NoteAction.Add(draft.text.toString())) },
-                enabled = draft.text.isNotBlank() && !isSaving,
-                color = colors.mark,
-                contentColor = colors.onMark,
-                minHeight = 30.dp,
-            ) { Text("追加", fontSize = 12.5.sp) }
+        val add = { onPerform(NoteAction.Add(draft.text.toString())) }
+        val canAdd = draft.text.isNotBlank() && !isSaving
+        if (people == null) {
+            EditorField(draft, field, size) { AddButton(add, canAdd) }
+        } else {
+            MentionBox(
+                draft,
+                people,
+                if (size.isExpanded) ListPlace.Inside else ListPlace.Above,
+                onFind = { onPerform(NoteAction.FindPeople(it)) },
+            ) { EditorField(draft, field, size) }
+            FormatBar(draft, Modifier.padding(top = 2.dp)) { AddButton(add, canAdd) }
         }
+    }
+}
+
+@Composable
+private fun AddButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+) {
+    val colors = OctavoTheme.colors
+    PillButton(onClick, enabled = enabled, color = colors.mark, contentColor = colors.onMark, minHeight = 30.dp) {
+        Text("追加", fontSize = 12.5.sp)
     }
 }
 

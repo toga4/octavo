@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -29,6 +30,8 @@ data class DiffUiState(
     val isNoteSaved: Boolean = false,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
+    /** 見つけたメンションの候補 */
+    val people: List<Person> = emptyList(),
 ) {
     /** 確認済みのファイルの数と、全体の数 */
     val viewedCount: String get() = "${files.count { it.isViewed }}/${files.size}"

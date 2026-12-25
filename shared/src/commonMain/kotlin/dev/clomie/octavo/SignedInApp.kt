@@ -128,6 +128,7 @@ private fun DiffEntry(
                     api = container.diffApi,
                     settings = container.displaySettings,
                     notes = container.notes,
+                    peopleApi = container.peopleApi,
                     initialTarget = route.target,
                 )
             },

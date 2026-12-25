@@ -177,6 +177,7 @@ private fun DiffBody(
                 draft,
                 editorSize,
                 state.isSavingNote,
+                state.people.takeIf { state.isMine == false },
                 textSelection,
                 rememberCodeMetrics(state.display.codeSize).style,
                 onPerform,

@@ -60,6 +60,11 @@ sealed interface NoteAction : DiffAction {
         val text: String,
     ) : NoteAction
 
+    /** 名前が [word] に合う、メンションの候補を探す */
+    data class FindPeople(
+        val word: String,
+    ) : NoteAction
+
     /** [DiffUiState.isNoteSaved] を受けて、書きかけの文を空にした */
     data object DraftCleared : NoteAction
 

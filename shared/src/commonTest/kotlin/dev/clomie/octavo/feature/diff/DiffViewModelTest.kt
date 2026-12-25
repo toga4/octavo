@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -454,11 +455,13 @@ class DiffViewModelTest : ViewModelTest() {
                 }
             }
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
+        val gitHub = GitHubClient(engine, session)
         return DiffViewModel(
             ref,
-            DiffApi(GitHubClient(engine, session)),
+            DiffApi(gitHub),
             settings,
             notes,
+            PeopleApi(gitHub),
             initialTarget,
             UnconfinedTestDispatcher(testScheduler),
         )

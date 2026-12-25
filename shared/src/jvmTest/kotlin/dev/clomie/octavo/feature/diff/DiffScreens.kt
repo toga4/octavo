@@ -81,6 +81,10 @@ class DiffScreens {
     @Test
     fun editor() = render("diff-editor", selected(25, 27))
 
+    /** GitHub に送るコメントには、書式のボタンを付ける */
+    @Test
+    fun editorOfOthers() = render("diff-editor-others", selected(25, 27).copy(isMine = false))
+
     @Test
     fun editorOneLine() = render("diff-editor-one-line", selected(26, 26))
 
