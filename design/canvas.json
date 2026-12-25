@@ -202,6 +202,38 @@
    "title": "ラベルを選ぶ",
    "is_interactive": true
   },
+  "StAuto.dc.html": {
+   "x": 5904,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "auto-merge を予約する",
+   "is_interactive": true
+  },
+  "StAutoOn.dc.html": {
+   "x": 6396,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "予約した後",
+   "is_interactive": true
+  },
+  "StAutoOff.dc.html": {
+   "x": 6888,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "予約した後に押す",
+   "is_interactive": true
+  },
+  "StWays.dc.html": {
+   "x": 7380,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "マージの方法を選ぶ",
+   "is_interactive": true
+  },
   "Talk.dc.html": {
    "x": 2460,
    "y": 1400,
@@ -477,6 +509,10 @@
   "StSquash.dc.html",
   "PickPeople.dc.html",
   "PickLabels.dc.html",
+  "StAuto.dc.html",
+  "StAutoOn.dc.html",
+  "StAutoOff.dc.html",
+  "StWays.dc.html",
   "Talk.dc.html",
   "MainQuiet.dc.html",
   "Body.dc.html",
@@ -521,7 +557,7 @@
    "y": 2540,
    "text": "PR の状態とマージボタン",
    "kind": "title1",
-   "maxW": 5824
+   "maxW": 7792
   },
   "row4": {
    "x": 0,
