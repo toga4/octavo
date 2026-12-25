@@ -63,7 +63,8 @@ class IssueViewModelTest : ViewModelTest() {
                     .single()
             repeat(2) {
                 viewModel.perform(IssueAction.SetStatus(duplicate, original))
-                val _ = viewModel.state.first { it.progress == Progress() && it.issue?.status == duplicate }
+                val _ =
+                    viewModel.state.first { state -> state.progress == Progress() && state.issue?.status == duplicate }
             }
 
             assertContains(sent.single(), """"statusId":"Duplicate","duplicateIssueId":"original"""")

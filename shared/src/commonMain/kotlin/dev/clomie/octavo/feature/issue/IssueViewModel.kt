@@ -34,7 +34,7 @@ class IssueViewModel(
     private val api: IssueApi,
     private val assigneeApi: AssigneeApi,
     private val labelApi: LabelApi,
-    private val originalApi: OriginalApi,
+    originalApi: OriginalApi,
     peopleApi: PeopleApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(IssueUiState(ref))
