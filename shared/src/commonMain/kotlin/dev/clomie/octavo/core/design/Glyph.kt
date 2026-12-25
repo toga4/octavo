@@ -45,6 +45,7 @@ enum class Glyph(
             "M18 11.5v.01M18 6v.01",
     ),
     Edit("M4 20h4L19 9l-4-4L4 16zM13 7l4 4"),
+    Exclamation("M12 5v8M12 18h.01"),
     Expand("M14 10l6-6M15 4h5v5M10 14l-6 6M4 15v5h5"),
     External("M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"),
     File("M6 3h8l5 5v13H6zM14 3v5h5"),

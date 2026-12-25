@@ -80,7 +80,7 @@ class PullsScreens {
     private val notes =
         listOf("名前を短くして", "ここはまとめて").fold(Notes()) { notes, text ->
             val anchor = NoteAnchor(DiffSide.After, 1, 1, listOf("a"))
-            notes.add(PullRequestRef("toga4", "octavo", 42), "a.kt", anchor, text)
+            notes.add(PullRequestRef("toga4", "octavo", 42), "head", "a.kt", anchor, text)
         }
     private val now = Instant.parse("2026-01-10T00:00:00Z")
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)

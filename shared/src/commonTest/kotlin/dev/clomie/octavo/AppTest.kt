@@ -163,6 +163,32 @@ abstract class AppTest {
             onNodeWithContentDescription("確認済み").assertDoesNotExist()
         }
 
+    /** 渡したコメントの行がどう直ったかを、自分の PR の差分の見出しから開く */
+    @Test
+    fun opensRecheckFromDiff() =
+        runComposeUiTest {
+            val platform = platformWithDiff()
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42/files")
+            waitForOne(hasText("    val hanging = 2"))
+            onNodeWithText("    val hanging = 2").performClick()
+            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
+            onNodeWithText("追加").performClick()
+            waitForOne(hasText("Claude 1"))
+            onNodeWithText("Claude 1").performClick()
+            waitForOne(hasText("Claude 2"))
+            onNodeWithText("Claude 2").performClick()
+            onNodeWithContentDescription("閉じて差分に戻る").performClick()
+            waitForOne(hasText("再確認"))
+
+            onNodeWithText("再確認").performClick()
+            waitForOne(hasContentDescription("行は変わっていない"))
+            onNodeWithContentDescription("もう一度渡す").performClick()
+
+            assertEquals(NOTE_MESSAGE, platform.copied.last())
+        }
+
     @Test
     fun copiesNotesForClaude() =
         runComposeUiTest {

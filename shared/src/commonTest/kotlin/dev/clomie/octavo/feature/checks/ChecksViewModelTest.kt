@@ -352,7 +352,7 @@ class ChecksViewModelTest : ViewModelTest() {
 
     private suspend fun writeNotes(vararg paths: String) {
         for (path in paths) {
-            notes.update { it.add(ChecksPull, path, NoteAnchor(DiffSide.After, 1, 1, listOf("a")), "直して") }
+            notes.update { it.add(ChecksPull, "head", path, NoteAnchor(DiffSide.After, 1, 1, listOf("a")), "直して") }
         }
     }
 

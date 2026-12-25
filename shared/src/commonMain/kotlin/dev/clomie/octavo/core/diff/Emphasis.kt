@@ -39,7 +39,7 @@ internal fun changedRanges(
     if (before.length > MAX_LENGTH || after.length > MAX_LENGTH) return null
     val old = TokenizedLine(before)
     val new = TokenizedLine(after)
-    val common = commonIndices(old.tokens, new.tokens)
+    val common = commonIndices(old.tokens, new.tokens) ?: return null
     val unchanged = common.count { (index, _) -> old.tokens[index].isNotBlank() }
     // 短い行の語は、無関係な長い行にも見つかりやすいため、両方の行の語の数の平均と比べ、3 分の 1 以上が同じかを見る
     val isSimilar = unchanged > 0 && unchanged * 6 >= old.wordCount + new.wordCount
@@ -69,55 +69,6 @@ private class TokenizedLine(
         }
         return joined
     }
-}
-
-/** [before] と [after] で同じ順に並ぶ、同じ単位の位置の組 */
-private fun commonIndices(
-    before: List<String>,
-    after: List<String>,
-): List<Pair<Int, Int>> {
-    val start = commonPrefixLength(before, after)
-    val oldRest = before.drop(start)
-    val newRest = after.drop(start)
-    val end = commonPrefixLength(oldRest.asReversed(), newRest.asReversed())
-    val middle = longestCommonSubsequence(oldRest.dropLast(end), newRest.dropLast(end))
-    return List(start) { it to it } +
-        middle.map { (old, new) -> start + old to start + new } +
-        List(end) { before.size - end + it to after.size - end + it }
-}
-
-private fun commonPrefixLength(
-    before: List<String>,
-    after: List<String>,
-): Int = before.zip(after).takeWhile { (old, new) -> old == new }.size
-
-private fun longestCommonSubsequence(
-    before: List<String>,
-    after: List<String>,
-): List<Pair<Int, Int>> {
-    // before の row 番目からと、after の column 番目からに共通する単位の数
-    val lengths = Array(before.size + 1) { IntArray(after.size + 1) }
-    for (row in before.indices.reversed()) {
-        for (column in after.indices.reversed()) {
-            lengths[row][column] =
-                if (before[row] == after[column]) {
-                    lengths[row + 1][column + 1] + 1
-                } else {
-                    maxOf(lengths[row + 1][column], lengths[row][column + 1])
-                }
-        }
-    }
-    val pairs = mutableListOf<Pair<Int, Int>>()
-    var row = 0
-    var column = 0
-    while (row < before.size && column < after.size) {
-        when {
-            before[row] == after[column] -> pairs += row++ to column++
-            lengths[row + 1][column] >= lengths[row][column + 1] -> row++
-            else -> column++
-        }
-    }
-    return pairs
 }
 
 /** 語・空白・記号 1 文字を、比べる単位にする。漢字やかなは 1 文字ずつ比べる */

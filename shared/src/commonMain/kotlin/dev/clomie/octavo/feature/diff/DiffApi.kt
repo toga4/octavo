@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.fileLines
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.coroutines.async
@@ -122,12 +123,7 @@ class DiffApi(
         ref: PullRequestRef,
         commit: String,
         path: String,
-    ): List<String> =
-        gitHub
-            .fileContent(ref.owner, ref.repo, path, commit)
-            .removeSuffix("\n")
-            .split('\n')
-            .map { it.removeSuffix("\r") }
+    ): List<String> = gitHub.fileLines(ref, commit, path)
 
     private suspend fun patches(
         ref: PullRequestRef,

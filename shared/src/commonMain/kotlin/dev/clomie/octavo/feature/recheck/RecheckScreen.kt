@@ -14,6 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -35,9 +36,12 @@ import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.ChangeCount
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.time.toShortText
+import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -45,24 +49,43 @@ import kotlin.time.Instant
 fun RecheckRoute(
     viewModel: RecheckViewModel,
     onBack: () -> Unit,
-    onOpenCommit: (sha: String) -> Unit,
+    onOpenCommit: (sha: String, target: DiffPosition?) -> Unit,
+    onOpenDiff: (DiffPosition) -> Unit,
+    onCopy: (String) -> Unit,
+    initialTab: RecheckTab,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    RecheckScreen(state, onRefresh = { viewModel.refresh(byUser = true) }, onBack, onOpenCommit, modifier)
+    RecheckScreen(
+        state = state,
+        onRefresh = { viewModel.refresh(byUser = true) },
+        onPerform = viewModel::perform,
+        onBack = onBack,
+        onOpenCommit = onOpenCommit,
+        onOpenDiff = onOpenDiff,
+        onCopy = onCopy,
+        initialTab = initialTab,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun RecheckScreen(
     state: RecheckUiState,
     onRefresh: () -> Unit,
+    onPerform: (RecheckAction) -> Unit,
     onBack: () -> Unit,
-    onOpenCommit: (sha: String) -> Unit,
+    onOpenCommit: (sha: String, target: DiffPosition?) -> Unit,
+    onOpenDiff: (DiffPosition) -> Unit,
+    onCopy: (String) -> Unit,
+    initialTab: RecheckTab,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
-    val tabs = rememberTabPagerState(RecheckTab.entries)
+    val shown = state.isMine.tabs(initialTab)
+    // 自分の PR かが分かって、タブの並びが変わったら、初めに見せるタブを選び直す
+    val tabs = key(shown) { rememberTabPagerState(shown, initialTab.takeIf { it in shown } ?: shown.first()) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Header(state, tabs, onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
@@ -70,14 +93,40 @@ fun RecheckScreen(
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             TabPager(tabs, Modifier.fillMaxSize()) { tab ->
                 when (tab) {
-                    RecheckTab.Commits -> CommitList(state.commits.orEmpty(), onOpenCommit, now)
+                    RecheckTab.Notes -> {
+                        TracedNotes(
+                            state = state,
+                            onOpen = { note ->
+                                val to = state.destinationOf(note)
+                                if (to.commit == null) onOpenDiff(to.position) else onOpenCommit(to.commit, to.position)
+                            },
+                            onHandAgain = { note ->
+                                onCopy(listOf(state.renewed(note)).toMessage())
+                                onPerform(RecheckAction.HandAgain(note))
+                            },
+                            onFinish = { onPerform(RecheckAction.Finish(it)) },
+                        )
+                    }
+
+                    RecheckTab.Commits -> {
+                        CommitList(state.commits.orEmpty(), onOpen = { onOpenCommit(it, null) }, now)
+                    }
                 }
             }
         }
     }
 }
 
-enum class RecheckTab { Commits }
+@Serializable
+enum class RecheckTab { Notes, Commits }
+
+/** 自分の PR でだけ、渡したコメントを見せる。まだ分からなければ、[initial] だけにする */
+private fun Boolean?.tabs(initial: RecheckTab): List<RecheckTab> =
+    when (this) {
+        null -> listOf(initial)
+        true -> RecheckTab.entries
+        false -> listOf(RecheckTab.Commits)
+    }
 
 @Composable
 private fun Header(
@@ -88,7 +137,13 @@ private fun Header(
     Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
         TabStrip(
-            tabs = listOf(TabItem(RecheckTab.Commits, "コミット", state.commits?.size)),
+            tabs =
+                tabs.tabs.map { tab ->
+                    when (tab) {
+                        RecheckTab.Notes -> TabItem(tab, "自分のコメント", state.notes.size)
+                        RecheckTab.Commits -> TabItem(tab, "コミット", state.commits?.size)
+                    }
+                },
             state = tabs,
             modifier = Modifier.weight(1f),
         )

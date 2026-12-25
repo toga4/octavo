@@ -22,6 +22,7 @@ import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
+import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.recheck.RecheckViewModel
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
@@ -152,6 +153,7 @@ private fun DiffEntry(
             },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
+        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
     )
@@ -164,9 +166,12 @@ private fun RecheckEntry(
     navigator: Navigator,
 ) {
     RecheckRoute(
-        viewModel = viewModel { RecheckViewModel(route.ref, container.commitsApi) },
+        viewModel = viewModel { RecheckViewModel(route.ref, container.recheckApi, container.notes) },
         onBack = navigator::back,
-        onOpenCommit = { navigator.open(Route.Commit(route.ref, it)) },
+        onOpenCommit = { sha, target -> navigator.open(Route.Commit(route.ref, sha, target)) },
+        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
+        onCopy = container.platform::copyText,
+        initialTab = route.tab,
     )
 }
 
@@ -187,10 +192,12 @@ private fun CommitEntry(
                     notes = container.notes,
                     peopleApi = container.peopleApi,
                     commit = route.sha,
+                    initialTarget = route.target,
                 )
             },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
+        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
     )

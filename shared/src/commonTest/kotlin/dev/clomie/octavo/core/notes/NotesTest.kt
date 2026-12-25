@@ -12,8 +12,8 @@ class NotesTest {
     fun formatsMessage() {
         val notes =
             Notes()
-                .add(pull, "src/Line.kt", anchor(12, listOf("  val a = 1", "", "  val b = 2")), " まとめて。\n")
-                .add(pull, "Makefile", anchor(3, listOf("build:"), DiffSide.Before), "消さないで。")
+                .add(pull, "head", "src/Line.kt", anchor(12, listOf("  val a = 1", "", "  val b = 2")), " まとめて。\n")
+                .add(pull, "head", "Makefile", anchor(3, listOf("build:"), DiffSide.Before), "消さないで。")
 
         assertEquals(
             """
@@ -37,14 +37,14 @@ class NotesTest {
 
     @Test
     fun fencesCodeWithBackquotes() {
-        val message = Notes().add(pull, "README.md", anchor(1, listOf("```bash")), "直して").items.toMessage()
+        val message = Notes().add(pull, "head", "README.md", anchor(1, listOf("```bash")), "直して").items.toMessage()
 
         assertEquals("In `README.md` at line 1:\n````md\n```bash\n````\n直して", message)
     }
 
     @Test
     fun shortensLongCode() {
-        val message = Notes().add(pull, "a.kt", anchor(1, (1..45).map { "l$it" }), "直して").items.toMessage()
+        val message = Notes().add(pull, "head", "a.kt", anchor(1, (1..45).map { "l$it" }), "直して").items.toMessage()
 
         assertEquals("l40\n… (5 more lines)\n```\n直して", message.substringAfter("l39\n"))
     }
@@ -53,8 +53,8 @@ class NotesTest {
     fun keepsHandedNotes() {
         val notes =
             Notes()
-                .add(pull, "a.kt", anchor(1, listOf("a")), "1 つ目")
-                .add(pull, "a.kt", anchor(2, listOf("b")), "2 つ目")
+                .add(pull, "head", "a.kt", anchor(1, listOf("a")), "1 つ目")
+                .add(pull, "head", "a.kt", anchor(2, listOf("b")), "2 つ目")
         val first = notes.items.first()
 
         val handed = notes.hand(setOf(first.id))
@@ -65,7 +65,7 @@ class NotesTest {
 
     @Test
     fun ignoresCaseOfRepository() {
-        val notes = Notes().add(PullRequestRef("Toga4", "Octavo", 42), "a.kt", anchor(1, listOf("a")), "直して")
+        val notes = Notes().add(PullRequestRef("Toga4", "Octavo", 42), "head", "a.kt", anchor(1, listOf("a")), "直して")
 
         assertEquals(1, notes.of(pull).size)
         assertEquals(0, notes.of(pull.copy(number = 43)).size)

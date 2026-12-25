@@ -5,6 +5,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.feature.recheck.RecheckTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -58,10 +59,12 @@ sealed interface Route : NavKey {
         val commit: String,
     ) : InPull
 
-    /** コミットの一覧 */
+    /** 渡したコメントがどう直ったかと、コミットの一覧 */
     @Serializable
     data class Recheck(
         override val ref: PullRequestRef,
+        /** 初めに見せるタブ */
+        val tab: RecheckTab = RecheckTab.Commits,
     ) : InPull
 
     /** 1 つのコミットの差分 */
@@ -69,8 +72,10 @@ sealed interface Route : NavKey {
     data class Commit(
         override val ref: PullRequestRef,
         val sha: String,
+        /** 初めに見せる場所 */
+        val target: DiffPosition? = null,
     ) : InPull {
-        override fun covers(other: InPull) = this == other
+        override fun covers(other: InPull) = super.covers(other) && other is Commit && sha == other.sha
     }
 
     @Serializable

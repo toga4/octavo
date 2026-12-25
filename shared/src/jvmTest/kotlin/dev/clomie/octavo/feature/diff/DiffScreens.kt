@@ -205,7 +205,15 @@ class DiffScreens {
             advance(160)
         },
     ) {
-        DiffScreen(state, onPerform = {}, onBack = {}, onOpenReview = {}, onOpenInBrowser = {}, onCopy = {})
+        DiffScreen(
+            state,
+            onPerform = {},
+            onBack = {},
+            onOpenReview = {},
+            onOpenRecheck = {},
+            onOpenInBrowser = {},
+            onCopy = {},
+        )
     }
 
     private fun selected(
@@ -249,6 +257,14 @@ class DiffScreens {
         state: DiffUiState,
         darkTheme: Boolean = true,
     ) = renderScreen(name, darkTheme) {
-        DiffScreen(state, onPerform = {}, onBack = {}, onOpenReview = {}, onOpenInBrowser = {}, onCopy = {})
+        DiffScreen(
+            state,
+            onPerform = {},
+            onBack = {},
+            onOpenReview = {},
+            onOpenRecheck = {},
+            onOpenInBrowser = {},
+            onCopy = {},
+        )
     }
 }
