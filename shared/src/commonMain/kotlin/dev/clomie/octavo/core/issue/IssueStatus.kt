@@ -9,18 +9,22 @@ data class IssueStatus(
     val name: String,
     val stage: Stage,
 ) {
-    val isClosed: Boolean get() = stage == Stage.Completed || stage == Stage.Dropped
+    val isClosed: Boolean get() = stage in setOf(Stage.Completed, Stage.Dropped, Stage.Duplicate)
+
+    /** 選ぶには、元の Issue を指定する必要がある */
+    val isDuplicate: Boolean get() = stage == Stage.Duplicate
 
     /** 作業の進み具合。状態の名前は持ち主が変えられるため、アイコンと色はこの値で選ぶ */
-    enum class Stage { Draft, Backlog, Planned, Started, Finishing, Completed, Dropped }
+    enum class Stage { Draft, Backlog, Planned, Started, Finishing, Completed, Dropped, Duplicate }
 
     companion object {
         private val Open = IssueStatus(id = null, "Open", Stage.Backlog)
         private val Completed = IssueStatus(id = null, "Completed", Stage.Completed)
         private val NotPlanned = IssueStatus(id = null, "Not planned", Stage.Dropped)
+        private val Duplicate = IssueStatus(id = null, "Duplicate", Stage.Duplicate)
 
         /** 細かい状態を読めないか選べないときに使う、開いているか閉じているかだけの状態 */
-        val Basic: List<IssueStatus> = listOf(Open, Completed, NotPlanned)
+        val Basic: List<IssueStatus> = listOf(Open, Completed, NotPlanned, Duplicate)
 
         /** GraphQL の `state` と `stateReason` が表す状態 */
         fun of(
@@ -30,7 +34,7 @@ data class IssueStatus(
             when {
                 state == "OPEN" -> Open
                 reason == "NOT_PLANNED" -> NotPlanned
-                reason == "DUPLICATE" -> IssueStatus(id = null, "Duplicate", Stage.Dropped)
+                reason == "DUPLICATE" -> Duplicate
                 else -> Completed
             }
     }
@@ -47,9 +51,6 @@ class IssueStatusNode(
     private val name: String,
     private val category: Category,
 ) {
-    /** 選ぶには、元の Issue を指定する必要がある */
-    val isDuplicate: Boolean get() = category.key == "duplicate"
-
     private val isStarted: Boolean get() = category.key == "started"
 
     /** [all] は、同じ持ち主が使うすべての状態を、GitHub が見せる順に並べたもの */
@@ -57,6 +58,8 @@ class IssueStatusNode(
         val stage =
             when {
                 category.key == "completed" -> IssueStatus.Stage.Completed
+
+                category.key == "duplicate" -> IssueStatus.Stage.Duplicate
 
                 category.state == "CLOSED" -> IssueStatus.Stage.Dropped
 

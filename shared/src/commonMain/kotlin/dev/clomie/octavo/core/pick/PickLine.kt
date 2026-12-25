@@ -84,9 +84,7 @@ fun <T : Choice> PickLine(
     content: @Composable (button: @Composable () -> Unit) -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    var width by remember { mutableStateOf(0.dp) }
-    val density = LocalDensity.current
-    Box(modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) {
+    MeasuredBox(modifier) { width ->
         content {
             if (pick != null) {
                 GlyphButton(Glyph.Add, label, onClick = { isOpen = true }, size = 34.dp, glyphSize = 14.dp)
@@ -94,6 +92,17 @@ fun <T : Choice> PickLine(
         }
         if (pick != null) PickMenu(isOpen, pick, hint, width, onClose = { isOpen = false }, item)
     }
+}
+
+/** 自分の幅を [content] に渡す。[PickMenu] を、開くボタンのある行と同じ幅にするために使う */
+@Composable
+fun MeasuredBox(
+    modifier: Modifier = Modifier,
+    content: @Composable (width: Dp) -> Unit,
+) {
+    var width by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    Box(modifier.onSizeChanged { width = with(density) { it.width.toDp() } }) { content(width) }
 }
 
 /** 押したボタンから開く、[width] の幅の一覧。ボタンと同じ親の中に置く。[hint] は検索欄に薄く見せる文である */
