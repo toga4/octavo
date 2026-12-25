@@ -40,6 +40,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.editor.rememberEditorSize
 
 @Composable
 fun DiffRoute(
@@ -137,20 +138,38 @@ private fun DiffBody(
     val anchor = state.selectionAnchor
     // 一覧に戻るたびに、新しい選択を始める。選んだ文字は、入力欄へ入れるために、一覧と入力欄が共有する
     val textSelection = remember { SelectionState() }
+    val editorSize = if (anchor == null) null else rememberEditorSize()
+    // 入力欄を広げている間は、差分を隠す。見ていた位置は listState に残る
+    val showsDiff = editorSize?.isExpanded != true
     Column(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        TitleBar(state, onBack)
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-        Box(Modifier.weight(1f)) {
-            FileList(state, listState, textSelection, onPerform, onOpenInBrowser, onCopy)
-            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-            if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
+        if (showsDiff) {
+            TitleBar(state, onBack)
+            HorizontalDivider(color = OctavoTheme.colors.line)
         }
-        if (anchor != null) NoteEditor(anchor, draft, state.isSavingNote, textSelection, onPerform)
+        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+        if (showsDiff) {
+            Box(Modifier.weight(1f)) {
+                FileList(state, listState, textSelection, onPerform, onOpenInBrowser, onCopy)
+                if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+                if (anchor == null) DiffToolbar(state, listState, onOpenPanel, Modifier.align(Alignment.BottomEnd))
+            }
+        }
+        if (anchor != null && editorSize != null) {
+            NoteEditor(
+                state.selection?.path.orEmpty(),
+                anchor,
+                draft,
+                editorSize,
+                state.isSavingNote,
+                textSelection,
+                rememberCodeMetrics(state.display.codeSize).style,
+                onPerform,
+            )
+        }
     }
 }
 

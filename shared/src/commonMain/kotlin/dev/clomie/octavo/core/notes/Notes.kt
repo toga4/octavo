@@ -20,7 +20,7 @@ data class Note(
     /** コピーして渡したコメントも、読み返せるように残す */
     val isHanded: Boolean = false,
 ) {
-    val range: String get() = if (start == end) "$start" else "$start–$end"
+    val range: String get() = rangeOf(start, end)
 }
 
 /** 端末にあるすべてのコメント */
@@ -55,4 +55,11 @@ data class NoteAnchor(
     val start: Int,
     val end: Int,
     val code: List<String>,
-)
+) {
+    val range: String get() = rangeOf(start, end)
+}
+
+private fun rangeOf(
+    start: Int,
+    end: Int,
+) = if (start == end) "$start" else "$start–$end"
