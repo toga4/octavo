@@ -8,19 +8,19 @@ data class Person(
     /** GitHub に登録した名前。登録していなければ null */
     val name: String?,
     val avatarUrl: String?,
-    /** PR とのかかわり。かかわりが無ければ null */
+    /** PR か Issue とのかかわり。かかわりが無ければ null */
     val role: Role? = null,
 ) {
     val actor: Actor get() = Actor(login, avatarUrl, isPerson = true)
 
     /** 強いかかわりから順に並べる */
-    enum class Role { Author, Reviewer, Participant }
+    enum class Role { PullAuthor, IssueAuthor, Reviewer, Assignee, Participant }
 
     /** 書きかけの名前 [word] の候補になるか */
     fun matches(word: String): Boolean =
         login.startsWith(word, ignoreCase = true) || name?.contains(word, ignoreCase = true) == true
 }
 
-/** [word] の候補を、PR にかかわる人から順に返す */
+/** [word] の候補を、PR か Issue にかかわる人から順に返す */
 fun List<Person>.candidatesFor(word: String): List<Person> =
     filter { it.matches(word) }.sortedBy { it.role?.ordinal ?: Person.Role.entries.size }

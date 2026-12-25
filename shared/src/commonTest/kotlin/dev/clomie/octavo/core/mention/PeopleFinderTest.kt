@@ -17,6 +17,7 @@ class PeopleFinderTest {
     private val requests = mutableListOf<String>()
     private var found = emptyList<Person>()
     private var isOffline = false
+    private var related = RELATED
 
     @Test
     fun putsStrongestRoleFirst() =
@@ -26,7 +27,7 @@ class PeopleFinderTest {
 
             assertEquals(
                 listOf(
-                    "hana-k" to Person.Role.Author,
+                    "hana-k" to Person.Role.PullAuthor,
                     "ren-m" to Person.Role.Reviewer,
                     "sora" to Person.Role.Reviewer,
                     "aoi-s" to Person.Role.Participant,
@@ -36,6 +37,25 @@ class PeopleFinderTest {
                 found.map { it.login to it.role },
             )
             assertEquals(listOf("花", null), found.take(2).map { it.name })
+        }
+
+    @Test
+    fun readsPeopleOfIssue() =
+        runTest {
+            related = RELATED_TO_ISSUE
+
+            finder().find("")
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    "hana-k" to Person.Role.IssueAuthor,
+                    "ren-m" to Person.Role.Assignee,
+                    "aoi-s" to Person.Role.Participant,
+                    "ritsu" to null,
+                ),
+                found.map { it.login to it.role },
+            )
         }
 
     /** 1 文字ごとには探さず、同じ名前は 1 回だけ探す */
@@ -78,7 +98,7 @@ class PeopleFinderTest {
                     MENTIONABLE
                 } else {
                     requests += "related"
-                    RELATED
+                    related
                 }
             }
         return PeopleFinder(PullRequestRef("toga4", "octavo", 42), PeopleApi(gitHub), scope = this) { found = it }
@@ -90,10 +110,17 @@ class PeopleFinderTest {
             {"login": "ritsu", "name": "律"}, {"login": "ren-m", "name": ""}, {"login": "me"}]}}}}"""
 
         // bot とチームは、空の値で返る
-        const val RELATED = """{"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": {
+        const val RELATED = """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {
+            "__typename": "PullRequest",
             "author": {"login": "hana-k", "name": "花"},
             "participants": {"nodes": [{"login": "aoi-s"}, {"login": "hana-k"}, {"login": "ren-m"}, {"login": "me"}]},
             "reviewRequests": {"nodes": [{"requestedReviewer": {"login": "ren-m", "name": ""}}, {"requestedReviewer": {}}]},
             "latestOpinionatedReviews": {"nodes": [{"author": {"login": "sora"}}, {"author": null}]}}}}}"""
+
+        const val RELATED_TO_ISSUE = """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {
+            "__typename": "Issue",
+            "author": {"login": "hana-k"},
+            "participants": {"nodes": [{"login": "aoi-s"}, {"login": "ren-m"}, {"login": "me"}]},
+            "assignees": {"nodes": [{"login": "ren-m"}, {"login": "hana-k"}]}}}}}"""
     }
 }

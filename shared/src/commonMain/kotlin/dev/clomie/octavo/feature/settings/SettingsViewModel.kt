@@ -46,7 +46,7 @@ class SettingsViewModel(
 
 data class SettingsUiState(
     val display: DisplaySettings = DisplaySettings(),
-    /** PR のリンクを、このアプリで開くかどうか */
+    /** PR と Issue のリンクを、このアプリで開くかどうか */
     val opensLinks: Boolean = false,
     val progress: Progress = Progress(),
 )

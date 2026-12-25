@@ -1,0 +1,129 @@
+package dev.clomie.octavo.feature.issue
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.waitForOne
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.time.Instant
+
+@OptIn(ExperimentalTestApi::class)
+class IssueScreenTest {
+    private val todo = IssueStatus("1", "Todo", IssueStatus.Stage.Planned)
+    private val done = IssueStatus("2", "Done", IssueStatus.Stage.Completed)
+    private val issue =
+        Issue(
+            id = "issue",
+            ref = IssueRef("toga4", "octavo", 12),
+            title = "一覧を足す",
+            body = post(0),
+            status = todo,
+            statusChoices = listOf(todo, done),
+            assignees = emptyList(),
+            labels = emptyList(),
+            parent = null,
+            pulls = emptyList(),
+            subIssues =
+                listOf(
+                    RelatedIssue(IssueRef("toga4", "octavo", 13), "1 件を開く", done),
+                    RelatedIssue(IssueRef("hana-k", "sample-app", 5), "API を足す", todo),
+                ),
+            comments = List(20) { post(it + 1) },
+        )
+    private var state by mutableStateOf(IssueUiState(issue.ref, issue))
+    private val performed = mutableListOf<IssueAction>()
+    private val openedIssues = mutableListOf<IssueRef>()
+
+    /** 送った後に、一番下のコメントを見せる */
+    @Test
+    fun sendsCommentAndShowsIt() =
+        runComposeUiTest {
+            showIssue()
+
+            onNodeWithText("コメント").performClick()
+            onNodeWithContentDescription("コメント").performTextInput("直しました")
+            onNodeWithContentDescription("送信").performClick()
+            assertEquals(IssueAction.Send("直しました"), performed.last())
+            state = state.copy(issue = issue.copy(comments = issue.comments + post(21)), sentTo = Recipient.Whole)
+
+            waitForOne(hasText("本文 21"))
+            onNodeWithText("本文 21").assertIsDisplayed()
+            assertEquals(IssueAction.DraftCleared, performed.last())
+        }
+
+    @Test
+    fun changesStatus() =
+        runComposeUiTest {
+            showIssue()
+
+            onNodeWithText("Todo").performClick()
+            waitForOne(hasContentDescription("今の状態"))
+            onNodeWithText("Done").performClick()
+
+            assertEquals(listOf<IssueAction>(IssueAction.SetStatus(done)), performed)
+        }
+
+    /** 別のリポジトリの sub-issue には、リポジトリの名前を付ける */
+    @Test
+    fun foldsAndOpensSubIssues() =
+        runComposeUiTest {
+            showIssue()
+            onNodeWithText("1/2").assertIsDisplayed()
+
+            onNodeWithText("hana-k/sample-app#5").performClick()
+            assertEquals(listOf(IssueRef("hana-k", "sample-app", 5)), openedIssues)
+
+            onNodeWithText("1/2").performClick()
+            onNodeWithText("1 件を開く").assertDoesNotExist()
+            assertEquals(
+                "閉じている",
+                onNodeWithText("1/2").fetchSemanticsNode().config[SemanticsProperties.StateDescription],
+            )
+        }
+
+    private fun ComposeUiTest.showIssue() =
+        setContent {
+            OctavoTheme {
+                IssueScreen(
+                    state = state,
+                    onRefresh = {},
+                    onPerform = { performed += it },
+                    onBack = {},
+                    onOpenIssue = { openedIssues += it },
+                    onOpenPull = {},
+                    onOpenInBrowser = {},
+                    actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                )
+            }
+        }
+
+    private fun post(index: Int) =
+        Post(
+            author = Actor("hana-k", avatarUrl = null, isPerson = true),
+            createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            body = readMarkdown("本文 $index"),
+            reactions = Reactions("post-$index", emptyList(), canReact = false),
+        )
+}

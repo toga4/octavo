@@ -14,6 +14,8 @@ import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffViewModel
+import dev.clomie.octavo.feature.issue.IssueRoute
+import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
@@ -36,6 +38,7 @@ internal fun SignedInApp(container: AppContainer) {
                 is GitHubLink.Pull -> navigator.open(Route.Pull(link.ref))
                 is GitHubLink.Diff -> navigator.openInPull(Route.Diff(link.ref))
                 is GitHubLink.Checks -> navigator.openInPull(Route.Checks(link.ref))
+                is GitHubLink.Issue -> navigator.open(Route.Issue(link.ref))
                 is GitHubLink.Unsupported -> container.platform.openInBrowser(link.url)
             }
         }
@@ -56,6 +59,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Review -> ReviewEntry(route, container, navigator)
             is Route.Talk -> TalkEntry(route, container, navigator)
             is Route.Checks -> ChecksEntry(route, container, navigator)
+            is Route.Issue -> IssueEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
         }
     }
@@ -182,6 +186,23 @@ private fun ChecksEntry(
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun IssueEntry(
+    route: Route.Issue,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    IssueRoute(
+        viewModel = viewModel { IssueViewModel(route.ref, container.issueApi, container.peopleApi) },
+        onBack = navigator::back,
+        onOpenIssue = { navigator.open(Route.Issue(it)) },
+        onOpenPull = { navigator.open(Route.Pull(it)) },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
     )
 }
 

@@ -17,6 +17,7 @@ data class EditableBody(
         internal val idName: String,
     ) {
         Pull("updatePullRequest", "pullRequestId"),
+        Issue("updateIssue", "id"),
         Comment("updateIssueComment", "id"),
         Review("updatePullRequestReview", "pullRequestReviewId"),
         ReviewComment("updatePullRequestReviewComment", "pullRequestReviewCommentId"),

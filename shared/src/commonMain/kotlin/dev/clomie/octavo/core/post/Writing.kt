@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.post
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 
 /** 書いている文の送り先と、送り先ごとの書きかけの文 */
 @Stable
-internal class Writing(
+class Writing internal constructor(
     to: MutableState<Recipient?>,
     private val drafts: SaveableStateHolder,
 ) {
@@ -49,7 +49,7 @@ internal class Writing(
 
 /** [sentTo] への文を送り終えたら、その書きかけの文を消して [onFinish] を呼ぶ */
 @Composable
-internal fun rememberWriting(
+fun rememberWriting(
     sentTo: Recipient?,
     onFinish: () -> Unit,
 ): Writing {
@@ -65,18 +65,18 @@ internal fun rememberWriting(
     return writing
 }
 
-private const val PULL_KEY = "pull"
+private const val WHOLE_KEY = "whole"
 
 /** 端末に残せる形にした送り先。GitHub の ID と重ならない */
 private val Recipient.key: String
     get() =
         when (this) {
-            Recipient.Pull -> PULL_KEY
+            Recipient.Whole -> WHOLE_KEY
             is Recipient.Thread -> "thread:$id"
         }
 
 private val RecipientSaver =
     Saver<Recipient?, String>(
         save = { it?.key },
-        restore = { if (it == PULL_KEY) Recipient.Pull else Recipient.Thread(it.removePrefix("thread:")) },
+        restore = { if (it == WHOLE_KEY) Recipient.Whole else Recipient.Thread(it.removePrefix("thread:")) },
     )

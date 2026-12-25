@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -50,6 +51,11 @@ sealed interface Route : NavKey {
         /** 開く前に見ていたコミット */
         val commit: String,
     ) : InPull
+
+    @Serializable
+    data class Issue(
+        val ref: IssueRef,
+    ) : Route
 
     @Serializable
     data object Settings : Route

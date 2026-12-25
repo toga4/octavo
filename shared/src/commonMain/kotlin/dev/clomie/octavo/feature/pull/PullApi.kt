@@ -19,6 +19,8 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.toggleTask
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -50,7 +52,7 @@ data class Pull(
     val isReviewSatisfied: Boolean?,
     val unresolvedThreads: PartialCount,
     val commits: Int,
-    val labels: List<PullLabel>,
+    val labels: List<Label>,
     val canUpdate: Boolean,
     /** 自分が作った PR */
     val isMine: Boolean,
@@ -164,7 +166,7 @@ class PullApi(
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
-                  labels(first: 100) { ${Nodes.PAGE_INFO} nodes { name color } }
+                  ${LabelNode.FIELDS}
                   commits { totalCount }
                   lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
@@ -258,13 +260,7 @@ private class PullNode(
         title = title,
         body = readMarkdown(bodyHTML),
         reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
-        state =
-            when {
-                state == "MERGED" -> PullState.Merged
-                state == "CLOSED" -> PullState.Closed
-                isDraft -> PullState.Draft
-                else -> PullState.Open
-            },
+        state = PullState.of(state, isDraft),
         author = author?.toActor() ?: Actor.Ghost,
         createdAt = createdAt,
         head = headRefName,
@@ -277,19 +273,12 @@ private class PullNode(
         isReviewSatisfied = reviewDecision?.let { it == "APPROVED" },
         unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
         commits = commits.totalCount,
-        // 1 ページに収まらないほど多いラベルは、並べても読めないため捨てる
-        labels = labels?.firstPage().orEmpty().map { PullLabel(it.name, LabelColor.parse(it.color)) },
+        labels = LabelNode.toLabels(labels),
         canUpdate = viewerCanUpdate,
         isMine = viewerDidAuthor,
         headCommit = headRefOid,
     )
 }
-
-@Serializable
-private class LabelNode(
-    val name: String,
-    val color: String,
-)
 
 @Serializable
 private class Count(

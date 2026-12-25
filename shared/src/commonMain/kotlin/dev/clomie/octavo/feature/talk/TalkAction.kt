@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.talk
 
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 会話の画面での操作 */
@@ -35,15 +37,4 @@ sealed interface TalkAction {
 
     /** [TalkUiState.sentTo] を受けて、書きかけの文を空にした */
     data object DraftCleared : TalkAction
-}
-
-/** 書いた文を送る先 */
-sealed interface Recipient {
-    /** PR 全体 */
-    data object Pull : Recipient
-
-    /** コードへのコメントの会話 [id] への返信 */
-    data class Thread(
-        val id: String,
-    ) : Recipient
 }

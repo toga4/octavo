@@ -1,0 +1,70 @@
+package dev.clomie.octavo.core.post
+
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.reaction.ReactionGroupNode
+import dev.clomie.octavo.core.reaction.Reactions
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
+import kotlin.time.Instant
+
+/** 1 人が書いた文。PR や Issue のコメントと、レビューに添えた文 */
+data class Post(
+    val author: Actor,
+    val createdAt: Instant,
+    val body: List<MarkdownBlock>,
+    val reactions: Reactions,
+    /** 本文を変えられないときは null */
+    val editableBody: EditableBody? = null,
+    /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
+    val isPending: Boolean = false,
+)
+
+/** PR か Issue [subjectId] の全体に、コメントを付ける */
+suspend fun GitHubClient.addComment(
+    subjectId: String,
+    text: String,
+) = mutate("addComment") {
+    put("subjectId", subjectId)
+    put("body", text)
+}
+
+/** GraphQL のコメント。PR や Issue 全体へのコメント・レビューに添えた文・コードへのコメントを受け取る */
+@Serializable
+class PostNode(
+    val id: String,
+    private val author: ActorNode? = null,
+    private val createdAt: Instant,
+    val bodyHTML: String,
+    /** GitHub が畳んで見せるコメント */
+    val isMinimized: Boolean,
+    private val viewerCanUpdate: Boolean,
+    private val viewerCanReact: Boolean,
+    private val reactionGroups: List<ReactionGroupNode>? = null,
+    /** レビューと、コードへのコメントだけが持つ */
+    private val state: String? = null,
+    /** コードへのコメントだけが持つ */
+    val diffHunk: String? = null,
+) {
+    fun toPost(kind: EditableBody.Kind) =
+        Post(
+            author = author?.toActor() ?: Actor.Ghost,
+            createdAt = createdAt,
+            body = readMarkdown(bodyHTML),
+            reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
+            editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
+            isPending = state == "PENDING",
+        )
+
+    companion object {
+        const val FIELDS =
+            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate " +
+                ReactionGroupNode.FIELDS
+        const val FIELDS_IN_REVIEW = "$FIELDS state"
+        const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"
+    }
+}

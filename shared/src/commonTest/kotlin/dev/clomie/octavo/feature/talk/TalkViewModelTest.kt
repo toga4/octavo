@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.Progress
@@ -288,7 +290,8 @@ class TalkViewModelTest : ViewModelTest() {
                 "repository": {"mentionableUsers": {"nodes": [{"login": "ritsu"}]}}}}"""
         const val RELATED =
             """{"data": {"viewer": {"login": "me"},
-                "repository": {"pullRequest": {"author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
+                "repository": {"issueOrPullRequest": {"__typename": "PullRequest",
+                    "author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
         val Mutation = Regex("(add|remove)Reaction")
         val Body = Regex(""""body":"([^"]*)"""")
     }

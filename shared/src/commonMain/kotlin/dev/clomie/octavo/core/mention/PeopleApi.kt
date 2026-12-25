@@ -1,8 +1,9 @@
 package dev.clomie.octavo.core.mention
 
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.graphql
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -10,8 +11,8 @@ import kotlinx.serialization.json.put
 class PeopleApi(
     private val gitHub: GitHubClient,
 ) {
-    /** PR の作者・レビュアー・会話に参加した人。同じ人は、いちばん強いかかわりだけを残し、自分を除く */
-    suspend fun related(ref: PullRequestRef): List<Person> {
+    /** PR か Issue の作者・レビュアー・担当者・会話に参加した人。同じ人は、いちばん強いかかわりだけを残し、自分を除く */
+    suspend fun related(ref: ItemRef): List<Person> {
         val data =
             gitHub
                 .graphql<RelatedData>(RELATED_QUERY) {
@@ -19,20 +20,21 @@ class PeopleApi(
                     put("repo", ref.repo)
                     put("number", ref.number)
                 }.complete()
-        val pull = data.repository.pullRequest
+        val item = data.repository.issueOrPullRequest
         val reviewers =
-            pull.reviewRequests
+            item.reviewRequests
                 ?.nodes
                 .orEmpty()
                 .map { it.requestedReviewer } +
-                pull.latestOpinionatedReviews
+                item.latestOpinionatedReviews
                     ?.nodes
                     .orEmpty()
                     .map { it.author }
         return listOf(
-            Person.Role.Author to listOf(pull.author),
+            (if (item.isPull) Person.Role.PullAuthor else Person.Role.IssueAuthor) to listOf(item.author),
             Person.Role.Reviewer to reviewers,
-            Person.Role.Participant to pull.participants.nodes,
+            Person.Role.Assignee to item.assignees?.nodes.orEmpty(),
+            Person.Role.Participant to item.participants.nodes,
         ).flatMap { (role, people) -> people.mapNotNull { it?.toPerson(role) } }
             .distinctBy { it.login }
             .filter { it.login != data.viewer.login }
@@ -40,7 +42,7 @@ class PeopleApi(
 
     /** リポジトリでメンションできる人のうち、名前が [word] に合う人 */
     suspend fun search(
-        ref: PullRequestRef,
+        ref: ItemRef,
         word: String,
     ): List<Person> =
         gitHub
@@ -62,11 +64,19 @@ class PeopleApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               viewer { login }
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
-                  author { $PERSON }
-                  participants(first: 50) { nodes { $PERSON } }
-                  reviewRequests(first: 50) { nodes { requestedReviewer { $PERSON } } }
-                  latestOpinionatedReviews(first: 50) { nodes { author { $PERSON } } }
+                issueOrPullRequest(number: ${'$'}number) {
+                  __typename
+                  ... on PullRequest {
+                    author { $PERSON }
+                    participants(first: 50) { nodes { $PERSON } }
+                    reviewRequests(first: 50) { nodes { requestedReviewer { $PERSON } } }
+                    latestOpinionatedReviews(first: 50) { nodes { author { $PERSON } } }
+                  }
+                  ... on Issue {
+                    author { $PERSON }
+                    participants(first: 50) { nodes { $PERSON } }
+                    assignees(first: 50) { nodes { $PERSON } }
+                  }
                 }
               }
             }
@@ -90,16 +100,20 @@ private class RelatedData(
 
 @Serializable
 private class RelatedRepository(
-    val pullRequest: RelatedPull,
+    val issueOrPullRequest: RelatedItem,
 )
 
 @Serializable
-private class RelatedPull(
+private class RelatedItem(
+    @SerialName("__typename") private val type: String,
     val author: PersonNode? = null,
     val participants: People<PersonNode>,
     val reviewRequests: People<RequestNode>? = null,
     val latestOpinionatedReviews: People<ReviewNode>? = null,
-)
+    val assignees: People<PersonNode>? = null,
+) {
+    val isPull: Boolean get() = type == "PullRequest"
+}
 
 @Serializable
 private class RequestNode(

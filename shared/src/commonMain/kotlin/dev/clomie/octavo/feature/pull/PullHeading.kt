@@ -18,44 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.time.toAgoText
-import kotlin.time.Instant
-
-/** 状態・作成者・作成した時刻 */
-@Composable
-internal fun IdentityLine(
-    pull: Pull,
-    isChanging: Boolean,
-    onChangeState: (PullChange) -> Unit,
-    now: Instant,
-) {
-    val type = OctavoTheme.type
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp),
-    ) {
-        StateBadge(pull, isChanging, onChangeState)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f, fill = false),
-        ) {
-            Avatar(pull.author)
-            Text(pull.author.name, style = type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(
-            (now - pull.createdAt).toAgoText(),
-            style = type.label.copy(fontWeight = FontWeight.Normal),
-            color = OctavoTheme.colors.subtle,
-            maxLines = 1,
-        )
-    }
-}
 
 /** マージの向きと、変更の量 */
 @Composable

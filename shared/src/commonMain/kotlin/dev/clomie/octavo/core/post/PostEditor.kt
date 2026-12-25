@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.post
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,9 +47,9 @@ import dev.clomie.octavo.core.mention.ListPlace
 import dev.clomie.octavo.core.mention.MentionBox
 import dev.clomie.octavo.core.mention.Person
 
-/** GitHub に送る文を書く。[replyTo] は返信する相手のコメントで、PR 全体へのコメントでは null */
+/** GitHub に送る文を書く。[replyTo] は返信する相手のコメントで、PR や Issue 全体へのコメントでは null */
 @Composable
-internal fun TalkEditor(
+fun PostEditor(
     replyTo: Post?,
     size: EditorSize,
     canSend: Boolean,
@@ -109,9 +109,9 @@ private fun RepliedPost(
     ) { MarkdownView(post.body, actions) }
 }
 
-/** PR 全体へのコメントを書き始める、画面の下のボタン */
+/** PR や Issue 全体へのコメントを書き始める、画面の下のボタン */
 @Composable
-internal fun WriteBar(
+fun WriteBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

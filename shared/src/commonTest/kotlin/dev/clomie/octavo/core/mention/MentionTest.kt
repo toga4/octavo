@@ -42,7 +42,7 @@ class MentionTest {
                 person("ritsu", "律"),
                 person("aoi-s", "葵", Person.Role.Participant),
                 person("ren-m", "蓮", Person.Role.Reviewer),
-                person("hana-k", null, Person.Role.Author),
+                person("hana-k", null, Person.Role.PullAuthor),
             )
 
         assertEquals(listOf("hana-k", "ren-m", "aoi-s", "ritsu"), people.candidatesFor("").map { it.login })

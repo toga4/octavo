@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -253,7 +255,7 @@ class PullScreens {
                 "wontfix" to "ffffff",
                 "darkest" to "000000",
                 "色が読めない" to "red",
-            ).map { (name, color) -> PullLabel(name, LabelColor.parse(color)) }
+            ).map { (name, color) -> Label(name, LabelColor.parse(color)) }
 
         val REACTIONS =
             Reactions(

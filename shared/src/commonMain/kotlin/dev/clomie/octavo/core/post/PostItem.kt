@@ -1,0 +1,62 @@
+package dev.clomie.octavo.core.post
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.ReactionRow
+import dev.clomie.octavo.core.time.toAgoText
+import kotlin.time.Instant
+
+/** 書いた人・文・リアクション。[buttons] は、リアクションと同じ行の右端に置く */
+@Composable
+fun PostItem(
+    post: Post,
+    onToggleTask: (Int) -> Unit,
+    onSetReaction: (ReactionKind, Boolean) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
+    modifier: Modifier = Modifier,
+    buttons: @Composable () -> Unit = {},
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
+        Avatar(post.author, Modifier.padding(top = 1.dp), size = 20.dp)
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(post.author.name, style = OctavoTheme.type.label, modifier = Modifier.alignByBaseline())
+                Text(
+                    (now - post.createdAt).toAgoText(),
+                    style = OctavoTheme.type.meta,
+                    color = OctavoTheme.colors.subtle,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                if (post.isPending) PendingMark(Modifier.alignByBaseline())
+            }
+            MarkdownView(
+                post.body,
+                actions,
+                onToggleTask = onToggleTask.takeIf { post.editableBody != null },
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f))
+                buttons()
+            }
+        }
+    }
+}
+
+/** まだ送っていないレビューに入っていることを示す */
+@Composable
+private fun PendingMark(modifier: Modifier = Modifier) {
+    Text("送信前", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
+}
