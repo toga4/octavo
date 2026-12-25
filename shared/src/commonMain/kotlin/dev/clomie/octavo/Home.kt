@@ -1,0 +1,68 @@
+package dev.clomie.octavo
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.SectionBar
+import dev.clomie.octavo.core.design.SectionItem
+import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.feature.issues.IssuesRoute
+import dev.clomie.octavo.feature.issues.IssuesViewModel
+import dev.clomie.octavo.feature.pulls.PullsRoute
+import dev.clomie.octavo.feature.pulls.PullsViewModel
+
+private enum class HomeSection { Pulls, Issues }
+
+private val Sections =
+    listOf(
+        SectionItem(HomeSection.Pulls, "PR", Glyph.Open),
+        SectionItem(HomeSection.Issues, "Issue", Glyph.Issue),
+    )
+
+/** 最初の画面。PR の一覧と Issue の一覧を、下のタブで切り替える */
+@Composable
+internal fun Home(
+    container: AppContainer,
+    onOpen: (ItemRef) -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var section by rememberSaveable { mutableStateOf(HomeSection.Pulls) }
+    // 切り替えて戻ったときに、上のタブと、見ていた位置を保つ
+    val holder = rememberSaveableStateHolder()
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            holder.SaveableStateProvider(section.name) {
+                when (section) {
+                    HomeSection.Pulls -> {
+                        PullsRoute(
+                            viewModel {
+                                PullsViewModel(container.pullsApi, container.notes, container.pullFilter)
+                            },
+                            onOpen,
+                            onOpenSettings,
+                        )
+                    }
+
+                    HomeSection.Issues -> {
+                        IssuesRoute(
+                            viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
+                            onOpen,
+                            onOpenSettings,
+                        )
+                    }
+                }
+            }
+        }
+        SectionBar(Sections, section, onSelect = { section = it })
+    }
+}

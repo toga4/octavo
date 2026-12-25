@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.pulls
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -64,30 +66,29 @@ class PullsViewModelTest : ViewModelTest() {
             assertEquals(1, state.lists?.mine?.size)
         }
 
-    /** 絞っても、読んだ一覧は残し、外せばすぐに見せる */
     @Test
-    fun filtersShownLists() =
+    fun changesFilter() =
         runTest {
             val viewModel = viewModel()
-            viewModel.refresh(byUser = false)
-            val _ = viewModel.state.first { it.lists != null && it.progress == Progress() }
-            val other = PullScope("nagi")
+            val nagi = RepositoryScope("nagi")
 
-            viewModel.changeFilter { it.toggle(other, repos = emptyList()) }
+            viewModel.changeFilter { it.toggle(nagi, repos = emptyList()) }
+
             val filtered = viewModel.state.first { it.filter.scopes.isNotEmpty() }
-            assertEquals(0, filtered.shownLists?.mine?.size)
-            assertEquals(1, filtered.lists?.mine?.size)
-
-            viewModel.changeFilter { it.remove(other) }
-            val all = viewModel.state.first { it.filter.scopes.isEmpty() }
-            assertEquals(1, all.shownLists?.mine?.size)
+            assertEquals(listOf(nagi), filtered.filter.scopes)
         }
 
     private suspend fun viewModel() =
         PullsViewModel(
             PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
             JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
-            JsonFile(FakeFileSystem(), "/data".toPath(), "pull-filter.json", serializer<PullFilter>(), PullFilter()),
+            JsonFile(
+                FakeFileSystem(),
+                "/data".toPath(),
+                "pull-filter.json",
+                serializer<RepositoryFilter>(),
+                RepositoryFilter(),
+            ),
         )
 
     private companion object {

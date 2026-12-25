@@ -2,33 +2,62 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalSerializationApi::class)
 class RouteTest {
+    private val json = Json { serializersModule = RouteConfiguration.serializersModule }
+    private val serializer = PolymorphicSerializer(NavKey::class)
+    private val pull = PullRequestRef("toga4", "octavo", 42)
+    private val routes =
+        listOf(
+            Route.Home,
+            Route.Pull(pull),
+            Route.Diff(pull),
+            Route.Diff(pull, DiffPosition("a.kt", line = 3)),
+            Route.Checks(pull),
+            Route.Talk(pull),
+            Route.Review(pull, "head"),
+            Route.Issue(IssueRef("toga4", "octavo", 7)),
+            Route.Settings,
+        )
+
     /** 登録が漏れた画面は、開いたままアプリを離れたときに保存に失敗し、アプリが落ちる */
     @Test
     fun savesAndRestoresEveryRoute() {
-        val ref = PullRequestRef("toga4", "octavo", 42)
-        val routes =
-            listOf(
-                Route.Pulls,
-                Route.Pull(ref),
-                Route.Diff(ref),
-                Route.Diff(ref, DiffPosition("a.kt", line = 3)),
-                Route.Checks(ref),
-                Route.Talk(ref),
-                Route.Review(ref, "head"),
-                Route.Settings,
-            )
-        val json = Json { serializersModule = RouteConfiguration.serializersModule }
-        val serializer = PolymorphicSerializer(NavKey::class)
-
         for (route in routes) {
             assertEquals(route, json.decodeFromString(serializer, json.encodeToString(serializer, route)))
         }
+        val all =
+            Route
+                .serializer()
+                .descriptor
+                .getElementDescriptor(1)
+                .elementNames
+        assertEquals(all.toSet(), routes.map(::storedName).toSet())
     }
+
+    /** 前の版が保存した画面の場所を読めないと、アプリを更新した後に落ちる。画面の名前を変えても、保存する名前は変えない */
+    @Test
+    fun keepsStoredNames() {
+        val names = listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Issue", "Settings")
+
+        assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
+    }
+
+    private fun storedName(route: Route): String =
+        json
+            .encodeToJsonElement(serializer, route)
+            .jsonObject
+            .getValue("type")
+            .jsonPrimitive.content
 }

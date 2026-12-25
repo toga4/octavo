@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.pulls
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -16,7 +17,7 @@ import kotlinx.coroutines.launch
 class PullsViewModel(
     private val api: PullsApi,
     private val notes: JsonFile<Notes>,
-    private val filter: JsonFile<PullFilter>,
+    private val filter: JsonFile<RepositoryFilter>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullsUiState())
     val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
@@ -40,7 +41,8 @@ class PullsViewModel(
             loadStatuses(lists)
         }
 
-    fun changeFilter(transform: (PullFilter) -> PullFilter) = tasks.runAlongside { filter.update(transform) }
+    fun changeFilter(transform: (RepositoryFilter) -> RepositoryFilter) =
+        tasks.runAlongside { filter.update(transform) }
 
     private suspend fun loadStatuses(lists: PullLists) =
         coroutineScope {
@@ -62,16 +64,8 @@ data class PullsUiState(
     val lists: PullLists? = null,
     val statuses: Map<String, PullStatus> = emptyMap(),
     val notes: Notes = Notes(),
-    val filter: PullFilter = PullFilter(),
+    val filter: RepositoryFilter = RepositoryFilter(),
     val progress: Progress = Progress(),
 ) {
     val error: String? get() = progress.error ?: lists?.error
-
-    /** [filter] で絞った一覧 */
-    val shownLists: PullLists?
-        get() =
-            lists?.copy(
-                mine = lists.mine.filter { filter.shows(it.ref) },
-                requested = lists.requested.filter { filter.shows(it.ref) },
-            )
 }

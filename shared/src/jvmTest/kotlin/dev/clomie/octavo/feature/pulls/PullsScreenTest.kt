@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.listing.RepositoryScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -139,7 +140,7 @@ class PullsScreenTest {
             onNode(isToggleable() and hasText("api")).assertDoesNotExist()
             onNode(hasText("nagi/api")).performClick()
             waitForIdle()
-            assertEquals(listOf(PullScope("toga4", "octavo")), state.filter.scopes)
+            assertEquals(listOf(RepositoryScope("toga4", "octavo")), state.filter.scopes)
             assertFalse(exists("案件 201"))
         }
 

@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
@@ -13,9 +14,9 @@ import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.IssueApi
+import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
-import dev.clomie.octavo.feature.pulls.PullFilter
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
@@ -37,6 +38,7 @@ class AppContainer(
     val diffApi = DiffApi(gitHub)
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
+    val issuesApi = IssuesApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
@@ -60,13 +62,18 @@ class AppContainer(
         JsonFile(platform.fileSystem, platform.dataDirectory, "notes.json", serializer<Notes>(), default = Notes())
 
     /** PR の一覧で選んだ、organization とリポジトリ */
-    val pullFilter =
+    val pullFilter = repositoryFilter("pull-filter.json")
+
+    /** Issue の一覧で選んだ、organization とリポジトリ */
+    val issueFilter = repositoryFilter("issue-filter.json")
+
+    private fun repositoryFilter(name: String) =
         JsonFile(
             platform.fileSystem,
             platform.dataDirectory,
-            "pull-filter.json",
-            serializer<PullFilter>(),
-            default = PullFilter(),
+            name,
+            serializer<RepositoryFilter>(),
+            default = RepositoryFilter(),
         )
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
@@ -79,6 +86,7 @@ class AppContainer(
         displaySettings.load()
         notes.load()
         pullFilter.load()
+        issueFilter.load()
         session.restore()
     }
 

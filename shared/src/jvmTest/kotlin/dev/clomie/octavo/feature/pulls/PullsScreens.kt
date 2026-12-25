@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
@@ -135,7 +137,7 @@ class PullsScreens {
                                 item(77, "設定画面の入力欄に、保存前の確認を足す", 2.days, "nagi/web"),
                     )
                 },
-            filter = PullFilter(listOf(PullScope("nagi", "api"), PullScope("toga4"))),
+            filter = RepositoryFilter(listOf(RepositoryScope("nagi", "api"), RepositoryScope("toga4"))),
         )
 
     private companion object {

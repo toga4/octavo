@@ -2,12 +2,12 @@ package dev.clomie.octavo.core.storage
 
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
-import dev.clomie.octavo.feature.pulls.PullFilter
-import dev.clomie.octavo.feature.pulls.PullScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -91,12 +91,12 @@ class StoredFormatTest {
             val filter =
                 read(
                     "pull-filter.json",
-                    serializer<PullFilter>(),
+                    serializer<RepositoryFilter>(),
                     """{"scopes":[{"owner":"nagi"},{"owner":"toga4","repo":"octavo"}]}""",
-                    default = PullFilter(),
+                    default = RepositoryFilter(),
                 )
 
-            assertEquals(PullFilter(listOf(PullScope("nagi"), PullScope("toga4", "octavo"))), filter)
+            assertEquals(RepositoryFilter(listOf(RepositoryScope("nagi"), RepositoryScope("toga4", "octavo"))), filter)
         }
 
     private suspend fun <T> read(

@@ -7,6 +7,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +18,8 @@ import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
+import dev.clomie.octavo.feature.issues.issueStatusesResponse
+import dev.clomie.octavo.feature.issues.issuesResponse
 import dev.clomie.octavo.feature.pull.MergeAnswer
 import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
@@ -371,6 +374,56 @@ abstract class AppTest {
             onNodeWithContentDescription("ブラウザで開く").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.opened)
+        }
+
+    /** 下のタブで切り替えて戻っても、それぞれの一覧で選んだ種類を保つ */
+    @Test
+    fun switchesBetweenPullsAndIssues() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            "issue(number" in body -> {
+                                if ("planningStatuses" in
+                                    body
+                                ) {
+                                    statusResponse()
+                                } else {
+                                    issueResponse()
+                                }
+                            }
+
+                            "is:issue" in body -> {
+                                issuesResponse()
+                            }
+
+                            "planningStatuses" in body -> {
+                                issueStatusesResponse()
+                            }
+
+                            else -> {
+                                PULLS
+                            }
+                        },
+                    )
+                }
+            setContent { App(AppContainer(platform)) }
+            waitForOne(hasText("差分を読みやすくする"))
+            onNodeWithText("レビュー依頼", substring = true).performClick()
+
+            onNodeWithText("Issue").performClick()
+            waitForOne(hasContentDescription("In review"))
+            onNodeWithText("一覧を足す").performClick()
+            waitForOne(hasText("In progress"))
+            // 下のタブは、一覧だけに出す
+            onNodeWithText("PR").assertDoesNotExist()
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasContentDescription("In review"))
+            onNodeWithText("PR").performClick()
+
+            waitForOne(hasText("レビュー依頼", substring = true) and isSelected())
         }
 
     @Test

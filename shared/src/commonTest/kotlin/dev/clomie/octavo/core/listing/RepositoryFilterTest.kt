@@ -1,30 +1,28 @@
-package dev.clomie.octavo.feature.pulls
+package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.Instant
 
-class PullFilterTest {
-    private val nagi = PullScope("nagi")
-    private val api = PullScope("nagi", "api")
-    private val web = PullScope("nagi", "web")
-    private val octavo = PullScope("toga4", "octavo")
+class RepositoryFilterTest {
+    private val nagi = RepositoryScope("nagi")
+    private val api = RepositoryScope("nagi", "api")
+    private val web = RepositoryScope("nagi", "web")
+    private val octavo = RepositoryScope("toga4", "octavo")
     private val repos = listOf("api", "web")
 
     @Test
     fun showsEverythingWhenNothingIsPicked() {
-        assertTrue(PullFilter().shows(PullRequestRef("nagi", "api", 1)))
+        assertTrue(RepositoryFilter().shows(PullRequestRef("nagi", "api", 1)))
     }
 
     /** organization を選ぶと、選んだ後に増えたリポジトリも見せる */
     @Test
     fun showsEveryRepositoryOfOwner() {
-        val filter = PullFilter(listOf(octavo)).toggle(nagi, repos)
+        val filter = RepositoryFilter(listOf(octavo)).toggle(nagi, repos)
 
         assertTrue(filter.shows(PullRequestRef("nagi", "new", 1)))
         assertTrue(filter.shows(PullRequestRef("toga4", "octavo", 1)))
@@ -33,7 +31,7 @@ class PullFilterTest {
 
     @Test
     fun picksSeveralRepositories() {
-        val filter = PullFilter().toggle(api, repos).toggle(octavo, listOf("octavo"))
+        val filter = RepositoryFilter().toggle(api, repos).toggle(octavo, listOf("octavo"))
 
         assertEquals(listOf(api, octavo), filter.scopes)
         assertEquals(listOf(octavo), filter.toggle(api, repos).scopes)
@@ -41,25 +39,21 @@ class PullFilterTest {
 
     @Test
     fun replacesRepositoriesWithOwner() {
-        assertEquals(listOf(octavo, nagi), PullFilter(listOf(api, octavo)).toggle(nagi, repos).scopes)
+        assertEquals(listOf(octavo, nagi), RepositoryFilter(listOf(api, octavo)).toggle(nagi, repos).scopes)
     }
 
     /** organization を選んだまま 1 つを外すと、残りのリポジトリを選んだことになる */
     @Test
     fun excludesOneRepositoryFromOwner() {
-        assertEquals(listOf(web, octavo), PullFilter(listOf(nagi, octavo)).toggle(api, repos).scopes)
+        assertEquals(listOf(web, octavo), RepositoryFilter(listOf(nagi, octavo)).toggle(api, repos).scopes)
     }
 
     /** 選んだまま PR が無くなったリポジトリも、外せるように並べる */
     @Test
     fun listsOwnersOfPullsAndPickedScopes() {
-        val lists =
-            PullLists(
-                mine = listOf(item("toga4", "octavo"), item("nagi", "web")),
-                requested = listOf(item("nagi", "api")),
-            )
+        val items = listOf(item("toga4", "octavo"), item("nagi", "web"), item("nagi", "api"))
 
-        val owners = lists.owners(PullFilter(listOf(PullScope("nagi", "old"), PullScope("gone"))))
+        val owners = items.owners(RepositoryFilter(listOf(RepositoryScope("nagi", "old"), RepositoryScope("gone"))))
 
         assertEquals(
             listOf("gone" to emptyList(), "nagi" to listOf("api", "old", "web"), "toga4" to listOf("octavo")),
@@ -70,15 +64,9 @@ class PullFilterTest {
     private fun item(
         owner: String,
         repo: String,
-    ) = PullItem(
-        id = "$owner/$repo",
-        ref = PullRequestRef(owner, repo, 1),
-        owner = Actor(owner, avatarUrl = null, isPerson = true),
-        title = "",
-        isDraft = false,
-        author = Actor.Ghost,
-        reviewers = emptyList(),
-        unresolvedThreads = PartialCount(0),
-        updatedAt = Instant.fromEpochSeconds(0),
-    )
+    ) = object : ListedItem {
+        override val id = "$owner/$repo"
+        override val ref = PullRequestRef(owner, repo, 1)
+        override val owner = Actor(owner, avatarUrl = null, isPerson = true)
+    }
 }
