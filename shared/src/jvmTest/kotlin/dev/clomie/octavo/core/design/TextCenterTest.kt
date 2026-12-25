@@ -17,6 +17,7 @@ import org.jetbrains.skia.Bitmap
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** アイコンと文字を行の中心にそろえて並べたときに、ずれて見えないことを、描いた画素で確かめる */
 class TextCenterTest {
@@ -81,7 +82,8 @@ class TextCenterTest {
             }
         }
 
-        assertEquals(gaps[1], gaps[0])
+        val (written, hint) = gaps
+        assertTrue(abs(written - hint) <= EDGE_GAP, "書いた文字が $written dp、見せる文が $hint dp ずれている")
         assertEquals(emptyList(), gaps.filter { abs(it) > ALLOWED_GAP })
     }
 
@@ -122,5 +124,8 @@ class TextCenterTest {
 
         /** 見分けられないずれ (dp)。画素に丸めるため、0 にはならない */
         const val ALLOWED_GAP = 0.5f
+
+        /** 色の薄い文字では縁の 1 画素を数えないことがあり、その分だけ中心が動く (dp) */
+        const val EDGE_GAP = 0.25f
     }
 }
