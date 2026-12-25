@@ -3,14 +3,14 @@ package dev.clomie.octavo.feature.talk
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.EditableBody
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.MarkdownTask
+import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
-import dev.clomie.octavo.core.markdown.untoggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,13 +28,16 @@ class TalkViewModel(
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
+    private val changes =
+        InstantChanges(tasks, load = { api.load(ref) }) { talks -> mutableState.update { it.copy(talks = talks) } }
+
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
     /** [byUser] が false のときは、表示中の会話を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.talks == null) {
-            reload()
+            changes.reload()
         }
 
     fun perform(action: TalkAction) {
@@ -53,37 +56,21 @@ class TalkViewModel(
     ) {
         val target = post.editableBody ?: return
         // 画面が描き直す前に続けて押すと、[post] は前に押す前の内容のままになる
-        val shown = state.value.bodyOf(target) ?: return
-        changeAtOnce(
-            show = { state -> state.changeBody(target) { it.toggleTask(index) } },
-            hide = { state -> state.changeBody(target) { it.untoggleTask(index, before = shown) } },
+        val shown = state.value.tasksOf(target) ?: return
+        changes.perform(
+            { talks ->
+                talks.changePosts {
+                    if (it.editableBody == target) it.copy(body = it.body.toggleTask(shown, index)) else it
+                }
+            },
         ) { api.toggleTask(target, shown, index) }
     }
 
     private fun setResolved(
         id: String,
         isResolved: Boolean,
-    ) = changeAtOnce(
-        show = { it.setResolved(id, isResolved) },
-        hide = { it.setResolved(id, !isResolved) },
-    ) { api.setResolved(id, isResolved) }
-
-    /** 続けて押せるように、GitHub の応答を待たずに [show] で見せてから送る。変えられなければ [hide] で戻し、今の内容を読み直す */
-    private fun changeAtOnce(
-        show: (TalkUiState) -> TalkUiState,
-        hide: (TalkUiState) -> TalkUiState,
-        send: suspend () -> Unit,
-    ) {
-        mutableState.update(show)
-        tasks.changeInOrder {
-            try {
-                send()
-            } catch (e: GitHubException) {
-                mutableState.update(hide)
-                reload()
-                throw e
-            }
-        }
+    ) = changes.perform({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
+        api.setResolved(id, isResolved)
     }
 
     private fun send(
@@ -96,13 +83,8 @@ class TalkViewModel(
             api.send(ref, to, body)
             // 読み直せなくても、送った文をもう一度送らせない
             mutableState.update { it.copy(sentTo = to) }
-            reload()
+            changes.reload()
         }
-    }
-
-    private suspend fun reload() {
-        val talks = api.load(ref)
-        mutableState.update { it.copy(talks = talks) }
     }
 }
 
@@ -117,22 +99,12 @@ data class TalkUiState(
 ) {
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
 
-    internal fun setResolved(
-        id: String,
-        isResolved: Boolean,
-    ) = copy(talks = talks?.map { if (it.id == id) it.copy(isResolved = isResolved) else it })
-
-    internal fun bodyOf(target: EditableBody): List<MarkdownBlock>? =
+    internal fun tasksOf(target: EditableBody): List<MarkdownTask>? =
         talks
             ?.flatMap { it.posts }
             ?.find { it.editableBody == target }
             ?.body
-
-    internal fun changeBody(
-        target: EditableBody,
-        change: (List<MarkdownBlock>) -> List<MarkdownBlock>,
-    ): TalkUiState {
-        fun Post.changed() = if (editableBody == target) copy(body = change(body)) else this
-        return copy(talks = talks?.map { talk -> talk.copy(posts = talk.posts.map { it.changed() }) })
-    }
+            ?.tasks()
 }
+
+private fun List<Talk>.changePosts(change: (Post) -> Post): List<Talk> = map { it.copy(posts = it.posts.map(change)) }

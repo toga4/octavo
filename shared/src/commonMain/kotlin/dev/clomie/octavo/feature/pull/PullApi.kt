@@ -18,8 +18,8 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
-import dev.clomie.octavo.core.markdown.tasks
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -98,9 +98,9 @@ class PullApi(
     /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
     suspend fun toggleTask(
         body: EditableBody,
-        shown: List<MarkdownBlock>,
+        shown: List<MarkdownTask>,
         index: Int,
-    ) = gitHub.toggleTask(body, shown.tasks(), index)
+    ) = gitHub.toggleTask(body, shown, index)
 
     private companion object {
         const val PULL_QUERY = """

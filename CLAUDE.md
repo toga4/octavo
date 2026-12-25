@@ -53,6 +53,7 @@
 
 - 別の画面への移動・ブラウザ・クリップボードは、`XxxRoute` がラムダで受け取る。`App.kt` は画面をつなぐだけにし、画面の状態を持たない
 - `XxxViewModel` は、GitHub とのやり取りと端末への保存を `TaskRunner` で実行し、進み具合と失敗を `XxxUiState` の `progress` で見せる。画面を閉じると、`TaskRunner` は読み込みをやめ、利用者が頼んだ変更は最後まで進める
+- チェックボックスのように、GitHub の応答を待たずに見せる変更は `InstantChanges` で送る
 - 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
 - GitHub の状態は `GitHubClient.mutate` で変える。GitHub が受け付けなかったときに、失敗として扱うためである
 - GraphQL の一覧は `Nodes` で受け取り、続きを読むか、欠けていることを見せるかを、使う所で選ぶ

@@ -11,9 +11,8 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.toggleTask
-import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
-import dev.clomie.octavo.core.markdown.tasks
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -40,9 +39,9 @@ class TalkApi(
     /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
     suspend fun toggleTask(
         body: EditableBody,
-        shown: List<MarkdownBlock>,
+        shown: List<MarkdownTask>,
         index: Int,
-    ) = gitHub.toggleTask(body, shown.tasks(), index)
+    ) = gitHub.toggleTask(body, shown, index)
 
     /** GitHub に [text] を書き込む */
     suspend fun send(
