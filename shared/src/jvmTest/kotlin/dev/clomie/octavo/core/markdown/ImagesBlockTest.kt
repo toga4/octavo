@@ -109,7 +109,7 @@ class ImagesBlockTest {
     @Test
     fun keepsSizeOfSmallImage() =
         runComposeUiTest {
-            val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="90" height="20"><path d="M0 0h90v20H0z"/></svg>"""
+            val svg = """<svg xmlns="http://www.w3.org/2000/svg" width="90" height="20"><path d="M0 0h9v9z"/></svg>"""
             val png = ByteArrayOutputStream()
             val _ = ImageIO.write(BufferedImage(90, 20, BufferedImage.TYPE_INT_RGB), "png", png)
 
