@@ -103,6 +103,118 @@ class PullScreens {
             noteCount = 2,
         )
 
+    /** マージできる PR。以降の画面は、この PR から状態を変えて作る */
+    private val green =
+        draft.copy(
+            state = PullState.Open,
+            checks = CheckSummary(emptyList(), running = 0, passed = 13),
+            reviewers = listOf(Reviewer(hana, Reviewer.State.Approved)),
+            isReviewSatisfied = true,
+            unresolvedThreads = PartialCount(0),
+            merge = MergeStatus(emptyList(), canBypass = false, MergeMethod.Merge),
+        )
+
+    private val waiting =
+        green.copy(
+            reviewers = listOf(Reviewer(hana, Reviewer.State.Pending)),
+            isReviewSatisfied = false,
+            unresolvedThreads = PartialCount(2),
+            merge =
+                MergeStatus(
+                    listOf(MergeBlocker.Approvals(0, 1), MergeBlocker.Conversations(PartialCount(2))),
+                    canBypass = true,
+                    MergeMethod.Merge,
+                ),
+        )
+
+    private val explaining = Merging(Merging.Step.Explaining)
+
+    @Test
+    fun mergeable() = render("pull-merge-green", green)
+
+    @Test
+    fun mergeableWithFailure() =
+        render(
+            "pull-merge-partial",
+            green.copy(checks = CheckSummary(listOf("screenshot"), running = 0, passed = 12)),
+            darkTheme = false,
+        )
+
+    @Test
+    fun locked() = render("pull-merge-locked", waiting, merging = explaining)
+
+    @Test
+    fun unlocked() = render("pull-merge-unlocked", waiting, merging = Merging(isUnlocked = true))
+
+    @Test
+    fun confirming() = render("pull-merge-confirm", green, merging = Merging(Merging.Step.Confirming))
+
+    @Test
+    fun confirmingBypass() =
+        render(
+            "pull-merge-confirm-bypass",
+            waiting.copy(
+                base = "another-long-branch-name-of-the-stack",
+                merge = waiting.merge?.copy(method = MergeMethod.Squash),
+            ),
+            darkTheme = false,
+            merging = Merging(Merging.Step.Confirming, isUnlocked = true),
+        )
+
+    @Test
+    fun blocked() =
+        render(
+            "pull-merge-why",
+            green.copy(
+                checks = CheckSummary(listOf("lint", "test"), running = 2, passed = 9, isBlocking = true),
+                isReviewSatisfied = false,
+                merge = blockedBy(MergeBlocker.FailedChecks(listOf("lint", "test")), MergeBlocker.Approvals(0, 1)),
+            ),
+            merging = explaining,
+        )
+
+    @Test
+    fun frozen() =
+        render(
+            "pull-merge-freeze",
+            green.copy(isBaseFrozen = true, merge = blockedBy(MergeBlocker.FrozenBase(listOf("release freeze")))),
+            merging = explaining,
+        )
+
+    /** 理由の種類をすべて並べ、長い名前を折り返す */
+    @Test
+    fun everyReason() =
+        render(
+            "pull-merge-every-reason",
+            green.copy(
+                merge =
+                    blockedBy(
+                        MergeBlocker.Checking,
+                        MergeBlocker.Queued,
+                        MergeBlocker.Conflict,
+                        MergeBlocker.WaitingChecks(listOf("build (ubuntu-latest)", "build (macos-latest)", "coverage")),
+                        MergeBlocker.ChangesRequested,
+                        MergeBlocker.Approvals(1, 1),
+                        MergeBlocker.Behind,
+                        MergeBlocker.OtherRules(listOf("signed commits", "code scanning")),
+                        MergeBlocker.Unexplained,
+                    ),
+            ),
+            darkTheme = false,
+            merging = explaining,
+        )
+
+    @Test
+    fun othersMerge() =
+        render(
+            "pull-merge-others",
+            waiting.copy(author = hana, isMine = false, merge = blockedBy(MergeBlocker.Approvals(0, 1))),
+            merging = explaining,
+        )
+
+    private fun blockedBy(vararg blockers: MergeBlocker) =
+        MergeStatus(blockers.toList(), canBypass = false, MergeMethod.Merge)
+
     @Test
     fun merged() = render("pull-merged", draft.copy(state = PullState.Merged))
 
@@ -111,9 +223,10 @@ class PullScreens {
         pull: Pull,
         darkTheme: Boolean = true,
         noteCount: Int = 0,
+        merging: Merging = Merging(),
     ) = renderScreen(name, darkTheme) {
         PullScreen(
-            state = PullUiState(pull.ref, pull, noteCount),
+            state = PullUiState(pull.ref, pull, noteCount, merging),
             onRefresh = {},
             onPerform = {},
             onBack = {},

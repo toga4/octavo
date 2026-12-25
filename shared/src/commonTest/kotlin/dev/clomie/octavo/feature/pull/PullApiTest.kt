@@ -21,10 +21,10 @@ class PullApiTest {
             val pull =
                 load {
                     if ("cursor-1" in it) {
-                        val checks = nodes(check("lint", "FAILURE", isRequired = true))
+                        val checks = nodes(checkRun("lint", "FAILURE", isRequired = true))
                         """{"data": {"node": {"commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}}}}"""
                     } else {
-                        pullResponse(checks = nodes(check("test", "SUCCESS"), next = "cursor-1"))
+                        pullResponse(checks = nodes(checkRun("test", "SUCCESS"), next = "cursor-1"))
                     }
                 }
 
@@ -105,6 +105,15 @@ class PullApiTest {
             assertEquals("Resource not accessible", pull.error)
         }
 
+    /** ルールを読めなくても概要は使えるため、失敗として見せない */
+    @Test
+    fun ignoresUnreadableRules() =
+        runTest {
+            val pull = load { pullResponse(error = "Resource not accessible", errorField = "branchProtectionRule") }
+
+            assertEquals(null, pull.error)
+        }
+
     @Test
     fun changesState() =
         runTest {
@@ -124,11 +133,4 @@ class PullApiTest {
         }
 
     private suspend fun load(answer: suspend (String) -> String): Pull = PullApi(fakeGitHub(answer)).load(ref)
-
-    private fun check(
-        name: String,
-        conclusion: String,
-        isRequired: Boolean = false,
-    ) = """{"__typename":"CheckRun","name":"$name","status":"COMPLETED","conclusion":"$conclusion",
-        "startedAt":"2026-01-01T00:00:00Z","isRequired":$isRequired}"""
 }

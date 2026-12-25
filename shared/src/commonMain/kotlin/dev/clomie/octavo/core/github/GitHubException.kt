@@ -23,6 +23,9 @@ sealed class GitHubException(
         message: String,
     ) : GitHubException(message)
 
+    /** GitHub が、頼んだことを受け付けたが、待っている間に終えなかった。後から終わることがある */
+    class Unfinished : GitHubException("GitHub の処理がまだ終わらない")
+
     /** GitHub の応答が、このアプリの知らない形だった */
     class Unreadable(
         cause: Throwable,

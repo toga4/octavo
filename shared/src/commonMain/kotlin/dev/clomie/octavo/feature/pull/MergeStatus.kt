@@ -1,0 +1,228 @@
+package dev.clomie.octavo.feature.pull
+
+import dev.clomie.octavo.core.github.CheckNode
+import dev.clomie.octavo.core.github.CheckResults
+import dev.clomie.octavo.core.github.PartialCount
+
+/** Open の PR を、見ている人がマージできるか */
+data class MergeStatus(
+    /** マージできない理由。空なら、マージできる */
+    val blockers: List<MergeBlocker>,
+    /** 見ている人が、[blockers] をすべて bypass できる */
+    val canBypass: Boolean,
+    /** merge queue が決めるときは null */
+    val method: MergeMethod?,
+) {
+    val isAllowed: Boolean get() = blockers.isEmpty()
+
+    /** GitHub の答えが出ていない */
+    val isChecking: Boolean get() = MergeBlocker.Checking in blockers
+}
+
+/** マージできない理由 */
+sealed interface MergeBlocker {
+    /** GitHub が、マージできるかを計算している途中 */
+    data object Checking : MergeBlocker
+
+    /** merge queue で順番を待っている */
+    data object Queued : MergeBlocker
+
+    data object Conflict : MergeBlocker
+
+    /** 必須のチェックの失敗 */
+    data class FailedChecks(
+        val names: List<String>,
+    ) : MergeBlocker
+
+    /** 必須のチェックのうち、終わっていないか、まだ始まっていないもの */
+    data class WaitingChecks(
+        val names: List<String>,
+    ) : MergeBlocker
+
+    data object ChangesRequested : MergeBlocker
+
+    /** 承認が足りない。[given] が [required] に届いていれば、コードオーナーなど、決まった人の承認が足りない */
+    data class Approvals(
+        val given: Int,
+        val required: Int,
+    ) : MergeBlocker
+
+    data class Conversations(
+        val unresolved: PartialCount,
+    ) : MergeBlocker
+
+    /** base の最新の変更を取り込んでいない */
+    data object Behind : MergeBlocker
+
+    /** ルールが base のブランチの更新を禁止している */
+    data class FrozenBase(
+        val rules: List<String>,
+    ) : MergeBlocker
+
+    /** 個別の見せ方が無いルール */
+    data class OtherRules(
+        val rules: List<String>,
+    ) : MergeBlocker
+
+    /** GitHub が止めているが、理由を特定できない */
+    data object Unexplained : MergeBlocker
+}
+
+/**
+ * マージを止めている理由と、それを求める条件。
+ *
+ * [guards] は、ルールとは関係なく止まっていて bypass できないときは null、どの条件が求めているか分からないときは空にする。
+ */
+internal data class Hold(
+    val blocker: MergeBlocker,
+    val guards: List<BranchGuard>?,
+)
+
+/**
+ * マージできるかの判定に使う、GitHub から読んだ事実。
+ *
+ * GitHub がマージできると答えた ([state]) ときだけ、マージできると見せる。
+ * アプリが理由を見つけられなくても、GitHub が止めている PR を、押せるように見せない。
+ */
+internal class MergeFacts(
+    /** GraphQL の `mergeStateStatus` */
+    private val state: String,
+    private val isInQueue: Boolean,
+    private val reviews: Reviews,
+    checks: List<CheckNode>,
+    private val guards: List<BranchGuard>,
+    methods: Methods,
+) {
+    data class Reviews(
+        /** GraphQL の `reviewDecision`。承認が要らなければ null */
+        val decision: String?,
+        /** 書き込み権限のある人の承認の数 */
+        val approvals: Int,
+        val unresolvedThreads: PartialCount,
+    )
+
+    data class Methods(
+        /** リポジトリの設定が許す方法 */
+        val allowed: Set<MergeMethod>,
+        /** 見ている人が最後に使ったか、リポジトリの既定の方法 */
+        val preferred: MergeMethod,
+        /** base のブランチは merge queue を使い、方法は queue が決める */
+        val isDecidedByQueue: Boolean,
+    )
+
+    private val isAllowed = state in AllowedStates
+
+    private val allowedMethods =
+        guards.fold(methods.allowed) { allowed, guard -> allowed intersect guard.allowedMethods }
+
+    /** 許された方法が 1 つも無ければ、bypass するときに使う、リポジトリの方法を返す。merge queue が決めるときは null */
+    val method: MergeMethod? =
+        if (methods.isDecidedByQueue) {
+            null
+        } else {
+            val choices = allowedMethods.ifEmpty { methods.allowed }
+            methods.preferred.takeIf { it in choices } ?: choices.minOrNull() ?: methods.preferred
+        }
+
+    /** base のブランチの更新を、ルールが禁止している */
+    val isBaseFrozen: Boolean = !isAllowed && guards.any { it.forbidsUpdate }
+
+    /** マージを止めている理由。無ければ、マージできる */
+    fun holds(): List<Hold> =
+        when {
+            isInQueue -> listOf(Hold(MergeBlocker.Queued, null))
+            state == "UNKNOWN" -> listOf(Hold(MergeBlocker.Checking, null))
+            isAllowed -> listOfNotNull(methodHold())
+            else -> knownHolds().ifEmpty { listOf(otherHold()) }
+        }
+
+    private fun knownHolds(): List<Hold> =
+        listOfNotNull(
+            Hold(MergeBlocker.Conflict, null).takeIf { state == "DIRTY" },
+            failedChecksHold(),
+            waitingChecksHold(),
+            reviewHold(),
+            conversationHold(),
+            Hold(MergeBlocker.Behind, guards.filter { it.requiresLatestBase }).takeIf { state == "BEHIND" },
+            holdOf({ it.forbidsUpdate }, MergeBlocker::FrozenBase),
+            methodHold(),
+        )
+
+    private val latestChecks = CheckResults.of(checks).latest
+
+    private fun failedChecksHold(): Hold? {
+        val names = requiredChecks(CheckNode.Result.Failed)
+        return checksHold(names, MergeBlocker.FailedChecks(names))
+    }
+
+    /** まだ報告の無い必須のチェックは、ルールが決めた名前からしか分からない */
+    private fun waitingChecksHold(): Hold? {
+        val missing = guards.flatMap { it.requiredChecks } - latestChecks.map { it.label }.toSet()
+        val names = (requiredChecks(CheckNode.Result.Running) + missing).distinct()
+        return checksHold(names, MergeBlocker.WaitingChecks(names))
+    }
+
+    private fun requiredChecks(result: CheckNode.Result): List<String> =
+        latestChecks.filter { it.isRequired && it.result == result }.map { it.label }.distinct()
+
+    private fun checksHold(
+        names: List<String>,
+        blocker: MergeBlocker,
+    ): Hold? {
+        if (names.isEmpty()) return null
+        // 名前の決まりが無い必須のチェックは、ワークフローを必須にするルールが求めている
+        val unnamed = names - guards.flatMap { it.requiredChecks }.toSet()
+        val sources =
+            guards.filter { guard ->
+                names.any { it in guard.requiredChecks } || (unnamed.isNotEmpty() && guard.requiresWorkflows)
+            }
+        val isEveryNameExplained = unnamed.isEmpty() || sources.any { it.requiresWorkflows }
+        return Hold(blocker, if (isEveryNameExplained) sources else emptyList())
+    }
+
+    private fun reviewHold(): Hold? {
+        val required = guards.maxOfOrNull { it.requiredApprovals } ?: 0
+        val sources = guards.filter { it.requiredApprovals > reviews.approvals || it.limitsApprovers }
+        return when (reviews.decision) {
+            "CHANGES_REQUESTED" -> {
+                Hold(MergeBlocker.ChangesRequested, guards.filter { it.requiredApprovals > 0 || it.limitsApprovers })
+            }
+
+            "REVIEW_REQUIRED" -> {
+                Hold(MergeBlocker.Approvals(reviews.approvals, required), sources)
+            }
+
+            else -> {
+                null
+            }
+        }
+    }
+
+    private fun conversationHold(): Hold? {
+        if (reviews.unresolvedThreads.value == 0) return null
+        val sources = guards.filter { it.requiresResolution }
+        return if (sources.isEmpty()) null else Hold(MergeBlocker.Conversations(reviews.unresolvedThreads), sources)
+    }
+
+    /** リポジトリとルールが許す方法に、共通のものが無い。GitHub の判定には、この理由だけが入っていない */
+    private fun methodHold(): Hold? =
+        if (method != null && allowedMethods.isEmpty()) holdOf({ it.limitsMethods }, MergeBlocker::OtherRules) else null
+
+    private fun otherHold(): Hold =
+        holdOf({ it.hasOtherRules || it.requiresWorkflows }, MergeBlocker::OtherRules)
+            ?: Hold(MergeBlocker.Unexplained, emptyList())
+
+    private fun holdOf(
+        isSource: (BranchGuard) -> Boolean,
+        blocker: (rules: List<String>) -> MergeBlocker,
+    ): Hold? {
+        val sources = guards.filter(isSource)
+        if (sources.isEmpty()) return null
+        return Hold(blocker(sources.map { it.source.name }.distinct()), sources)
+    }
+
+    private companion object {
+        /** UNSTABLE は、必須ではないチェックだけが失敗しているか、終わっていない */
+        val AllowedStates = setOf("CLEAN", "HAS_HOOKS", "UNSTABLE")
+    }
+}

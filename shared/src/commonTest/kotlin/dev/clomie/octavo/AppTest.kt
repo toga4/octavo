@@ -5,7 +5,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -13,8 +15,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.feature.pull.MergeAnswer
+import dev.clomie.octavo.feature.pull.pullResponse
+import dev.clomie.octavo.feature.pull.reviewRule
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.http.HttpMethod
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -247,6 +253,58 @@ abstract class AppTest {
             waitForOne(hasText("長すぎる"))
         }
 
+    /** マージできない理由から会話へ移り、戻ってから、鍵を開けてマージする */
+    @Test
+    fun mergesPull() =
+        runComposeUiTest {
+            var isMerged = false
+            val merges = mutableListOf<String>()
+            val answer =
+                MergeAnswer(
+                    "BLOCKED",
+                    canMergeAsAdmin = true,
+                    unresolvedCount = 1,
+                    rules = listOf(reviewRule(approvals = 0, requiresResolution = true)),
+                )
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    when {
+                        request.method == HttpMethod.Put -> {
+                            merges += body
+                            isMerged = true
+                            respond("""{"status": "merged", "details": {"message": "Pull request was merged."}}""")
+                        }
+
+                        "list: " in body -> {
+                            respond(talks())
+                        }
+
+                        else -> {
+                            respond(pullResponse(state = if (isMerged) "MERGED" else "OPEN", merge = answer))
+                        }
+                    }
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitForOne(hasContentDescription("マージ"))
+
+            onNodeWithContentDescription("マージ").performClick()
+            waitForOne(hasText("未解決 1"))
+            onNodeWithText("未解決 1").performClick()
+            waitForCondition { onAllNodesWithContentDescription("マージ").fetchSemanticsNodes().isEmpty() }
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasContentDescription("ルールを bypass する"))
+            onNodeWithContentDescription("ルールを bypass する").performClick()
+            onNodeWithContentDescription("マージ").performClick()
+            waitForOne(hasText(" へマージ"))
+            onNodeWithText(" へマージ").performClick()
+
+            waitForOne(hasText("Merged"))
+            assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges)
+        }
+
     private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
 
     private fun talks(vararg threads: String) =
@@ -331,15 +389,6 @@ abstract class AppTest {
             [{"filename": "DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0,
               "patch": "@@ -1,2 +1,3 @@\n fun draw() {\n+    val hanging = 2\n }"}]
         """
-        const val PULL = """
-            {"data": {"repository": {"pullRequest": {
-              "id": "a", "title": "差分を読みやすくする", "bodyHTML": "本文の文章", "state": "OPEN", "isDraft": true,
-              "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
-              "headRefName": "line-display", "headRefOid": "head", "baseRefName": "main",
-              "viewerCanUpdate": true, "viewerCanReact": true, "viewerDidAuthor": true,
-              "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []},
-              "commits": {"totalCount": 1}, "lastCommit": {"nodes": []}
-            }}}}
-        """
+        val PULL = pullResponse(isDraft = true)
     }
 }

@@ -4,9 +4,11 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.redirectToBlob
 import dev.clomie.octavo.serveFile
+import dev.clomie.octavo.status
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
@@ -413,7 +415,7 @@ class ChecksApiTest {
     @Test
     fun rerunsJobAndFailedJobsOfEachRun() =
         runTest {
-            val (client, engine) = checksGitHub { _, _ -> respond("", HttpStatusCode.Created) }
+            val (client, engine) = fakeRestGitHub { _, _ -> respond("", HttpStatusCode.Created) }
             val api = ChecksApi(client)
 
             api.rerun(ChecksPull, CheckSource.ActionsJob(jobId = 11, runId = 22))
@@ -453,7 +455,7 @@ class ChecksApiTest {
     ): ChecksApi {
         val remaining = files.toMutableList()
         val (client, _) =
-            checksGitHub { request, body ->
+            fakeRestGitHub { request, body ->
                 val path = request.url.encodedPath
                 if (path == "/graphql") queries += body
                 when {

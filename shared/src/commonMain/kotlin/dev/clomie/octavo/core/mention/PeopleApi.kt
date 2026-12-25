@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.mention
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 

@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
+import dev.clomie.octavo.core.github.graphql
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable

@@ -2,14 +2,34 @@ package dev.clomie.octavo
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Session
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpStatusCode
 
 /** 問い合わせの本文から [answer] が決めた応答を返す GitHub */
 suspend fun fakeGitHub(answer: suspend (body: String) -> String): GitHubClient {
     val session = Session(FakeTokenStore("token-1")).apply { restore() }
     return GitHubClient(testEngine { respond(answer(it.body.toByteArray().decodeToString())) }, session)
 }
+
+/** GraphQL の問い合わせの本文と、REST の要求を見て応答を決める GitHub。要求の記録を読むために、通信の部分も返す */
+suspend fun fakeRestGitHub(
+    handler: suspend MockRequestHandleScope.(request: HttpRequestData, body: String) -> HttpResponseData,
+): Pair<GitHubClient, MockEngine> {
+    val engine = testEngine { handler(it, it.body.toByteArray().decodeToString()) }
+    val session = Session(FakeTokenStore("token-1")).apply { restore() }
+    return GitHubClient(engine, session) to engine
+}
+
+/** 失敗の応答 */
+fun MockRequestHandleScope.status(
+    status: HttpStatusCode,
+    message: String,
+): HttpResponseData = respond("""{"message": "$message"}""", status)
 
 /** GraphQL の一覧の 1 ページ。[next] は、続きがあるときの位置 */
 fun nodes(

@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
@@ -39,6 +42,7 @@ import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.reaction.ReactionButton
 import dev.clomie.octavo.core.reaction.ReactionChips
 import dev.clomie.octavo.core.reaction.ReactionKind
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -98,45 +102,72 @@ fun PullScreen(
 ) {
     val pull = state.pull
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-            Text(
-                "${state.ref.owner}/${state.ref.repo} #${state.ref.number}",
-                style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
-                color = OctavoTheme.colors.subtle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.ref.url) }, glyphSize = 17.dp)
-        }
+        TitleBar(state.ref, onBack, onOpenInBrowser)
         state.error?.let { ErrorRow(it, onRefresh) }
-        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-            ) {
-                pull?.let {
-                    Content(
-                        it,
-                        state.progress.isChanging,
-                        onPerform,
-                        onOpenTalk,
-                        onOpenChecks,
-                        onOpenInBrowser,
-                        onCopy,
-                        bodyActions,
-                        now,
-                    )
+        val scroll = rememberScrollState()
+        val scope = rememberCoroutineScope()
+        Box(Modifier.weight(1f)) {
+            RefreshBox(state.progress.isLoading, onRefresh) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scroll)
+                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                ) {
+                    pull?.let {
+                        Content(
+                            it,
+                            state.progress.isChanging,
+                            onPerform,
+                            onOpenTalk,
+                            onOpenChecks,
+                            onOpenInBrowser,
+                            onCopy,
+                            bodyActions,
+                            now,
+                        )
+                    }
                 }
+            }
+            if (pull != null && state.merging.step == Merging.Step.Explaining) {
+                MergeReasons(
+                    pull,
+                    onClose = { onPerform(PullAction.LeaveMerge) },
+                    onOpenChecks = onOpenChecks,
+                    onOpenTalk = onOpenTalk,
+                    onShowReviewers = { scope.launch { scroll.animateScrollTo(0) } },
+                    onOpenInBrowser = onOpenInBrowser,
+                )
             }
         }
         if (pull != null) {
             HorizontalDivider(color = OctavoTheme.colors.line)
-            BottomBar(pull, state.noteCount, state.progress.isChanging, onOpenDiff, onOpenReview, onPerform)
+            if (state.merging.step == Merging.Step.Confirming) {
+                MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
+            } else {
+                BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
+            }
         }
+    }
+}
+
+@Composable
+private fun TitleBar(
+    ref: PullRequestRef,
+    onBack: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+) {
+    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        Text(
+            "${ref.owner}/${ref.repo} #${ref.number}",
+            style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
+            color = OctavoTheme.colors.subtle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(ref.url) }, glyphSize = 17.dp)
     }
 }
 
@@ -182,12 +213,12 @@ private fun Content(
 @Composable
 private fun BottomBar(
     pull: Pull,
-    noteCount: Int,
-    isChanging: Boolean,
+    state: PullUiState,
     onOpenDiff: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onPerform: (PullAction) -> Unit,
 ) {
+    val isChanging = state.progress.isChanging
     val next =
         when (pull.state) {
             PullState.Draft -> PullChange.Ready
@@ -205,7 +236,8 @@ private fun BottomBar(
                 if (pull.isMine) Text(next.label)
             }
         }
-        if (!pull.isMine) ReviewButton(noteCount, onClick = { onOpenReview(pull.headCommit) })
+        pull.merge?.let { MergeButton(pull, it, state.merging, enabled = !isChanging, onPerform) }
+        if (!pull.isMine) ReviewButton(state.noteCount, onClick = { onOpenReview(pull.headCommit) })
         PillButton(onClick = onOpenDiff, modifier = Modifier.weight(1f)) {
             Text("差分")
         }

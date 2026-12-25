@@ -170,6 +170,22 @@
    "title": "マージ済み",
    "is_interactive": true
   },
+  "StReasons.dc.html": {
+   "x": 3936,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "押すと理由: そのほかの種類",
+   "is_interactive": true
+  },
+  "StSquash.dc.html": {
+   "x": 4428,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "マージを確かめる (squash)",
+   "is_interactive": true
+  },
   "Talk.dc.html": {
    "x": 2460,
    "y": 1400,
@@ -385,6 +401,8 @@
   "StFreeze.dc.html",
   "StMenu.dc.html",
   "StMerged.dc.html",
+  "StReasons.dc.html",
+  "StSquash.dc.html",
   "Talk.dc.html",
   "Body.dc.html",
   "BodyRich.dc.html",
@@ -422,7 +440,7 @@
    "y": 2540,
    "text": "PR の状態とマージボタン",
    "kind": "title1",
-   "maxW": 3856
+   "maxW": 4840
   },
   "row4": {
    "x": 0,
