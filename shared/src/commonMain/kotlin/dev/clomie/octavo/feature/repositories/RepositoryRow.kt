@@ -39,8 +39,8 @@ internal fun RepositoryRow(
     icon = { Avatar(item.owner, Modifier.padding(top = 1.dp)) },
     title = { Title(item, isPinned) },
 ) {
-    if (item.branch != null) Branch(item.branch, status?.checks, Modifier.weight(1f, fill = false))
     if (status != null) {
+        if (status.branch != null) Branch(status.branch, status.checks, Modifier.weight(1f, fill = false))
         if (status.version != null) {
             CountMark(
                 Glyph.Tag,
@@ -87,11 +87,11 @@ private fun Title(
     }
 }
 
-/** 既定のブランチと、その CI の結果。CI を読むまでは、名前だけを見せる */
+/** 既定のブランチと、その CI の結果 */
 @Composable
 private fun Branch(
     name: String,
-    checks: CheckSummary?,
+    checks: CheckSummary,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -100,23 +100,21 @@ private fun Branch(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        if (checks != null) {
-            val state =
-                when {
-                    checks.failed.isNotEmpty() -> RunState.Failed
-                    checks.running > 0 -> RunState.Running
-                    checks.passed > 0 -> RunState.Passed
-                    else -> null
-                }
-            val look = state?.look(colors)
-            GlyphIcon(
-                look?.glyph ?: Glyph.Minus,
-                "CI ${look?.label ?: "なし"}",
-                size = 12.dp,
-                tint = look?.color ?: colors.subtle,
-                strokeWidth = 3.4f,
-            )
-        }
+        val state =
+            when {
+                checks.failed.isNotEmpty() -> RunState.Failed
+                checks.running > 0 -> RunState.Running
+                checks.passed > 0 -> RunState.Passed
+                else -> null
+            }
+        val look = state?.look(colors)
+        GlyphIcon(
+            look?.glyph ?: Glyph.Minus,
+            "CI ${look?.label ?: "なし"}",
+            size = 12.dp,
+            tint = look?.color ?: colors.subtle,
+            strokeWidth = 3.4f,
+        )
         Text(
             name,
             style = OctavoTheme.type.meta,

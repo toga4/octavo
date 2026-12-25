@@ -18,14 +18,13 @@ class RepositoriesApiTest {
             val items =
                 api {
                     if ("cursor-1" in it) {
-                        repositoriesResponse(repositoryNode("nagi", "empty", pushedAt = null, branch = null))
+                        repositoriesResponse(repositoryNode("nagi", "empty", pushedAt = null))
                     } else {
                         repositoriesResponse(repositoryNode("toga4", "octavo"), next = "cursor-1")
                     }
                 }.list(pinned = listOf(octavo))
 
             assertEquals(listOf("toga4/octavo", "nagi/empty"), items.map { "${it.ref}" })
-            assertEquals(listOf("main", null), items.map { it.branch })
             // 空のリポジトリには push が無い
             assertEquals(Instant.parse("2025-01-01T00:00:00Z"), items.last().pushedAt)
         }
@@ -68,8 +67,9 @@ class RepositoriesApiTest {
 
             assertEquals(
                 mapOf(
-                    "a" to RepositoryStatus(CheckSummary(listOf("lint"), 0, 1), "v0.1.0", pulls = 2, issues = 12),
-                    "b" to RepositoryStatus(CheckSummary(emptyList(), 0, 0), null, pulls = 0, issues = 0),
+                    "a" to
+                        RepositoryStatus("main", CheckSummary(listOf("lint"), 0, 1), "v0.1.0", pulls = 2, issues = 12),
+                    "b" to RepositoryStatus(null, CheckSummary(emptyList(), 0, 0), null, pulls = 0, issues = 0),
                 ),
                 statuses,
             )

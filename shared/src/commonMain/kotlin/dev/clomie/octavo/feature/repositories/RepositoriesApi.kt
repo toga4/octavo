@@ -24,15 +24,15 @@ data class RepositoryItem(
     val ref: RepositoryRef,
     val owner: Actor,
     val isPrivate: Boolean,
-    /** 既定のブランチ。空のリポジトリでは null */
-    val branch: String?,
     /** 最後に push があった時刻。空のリポジトリでは、作った時刻 */
     val pushedAt: Instant,
 )
 
-/** 一覧の 1 件のうち、GitHub が計算に時間をかける項目 */
+/** 一覧の 1 件のうち、GitHub が返すまでに時間がかかる項目。ブランチは、名前だけでも、まとめて読むと数秒かかる */
 data class RepositoryStatus(
-    /** 既定のブランチの最新のコミットの CI */
+    /** 既定のブランチ。空のリポジトリでは null */
+    val branch: String?,
+    /** [branch] の最新のコミットの CI */
     val checks: CheckSummary,
     /** 最新の Release のタグ */
     val version: String?,
@@ -87,7 +87,7 @@ class RepositoriesApi(
               nodes(ids: ${'$'}ids) {
                 ... on Repository {
                   id
-                  defaultBranchRef { target { ... on Commit { ${CheckedCommitNode.FIELDS} } } }
+                  defaultBranchRef { name target { ... on Commit { ${CheckedCommitNode.FIELDS} } } }
                   latestRelease { tagName }
                   pullRequests(states: OPEN) { totalCount }
                   issues(states: OPEN) { totalCount }
@@ -109,7 +109,6 @@ private class ItemNode(
     private val name: String,
     private val owner: ActorNode,
     private val isPrivate: Boolean,
-    private val defaultBranchRef: BranchNode? = null,
     private val pushedAt: Instant? = null,
     private val createdAt: Instant,
 ) {
@@ -120,21 +119,15 @@ private class ItemNode(
             ref = RepositoryRef(owner.name, name),
             owner = owner,
             isPrivate = isPrivate,
-            branch = defaultBranchRef?.name,
             pushedAt = pushedAt ?: createdAt,
         )
     }
 
     companion object {
         const val FIELDS =
-            "id name owner { ${ActorNode.FIELDS} } isPrivate defaultBranchRef { name } pushedAt createdAt"
+            "id name owner { ${ActorNode.FIELDS} } isPrivate pushedAt createdAt"
     }
 }
-
-@Serializable
-private class BranchNode(
-    val name: String,
-)
 
 @Serializable
 private class StatusesData(
@@ -144,13 +137,14 @@ private class StatusesData(
 @Serializable
 private class StatusNode(
     val id: String,
-    private val defaultBranchRef: HeadNode? = null,
+    private val defaultBranchRef: BranchNode? = null,
     private val latestRelease: ReleaseNode? = null,
     private val pullRequests: CountNode,
     private val issues: CountNode,
 ) {
     suspend fun toStatus(gitHub: GitHubClient) =
         RepositoryStatus(
+            branch = defaultBranchRef?.name,
             checks = CheckSummary.of(defaultBranchRef?.target?.allChecks(gitHub).orEmpty()),
             version = latestRelease?.tagName,
             pulls = pullRequests.totalCount,
@@ -159,7 +153,8 @@ private class StatusNode(
 }
 
 @Serializable
-private class HeadNode(
+private class BranchNode(
+    val name: String,
     val target: CheckedCommitNode? = null,
 )
 

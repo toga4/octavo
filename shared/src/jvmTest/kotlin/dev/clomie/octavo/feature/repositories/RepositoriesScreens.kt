@@ -25,7 +25,7 @@ class RepositoriesScreens {
     @Test
     fun light() = render("repositories-light", state, darkTheme = false)
 
-    /** CI・版・数は、名前より後に読む */
+    /** ブランチ・CI・版・数は、名前より後に読む */
     @Test
     fun beforeStatuses() = render("repositories-listed", state.copy(statuses = emptyMap()))
 
@@ -68,14 +68,20 @@ class RepositoriesScreens {
             val none = CheckSummary(emptyList(), running = 0, passed = 0)
             val rows =
                 listOf(
-                    item("toga4", "octavo", 4.minutes) to RepositoryStatus(passed, "v0.1.202", 2, 12),
-                    item("nagi", "api", 1.hours) to RepositoryStatus(failed, "v2.41.0", 7, 38),
-                    item("nagi", "web", 2.hours) to RepositoryStatus(passed, "v2.40.3", 5, 21),
-                    item("nagi", "infra", 1.days) to RepositoryStatus(running, null, 1, 4),
-                    item("nagi", "design-tokens", 3.days, "release/very-long-branch-name-for-the-next-major-version") to
-                        RepositoryStatus(passed, "design-tokens-v1.8.0-beta.12", 120, 1034),
-                    item("toga4", "dotfiles", 14.days) to RepositoryStatus(none, null, 0, 0),
-                    item("toga4", "empty", 30.days, branch = null) to RepositoryStatus(none, null, 0, 0),
+                    item("toga4", "octavo", 4.minutes) to RepositoryStatus("main", passed, "v0.1.202", 2, 12),
+                    item("nagi", "api", 1.hours) to RepositoryStatus("main", failed, "v2.41.0", 7, 38),
+                    item("nagi", "web", 2.hours) to RepositoryStatus("main", passed, "v2.40.3", 5, 21),
+                    item("nagi", "infra", 1.days) to RepositoryStatus("main", running, null, 1, 4),
+                    item("nagi", "design-tokens", 3.days) to
+                        RepositoryStatus(
+                            "release/very-long-branch-name-for-the-next-major-version",
+                            passed,
+                            "design-tokens-v1.8.0-beta.12",
+                            120,
+                            1034,
+                        ),
+                    item("toga4", "dotfiles", 14.days) to RepositoryStatus("main", none, null, 0, 0),
+                    item("toga4", "empty", 30.days) to RepositoryStatus(null, none, null, 0, 0),
                 )
             return RepositoriesUiState(
                 rows.map { it.first },
@@ -88,13 +94,11 @@ class RepositoriesScreens {
         owner: String,
         name: String,
         age: Duration,
-        branch: String? = "main",
     ) = RepositoryItem(
         "$owner/$name",
         RepositoryRef(owner, name),
         Actor(owner, avatarUrl = null, isPerson = owner == "toga4"),
         isPrivate = owner == "nagi",
-        branch,
         pushedAt = NOW - age,
     )
 
