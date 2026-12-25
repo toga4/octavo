@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +30,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerField
 
 /**
  * 画面の下に置く、文を書く枠。[top]・[field]・[bar] を上から並べる。
@@ -101,7 +102,7 @@ fun EditorField(
                     if (draft.text.isEmpty()) {
                         Text(label, style = OctavoTheme.type.body, color = colors.subtle)
                     }
-                    field()
+                    Box(Modifier.centerField(OctavoTheme.type.body)) { field() }
                 }
                 if (button != null) Box(Modifier.align(Alignment.End)) { button() }
             }

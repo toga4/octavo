@@ -4,6 +4,10 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.feature.job.JobRoute
 import dev.clomie.octavo.feature.job.JobViewModel
+import dev.clomie.octavo.feature.release.ReleaseRoute
+import dev.clomie.octavo.feature.release.ReleaseViewModel
+import dev.clomie.octavo.feature.releases.ReleasesRoute
+import dev.clomie.octavo.feature.releases.ReleasesViewModel
 import dev.clomie.octavo.feature.repository.RepositoryRoute
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.repository.RepositoryViewModel
@@ -22,6 +26,7 @@ internal fun RepositoryEntry(
     RepositoryRoute(
         viewModel =
             viewModel { RepositoryViewModel(route.ref, container.repositoryApi, container.pinnedRepositories) },
+        tab = route.tab,
         onBack = navigator::back,
         onOpenInBrowser = container.platform::openInBrowser,
     ) { tab, head ->
@@ -37,8 +42,43 @@ internal fun RepositoryEntry(
                     onOpen = { navigator.open(Route.Run(it)) },
                 )
             }
+
+            RepositoryTab.Releases -> {
+                ReleasesRoute(
+                    viewModel {
+                        ReleasesViewModel(
+                            route.ref,
+                            container.releasesApi,
+                            container.releaseApi,
+                            container.downloader,
+                        )
+                    },
+                    onOpen = { navigator.open(Route.Release(it)) },
+                    onOpenInBrowser = container.platform::openInBrowser,
+                    onCopy = container.platform::copyText,
+                    markdownRenderers = container.markdownRenderers,
+                )
+            }
         }
     }
+}
+
+@Composable
+internal fun ReleaseEntry(
+    route: Route.Release,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    ReleaseRoute(
+        viewModel =
+            viewModel {
+                ReleaseViewModel(route.ref, container.releaseApi, container.releaseChangesApi, container.downloader)
+            },
+        onBack = navigator::back,
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
+    )
 }
 
 @Composable

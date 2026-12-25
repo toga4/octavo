@@ -3,7 +3,6 @@ package dev.clomie.octavo.core.markdown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.color
 import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.formula.FormulaResult
@@ -54,8 +54,9 @@ internal fun Spans(
     val codeBoxes = rememberInlineCodeBoxes()
     Text(
         text,
+        modifier,
         // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
-        with(codeBoxes) { modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
+        textModifier = with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
         inlineContent = images + rememberInlineFormulas(results, style),
         onTextLayout = codeBoxes::update,
         style = style,

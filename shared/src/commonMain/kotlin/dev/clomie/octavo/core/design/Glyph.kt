@@ -25,7 +25,7 @@ enum class Glyph(
     data: String,
 ) {
     Add("M12 5v14M5 12h14"),
-    ArrowDown("M12 4v13M6 11l6 6 6-6"),
+    ArrowDown("M12 4v15M6 13l6 6 6-6"),
     ArrowUp("M12 20V5M6 11l6-6 6 6"),
     Back("M15 5l-7 7 7 7"),
     Bold("M7 5h6.5a3.5 3.5 0 0 1 0 7H7zM7 12h7.5a3.5 3.5 0 0 1 0 7H7z"),
@@ -125,12 +125,12 @@ enum class Glyph(
     TalkOff("M9 5h11v11h-1M14.5 16H11l-4 4v-4H4V5M3 3l18 18"),
     Tasks("M11 6h9M11 12h9M11 18h9M3.5 6L5 7.5 8 4.5M3.5 16.5L5 18l3-3"),
     Tip("M9.5 20.5h5M9 17.5h6c0-2 .3-2.7 1-3.4a6 6 0 1 0-8 0c.7.7 1 1.4 1 3.4z"),
-    Undo("M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"),
+    Undo("M8 4L4 8l4 4M4 8h10a6 6 0 0 1 0 12h-3"),
     Unfold("M8 8l4-4 4 4M8 16l4 4 4-4M12 5v14"),
     Unlock("M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2"),
     Up("M6 15l6-6 6 6"),
     Warning("M12 4L3 19.5h18zM12 10v4.5M12 17v.01"),
-    Wrap("M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4"),
+    Wrap("M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4"),
     ;
 
     internal val path: Path by lazy { PathParser().parsePathString(data).toPath() }

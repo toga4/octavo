@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,6 +23,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerField
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.FieldShape
@@ -111,7 +112,7 @@ internal fun TitleField(
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {
                 if (title.text.isEmpty()) Text("題名", style = OctavoTheme.type.item, color = colors.subtle)
-                field()
+                Box(Modifier.centerField(OctavoTheme.type.item)) { field() }
             }
         },
     )

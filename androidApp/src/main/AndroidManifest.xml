@@ -53,6 +53,8 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/tag/.+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/attempts/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/job/[0-9]+" />

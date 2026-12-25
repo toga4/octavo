@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +33,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -134,7 +134,7 @@ private fun LineNumber(
     text: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-) = Text(text, modifier.padding(start = 10.dp), OctavoTheme.colors.subtle, style = style, softWrap = false)
+) = Text(text, modifier.padding(start = 10.dp), style, OctavoTheme.colors.subtle, softWrap = false)
 
 /** 右にそろえた行番号。行番号の無いコードでは null */
 private fun MarkdownBlock.Code.numbers(): List<String>? {
@@ -189,7 +189,8 @@ private fun Change.background(colors: OctavoColors): Color =
         Change.Removed -> colors.removedBackground
     }
 
-private val VerticalPadding = 6.dp
+/** 1 行目が、右上に重ねるコピーのボタンと中心がそろう高さ */
+private val VerticalPadding = 8.5.dp
 private const val EXTRA_INDENT = 2
 
 /** 字下げの深い行でも、続きを書く幅を残す */

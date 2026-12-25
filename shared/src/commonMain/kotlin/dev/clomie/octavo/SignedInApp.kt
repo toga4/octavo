@@ -53,6 +53,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Commit -> CommitEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
             is Route.Repository -> RepositoryEntry(route, container, navigator)
+            is Route.Release -> ReleaseEntry(route, container, navigator)
             is Route.Run -> RunEntry(route, container, navigator)
             is Route.Job -> JobEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)

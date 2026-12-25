@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,6 +22,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import io.ktor.http.encodeURLParameter
 
 /** 理由を押したときに移る場所 */
@@ -215,7 +216,7 @@ private fun ReasonRow(
         GlyphIcon(
             reason.glyph,
             contentDescription = null,
-            modifier = Modifier.padding(top = 1.dp),
+            modifier = Modifier.centerOnFirstLine(body, 16.dp),
             tint = if (reason.isWaiting) colors.subtle else colors.removed,
             strokeWidth = 2.2f,
         )

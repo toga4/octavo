@@ -1,7 +1,6 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,18 +16,17 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** 下のタブの 1 つ */
 class SectionItem<T>(
     val value: T,
+    /** 読み上げる名前 */
     val label: String,
     val glyph: Glyph,
 )
@@ -54,23 +52,21 @@ fun <T> SectionBar(
             sections.forEach { section ->
                 val isSelected = section.value == selected
                 val color = if (isSelected) colors.text else colors.subtle
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
+                Box(
+                    contentAlignment = Alignment.Center,
                     modifier =
                         Modifier
                             .weight(1f)
                             .selectable(isSelected, role = Role.Tab) { onSelect(section.value) }
-                            .heightIn(min = 46.dp),
+                            .heightIn(min = 50.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier =
                             Modifier
-                                .size(width = 44.dp, height = 28.dp)
+                                .size(width = 60.dp, height = 34.dp)
                                 .background(if (isSelected) colors.raised else Color.Transparent, CircleShape),
-                    ) { GlyphIcon(section.glyph, null, size = 17.dp, tint = color, strokeWidth = 2.2f) }
-                    Text(section.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp), color = color)
+                    ) { GlyphIcon(section.glyph, section.label, size = 24.dp, tint = color, strokeWidth = 1.9f) }
                 }
             }
         }

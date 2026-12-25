@@ -3,13 +3,13 @@ package dev.clomie.octavo.core.release
 import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
-import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.Reactions
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -24,7 +24,10 @@ data class Release(
     /** タグが指すコミット */
     val sha: String?,
     val body: List<MarkdownBlock>,
+    /** 作った人が付けたファイル */
     val files: List<ReleaseFile>,
+    /** GitHub がタグから作る、ソースコードのファイル */
+    val sources: List<ReleaseFile>,
     val reactions: Reactions,
 )
 
@@ -36,12 +39,27 @@ enum class ReleaseKind {
 
     /** まだ公開していない */
     Draft,
+    ;
+
+    companion object {
+        fun of(
+            isDraft: Boolean,
+            isPrerelease: Boolean,
+            isLatest: Boolean,
+        ): ReleaseKind =
+            when {
+                isDraft -> Draft
+                isPrerelease -> Prerelease
+                isLatest -> Latest
+                else -> Published
+            }
+    }
 }
 
 /** Release に付いたファイル 1 つ */
 data class ReleaseFile(
     val name: String,
-    /** GitHub がその場で作るソースコードのファイルでは null */
+    /** GitHub がその場で作るファイルでは null */
     val bytes: Long?,
     val downloadCount: Int?,
     /** 端末に保存するときに使う場所 */
@@ -52,6 +70,8 @@ data class ReleaseFile(
 @Serializable
 internal class ReleaseNode(
     private val id: String,
+    /** REST API が Release を見分ける番号 */
+    val databaseId: Long,
     private val tagName: String,
     private val name: String? = null,
     private val isDraft: Boolean,
@@ -62,11 +82,9 @@ internal class ReleaseNode(
     private val author: ActorNode? = null,
     private val tagCommit: CommitNode? = null,
     private val descriptionHTML: String? = null,
-    val releaseAssets: Nodes<AssetNode>,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
 ) {
-    /** [assets] は、続きのページも含めた、すべてのファイル */
     fun toRelease(
         repository: RepositoryRef,
         assets: List<AssetNode>,
@@ -75,13 +93,14 @@ internal class ReleaseNode(
         return Release(
             ref = ref,
             title = releaseTitle(name, tagName),
-            kind = releaseKind(isDraft, isPrerelease, isLatest),
+            kind = ReleaseKind.of(isDraft, isPrerelease, isLatest),
             author = author?.toActor() ?: Actor.Ghost,
             publishedAt = publishedAt ?: createdAt,
             sha = tagCommit?.oid,
             body = readMarkdown(descriptionHTML.orEmpty()),
             // 端末にインストールできるものを、先に見せる
-            files = assets.map { it.toFile(ref) }.sortedByDescending { it.name.endsWith(".apk") } + ref.sources(),
+            files = assets.map { it.toFile(repository) }.sortedByDescending { it.name.endsWith(".apk") },
+            sources = ref.sources(),
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
         )
     }
@@ -91,49 +110,38 @@ internal class ReleaseNode(
         val oid: String,
     )
 
-    @Serializable
-    class AssetNode(
-        private val id: String,
-        private val name: String,
-        private val size: Long,
-        private val downloadCount: Int,
-    ) {
-        fun toFile(ref: ReleaseRef) =
-            ReleaseFile(
-                name,
-                size,
-                downloadCount,
-                RemoteFile("release:$id", ref.repository.path("releases", "assets", id), name, BINARY),
-            )
-    }
-
     companion object {
-        /** ファイルの中身を頼む形式。指定しないと、GitHub はファイルの説明を返す */
-        const val BINARY = "application/octet-stream"
-
-        const val ASSETS = "${Nodes.PAGE_INFO} nodes { id name size downloadCount }"
         const val FIELDS =
-            "id tagName name isDraft isPrerelease isLatest createdAt publishedAt author { ${ActorNode.FIELDS} } " +
-                "tagCommit { oid } descriptionHTML ${ReactionGroupNode.FIELDS} releaseAssets(first: 100) { $ASSETS }"
+            "id databaseId tagName name isDraft isPrerelease isLatest createdAt publishedAt " +
+                "author { ${ActorNode.FIELDS} } tagCommit { oid } descriptionHTML ${ReactionGroupNode.FIELDS}"
     }
 }
 
+/** REST API の、Release に付いたファイル。GraphQL は、保存するときに使う番号を返さない */
+@Serializable
+internal class AssetNode(
+    private val id: Long,
+    private val name: String,
+    private val size: Long,
+    @SerialName("download_count") private val downloadCount: Int,
+) {
+    fun toFile(repository: RepositoryRef) =
+        ReleaseFile(
+            name,
+            size,
+            downloadCount,
+            RemoteFile("release:$id", repository.path("releases", "assets", "$id"), name, BINARY),
+        )
+}
+
+/** ファイルの中身を頼む形式。指定しないと、GitHub はファイルの説明を返す */
+private const val BINARY = "application/octet-stream"
+
+/** 名前が無いか、タグと同じ内容なら、タグ */
 internal fun releaseTitle(
     name: String?,
     tag: String,
 ): String = name?.takeUnless { it.isBlank() || it == tag.removePrefix("v") } ?: tag
-
-internal fun releaseKind(
-    isDraft: Boolean,
-    isPrerelease: Boolean,
-    isLatest: Boolean,
-): ReleaseKind =
-    when {
-        isDraft -> ReleaseKind.Draft
-        isPrerelease -> ReleaseKind.Prerelease
-        isLatest -> ReleaseKind.Latest
-        else -> ReleaseKind.Published
-    }
 
 /** GitHub がタグから作る、ソースコードのファイル */
 private fun ReleaseRef.sources(): List<ReleaseFile> =
@@ -147,4 +155,4 @@ private fun ReleaseRef.sources(): List<ReleaseFile> =
         ReleaseFile("Source code ($extension)", bytes = null, downloadCount = null, file)
     }
 
-private fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest
+internal fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest

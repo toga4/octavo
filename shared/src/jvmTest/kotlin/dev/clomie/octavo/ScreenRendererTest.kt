@@ -1,6 +1,6 @@
 package dev.clomie.octavo
 
-import androidx.compose.material3.Text
+import dev.clomie.octavo.core.design.Text
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.impl.Stats
 import kotlin.test.AfterTest

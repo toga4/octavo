@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
@@ -202,8 +202,10 @@ private fun StepHeading(
             GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 3f)
             Text(
                 step.name,
-                style = OctavoTheme.type.body,
-                fontWeight = if (isOpen) FontWeight.SemiBold else FontWeight.Normal,
+                style =
+                    OctavoTheme.type.body.copy(
+                        fontWeight = if (isOpen) FontWeight.SemiBold else FontWeight.Normal,
+                    ),
                 color = if (canOpen) colors.text else colors.subtle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

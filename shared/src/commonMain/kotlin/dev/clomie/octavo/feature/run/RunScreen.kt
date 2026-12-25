@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.notes.HandBar
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.task.RefreshEffects

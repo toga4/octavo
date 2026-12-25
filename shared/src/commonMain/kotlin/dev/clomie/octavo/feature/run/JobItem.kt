@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +39,8 @@ import dev.clomie.octavo.core.checks.HandMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -181,32 +182,6 @@ internal fun FailureDetail(
     }
 }
 
-/** 一覧の区切りの見出し */
-@Composable
-internal fun ListHeading(
-    label: String,
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    Column(modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface)
-                    .heightIn(min = 32.dp)
-                    .padding(horizontal = 12.dp),
-        ) {
-            Text(label, style = OctavoTheme.type.label)
-            Text("$count", style = OctavoTheme.type.body, color = colors.subtle)
-        }
-        HorizontalDivider(color = colors.line)
-    }
-}
-
 @Composable
 internal fun NoticeItem(
     notice: RunNotice,
@@ -221,7 +196,7 @@ internal fun NoticeItem(
             GlyphIcon(
                 Glyph.Warning,
                 null,
-                Modifier.padding(top = 2.dp),
+                Modifier.centerOnFirstLine(OctavoTheme.type.body, 14.dp),
                 size = 14.dp,
                 tint = colors.subtle,
                 strokeWidth = 2.2f,

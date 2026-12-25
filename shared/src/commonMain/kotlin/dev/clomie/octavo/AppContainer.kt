@@ -14,6 +14,7 @@ import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.release.ReleaseApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
@@ -31,6 +32,8 @@ import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
+import dev.clomie.octavo.feature.release.ReleaseChangesApi
+import dev.clomie.octavo.feature.releases.ReleasesApi
 import dev.clomie.octavo.feature.repositories.RepositoriesApi
 import dev.clomie.octavo.feature.repository.RepositoryApi
 import dev.clomie.octavo.feature.review.ReviewApi
@@ -76,6 +79,9 @@ class AppContainer(
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
     val runApi = RunApi(gitHub)
+    val releaseApi = ReleaseApi(gitHub)
+    val releasesApi = ReleasesApi(gitHub)
+    val releaseChangesApi = ReleaseChangesApi(gitHub)
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)

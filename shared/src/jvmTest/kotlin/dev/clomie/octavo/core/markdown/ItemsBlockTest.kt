@@ -25,7 +25,7 @@ class ItemsBlockTest {
     @Test
     fun alignsCheckboxWithText() {
         for (fontScale in listOf(1f, 1.5f)) {
-            val (box, text) = inkOf(fontScale)
+            val (box, text) = inkOf("""<ul><li class="task-list-item"><input type="checkbox"> 国</li></ul>""", fontScale)
 
             val shift = abs(box.center - text.center) / DENSITY
             assertTrue(shift <= 0.5f * fontScale, "文字の倍率が $fontScale のとき、中心が $shift dp ずれている")
@@ -34,8 +34,24 @@ class ItemsBlockTest {
         }
     }
 
-    /** チェックボックスと、四角い字の「国」の、上の端から下の端まで (px) */
-    private fun inkOf(fontScale: Float): Pair<IntRange, IntRange> {
+    /** 項目の頭の点も、文字と中心がそろい、見落とさない大きさになる */
+    @Test
+    fun alignsBulletWithText() {
+        for (fontScale in listOf(1f, 1.5f)) {
+            val (bullet, text) = inkOf("<ul><li>国</li></ul>", fontScale)
+
+            val shift = abs(bullet.center - text.center) / DENSITY
+            assertTrue(shift <= 0.5f * fontScale, "文字の倍率が $fontScale のとき、中心が $shift dp ずれている")
+            val ratio = bullet.length.toFloat() / text.length
+            assertTrue(ratio in 0.35f..0.5f, "文字の倍率が $fontScale のとき、文字の $ratio 倍の大きさになっている")
+        }
+    }
+
+    /** 項目の頭の印と、四角い字の「国」の、上の端から下の端まで (px) */
+    private fun inkOf(
+        html: String,
+        fontScale: Float,
+    ): Pair<IntRange, IntRange> {
         lateinit var pixels: PixelMap
         runComposeUiTest {
             setContent {
@@ -43,7 +59,7 @@ class ItemsBlockTest {
                     OctavoTheme(darkTheme = false) {
                         Box(Modifier.testTag("item").background(Color.White)) {
                             MarkdownView(
-                                readMarkdown("""<ul><li class="task-list-item"><input type="checkbox"> 国</li></ul>"""),
+                                readMarkdown(html),
                                 MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                             )
                         }
