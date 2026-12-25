@@ -2,6 +2,12 @@ name: CI
 
 on:
   pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      # smoke ラベルを後から付けても、エミュレータの確認を飛ばさない
+      - labeled
   push:
     branches:
       - main
