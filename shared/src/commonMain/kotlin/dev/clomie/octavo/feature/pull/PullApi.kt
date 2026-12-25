@@ -20,6 +20,10 @@ import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.reaction.ReactionGroupNode
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -29,6 +33,7 @@ data class Pull(
     val ref: PullRequestRef,
     val title: String,
     val body: List<MarkdownBlock>,
+    val reactions: Reactions,
     val state: PullState,
     val author: Actor,
     val createdAt: Instant,
@@ -56,8 +61,8 @@ data class Pull(
     val editableBody: EditableBody? get() = if (canUpdate) EditableBody(EditableBody.Kind.Pull, id) else null
 }
 
-/** PR の状態を変える操作 */
-enum class PullAction(
+/** PR の状態の変更 */
+enum class PullChange(
     internal val mutation: String,
 ) {
     Ready("markPullRequestReadyForReview"),
@@ -66,12 +71,12 @@ enum class PullAction(
     Reopen("reopenPullRequest"),
 }
 
-val PullState.actions: List<PullAction>
+val PullState.changes: List<PullChange>
     get() =
         when (this) {
-            PullState.Draft -> listOf(PullAction.Ready, PullAction.Close)
-            PullState.Open -> listOf(PullAction.ConvertToDraft, PullAction.Close)
-            PullState.Closed -> listOf(PullAction.Reopen)
+            PullState.Draft -> listOf(PullChange.Ready, PullChange.Close)
+            PullState.Open -> listOf(PullChange.ConvertToDraft, PullChange.Close)
+            PullState.Closed -> listOf(PullChange.Reopen)
             PullState.Merged -> emptyList()
         }
 
@@ -90,10 +95,16 @@ class PullApi(
         return node.toPull(ref, CheckSummary.of(checks)).copy(error = response.error)
     }
 
-    suspend fun perform(
-        action: PullAction,
+    suspend fun changeState(
+        change: PullChange,
         pull: Pull,
-    ) = gitHub.mutate(action.mutation) { put("pullRequestId", pull.id) }
+    ) = gitHub.mutate(change.mutation) { put("pullRequestId", pull.id) }
+
+    suspend fun setReaction(
+        pull: Pull,
+        kind: ReactionKind,
+        isOn: Boolean,
+    ) = gitHub.setReaction(pull.id, kind, isOn)
 
     /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
     suspend fun toggleTask(
@@ -109,6 +120,7 @@ class PullApi(
                 pullRequest(number: ${'$'}number) {
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
                   headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
+                  ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
@@ -149,6 +161,8 @@ private class PullNode(
     val reviewDecision: String? = null,
     val viewerCanUpdate: Boolean,
     val viewerDidAuthor: Boolean,
+    val viewerCanReact: Boolean,
+    val reactionGroups: List<ReactionGroupNode>? = null,
     val author: ActorNode? = null,
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
@@ -165,6 +179,7 @@ private class PullNode(
         ref = ref,
         title = title,
         body = readMarkdown(bodyHTML),
+        reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
         state =
             when {
                 state == "MERGED" -> PullState.Merged

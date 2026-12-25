@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.notes.unhanded
+import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
@@ -43,19 +44,35 @@ class PullViewModel(
 
     fun perform(action: PullAction) {
         val pull = state.value.pull ?: return
-        tasks.change {
-            api.perform(action, pull)
-            changes.reload()
+        when (action) {
+            is PullAction.ChangeState -> changeState(pull, action.change)
+            is PullAction.ToggleTask -> toggleTask(pull, action.index)
+            is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)
         }
     }
 
-    /** 本文の [index] 番目のチェックボックスを切り替える */
-    fun toggleTask(index: Int) {
-        val pull = state.value.pull ?: return
+    private fun changeState(
+        pull: Pull,
+        change: PullChange,
+    ) = tasks.change {
+        api.changeState(change, pull)
+        changes.reload()
+    }
+
+    private fun toggleTask(
+        pull: Pull,
+        index: Int,
+    ) {
         val body = pull.editableBody ?: return
         val shown = pull.body.tasks()
         changes.perform({ it.copy(body = it.body.toggleTask(shown, index)) }) { api.toggleTask(body, shown, index) }
     }
+
+    private fun setReaction(
+        pull: Pull,
+        kind: ReactionKind,
+        isOn: Boolean,
+    ) = changes.perform({ it.copy(reactions = it.reactions.set(kind, isOn)) }) { api.setReaction(pull, kind, isOn) }
 }
 
 data class PullUiState(

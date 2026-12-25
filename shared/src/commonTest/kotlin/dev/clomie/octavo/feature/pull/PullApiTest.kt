@@ -117,7 +117,7 @@ class PullApiTest {
                     },
                 )
 
-            api.perform(PullAction.Close, api.load(ref))
+            api.changeState(PullChange.Close, api.load(ref))
 
             assertContains(bodies.last(), "closePullRequest(input: \$input)")
             assertContains(bodies.last(), """"input":{"pullRequestId":"pull-1"}""")

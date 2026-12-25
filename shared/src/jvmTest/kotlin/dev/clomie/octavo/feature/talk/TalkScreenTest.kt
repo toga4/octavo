@@ -33,8 +33,12 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.saveFrames
+import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -128,6 +132,26 @@ class TalkScreenTest {
             onNodeWithText("解決", index = 0).performClick()
 
             assertEquals(listOf<TalkAction>(TalkAction.SetResolved("0", isResolved = true)), performed)
+        }
+
+    /** 並んでいるものを押すと外し、ボタンからは、まだ付けていないものも付けられる */
+    @Test
+    fun setsReactions() =
+        runComposeUiTest {
+            showTalks()
+            onNodeWithText("❤️", index = 0).performClick()
+            onAllNodes(hasContentDescription("リアクションを付ける"))[0].performClick()
+            waitForOne(hasText("🚀"))
+            onNode(hasText("🚀")).performClick()
+
+            assertEquals(
+                listOf<TalkAction>(
+                    TalkAction.SetReaction("post-0", ReactionKind.Heart, isOn = false),
+                    TalkAction.SetReaction("post-0", ReactionKind.Rocket, isOn = true),
+                ),
+                performed,
+            )
+            onNode(hasText("🚀")).assertDoesNotExist()
         }
 
     @Test
@@ -249,7 +273,16 @@ class TalkScreenTest {
             id = "$index",
             posts =
                 listOf(
-                    Post(Actor("hana-k", avatarUrl = null, isPerson = true), Now, readMarkdown("質問 $index")),
+                    Post(
+                        Actor("hana-k", avatarUrl = null, isPerson = true),
+                        Now,
+                        readMarkdown("質問 $index"),
+                        Reactions(
+                            "post-$index",
+                            listOf(Reaction(ReactionKind.Heart, index + 1, isMine = true)),
+                            canReact = true,
+                        ),
+                    ),
                 ),
             place = TalkPlace(DiffPosition("a.kt", DiffSide.After, index), index..index, listOf("val a = $index")),
             canReply = true,

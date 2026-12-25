@@ -8,6 +8,9 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
@@ -25,6 +28,7 @@ class PullScreens {
             ref = PullRequestRef("toga4", "octavo", 42),
             title = "長い行の見せ方を選べるようにする",
             body = BODY,
+            reactions = REACTIONS,
             state = PullState.Draft,
             author = author,
             createdAt = now - 3.hours,
@@ -111,7 +115,6 @@ class PullScreens {
             state = PullUiState(pull.ref, pull, noteCount),
             onRefresh = {},
             onPerform = {},
-            onToggleTask = {},
             onBack = {},
             onOpenDiff = {},
             onOpenReview = {},
@@ -137,6 +140,16 @@ class PullScreens {
                 "darkest" to "000000",
                 "色が読めない" to "red",
             ).map { (name, color) -> PullLabel(name, LabelColor.parse(color)) }
+
+        val REACTIONS =
+            Reactions(
+                "1",
+                listOf(
+                    Reaction(ReactionKind.ThumbsUp, 2, isMine = false),
+                    Reaction(ReactionKind.Hooray, 2, isMine = true),
+                ),
+                canReact = true,
+            )
 
         /** GitHub の `bodyHTML` と同じ形の本文 */
         val BODY =

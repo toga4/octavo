@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.talk
 
+import dev.clomie.octavo.core.reaction.ReactionKind
+
 /** 会話の画面での操作 */
 sealed interface TalkAction {
     /** [post] の [index] 番目のチェックボックスを切り替える */
@@ -12,6 +14,13 @@ sealed interface TalkAction {
     data class SetResolved(
         val id: String,
         val isResolved: Boolean,
+    ) : TalkAction
+
+    /** コメント [subjectId] に、自分の [kind] を付けるか、外す */
+    data class SetReaction(
+        val subjectId: String,
+        val kind: ReactionKind,
+        val isOn: Boolean,
     ) : TalkAction
 
     data class Send(

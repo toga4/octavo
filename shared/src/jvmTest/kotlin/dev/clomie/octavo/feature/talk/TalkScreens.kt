@@ -1,11 +1,15 @@
 package dev.clomie.octavo.feature.talk
 
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.reaction.Reaction
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -26,12 +30,27 @@ class TalkScreens {
     @Test
     fun resolved() = render("talk-resolved", TalkTab.Unresolved, talks.filterNot { it.isUnresolved })
 
+    @Test
+    fun reactionMenu() =
+        render(
+            "talk-reaction-menu",
+            TalkTab.Unresolved,
+            talks,
+            interact = {
+                down(REACTION_X, REACTION_Y)
+                advance(32)
+                up(REACTION_X, REACTION_Y)
+                advance(480)
+            },
+        )
+
     private fun render(
         name: String,
         tab: TalkTab,
         talks: List<Talk>,
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) {
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
         TalkScreen(
             state = TalkUiState(PullRequestRef("toga4", "octavo", 42), talks),
             onRefresh = {},
@@ -61,7 +80,16 @@ class TalkScreens {
             ),
             Talk(
                 id = "2",
-                posts = listOf(post(ren, 1.hours, "ここで毎回 <code>filter</code> すると、ファイルが多い PR で重くなりそうです。")),
+                posts =
+                    listOf(
+                        post(
+                            ren,
+                            1.hours,
+                            "ここで毎回 <code>filter</code> すると、ファイルが多い PR で重くなりそうです。",
+                            Reaction(ReactionKind.ThumbsUp, 2, isMine = true),
+                            Reaction(ReactionKind.Eyes, 1, isMine = false),
+                        ),
+                    ),
                 place = place("DiffList.kt", 88..88, "        val shown = files.filter { it.group in openGroups }"),
                 canReply = true,
                 canResolve = true,
@@ -104,7 +132,8 @@ class TalkScreens {
         author: Actor,
         age: Duration,
         body: String,
-    ) = Post(author, now - age, readMarkdown(body))
+        vararg reactions: Reaction,
+    ) = Post(author, now - age, readMarkdown(body), Reactions("$author $age", reactions.toList(), canReact = true))
 
     private fun place(
         name: String,
@@ -112,4 +141,10 @@ class TalkScreens {
         vararg code: String,
         side: DiffSide = DiffSide.After,
     ) = TalkPlace(DiffPosition("app/src/ui/diff/$name", side, lines.last), lines, code.toList())
+
+    private companion object {
+        /** 初めのコメントの、リアクションのボタンの位置 */
+        const val REACTION_X = 390f
+        const val REACTION_Y = 114f
+    }
 }
