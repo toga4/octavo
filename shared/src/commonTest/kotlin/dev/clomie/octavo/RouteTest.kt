@@ -27,6 +27,8 @@ class RouteTest {
             Route.Checks(pull),
             Route.Talk(pull),
             Route.Review(pull, "head"),
+            Route.Recheck(pull),
+            Route.Commit(pull, "abc1234"),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
         )
@@ -49,7 +51,8 @@ class RouteTest {
     /** 前の版が保存した画面の場所を読めないと、アプリを更新した後に落ちる。画面の名前を変えても、保存する名前は変えない */
     @Test
     fun keepsStoredNames() {
-        val names = listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Issue", "Settings")
+        val names =
+            listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }

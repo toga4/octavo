@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.editor.rememberEditorSize
+import dev.clomie.octavo.core.github.shortCommit
 
 @Composable
 fun DiffRoute(
@@ -214,7 +215,7 @@ private fun TitleBar(
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {
-                    append("#${state.ref.number} ")
+                    append(state.commit?.let { "${it.shortCommit()} " } ?: "#${state.ref.number} ")
                 }
                 append(state.title)
             },

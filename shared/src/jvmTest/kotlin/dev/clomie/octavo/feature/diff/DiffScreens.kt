@@ -93,6 +93,28 @@ class DiffScreens {
     @Test
     fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
 
+    /** 1 つのコミットの差分。確認済みの印とコメントを付けない */
+    @Test
+    fun commit() = render("diff-commit", commitState())
+
+    @Test
+    fun commitFiles() =
+        renderScreen("diff-commit-files") {
+            DiffFilesPanel(
+                state = DiffSamples.state(DiffSamples.tree).copy(commit = SHA),
+                treeState = rememberFileTreeState(),
+                onSelect = {},
+                onToggleView = {},
+                onClose = {},
+            )
+        }
+
+    /** 変えたファイルの無い、マージのコミット */
+    @Test
+    fun emptyCommit() = render("diff-commit-empty", commitState().copy(files = emptyList(), headCommit = SHA))
+
+    private fun commitState() = state.copy(commit = SHA, title = "行の色とタップの処理を切り出す", isMine = null)
+
     /** ほかの人の PR では、Claude の代わりにレビューを出す */
     @Test
     fun others() = render("diff-others", state.copy(isMine = false))
@@ -204,6 +226,8 @@ class DiffScreens {
             )
 
     private companion object {
+        const val SHA = "7be20d1c93f5a81d0e6b47be20d1c93f5a81d0e6"
+
         /** 長押しと見なす時間 (400 ms) より長い */
         const val LONG_PRESS_MILLIS = 640L
 

@@ -21,8 +21,8 @@ data class Diff(
     val id: String,
     val title: String,
     val headCommit: String,
-    /** 自分が作った PR */
-    val isMine: Boolean,
+    /** 自分が作った PR。1 つのコミットの差分では null */
+    val isMine: Boolean?,
     val files: List<DiffFile>,
     /** 確認済みにした後に変わっていないファイル */
     val viewedPaths: Set<String>,
@@ -63,7 +63,9 @@ class DiffApi(
             val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
             val entries = pull.files.all { after -> pull(ref, after).files }
             // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
-            val generated = async { generatedPaths(ref, pull, entries.take(MAX_PAGES * PAGE_SIZE)) }
+            val readable = entries.take(MAX_PAGES * PAGE_SIZE)
+            val changed = readable.map { ChangedPath(it.path, isRemoved = it.changeType == "DELETED") }
+            val generated = async { generatedPaths(ref, pull.headRefOid, pull.baseRefOid, changed) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
@@ -76,6 +78,34 @@ class DiffApi(
                 omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
             )
         }
+
+    /**
+     * [commit] が加えた変更。マージのコミットでは、1 つ目の親との差分になる。
+     *
+     * GitHub は 3000 ファイルまでしか返さず、それを超えたことも伝えない。
+     */
+    suspend fun load(
+        ref: PullRequestRef,
+        commit: String,
+    ): Diff {
+        val first = commitPage(ref, commit, page = 1)
+        val patches = first.files.toMutableList()
+        var page = 1
+        while (patches.size == page * PAGE_SIZE && page < MAX_PAGES) patches += commitPage(ref, commit, ++page).files
+        val files = patches.map { ChangedPath(it.filename, isRemoved = it.status == "removed") }
+        val generated = generatedPaths(ref, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
+        return Diff(
+            id = first.nodeId,
+            title =
+                first.commit.message
+                    .lineSequence()
+                    .first(),
+            headCommit = first.sha,
+            isMine = null,
+            files = patches.map { it.toFile(isGenerated = it.filename in generated) },
+            viewedPaths = emptySet(),
+        )
+    }
 
     /** GitHub の「Viewed」を付け外しする */
     suspend fun setViewed(
@@ -113,6 +143,20 @@ class DiffApi(
             query = mapOf("per_page" to "$PAGE_SIZE", "page" to "$page"),
         )
 
+    private suspend fun commitPage(
+        ref: PullRequestRef,
+        commit: String,
+        page: Int,
+    ): CommitPageNode =
+        gitHub.get(
+            "repos",
+            ref.owner,
+            ref.repo,
+            "commits",
+            commit,
+            query = mapOf("per_page" to "$PAGE_SIZE", "page" to "$page"),
+        )
+
     private suspend fun pull(
         ref: PullRequestRef,
         after: String? = null,
@@ -126,6 +170,12 @@ class DiffApi(
             }.complete()
             .repository.pullRequest
 
+    /** [isRemoved] なら、変更前の版にだけある */
+    private class ChangedPath(
+        val path: String,
+        val isRemoved: Boolean,
+    )
+
     /**
      * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
      *
@@ -134,13 +184,14 @@ class DiffApi(
      */
     private suspend fun generatedPaths(
         ref: PullRequestRef,
-        pull: PullNode,
-        entries: List<EntryNode>,
+        head: String,
+        base: String,
+        changed: List<ChangedPath>,
     ): Set<String> =
         try {
             coroutineScope {
-                entries
-                    .groupBy { if (it.changeType == "DELETED") pull.baseRefOid else pull.headRefOid }
+                changed
+                    .groupBy { if (it.isRemoved) base else head }
                     .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
                     .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
                     .awaitAll()
@@ -244,6 +295,26 @@ private class PatchNode(
             hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
         )
 }
+
+/** 1 つのコミットの、変えたファイルの 1 ページ */
+@Serializable
+private class CommitPageNode(
+    val sha: String,
+    @SerialName("node_id") val nodeId: String,
+    val commit: MessageNode,
+    val parents: List<ParentNode>,
+    val files: List<PatchNode> = emptyList(),
+)
+
+@Serializable
+private class MessageNode(
+    val message: String,
+)
+
+@Serializable
+private class ParentNode(
+    val sha: String,
+)
 
 /** 空のファイルの blob の SHA。どのリポジトリでも同じになる */
 private const val EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"

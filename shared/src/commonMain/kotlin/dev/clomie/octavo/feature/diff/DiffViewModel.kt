@@ -32,11 +32,13 @@ class DiffViewModel(
     private val settings: JsonFile<DisplaySettings>,
     private val notes: JsonFile<Notes>,
     peopleApi: PeopleApi,
+    /** 差分を見せるコミット。null なら、PR 全体の差分を見せる */
+    private val commit: String? = null,
     /** 差分を初めて読んだときに移る場所 */
     private var initialTarget: DiffPosition? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DiffUiState(ref, settings.state.value))
+    private val mutableState = MutableStateFlow(DiffUiState(ref, commit, settings.state.value))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
 
     private var loaded: LoadedDiff? = null
@@ -56,8 +58,10 @@ class DiffViewModel(
         viewModelScope.launch {
             settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
         }
-        viewModelScope.launch {
-            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+        if (commit == null) {
+            viewModelScope.launch {
+                notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+            }
         }
         load()
     }
@@ -114,7 +118,7 @@ class DiffViewModel(
     private fun load() =
         tasks.load(isShown = true) {
             viewedChanges.withLock {
-                val diff = api.load(ref)
+                val diff = if (commit == null) api.load(ref) else api.load(ref, commit)
                 val next = withContext(computation) { LoadedDiff(diff) }
                 loaded = next
                 mutableState.update {

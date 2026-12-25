@@ -29,6 +29,9 @@ sealed interface Route : NavKey {
     @Serializable
     sealed interface InPull : Route {
         val ref: PullRequestRef
+
+        /** [other] を開いても、この画面のままでよい */
+        fun covers(other: InPull): Boolean = this::class == other::class && ref == other.ref
     }
 
     @Serializable
@@ -54,6 +57,21 @@ sealed interface Route : NavKey {
         /** 開く前に見ていたコミット */
         val commit: String,
     ) : InPull
+
+    /** コミットの一覧 */
+    @Serializable
+    data class Recheck(
+        override val ref: PullRequestRef,
+    ) : InPull
+
+    /** 1 つのコミットの差分 */
+    @Serializable
+    data class Commit(
+        override val ref: PullRequestRef,
+        val sha: String,
+    ) : InPull {
+        override fun covers(other: InPull) = this == other
+    }
 
     @Serializable
     data class Issue(

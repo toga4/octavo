@@ -35,6 +35,17 @@ wait_for() {
   echo "CI $1: $conclusion"
 }
 
+# CI が取り消されていれば、引数で探した最新の CI を待つ
+follow_cancelled() {
+  local previous
+  while [[ $conclusion == cancelled ]]; do
+    previous=$run
+    run=$(latest_run "$@")
+    if [[ $run == "$previous" ]]; then break; fi
+    wait_for "$run"
+  done
+}
+
 require_success() {
   if [[ $conclusion != success ]]; then
     echo 'CI が成功していないため、やめる' >&2
@@ -48,12 +59,14 @@ land() {
   head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
   run=$(find_run "$head")
   wait_for "$run"
+  # ラベルを付けると、GitHub は前の CI を取り消し、同じコミットの CI を始め直す
+  follow_cancelled --commit "$head"
   require_success
-  # CI が始まった後に付けたラベルは効かず、エミュレータの確認を飛ばしたまま成功する
+  # ラベルを付けてから CI が始まるまでに、前の CI が成功していることがある
   smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
   label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
   if [[ -n $label && $smoke != success ]]; then
-    echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。push し直す" >&2
+    echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。CI が終わってから、もう一度実行する" >&2
     exit 1
   fi
   gh pr ready "$pr"
@@ -73,12 +86,7 @@ land() {
   run=$(find_run "$merged")
   wait_for "$run"
   # マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
-  while [[ $conclusion == cancelled ]]; do
-    previous=$run
-    run=$(latest_run --branch main)
-    if [[ $run == "$previous" ]]; then break; fi
-    wait_for "$run"
-  done
+  follow_cancelled --branch main
   require_success
   gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
 }

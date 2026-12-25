@@ -69,21 +69,25 @@ internal fun FileList(
                         }
 
                         is DiffSection.File -> {
-                            fileHeader(section, onFold)
+                            fileHeader(section, state.canMark, onFold)
                             fileContent(
                                 section = section,
-                                selection = state.selection,
+                                state = state,
                                 layout = section.state.layout(metrics, width, listState, textSelection),
                                 onPerform = onPerform,
-                                onOpenInBrowser = { onOpenInBrowser("${state.ref.url}/files") },
+                                onOpenInBrowser = onOpenInBrowser,
                             )
                         }
                     }
                 }
+                // マージのコミットは、ファイルを変えていないことがある
+                if (state.headCommit.isNotEmpty() && state.files.isEmpty()) {
+                    item(key = "empty", contentType = "empty") { EmptyRow() }
+                }
                 if (state.omittedFiles > 0) {
                     item(key = "omitted", contentType = "omitted") {
                         DisableSelection {
-                            BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser("${state.ref.url}/files") }
+                            BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.url) }
                         }
                     }
                 }
@@ -106,6 +110,7 @@ private fun LazyListScope.kindHeader(
 /** ファイルの見出し。選べる文字ではない */
 private fun LazyListScope.fileHeader(
     section: DiffSection.File,
+    canMark: Boolean,
     onFold: (DiffAction) -> Unit,
 ) {
     val path = section.state.file.path
@@ -114,7 +119,7 @@ private fun LazyListScope.fileHeader(
             FileHeader(
                 state = section.state,
                 onClick = { onFold(DiffAction.ToggleFile(path)) },
-                onToggleView = { onFold(DiffAction.ToggleViewed(path)) },
+                onToggleView = if (canMark) ({ onFold(DiffAction.ToggleViewed(path)) }) else null,
             )
         }
     }
@@ -186,14 +191,14 @@ private fun listPadding(): PaddingValues {
 
 private fun LazyListScope.fileContent(
     section: DiffSection.File,
-    selection: LineSelection?,
+    state: DiffUiState,
     layout: FileLayout,
     onPerform: (DiffAction) -> Unit,
-    onOpenInBrowser: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
 ) {
     if (!section.isOpen) return
-    val state = section.state
-    val path = state.file.path
+    val file = section.state
+    val path = file.file.path
     if (section.notes.detached.isNotEmpty()) {
         item(key = "detached:$path", contentType = "detached") {
             DisableSelection {
@@ -201,14 +206,14 @@ private fun LazyListScope.fileContent(
             }
         }
     }
-    if (state.file.hunks == null) {
+    if (file.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            DisableSelection { BrowserRow("大きいファイルかバイナリ", onOpenInBrowser) }
+            DisableSelection { BrowserRow("大きいファイルかバイナリ") { onOpenInBrowser(state.url) } }
         }
         return
     }
-    val rows = state.content.rows
-    val selected = selection?.takeIf { it.path == path }?.let(state.content::indicesOf) ?: IntRange.EMPTY
+    val rows = file.content.rows
+    val selected = state.selection?.takeIf { it.path == path }?.let(file.content::indicesOf) ?: IntRange.EMPTY
     items(rows.size, key = { "$path:${rows[it].key}" }, contentType = { rows[it]::class }) { index ->
         when (val row = rows[index]) {
             is DiffRow.Line -> {
@@ -220,7 +225,8 @@ private fun LazyListScope.fileContent(
                         } else {
                             Modifier
                         }
-                    CodeLine(row, layout, index in selected, { onPerform(NoteAction.SelectLine(path, row)) }, measure)
+                    val onSelect = { onPerform(NoteAction.SelectLine(path, row)) }
+                    CodeLine(row, layout, index in selected, onSelect.takeIf { state.canMark }, measure)
                     DisableSelection {
                         section.notes.byRow[row.key]?.forEach { note ->
                             NoteBubble(note, { onPerform(NoteAction.Remove(note.id)) }, Modifier.besideGutter(layout))
@@ -232,7 +238,7 @@ private fun LazyListScope.fileContent(
             is DiffRow.Gap -> {
                 DisableSelection {
                     Column {
-                        GapLine(row, state.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
+                        GapLine(row, file.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
                         section.notes.byRow[row.key]?.forEach { note ->
                             NoteWithCode(note, layout, onRemove = { onPerform(NoteAction.Remove(note.id)) })
                         }

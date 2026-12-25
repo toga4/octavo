@@ -276,6 +276,7 @@ class PullScreens {
             onOpenReview = {},
             onOpenTalk = {},
             onOpenChecks = {},
+            onOpenCommits = {},
             onOpenInBrowser = {},
             onCopy = {},
             bodyActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

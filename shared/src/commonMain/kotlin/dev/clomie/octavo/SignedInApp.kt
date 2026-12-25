@@ -21,6 +21,8 @@ import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
+import dev.clomie.octavo.feature.recheck.RecheckRoute
+import dev.clomie.octavo.feature.recheck.RecheckViewModel
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
@@ -32,17 +34,9 @@ import dev.clomie.octavo.feature.talk.TalkViewModel
 @Composable
 internal fun SignedInApp(container: AppContainer) {
     val backStack = rememberNavBackStack(RouteConfiguration, Route.Home)
-    val navigator = remember(backStack) { Navigator(backStack) }
+    val navigator = remember(backStack, container) { Navigator(backStack, container.platform::openInBrowser) }
     LaunchedEffect(container, navigator) {
-        container.links.collect { link ->
-            when (link) {
-                is GitHubLink.Pull -> navigator.open(Route.Pull(link.ref))
-                is GitHubLink.Diff -> navigator.openInPull(Route.Diff(link.ref))
-                is GitHubLink.Checks -> navigator.openInPull(Route.Checks(link.ref))
-                is GitHubLink.Issue -> navigator.open(Route.Issue(link.ref))
-                is GitHubLink.Unsupported -> container.platform.openInBrowser(link.url)
-            }
-        }
+        container.links.collect(navigator::open)
     }
     ScreenNavDisplay(
         backStack = backStack,
@@ -60,6 +54,8 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Review -> ReviewEntry(route, container, navigator)
             is Route.Talk -> TalkEntry(route, container, navigator)
             is Route.Checks -> ChecksEntry(route, container, navigator)
+            is Route.Recheck -> RecheckEntry(route, container, navigator)
+            is Route.Commit -> CommitEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
         }
@@ -69,6 +65,7 @@ internal fun SignedInApp(container: AppContainer) {
 /** 画面を重ねる・戻る操作 */
 private class Navigator(
     private val backStack: MutableList<NavKey>,
+    private val onOpenInBrowser: (String) -> Unit,
 ) {
     fun back() {
         backStack.removeLastOrNull()
@@ -85,10 +82,21 @@ private class Navigator(
             is IssueRef -> open(Route.Issue(ref))
         }
 
+    fun open(link: GitHubLink) =
+        when (link) {
+            is GitHubLink.Pull -> open(Route.Pull(link.ref))
+            is GitHubLink.Diff -> openInPull(Route.Diff(link.ref))
+            is GitHubLink.Checks -> openInPull(Route.Checks(link.ref))
+            is GitHubLink.Commits -> openInPull(Route.Recheck(link.ref))
+            is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
+            is GitHubLink.Issue -> open(Route.Issue(link.ref))
+            is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
+        }
+
     /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
     fun openInPull(page: Route.InPull) {
         val current = backStack.lastOrNull()
-        if (current is Route.InPull && current::class == page::class && current.ref == page.ref) return
+        if (current is Route.InPull && current.covers(page)) return
         open(Route.Pull(page.ref))
         open(page)
     }
@@ -116,6 +124,7 @@ private fun PullEntry(
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenTalk = { navigator.open(Route.Talk(route.ref)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
+        onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
@@ -139,6 +148,45 @@ private fun DiffEntry(
                     notes = container.notes,
                     peopleApi = container.peopleApi,
                     initialTarget = route.target,
+                )
+            },
+        onBack = navigator::back,
+        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+    )
+}
+
+@Composable
+private fun RecheckEntry(
+    route: Route.Recheck,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    RecheckRoute(
+        viewModel = viewModel { RecheckViewModel(route.ref, container.commitsApi) },
+        onBack = navigator::back,
+        onOpenCommit = { navigator.open(Route.Commit(route.ref, it)) },
+    )
+}
+
+@Composable
+private fun CommitEntry(
+    route: Route.Commit,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    DiffRoute(
+        viewModel =
+            viewModel {
+                DiffViewModel(
+                    ref = route.ref,
+                    api = container.diffApi,
+                    checksApi = container.checksApi,
+                    settings = container.displaySettings,
+                    notes = container.notes,
+                    peopleApi = container.peopleApi,
+                    commit = route.sha,
                 )
             },
         onBack = navigator::back,

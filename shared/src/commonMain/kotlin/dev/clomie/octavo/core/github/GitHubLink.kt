@@ -6,7 +6,7 @@ sealed interface GitHubLink {
         val ref: PullRequestRef,
     ) : GitHubLink
 
-    /** PR の変更の全体。一部のコミットだけの差分は、対応する画面が無い */
+    /** PR の変更の全体。いくつかのコミットをまとめた差分は、対応する画面が無い */
     data class Diff(
         val ref: PullRequestRef,
     ) : GitHubLink
@@ -14,6 +14,17 @@ sealed interface GitHubLink {
     /** PR の CI の結果 */
     data class Checks(
         val ref: PullRequestRef,
+    ) : GitHubLink
+
+    /** PR のコミットの一覧 */
+    data class Commits(
+        val ref: PullRequestRef,
+    ) : GitHubLink
+
+    /** PR の 1 つのコミットの差分 */
+    data class Commit(
+        val ref: PullRequestRef,
+        val sha: String,
     ) : GitHubLink
 
     data class Issue(
@@ -48,7 +59,9 @@ sealed interface GitHubLink {
             return when (page) {
                 "" -> Pull(ref)
                 "/checks" -> Checks(ref)
-                else -> Diff(ref)
+                "/commits" -> Commits(ref)
+                "/files", "/changes" -> Diff(ref)
+                else -> Commit(ref, page.removePrefix("/commits/"))
             }
         }
 
@@ -63,7 +76,8 @@ sealed interface GitHubLink {
         private val Url = Regex("""https?://[^\s<>"'`)\]、。」]+""")
         private val PullUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)(/files|/changes|/checks)?/?(?:[?#].*)?""",
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)""" +
+                    """(/files|/changes|/checks|/commits(?:/[0-9a-f]{7,40})?)?/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val IssueUrl =

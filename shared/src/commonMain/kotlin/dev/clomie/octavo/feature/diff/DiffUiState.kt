@@ -12,6 +12,8 @@ import dev.clomie.octavo.core.task.Progress
 
 data class DiffUiState(
     val ref: PullRequestRef,
+    /** 1 つのコミットの差分を見せているときの、そのコミット。PR 全体の差分では null */
+    val commit: String? = null,
     val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
     /** 自分が作った PR か。差分を読むまでは null */
@@ -36,8 +38,19 @@ data class DiffUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
 ) {
-    /** 確認済みのファイルの数と、全体の数 */
-    val viewedCount: String get() = "${files.count { it.isViewed }}/${files.size}"
+    /**
+     * 確認済みの印とコメントを付けられるか。
+     *
+     * GitHub の確認済みの印は、PR 全体の差分にしか無い。
+     * コメントは PR 全体の差分での行に付けるため、行番号の違う、途中のコミットの差分では書かせない。
+     */
+    val canMark: Boolean get() = commit == null
+
+    /** GitHub の Web で、同じ差分を見せる URL */
+    val url: String get() = if (commit == null) "${ref.url}/files" else "${ref.url}/commits/$commit"
+
+    /** 確認済みのファイルの数と、全体の数。印を付けられなければ、全体の数だけ */
+    val viewedCount: String get() = if (canMark) "${files.count { it.isViewed }}/${files.size}" else "${files.size}"
 
     /** ファイルの並びと行の順に並べたコメント */
     val orderedNotes: List<Note>
