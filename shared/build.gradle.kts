@@ -91,6 +91,8 @@ kotlin {
             // 端末の代わりに、数式を描く JavaScript を動かす
             implementation(libs.graaljs)
             implementation(libs.graaljs.polyglot)
+            // 問い合わせを、GitHub のスキーマと照らす
+            implementation(libs.graphql.java)
             // Dispatchers.Main の実装
             implementation(libs.kotlinx.coroutines.swing)
         }
@@ -119,7 +121,7 @@ tasks.named("jvmTest") {
     outputs.dir(layout.buildDirectory.dir("screens")).withPropertyName("screens")
 }
 
-// 図を描く Mermaid と、数式を描く MathJax。Maven には新しい版が無いため、npm の配布物から取り出す。
+// 図を描く Mermaid・数式を描く MathJax・テストで使う GitHub のスキーマ。Maven には新しい版が無いため、npm の配布物から取り出す。
 // 版は、Dependabot が上げられるように、npm の形式のファイルに書く
 fun npmVersion(name: String): Provider<String> =
     providers
@@ -129,6 +131,7 @@ fun npmVersion(name: String): Provider<String> =
 
 val mermaid = configurations.create("mermaid") { isCanBeConsumed = false }
 val mathJax = configurations.create("mathJax") { isCanBeConsumed = false }
+val gitHubSchema = configurations.create("gitHubSchema") { isCanBeConsumed = false }
 dependencies {
     addProvider(mermaid.name, npmVersion("mermaid").map { "npm:mermaid:$it@tgz" })
     addProvider(mathJax.name, npmVersion("mathjax").map { "npm:mathjax:$it@tgz" })
@@ -136,6 +139,7 @@ dependencies {
         mathJax.name,
         npmVersion("@mathjax/mathjax-newcm-font").map { "@mathjax:mathjax-newcm-font:$it@tgz" },
     )
+    addProvider(gitHubSchema.name, npmVersion("@octokit/graphql-schema").map { "@octokit:graphql-schema:$it@tgz" })
 }
 
 /** MathJax の部品のうち、TeX を SVG にするのに要るものを、[scripts] の順に 1 つのファイルにまとめる */
@@ -218,6 +222,19 @@ val commonResources =
         from(bundleMathJax) { into("files/formula") }
         into(layout.buildDirectory.dir("commonResources"))
     }
+
+val gitHubSchemaResources =
+    tasks.register<Sync>("prepareGitHubSchema") {
+        description = "GitHub の GraphQL のスキーマを、テストのリソースに置く"
+        val archives = objects.newInstance<Archives>().operations
+        from(gitHubSchema.elements.map { files -> files.map { archives.tarTree(it) } }) {
+            include("package/schema.graphql")
+            eachFile { path = "github-schema.graphql" }
+            includeEmptyDirs = false
+        }
+        into(layout.buildDirectory.dir("gitHubSchema"))
+    }
+kotlin.sourceSets.named("jvmTest") { resources.srcDir(gitHubSchemaResources) }
 
 compose.resources {
     packageOfResClass = "dev.clomie.octavo.resources"

@@ -28,13 +28,13 @@ class ReviewerTest {
             Reviewer.of(
                 requests =
                     nodes(
-                        """{"requestedReviewer":{"__typename":"Team","combinedSlug":"nagi/core"}}""",
+                        """{"requestedReviewer":{"__typename":"Team","combinedSlug":"nagi/core","teamAvatarUrl":"team.png"}}""",
                         """{"requestedReviewer":null}""",
                     ),
                 latestReviews = null,
             )
 
-        assertEquals(listOf(Actor("nagi/core", avatarUrl = null, isPerson = false)), reviewers.map { it.actor })
+        assertEquals(listOf(Actor("nagi/core", avatarUrl = "team.png", isPerson = false)), reviewers.map { it.actor })
     }
 
     /** 頼み直したことを取り消すと、前のレビューの結果に戻る */

@@ -26,6 +26,8 @@ class ActorNode(
     private val login: String? = null,
     private val combinedSlug: String? = null,
     private val avatarUrl: String? = null,
+    /** [REVIEWER_FIELDS] だけが読む。チームの画像は null になり得る。GraphQL は、null になり得る値と、ならない値を、同じ名前で読めない */
+    private val teamAvatarUrl: String? = null,
     /** [USER_FIELDS] と [PERSON_FIELDS] だけが読む */
     val id: String = "",
     /** 利用者が GitHub に登録した名前か、チームの名前。選ぶ一覧の問い合わせだけが読む */
@@ -33,7 +35,12 @@ class ActorNode(
 ) {
     val displayName: String? get() = name?.ifBlank { null }
 
-    fun toActor() = Actor(login ?: combinedSlug ?: "ghost", avatarUrl, isPerson = type == "User" || type == "Mannequin")
+    fun toActor() =
+        Actor(
+            login ?: combinedSlug ?: "ghost",
+            avatarUrl ?: teamAvatarUrl,
+            isPerson = type == "User" || type == "Mannequin",
+        )
 
     companion object {
         const val FIELDS = "__typename login avatarUrl(size: 64)"
@@ -42,7 +49,7 @@ class ActorNode(
                 "... on User { login avatarUrl(size: 64) } " +
                 "... on Bot { login avatarUrl(size: 64) } " +
                 "... on Mannequin { login avatarUrl(size: 64) } " +
-                "... on Team { combinedSlug avatarUrl(size: 64) }"
+                "... on Team { combinedSlug teamAvatarUrl: avatarUrl(size: 64) }"
 
         /** 選ぶ一覧に並べる利用者。GraphQL の `User` の一覧に使う */
         const val USER_FIELDS = "__typename id login name avatarUrl(size: 64)"

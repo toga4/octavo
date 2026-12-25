@@ -27,7 +27,7 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
-        // Mermaid と MathJax だけを npm から取る
+        // Mermaid・MathJax・GitHub のスキーマだけを npm から取る
         exclusiveContent {
             forRepository {
                 ivy("https://registry.npmjs.org") {
@@ -48,6 +48,15 @@ dependencyResolutionManagement {
                 }
             }
             filter { includeGroup("@mathjax") }
+        }
+        exclusiveContent {
+            forRepository {
+                ivy("https://registry.npmjs.org/@octokit") {
+                    patternLayout { artifact("[module]/-/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeGroup("@octokit") }
         }
     }
 }
