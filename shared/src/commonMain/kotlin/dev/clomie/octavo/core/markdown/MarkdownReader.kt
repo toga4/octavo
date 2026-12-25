@@ -7,7 +7,7 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock.Alert
  *
  * GitHub が HTML の形を変えても文が消えないように、知らない要素は、中身をそのまま読む。
  */
-fun readMarkdown(html: String): List<MarkdownBlock> = readBlocks(parseHtml(html))
+fun readMarkdown(html: String): List<MarkdownBlock> = readBlocks(parseHtml(html)).numberTasks()
 
 /** 続いて並ぶ文を 1 つの段落にまとめながら、[nodes] を読む */
 internal fun readBlocks(

@@ -69,6 +69,32 @@ class TaskRunnerTest {
         }
 
     @Test
+    fun sendsChangesInOrder() =
+        runTest {
+            val runner = runner()
+            val first = CompletableDeferred<Unit>()
+            val second = CompletableDeferred<Unit>()
+            runner.changeInOrder {
+                first.await()
+                done += "first"
+                throw GitHubException.Refused("refused")
+            }
+            runner.changeInOrder {
+                done += "second"
+                second.await()
+            }
+            assertEquals(emptyList(), done)
+
+            // 前の変更が失敗しても、続きを送り、失敗を見せたままにする
+            first.complete(Unit)
+            assertEquals(listOf("first", "second"), done)
+            assertEquals(Progress(isChanging = true, error = "refused"), progress)
+
+            second.complete(Unit)
+            assertEquals(Progress(error = "refused"), progress)
+        }
+
+    @Test
     fun finishesChangesAfterScreenIsClosed() =
         runTest {
             val screen = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())

@@ -39,7 +39,7 @@ class PullScreens {
             unresolvedThreads = PartialCount(2),
             commits = 3,
             labels = LABELS,
-            canChangeState = true,
+            canUpdate = true,
         )
 
     @Test
@@ -95,13 +95,14 @@ class PullScreens {
             state = PullUiState(pull.ref, pull),
             onRefresh = {},
             onPerform = {},
+            onToggleTask = {},
             onBack = {},
             onOpenDiff = {},
             onOpenTalk = {},
             onOpenChecks = {},
             onOpenInBrowser = {},
             onCopy = {},
-            bodyActions = MarkdownActions(onCopy = {}, onReload = {}),
+            bodyActions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
             now = now,
         )
     }

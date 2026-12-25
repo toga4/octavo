@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.time.toAgoText
@@ -53,19 +54,24 @@ fun TalkRoute(
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
     onCopy: (String) -> Unit,
+    diagramRenderer: DiagramRenderer?,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val actions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
+    val actions =
+        remember(viewModel, onCopy, diagramRenderer) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, diagramRenderer)
+        }
     TalkScreen(
         state = state,
         onRefresh = {
-            actions.retryImages()
+            actions.retry()
             viewModel.refresh(byUser = true)
         },
         onBack = onBack,
         onOpenDiff = onOpenDiff,
+        onToggleTask = viewModel::toggleTask,
         actions = actions,
         modifier = modifier,
     )
@@ -78,6 +84,7 @@ fun TalkScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
+    onToggleTask: (Post, Int) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     initialTab: TalkTab = TalkTab.Unresolved,
@@ -97,7 +104,9 @@ fun TalkScreen(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, actions, now) }
+                    items(state.of(tab).orEmpty(), key = { it.id }) {
+                        TalkItem(it, onOpenDiff, onToggleTask, actions, now)
+                    }
                 }
             }
         }
@@ -151,6 +160,7 @@ private fun Header(
 private fun TalkItem(
     talk: Talk,
     onOpenDiff: (DiffPosition) -> Unit,
+    onToggleTask: (Post, Int) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
@@ -159,7 +169,7 @@ private fun TalkItem(
             if (talk.place != null) {
                 PlaceLink(talk.place, talk.isResolved, onClick = { onOpenDiff(talk.place.position) })
             }
-            talk.posts.forEach { PostItem(it, actions, now) }
+            talk.posts.forEach { PostItem(it, onToggleTask, actions, now) }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
@@ -194,6 +204,7 @@ private fun PlaceLink(
 @Composable
 private fun PostItem(
     post: Post,
+    onToggleTask: (Post, Int) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
@@ -209,7 +220,11 @@ private fun PostItem(
                     modifier = Modifier.alignByBaseline(),
                 )
             }
-            MarkdownView(post.body, actions)
+            MarkdownView(
+                post.body,
+                actions,
+                onToggleTask = if (post.editableBody != null) ({ onToggleTask(post, it) }) else null,
+            )
         }
     }
 }

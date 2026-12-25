@@ -5,9 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -24,7 +26,7 @@ internal fun Items(
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         list.items.forEach { item ->
             Row {
-                Marker(item.marker, style)
+                Marker(item.marker, style, actions.onToggleTask)
                 Blocks(item.content, style, actions, Modifier.weight(1f), spacing)
             }
         }
@@ -35,6 +37,7 @@ internal fun Items(
 private fun Marker(
     marker: MarkdownBlock.Marker,
     style: TextStyle,
+    onToggleTask: ((Int) -> Unit)?,
 ) {
     val text =
         when (marker) {
@@ -51,14 +54,25 @@ private fun Marker(
             }
 
             is MarkdownBlock.Marker.Task -> {
-                CheckMark(
-                    marker.isDone,
-                    Modifier
-                        .padding(top = 2.dp, end = 8.dp)
-                        .semantics { stateDescription = if (marker.isDone) "済み" else "まだ" },
-                )
+                TaskMark(marker, onToggleTask)
                 return
             }
         }
     Text(text, style = style, modifier = Modifier.widthIn(min = 17.dp).padding(end = 5.dp))
+}
+
+/** 押せる本文では、印のまわりの余白も含めて押せるようにする */
+@Composable
+private fun TaskMark(
+    task: MarkdownBlock.Marker.Task,
+    onToggle: ((Int) -> Unit)?,
+) {
+    val state = Modifier.semantics { stateDescription = if (task.isDone) "済み" else "まだ" }
+    val click =
+        if (onToggle == null) {
+            state
+        } else {
+            state.toggleable(task.isDone, role = Role.Checkbox) { onToggle(task.index) }
+        }
+    CheckMark(task.isDone, click.padding(top = 2.dp, end = 8.dp, bottom = 2.dp))
 }

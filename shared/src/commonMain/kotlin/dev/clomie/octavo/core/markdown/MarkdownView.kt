@@ -11,7 +11,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,27 +39,49 @@ import dev.clomie.octavo.core.design.OctavoTheme
 /**
  * 本文の中でできる操作と、画面を開いている間の記録。一覧の項目の外で作る。
  *
- * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。
+ * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。[diagramRenderer] が null なら、図の元の文を見せる。
  */
 @Stable
-class MarkdownActions(
+class MarkdownActions private constructor(
     val onCopy: (String) -> Unit,
-    onReload: () -> Unit,
+    internal val diagramRenderer: DiagramRenderer?,
+    internal val images: ImageRecords,
+    /** 図の文ごとの結果。一覧の項目に戻ったときに、描き終わる前から同じ高さで場所を空ける */
+    internal val diagrams: MutableMap<String, DiagramResult>,
+    /** チェックボックスを番号で切り替える。null なら、本文を変えられない */
+    internal val onToggleTask: ((Int) -> Unit)?,
 ) {
-    internal val images = ImageRecords(onReload)
+    constructor(
+        onCopy: (String) -> Unit,
+        onReload: () -> Unit,
+        diagramRenderer: DiagramRenderer?,
+    ) : this(onCopy, diagramRenderer, ImageRecords(onReload), mutableStateMapOf(), onToggleTask = null)
 
-    /** 利用者が画面を読み直したときに、読めなかった画像をもう一度読む */
-    fun retryImages() = images.retry()
+    /** 1 つの本文を変える操作を足す */
+    internal fun withTasks(onToggle: ((Int) -> Unit)?) =
+        MarkdownActions(onCopy, diagramRenderer, images, diagrams, onToggle)
+
+    /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図をもう一度読む */
+    fun retry() {
+        images.retry()
+        val _ = diagrams.values.removeAll { it == DiagramResult.Failed }
+    }
 }
 
-/** [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる */
+/**
+ * [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる。
+ *
+ * [onToggleTask] は、押したチェックボックスの番号を受け取る。null なら、チェックボックスを押せない。
+ */
 @Composable
 fun MarkdownView(
     blocks: List<MarkdownBlock>,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    onToggleTask: ((Int) -> Unit)? = null,
 ) {
-    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), actions, modifier)
+    val bodyActions = remember(actions, onToggleTask) { actions.withTasks(onToggleTask) }
+    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
 }
 
 @Composable
@@ -83,6 +107,7 @@ private fun Block(
         is MarkdownBlock.Heading -> Heading(block)
         is MarkdownBlock.Paragraph -> Paragraph(block, style)
         is MarkdownBlock.Items -> Items(block, style, actions)
+        is MarkdownBlock.Diagram -> DiagramBlock(block, actions)
         is MarkdownBlock.Images -> ImagesBlock(block, actions)
         is MarkdownBlock.Table -> TableBlock(block, actions)
         is MarkdownBlock.Quote -> Quote(block, style, actions)

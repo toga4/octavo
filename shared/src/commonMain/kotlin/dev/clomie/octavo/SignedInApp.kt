@@ -106,6 +106,7 @@ private fun PullEntry(
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+        diagramRenderer = container.platform.diagramRenderer,
     )
 }
 
@@ -143,6 +144,7 @@ private fun TalkEntry(
         onBack = navigator::back,
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onCopy = container.platform::copyText,
+        diagramRenderer = container.platform.diagramRenderer,
     )
 }
 

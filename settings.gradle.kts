@@ -27,6 +27,16 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // Mermaid だけを npm から取る
+        exclusiveContent {
+            forRepository {
+                ivy("https://registry.npmjs.org") {
+                    patternLayout { artifact("[module]/-/[module]-[revision].[ext]") }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule("npm", "mermaid") }
+        }
     }
 }
 

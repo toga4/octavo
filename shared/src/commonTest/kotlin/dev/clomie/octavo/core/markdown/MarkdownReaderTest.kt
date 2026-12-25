@@ -92,9 +92,12 @@ class MarkdownReaderTest {
             listOf(
                 MarkdownBlock.Items(
                     listOf(
-                        Item(Marker.Task(isDone = true), listOf(paragraph("済み"))),
-                        Item(Marker.Bullet, listOf(paragraph("印は無い"), tasks(Marker.Task(isDone = false), "入れ子"))),
-                        Item(Marker.Task(isDone = false), listOf(paragraph("段落"))),
+                        Item(Marker.Task(isDone = true, index = 0), listOf(paragraph("済み"))),
+                        Item(
+                            Marker.Bullet,
+                            listOf(paragraph("印は無い"), tasks(Marker.Task(isDone = false, index = 1), "入れ子")),
+                        ),
+                        Item(Marker.Task(isDone = false, index = 2), listOf(paragraph("段落"))),
                     ),
                     isLoose = true,
                 ),

@@ -86,8 +86,9 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 
 - `shared/src/commonTest`: UI を使わないロジックのテスト。Android と JVM の両方で動く
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテスト
+- `shared/src/androidDeviceTest`: WebView のように、Robolectric では確かめられない部品のテスト。CI の `smoke` がエミュレータで動かす
 - `shared/src/jvmTest`: 画面を `shared/build/screens/` に画像で描く。画面を変えたら画像を見る。CI は成果物の `screens` に置く
-- R8 で最適化した APK の起動は、main では必ず、PR では `smoke` ラベルを付けてから push したときに、CI がエミュレータで確かめる。シリアライズ・依存・マニフェストを変えた PR に付ける
+- R8 で最適化した APK の起動は、main では必ず、PR では `smoke` ラベルを付けてから push したときに、CI がエミュレータで確かめる。シリアライズ・依存・マニフェスト・WebView を変えた PR に付ける
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 - 関数の戻り値を使わずに捨てると、Kotlin のコンパイラが警告する。失敗を伝える戻り値を見落とさないためで、捨ててよいときは `val _ =` で受ける
 
@@ -95,6 +96,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 
 - Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。Dependabot の PR が範囲を超えていたら、互換表が追いつくまで待つ
 - Compose Multiplatform を上げるときは、リリースノートで `compileSdk` の下限を確かめる
+- Mermaid の版は、[config/mermaid/package.json](config/mermaid/package.json) に書く。Maven には新しい版が無いため、Gradle が npm の配布物から取り出し、ライセンスと一緒にアプリに入れる
 - actionlint・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
 - GitHub Actions の `uses:` はタグで書き、`gh actions-lock --no-interactive` で `.github/workflows/actions.lock` を更新する
 

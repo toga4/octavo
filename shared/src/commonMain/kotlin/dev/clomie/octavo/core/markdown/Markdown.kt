@@ -33,8 +33,10 @@ sealed interface MarkdownBlock {
             val value: Int,
         ) : Marker
 
+        /** チェックボックス。[index] は、本文の上から数えた番号 */
         data class Task(
             val isDone: Boolean,
+            val index: Int,
         ) : Marker
 
         /** 用語の説明のように、字下げだけをする項目 */
@@ -85,6 +87,11 @@ sealed interface MarkdownBlock {
         val source: String,
         /** 埋め込んだコードの、ファイルへのリンク */
         val title: List<MarkdownSpan> = emptyList(),
+    ) : MarkdownBlock
+
+    /** Mermaid の図。[code] は、図を描けないときに見せる元の文 */
+    data class Diagram(
+        val code: Code,
     ) : MarkdownBlock
 
     data class CodeLine(

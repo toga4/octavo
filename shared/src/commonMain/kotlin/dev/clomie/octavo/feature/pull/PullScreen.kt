@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
@@ -47,18 +48,23 @@ fun PullRoute(
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    diagramRenderer: DiagramRenderer?,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val bodyActions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
+    val bodyActions =
+        remember(viewModel, onCopy, diagramRenderer) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, diagramRenderer)
+        }
     PullScreen(
         state = state,
         onRefresh = {
-            bodyActions.retryImages()
+            bodyActions.retry()
             viewModel.refresh(byUser = true)
         },
         onPerform = viewModel::perform,
+        onToggleTask = viewModel::toggleTask,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
         onOpenTalk = onOpenTalk,
@@ -76,6 +82,7 @@ fun PullScreen(
     state: PullUiState,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
+    onToggleTask: (Int) -> Unit,
     onBack: () -> Unit,
     onOpenDiff: () -> Unit,
     onOpenTalk: () -> Unit,
@@ -113,6 +120,7 @@ fun PullScreen(
                         it,
                         state.progress.isChanging,
                         onPerform,
+                        onToggleTask,
                         onOpenTalk,
                         onOpenChecks,
                         onOpenInBrowser,
@@ -135,6 +143,7 @@ private fun Content(
     pull: Pull,
     isChanging: Boolean,
     onPerform: (PullAction) -> Unit,
+    onToggleTask: (Int) -> Unit,
     onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -158,7 +167,12 @@ private fun Content(
             LabelsLine(pull.labels)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
-        MarkdownView(pull.body, bodyActions, Modifier.padding(top = 10.dp, bottom = 14.dp))
+        MarkdownView(
+            pull.body,
+            bodyActions,
+            Modifier.padding(top = 10.dp, bottom = 14.dp),
+            onToggleTask = if (pull.canUpdate) onToggleTask else null,
+        )
     }
 }
 
@@ -179,7 +193,7 @@ private fun BottomBar(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        if (next != null && pull.canChangeState) {
+        if (next != null && pull.canUpdate) {
             OutlinedPillButton(onClick = { onPerform(next) }, enabled = !isChanging) {
                 GlyphIcon(next.glyph, null, strokeWidth = 2.2f)
                 Text(next.label)
