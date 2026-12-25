@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,11 +36,36 @@ fun EditorHeader(
     modifier: Modifier = Modifier,
     glyph: Glyph? = null,
     action: (@Composable () -> Unit)? = null,
+) = EditorHeader(size, onClose, modifier, hasHandle = action == null) {
+    if (glyph != null) {
+        GlyphIcon(glyph, null, Modifier.padding(end = 6.dp), size = 15.dp, tint = OctavoTheme.colors.subtle)
+    }
+    Text(
+        title,
+        style = OctavoTheme.type.label,
+        maxLines = 1,
+        overflow = TextOverflow.MiddleEllipsis,
+        modifier = Modifier.weight(1f, fill = action == null).padding(end = 8.dp),
+    )
+    if (action != null) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { action() }
+    }
+}
+
+/** 文を書く欄の上の端。左に [content] を、右に欄を広げるボタンと閉じるボタンを置く */
+@Composable
+fun EditorHeader(
+    size: EditorSize,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    closeLabel: String = "やめる",
+    hasHandle: Boolean = true,
+    content: @Composable RowScope.() -> Unit,
 ) {
     val subtle = OctavoTheme.colors.subtle
     val drag = rememberDraggableState { size.drag(-it) }
     Box(modifier.fillMaxWidth().draggable(drag, Orientation.Vertical, onDragStopped = { size.release() })) {
-        if (action == null) {
+        if (hasHandle) {
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -49,17 +75,7 @@ fun EditorHeader(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (glyph != null) GlyphIcon(glyph, null, Modifier.padding(end = 6.dp), size = 15.dp, tint = subtle)
-            Text(
-                title,
-                style = OctavoTheme.type.label,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                modifier = Modifier.weight(1f, fill = action == null).padding(end = 8.dp),
-            )
-            if (action != null) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { action() }
-            }
+            content()
             // 焦点を取ると、書いている途中でキーボードが閉じる
             GlyphButton(
                 if (size.isExpanded) Glyph.Shrink else Glyph.Expand,
@@ -70,7 +86,7 @@ fun EditorHeader(
                 glyphSize = 16.dp,
                 tint = subtle,
             )
-            GlyphButton(Glyph.Close, "やめる", onClose, size = HEIGHT, glyphSize = 17.dp, tint = subtle)
+            GlyphButton(Glyph.Close, closeLabel, onClose, size = HEIGHT, glyphSize = 17.dp, tint = subtle)
         }
     }
 }

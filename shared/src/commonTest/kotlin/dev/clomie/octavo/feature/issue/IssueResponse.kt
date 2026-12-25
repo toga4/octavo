@@ -13,6 +13,7 @@ internal fun issueResponse(
     assignees: String = nodes("""{"__typename": "User", "id": "ren-id", "login": "ren-m"}"""),
     labels: String = nodes("""{"id": "label-1", "name": "enhancement", "color": "a2eeef"}"""),
     comments: String = nodes(),
+    duplicateOf: String? = null,
 ): String =
     """
     {"data": {"repository": {"issue": {
@@ -25,7 +26,8 @@ internal fun issueResponse(
       "author": {"__typename": "User", "login": "hana-k"},
       "assignedActors": $assignees,
       "labels": $labels,
-      "parent": {"id": "parent", "number": 7, "title": "移行する", "state": "OPEN", $REPOSITORY},
+      "parent": ${relatedNode("parent", number = 7, title = "移行する")},
+      "duplicateOf": $duplicateOf,
       "subIssues": ${nodes(
         """{"id": "child", "number": 13, "title": "1 件を開く", "state": "CLOSED", "stateReason": "COMPLETED", $REPOSITORY}""",
     )},
@@ -37,6 +39,12 @@ internal fun issueResponse(
     """
 
 private const val REPOSITORY = """"repository": {"name": "octavo", "owner": {"login": "toga4"}}"""
+
+internal fun relatedNode(
+    id: String,
+    number: Int,
+    title: String,
+): String = """{"id": "$id", "number": $number, "title": "$title", "state": "OPEN", $REPOSITORY}"""
 
 internal fun commentNode(
     id: String,
@@ -58,6 +66,7 @@ internal fun statusResponse(
       "issue": {
         "id": "issue", "viewerCanSetStatus": $canSetStatus, "status": ${own?.let(Statuses::getValue)},
         "parent": {"id": "parent", "status": ${Statuses.getValue("Todo")}},
+        "duplicateOf": {"id": "original", "status": ${Statuses.getValue("In review")}},
         "subIssues": ${nodes("""{"id": "child", "status": ${Statuses.getValue("Done")}}""")}
       }
     }}}

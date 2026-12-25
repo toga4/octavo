@@ -1,13 +1,18 @@
 package dev.clomie.octavo.feature.issues
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -25,6 +30,53 @@ class IssuesScreens {
     @Test
     fun created() = render("issues-created", initialTab = IssuesTab.Created)
 
+    @Test
+    fun new() = renderNew("issues-new", newIssue)
+
+    @Test
+    fun newLight() = renderNew("issues-new-light", newIssue, darkTheme = false)
+
+    /** 欄を元の大きさに戻すと、上に一覧が見える */
+    @Test
+    fun newBesideList() =
+        renderNew(
+            "issues-new-list",
+            newIssue.copy(progress = Progress(error = "Resource not accessible by integration")),
+        ) { press(SHRINK_X, HEADER_Y + ERROR_HEIGHT) }
+
+    @Test
+    fun choosingRepository() = renderNew("issues-new-repositories", newIssue) { press(REPOSITORY_X, HEADER_Y) }
+
+    /** 初めて作るときは、リポジトリを選んでいない */
+    @Test
+    fun firstIssue() = renderNew("issues-new-first", NewIssueUiState())
+
+    private fun renderNew(
+        name: String,
+        newIssue: NewIssueUiState,
+        darkTheme: Boolean = true,
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) { Screen(newIssue, isWriting = true) }
+
+    private val newIssue =
+        NewIssueUiState(
+            IssueDraft(
+                RepositoryRef("toga4", "octavo"),
+                "横送りで、選んだ行の色が遅れる",
+                "不具合",
+                mapOf("不具合" to "## 起きたこと\n\n差分を横に送ると、選んだ行の色が 1 行遅れる。\n\n## 直したい動き\n\n"),
+            ),
+            listOf(IssueTemplate("不具合"), IssueTemplate("要望"), IssueTemplate("ドキュメントの誤り"), IssueTemplate.Blank),
+            repositoryChoices =
+                Choices(
+                    listOf("toga4/octavo", "nagi/web", "nagi/api", "toga4/dotfiles").map {
+                        val (owner, repo) = it.split('/')
+                        RepositoryChoice(RepositoryRef(owner, repo))
+                    },
+                    isSearching = false,
+                ),
+        )
+
     /** デザインと見比べられるように、下のタブも付けて描く */
     private fun render(
         name: String,
@@ -32,13 +84,44 @@ class IssuesScreens {
         initialTab: IssuesTab = IssuesTab.Assigned,
     ) = renderScreen(name, darkTheme) {
         Column {
-            IssuesScreen(state, {}, {}, {}, {}, Modifier.weight(1f), initialTab, now)
+            Screen(NewIssueUiState(), isWriting = false, Modifier.weight(1f), initialTab)
             SectionBar(
                 listOf(SectionItem(0, "PR", Glyph.Open), SectionItem(1, "Issue", Glyph.Issue)),
                 selected = 1,
                 onSelect = {},
             )
         }
+    }
+
+    @Composable
+    private fun Screen(
+        newIssue: NewIssueUiState,
+        isWriting: Boolean,
+        modifier: Modifier = Modifier,
+        initialTab: IssuesTab = IssuesTab.Assigned,
+    ) = IssuesScreen(
+        state,
+        newIssue,
+        isWriting,
+        onRefresh = {},
+        onChangeFilter = {},
+        onPerformNewIssue = {},
+        onWrite = {},
+        onOpenIssue = {},
+        onOpenSettings = {},
+        modifier,
+        initialTab,
+        now,
+    )
+
+    private companion object {
+        /** 入力欄の見出しの、リポジトリのボタンと、欄を元の大きさに戻すボタンの位置 */
+        const val REPOSITORY_X = 60f
+        const val SHRINK_X = 354f
+        const val HEADER_Y = 19f
+
+        /** 失敗の理由を見せる行の高さ */
+        const val ERROR_HEIGHT = 37f
     }
 
     private val now = Instant.parse("2026-01-10T00:00:00Z")

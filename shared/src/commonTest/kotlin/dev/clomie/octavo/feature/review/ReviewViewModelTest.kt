@@ -8,12 +8,9 @@ import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.feature.review.FakeReviews.Companion.note
 import dev.clomie.octavo.feature.review.FakeReviews.Companion.ref
-import dev.clomie.octavo.testDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -136,18 +133,9 @@ class ReviewViewModelTest : ViewModelTest() {
     }
 
     private suspend fun notes(saved: Notes = Notes(listOf(first, handed, other))) =
-        JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes(), testDispatcher())
-            .apply { update { saved } }
+        savedFile(serializer<Notes>(), Notes()).apply { update { saved } }
 
-    private suspend fun drafts() =
-        JsonFile(
-            FakeFileSystem(),
-            "/data".toPath(),
-            "review-drafts.json",
-            serializer<ReviewDrafts>(),
-            ReviewDrafts(),
-            testDispatcher(),
-        )
+    private fun drafts() = savedFile(serializer<ReviewDrafts>(), ReviewDrafts())
 
     private suspend fun viewModel(
         notes: JsonFile<Notes>,

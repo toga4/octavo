@@ -257,6 +257,7 @@ private fun IssueEntry(
                     container.issueApi,
                     container.assigneeApi,
                     container.labelApi,
+                    container.originalApi,
                     container.peopleApi,
                 )
             },

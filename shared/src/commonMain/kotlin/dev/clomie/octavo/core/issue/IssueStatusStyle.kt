@@ -16,12 +16,13 @@ private val IssueStatus.Stage.glyph: Glyph
             IssueStatus.Stage.Finishing -> Glyph.IssueFinishing
             IssueStatus.Stage.Completed -> Glyph.Passed
             IssueStatus.Stage.Dropped -> Glyph.IssueDropped
+            IssueStatus.Stage.Duplicate -> Glyph.IssueDuplicate
         }
 
 /** GitHub と同じ色分け。完了は、マージした PR と同じ紫にする */
 private fun IssueStatus.Stage.color(colors: OctavoColors): Color =
     when (this) {
-        IssueStatus.Stage.Draft, IssueStatus.Stage.Dropped -> colors.subtle
+        IssueStatus.Stage.Draft, IssueStatus.Stage.Dropped, IssueStatus.Stage.Duplicate -> colors.subtle
 
         IssueStatus.Stage.Completed -> colors.type
 

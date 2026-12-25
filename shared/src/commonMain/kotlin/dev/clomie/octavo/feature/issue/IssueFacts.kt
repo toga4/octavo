@@ -38,7 +38,6 @@ import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
-import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.label.LabelsLine
 import dev.clomie.octavo.core.label.labelPick
 import dev.clomie.octavo.core.pick.Choices
@@ -46,7 +45,7 @@ import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickLine
 
-/** 担当者・ラベル・親の Issue・つながっている PR。あるものだけを、線で区切って並べる。担当者とラベルは、選べるときにも並べる */
+/** 元の Issue・担当者・ラベル・親の Issue・つながっている PR。あるものだけを、線で区切って並べる。担当者とラベルは、選べるときにも並べる */
 @Composable
 internal fun IssueFacts(
     issue: Issue,
@@ -58,6 +57,14 @@ internal fun IssueFacts(
     val colors = OctavoTheme.colors
     val lines =
         buildList<@Composable () -> Unit> {
+            issue.duplicateOf?.let { original ->
+                add {
+                    RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
+                        GlyphIcon(Glyph.Forward, "元の Issue", tint = colors.subtle)
+                        IssueStatusIcon(original.status)
+                    }
+                }
+            }
             val assigneePick = assigneePick(issue, state.assigneeChoices, onPerform).takeIf { issue.canSetAssignees }
             if (issue.assignees.isNotEmpty() ||
                 assigneePick != null
@@ -213,7 +220,6 @@ internal fun SubIssues(
         )
         if (isOpen) {
             issue.subIssues.forEach { child ->
-                val look = child.status.look(colors)
                 RelatedLine(
                     title = child.title,
                     ref = child.ref,
@@ -223,7 +229,7 @@ internal fun SubIssues(
                     minHeight = 32.dp,
                     gap = 8.dp,
                     titleColor = if (child.status.isClosed) colors.faint else colors.text,
-                ) { GlyphIcon(look.glyph, look.label, size = 15.dp, tint = look.color, strokeWidth = 2.2f) }
+                ) { IssueStatusIcon(child.status) }
             }
         }
     }

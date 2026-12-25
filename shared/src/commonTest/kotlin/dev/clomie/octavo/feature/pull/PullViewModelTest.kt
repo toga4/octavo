@@ -13,7 +13,6 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -22,8 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -248,7 +245,7 @@ class PullViewModelTest : ViewModelTest() {
                 PullApi(gitHub),
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
-                JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
+                savedFile(serializer<Notes>(), Notes()),
             )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }

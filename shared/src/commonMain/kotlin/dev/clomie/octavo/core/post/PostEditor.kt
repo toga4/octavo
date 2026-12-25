@@ -65,14 +65,19 @@ fun PostEditor(
     val draft = rememberTextFieldState()
     WritingPanel(
         draft = draft,
-        title = replyTo?.author?.name ?: "コメント",
-        glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
+        header = {
+            EditorHeader(
+                replyTo?.author?.name ?: "コメント",
+                size,
+                onClose = {
+                    draft.clearText()
+                    onClose()
+                },
+                glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
+            )
+        },
         size = size,
         onBack = onClose,
-        onClose = {
-            draft.clearText()
-            onClose()
-        },
         people = people,
         onFindPeople = onFindPeople,
         button = {
@@ -86,33 +91,37 @@ fun PostEditor(
     ) { if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions) }
 }
 
-/** GitHub の Markdown を書く枠。[above] を、欄のすぐ上に置く */
+/**
+ * GitHub の Markdown を書く枠。[above] を、[header] と欄の間に置く。
+ *
+ * 開いたときに [focus] に焦点を合わせ、キーボードを出す。初めに書く欄が別にあれば、その欄の [focus] を渡す。
+ */
 @Composable
 internal fun WritingPanel(
     draft: TextFieldState,
-    title: String,
-    glyph: Glyph,
+    header: @Composable () -> Unit,
     size: EditorSize,
     onBack: () -> Unit,
-    onClose: () -> Unit,
     people: List<Person>,
     onFindPeople: (String) -> Unit,
     button: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     label: String = "コメント",
+    focus: FocusRequester? = null,
     above: @Composable () -> Unit = {},
 ) {
     val field = remember { FocusRequester() }
+    val first = focus ?: field
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(field, keyboard) {
-        field.requestFocus()
+    LaunchedEffect(first, keyboard) {
+        first.requestFocus()
         keyboard?.show()
     }
     EditorPanel(
         size,
         onBack,
         top = {
-            EditorHeader(title, size, onClose, glyph = glyph)
+            header()
             above()
         },
         field = {

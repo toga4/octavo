@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.mention
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -40,15 +41,15 @@ class PeopleApi(
             .filter { it.login != data.viewer.login }
     }
 
-    /** リポジトリでメンションできる人のうち、名前が [word] に合う人 */
+    /** [repository] でメンションできる人のうち、名前が [word] に合う人 */
     suspend fun search(
-        ref: ItemRef,
+        repository: RepositoryRef,
         word: String,
     ): List<Person> =
         gitHub
             .graphql<MentionableData>(MENTIONABLE_QUERY) {
-                put("owner", ref.owner)
-                put("repo", ref.repo)
+                put("owner", repository.owner)
+                put("repo", repository.name)
                 put("word", word)
             }.complete()
             .let { data ->

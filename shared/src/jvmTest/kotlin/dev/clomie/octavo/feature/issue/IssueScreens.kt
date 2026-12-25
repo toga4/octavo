@@ -44,6 +44,16 @@ class IssueScreens {
             press(LABELS_X, LABELS_Y)
         }
 
+    @Test
+    fun pickingOriginal() =
+        render("issue-pick-original", issue) {
+            press(BADGE_X, BADGE_Y)
+            press(BADGE_X, DUPLICATE_Y)
+        }
+
+    @Test
+    fun duplicate() = render("issue-duplicate", issue.copy(status = statuses.last(), duplicateOf = originals.first()))
+
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
     @Test
     fun plain() =
@@ -71,7 +81,13 @@ class IssueScreens {
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
-            state = IssueUiState(issue.ref, issue, labelChoices = Choices(labels, isSearching = false)),
+            state =
+                IssueUiState(
+                    issue.ref,
+                    issue,
+                    labelChoices = Choices(labels, isSearching = false),
+                    originalChoices = Choices(originals, isSearching = false),
+                ),
             onRefresh = {},
             onPerform = {},
             onBack = {},
@@ -96,6 +112,15 @@ class IssueScreens {
             IssueStatus("5", "In review", Step.Finishing),
             IssueStatus("6", "Done", Step.Completed),
             IssueStatus("7", "Not planned", Step.Dropped),
+            IssueStatus("8", "Duplicate", Step.Duplicate),
+        )
+
+    private val originals =
+        listOf(
+            child(IssueRef("toga4", "octavo", 58), "検索の結果が、どのファイルのものか分からない", statuses[2]),
+            child(IssueRef("toga4", "octavo", 60), "検索を速くする", statuses[3]),
+            child(IssueRef("toga4", "octavo", 44), "検索の結果を並べ替えて、更新したファイルを上に出せるようにする", statuses[1]),
+            child(IssueRef("toga4", "octavo", 39), "検索で、前に打った言葉を選べるようにする", statuses[5]),
         )
 
     private val labels =
@@ -126,11 +151,12 @@ class IssueScreens {
                 ),
             status = statuses[3],
             statusChoices = statuses,
+            duplicateOf = null,
             assignees = listOf(Assignee("me", me)),
             canSetAssignees = true,
             labels = labels.take(2),
             canSetLabels = true,
-            parent = RelatedIssue(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
+            parent = child(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
             pulls = listOf(RelatedPull(PullRequestRef("toga4", "octavo", 81), "検索の結果に見出しを付ける", PullState.Open)),
             subIssues =
                 listOf(
@@ -149,7 +175,7 @@ class IssueScreens {
         ref: IssueRef,
         title: String,
         status: IssueStatus,
-    ) = RelatedIssue(ref, title, status)
+    ) = RelatedIssue("${ref.number}", ref, title, status)
 
     private fun task(
         text: String,
@@ -178,6 +204,9 @@ class IssueScreens {
         /** 状態の札の位置 */
         const val BADGE_X = 60f
         const val BADGE_Y = 85f
+
+        /** 状態のメニューの、Duplicate の位置 */
+        const val DUPLICATE_Y = 412f
 
         /** ラベルを選ぶボタンの位置 */
         const val LABELS_X = 390f

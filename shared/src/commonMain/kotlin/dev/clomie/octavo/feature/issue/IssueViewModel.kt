@@ -34,6 +34,7 @@ class IssueViewModel(
     private val api: IssueApi,
     private val assigneeApi: AssigneeApi,
     private val labelApi: LabelApi,
+    originalApi: OriginalApi,
     peopleApi: PeopleApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(IssueUiState(ref))
@@ -66,13 +67,19 @@ class IssueViewModel(
             mutableState.update { it.copy(labelChoices = choices) }
         }
 
+    private val originalFinder =
+        ChoiceFinder(viewModelScope, search = { word -> originalApi.candidates(ref, word) }) { choices ->
+            mutableState.update { it.copy(originalChoices = choices) }
+        }
+
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.issue == null) { changes.reload() }
 
     fun perform(action: IssueAction) {
         val issue = state.value.issue ?: return
         when (action) {
-            is IssueAction.SetStatus -> setStatus(issue, action.status)
+            is IssueAction.SetStatus -> setStatus(issue, action.status, action.original)
+            is IssueAction.FindOriginals -> originalFinder.find(action.word)
             is IssueAction.ToggleTask -> toggleTask(action.post, action.index)
             is IssueAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
             is IssueAction.Send -> send(issue, action.text)
@@ -89,10 +96,12 @@ class IssueViewModel(
     private fun setStatus(
         issue: Issue,
         status: IssueStatus,
+        original: RelatedIssue?,
     ) {
+        // GitHub は、Duplicate にした後で、元の Issue だけを変えることを受け付けない
         if (status == issue.status) return
         tasks.change {
-            api.setStatus(issue, status)
+            api.setStatus(issue, status, original)
             changes.reload()
         }
     }
@@ -171,6 +180,8 @@ data class IssueUiState(
     val people: List<Person> = emptyList(),
     val assigneeChoices: Choices<Assignee> = Choices(),
     val labelChoices: Choices<Label> = Choices(),
+    /** Duplicate にするときに選ぶ、元の Issue の候補 */
+    val originalChoices: Choices<RelatedIssue> = Choices(),
 ) {
     val error: String? get() = progress.error ?: issue?.error
 

@@ -17,6 +17,7 @@ import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.feature.issues.IssuesRoute
 import dev.clomie.octavo.feature.issues.IssuesViewModel
+import dev.clomie.octavo.feature.issues.NewIssueViewModel
 import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
 
@@ -37,6 +38,7 @@ internal fun Home(
     modifier: Modifier = Modifier,
 ) {
     var section by rememberSaveable { mutableStateOf(HomeSection.Pulls) }
+    var isWritingIssue by rememberSaveable { mutableStateOf(false) }
     // 切り替えて戻ったときに、上のタブと、見ていた位置を保つ
     val holder = rememberSaveableStateHolder()
     Column(modifier.fillMaxSize()) {
@@ -56,6 +58,11 @@ internal fun Home(
                     HomeSection.Issues -> {
                         IssuesRoute(
                             viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
+                            viewModel {
+                                NewIssueViewModel(container.newIssueApi, container.peopleApi, container.issueDraft)
+                            },
+                            isWritingIssue,
+                            onWrite = { isWritingIssue = it },
                             onOpen,
                             onOpenSettings,
                         )
@@ -63,6 +70,7 @@ internal fun Home(
                 }
             }
         }
-        SectionBar(Sections, section, onSelect = { section = it })
+        // 書いている間は、入力欄を画面の下の端に置く
+        if (!isWritingIssue) SectionBar(Sections, section, onSelect = { section = it })
     }
 }

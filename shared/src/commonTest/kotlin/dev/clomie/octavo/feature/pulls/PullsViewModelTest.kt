@@ -4,7 +4,6 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Notes
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -12,8 +11,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -81,14 +78,8 @@ class PullsViewModelTest : ViewModelTest() {
     private suspend fun viewModel() =
         PullsViewModel(
             PullsApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
-            JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
-            JsonFile(
-                FakeFileSystem(),
-                "/data".toPath(),
-                "pull-filter.json",
-                serializer<RepositoryFilter>(),
-                RepositoryFilter(),
-            ),
+            savedFile(serializer<Notes>(), Notes()),
+            savedFile(serializer<RepositoryFilter>(), RepositoryFilter()),
         )
 
     private companion object {

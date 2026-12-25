@@ -29,7 +29,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
@@ -216,9 +215,7 @@ private fun Heading(
     val body = issue.body
     Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp)) {
         Text(issue.title, style = OctavoTheme.type.title)
-        IdentityLine(body.author, body.createdAt, now) {
-            IssueStatusBadge(issue, state.progress.isChanging, onChange = { onPerform(IssueAction.SetStatus(it)) })
-        }
+        StatusLine(issue, state, now, onPerform)
         IssueFacts(issue, state, onPerform, onOpen, Modifier.padding(top = 2.dp))
         MarkdownView(
             body.body,

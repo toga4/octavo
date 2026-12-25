@@ -10,6 +10,13 @@ import dev.clomie.octavo.core.reaction.ReactionKind
 sealed interface IssueAction {
     data class SetStatus(
         val status: IssueStatus,
+        /** Duplicate にするときに選んだ、元の Issue */
+        val original: RelatedIssue? = null,
+    ) : IssueAction
+
+    /** 題名か番号が [word] に合う、元の Issue の候補を探す */
+    data class FindOriginals(
+        val word: String,
     ) : IssueAction
 
     /** 本文かコメントの [post] の [index] 番目のチェックボックスを切り替える */

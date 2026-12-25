@@ -102,9 +102,7 @@ class GitHubClient(
         name: String,
         input: JsonObjectBuilder.() -> Unit,
     ) {
-        // GitHub の mutation の入力の型は、どれも mutation の名前から決まる
-        val type = name.replaceFirstChar(Char::uppercaseChar) + "Input"
-        val query = "mutation(\$input: $type!) { $name(input: \$input) { clientMutationId } }"
+        val query = mutationQuery(name, call = "$name(input: \$input) { clientMutationId }")
         val _ = graphql<JsonObject>(query) { putJsonObject("input", input) }.complete()
     }
 

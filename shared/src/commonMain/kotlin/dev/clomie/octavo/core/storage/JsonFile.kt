@@ -1,7 +1,6 @@
 package dev.clomie.octavo.core.storage
 
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +21,7 @@ class JsonFile<T>(
     private val name: String,
     private val serializer: KSerializer<T>,
     private val default: T,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val dispatcher: CoroutineDispatcher,
 ) {
     private val path = directory / name
 

@@ -27,12 +27,18 @@ class IssueApiTest {
             assertEquals(listOf("ren-m"), issue.assignees.map { it.actor.name })
             assertEquals(listOf("enhancement"), issue.labels.map { it.name })
             assertEquals(
-                RelatedIssue(IssueRef("toga4", "octavo", 7), "移行する", IssueStatus("Todo", "Todo", Stage.Planned)),
+                RelatedIssue(
+                    "parent",
+                    IssueRef("toga4", "octavo", 7),
+                    "移行する",
+                    IssueStatus("Todo", "Todo", Stage.Planned),
+                ),
                 issue.parent,
             )
             assertEquals(
                 listOf(
                     RelatedIssue(
+                        "child",
                         IssueRef("toga4", "octavo", 13),
                         "1 件を開く",
                         IssueStatus("Done", "Done", Stage.Completed),
@@ -46,7 +52,23 @@ class IssueApiTest {
             )
         }
 
-    /** 元の Issue を指定する必要がある Duplicate だけは、選ばせない */
+    @Test
+    fun readsOriginalOfDuplicate() =
+        runTest {
+            assertEquals(null, api().load(ref).duplicateOf)
+            issue = issueResponse(duplicateOf = relatedNode("original", number = 5, title = "元の Issue"))
+
+            assertEquals(
+                RelatedIssue(
+                    "original",
+                    IssueRef("toga4", "octavo", 5),
+                    "元の Issue",
+                    IssueStatus("In review", "In review", Stage.Finishing),
+                ),
+                api().load(ref).duplicateOf,
+            )
+        }
+
     @Test
     fun readsStatuses() =
         runTest {
@@ -62,6 +84,7 @@ class IssueApiTest {
                     "In review" to Stage.Finishing,
                     "Done" to Stage.Completed,
                     "Not planned" to Stage.Dropped,
+                    "Duplicate" to Stage.Duplicate,
                 ),
                 issue.statusChoices.map { it.name to it.stage },
             )
@@ -74,7 +97,7 @@ class IssueApiTest {
             status = """{"errors": [{"message": "Field 'planningStatuses' doesn't exist"}]}"""
 
             assertEquals("Open", api().load(ref).status.name)
-            assertEquals(listOf("Completed", "Not planned"), api().load(ref).statusChoices.map { it.name })
+            assertEquals(closed, api().load(ref).statusChoices.map { it.name })
 
             issue = issueResponse(state = "CLOSED", stateReason = "NOT_PLANNED")
             assertEquals("Not planned", api().load(ref).status.name)
@@ -87,7 +110,7 @@ class IssueApiTest {
         runTest {
             status = statusResponse(canSetStatus = false)
             assertEquals("In progress", api().load(ref).status.name)
-            assertEquals(listOf("Completed", "Not planned"), api().load(ref).statusChoices.map { it.name })
+            assertEquals(closed, api().load(ref).statusChoices.map { it.name })
 
             issue = issueResponse(canUpdate = false)
             assertEquals(emptyList(), api().load(ref).statusChoices)
@@ -109,7 +132,7 @@ class IssueApiTest {
             val issue = api.load(ref)
 
             api.setStatus(issue, issue.statusChoices.first { it.name == "In review" })
-            IssueStatus.Basic.forEach { api.setStatus(issue, it) }
+            IssueStatus.Basic.filterNot { it.isDuplicate }.forEach { api.setStatus(issue, it) }
 
             assertEquals(4, sent.size)
             assertContains(sent[0], "setIssueStatus(input")
@@ -119,6 +142,27 @@ class IssueApiTest {
             assertContains(sent[2], "closeIssue(input")
             assertContains(sent[2], """"input":{"issueId":"issue","stateReason":"COMPLETED"}""")
             assertContains(sent[3], """"input":{"issueId":"issue","stateReason":"NOT_PLANNED"}""")
+        }
+
+    /** 細かい状態を選べるかどうかで、送る mutation が変わる */
+    @Test
+    fun closesAsDuplicateOfOriginal() =
+        runTest {
+            val api = api()
+            val issue = api.load(ref)
+            val original = checkNotNull(issue.parent)
+
+            api.setStatus(issue, issue.statusChoices.single { it.isDuplicate }, original)
+            api.setStatus(issue, IssueStatus.Basic.single { it.isDuplicate }, original)
+
+            assertContains(
+                sent[0],
+                """"input":{"issueId":"issue","statusId":"Duplicate","duplicateIssueId":"parent"}""",
+            )
+            assertContains(
+                sent[1],
+                """"input":{"issueId":"issue","stateReason":"DUPLICATE","duplicateIssueId":"parent"}""",
+            )
         }
 
     private suspend fun api() =
@@ -147,5 +191,8 @@ class IssueApiTest {
 
     private companion object {
         val ref = IssueRef("toga4", "octavo", 12)
+
+        /** 開いているか閉じているかだけで見せるときに、閉じる状態 */
+        val closed = listOf("Completed", "Not planned", "Duplicate")
     }
 }
