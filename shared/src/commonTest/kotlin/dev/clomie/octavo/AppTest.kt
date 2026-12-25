@@ -407,7 +407,7 @@ abstract class AppTest {
     private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
 
     private fun talks(vararg threads: String) =
-        """{"data": {"repository": {"pullRequest": {"list": ${nodes(*threads)}}}}}"""
+        """{"data": {"repository": {"pullRequest": {"headRefOid": "head", "list": ${nodes(*threads)}}}}}"""
 
     private fun platformWithDiff() =
         FakePlatform(token = "token-1") { request ->

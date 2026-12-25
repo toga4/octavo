@@ -59,6 +59,10 @@ data class DiffUiState(
             return notes.sortedWith(compareBy({ positions[it.path] ?: Int.MAX_VALUE }, { it.path }, { it.start }))
         }
 
+    /** 差分を読んだ後に push があり、PR の最新のコミットが [latestCommit] に変わった。どちらかを読んでいなければ false */
+    fun isOlderThan(latestCommit: String): Boolean =
+        headCommit.isNotEmpty() && latestCommit.isNotEmpty() && headCommit != latestCommit
+
     /** 選んだ行を、コメントの場所に直したもの */
     val selectionAnchor: NoteAnchor?
         get() = selection?.let { find(it.path)?.content?.anchorOf(it) }

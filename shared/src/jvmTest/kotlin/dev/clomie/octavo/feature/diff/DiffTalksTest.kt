@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkSamples
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.waitForOne
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -138,12 +139,36 @@ class DiffTalksTest : DiffScreenFixture() {
             onNodeWithText(LINE, substring = true).assertIsDisplayed()
         }
 
+    /** 差分を読んだ後に push があれば知らせ、押すまでは読み直さない。書いている間は、選んだ行が外れないように隠す */
+    @Test
+    fun reloadsOnlyWhenNewCommitIsTapped() =
+        runComposeUiTest {
+            state = state.copy(headCommit = "head-1")
+            talks = talks.copy(headCommit = "head-1")
+            showDiff()
+            onNodeWithText(NEW_COMMIT).assertDoesNotExist()
+
+            talks = talks.copy(headCommit = "head-2")
+            waitForOne(hasText(NEW_COMMIT))
+            assertEquals(0, loadCount)
+            tap(onNodeWithText("internal fun DiffLine(", substring = true))
+            onNodeWithText(NEW_COMMIT).assertDoesNotExist()
+            state = state.copy(selection = null)
+            waitForOne(hasText(NEW_COMMIT))
+
+            onNodeWithText(NEW_COMMIT).performClick()
+            assertEquals(listOf(1, 1), listOf(loadCount, talkLoadCount))
+            state = state.copy(progress = Progress(isLoading = true))
+            onNodeWithText(NEW_COMMIT).assertDoesNotExist()
+        }
+
     private fun ComposeUiTest.onField() = onNode(hasSetTextAction())
 
     private companion object {
         const val OUTDATED = "この行は、もう要らないのでは?"
         const val MINE = "行番号の列の色で分かるようにします。"
         const val ANSWER = "呼び出し側で必ず選ばせます。"
+        const val NEW_COMMIT = "新しいコミット"
         const val LINE = "selected -> Palette.mark"
     }
 }

@@ -38,6 +38,10 @@ abstract class DiffScreenFixture {
     protected val moves = mutableListOf<NoteAction.MoveSelection>()
     protected val copied = mutableListOf<String>()
 
+    /** 差分と会話を読み直した回数 */
+    protected var loadCount = 0
+    protected var talkLoadCount = 0
+
     /** 「戻る」の操作を送る入力 */
     protected val back = DirectNavigationEventInput()
 
@@ -46,6 +50,10 @@ abstract class DiffScreenFixture {
 
     protected fun perform(action: DiffAction) {
         when (action) {
+            is DiffAction.Load -> {
+                loadCount++
+            }
+
             is DiffAction.ToggleFile -> {
                 update(action.path, DiffFileState::toggleOpen)
             }
@@ -62,16 +70,26 @@ abstract class DiffScreenFixture {
                 state = state.copy(target = null)
             }
 
-            is NoteAction.SelectLine -> {
-                state = state.select(action.path, action.row)
-            }
-
             is DiffAction.SetCodeSize -> {
                 state = state.copy(display = state.display.withCodeSize(action.size))
             }
 
             is DiffAction.ShowTalks -> {
                 state = state.copy(display = state.display.copy(showsTalks = action.isShown))
+            }
+
+            is NoteAction -> {
+                performOnNotes(action)
+            }
+
+            else -> {}
+        }
+    }
+
+    private fun performOnNotes(action: NoteAction) {
+        when (action) {
+            is NoteAction.SelectLine -> {
+                state = state.select(action.path, action.row)
             }
 
             is NoteAction.MoveSelection -> {
@@ -139,7 +157,7 @@ abstract class DiffScreenFixture {
                     talks,
                     ::perform,
                     onPerformTalk = { talkActions += it },
-                    onReloadTalks = {},
+                    onReloadTalks = { talkLoadCount++ },
                     onBack = {},
                     onOpenReview = {},
                     onOpenRecheck = {},

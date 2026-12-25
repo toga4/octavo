@@ -202,6 +202,38 @@
    "title": "ラベルを選ぶ",
    "is_interactive": true
   },
+  "StAuto.dc.html": {
+   "x": 5904,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "auto-merge を予約する",
+   "is_interactive": true
+  },
+  "StAutoOn.dc.html": {
+   "x": 6396,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "予約した後",
+   "is_interactive": true
+  },
+  "StAutoOff.dc.html": {
+   "x": 6888,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "予約した後に押す",
+   "is_interactive": true
+  },
+  "StWays.dc.html": {
+   "x": 7380,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "マージの方法を選ぶ",
+   "is_interactive": true
+  },
   "Talk.dc.html": {
    "x": 2460,
    "y": 1400,
@@ -216,6 +248,14 @@
    "w": 412,
    "h": 915,
    "title": "差分 (会話を隠す)",
+   "is_interactive": true
+  },
+  "MainStale.dc.html": {
+   "x": 3936,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "差分を開いている間に push があったとき",
    "is_interactive": true
   },
   "Pick.dc.html": {
@@ -449,6 +489,38 @@
    "h": 915,
    "title": "Issue の一覧",
    "is_interactive": true
+  },
+  "IssueNew.dc.html": {
+   "x": 1968,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "新しい Issue を書く",
+   "is_interactive": true
+  },
+  "IssueNewRepo.dc.html": {
+   "x": 2460,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Issue を作るリポジトリを選ぶ",
+   "is_interactive": true
+  },
+  "IssueFind.dc.html": {
+   "x": 2952,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "元の Issue を選ぶ",
+   "is_interactive": true
+  },
+  "IssueDuplicate.dc.html": {
+   "x": 3444,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Duplicate にした後",
+   "is_interactive": true
   }
  },
  "order": [
@@ -477,8 +549,13 @@
   "StSquash.dc.html",
   "PickPeople.dc.html",
   "PickLabels.dc.html",
+  "StAuto.dc.html",
+  "StAutoOn.dc.html",
+  "StAutoOff.dc.html",
+  "StWays.dc.html",
   "Talk.dc.html",
   "MainQuiet.dc.html",
+  "MainStale.dc.html",
   "Body.dc.html",
   "BodyRich.dc.html",
   "Diagram.dc.html",
@@ -499,7 +576,11 @@
   "Issue.dc.html",
   "IssueMenu.dc.html",
   "IssueLight.dc.html",
-  "HomeIssues.dc.html"
+  "HomeIssues.dc.html",
+  "IssueNew.dc.html",
+  "IssueNewRepo.dc.html",
+  "IssueFind.dc.html",
+  "IssueDuplicate.dc.html"
  ],
  "notes": {
   "row1": {
@@ -514,14 +595,14 @@
    "y": 1140,
    "text": "次に作る画面と、差分の別の見せ方",
    "kind": "title1",
-   "maxW": 3364
+   "maxW": 4348
   },
   "row3": {
    "x": 0,
    "y": 2540,
    "text": "PR の状態とマージボタン",
    "kind": "title1",
-   "maxW": 5824
+   "maxW": 7792
   },
   "row4": {
    "x": 0,
@@ -549,7 +630,7 @@
    "y": 9540,
    "text": "Issue",
    "kind": "title1",
-   "maxW": 1888
+   "maxW": 3856
   }
  },
  "designSystems": []

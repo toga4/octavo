@@ -151,9 +151,11 @@ class TalkApiTest {
                         "list: reviews" in body -> reviews
                         else -> return@fakeGitHub replies()
                     }
-                """{"data": {"repository": {"pullRequest": {"list": $list}}}}"""
+                """{"data": {"repository": {"pullRequest": {"headRefOid": "head", "list": $list}}}}"""
             }
-        return TalkApi(gitHub).load(PullRequestRef("toga4", "octavo", 42))
+        val loaded = TalkApi(gitHub).load(PullRequestRef("toga4", "octavo", 42))
+        assertEquals("head", loaded.headCommit)
+        return loaded.talks
     }
 
     @Test
