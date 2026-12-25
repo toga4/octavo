@@ -7,7 +7,6 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.status
@@ -20,8 +19,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,7 +26,7 @@ import kotlin.test.assertNull
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecheckViewModelTest : ViewModelTest() {
     private val ref = PullRequestRef("toga4", "octavo", 42)
-    private val notes = JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes())
+    private val notes = savedFile(serializer<Notes>(), Notes())
     private val requests = mutableListOf<String>()
     private var isOffline = false
     private var isMine = true

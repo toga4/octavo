@@ -28,7 +28,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -103,32 +102,9 @@ class GitHubClient(
         name: String,
         input: JsonObjectBuilder.() -> Unit,
     ) {
-        val query = mutation(name, call = "$name(input: \$input) { clientMutationId }")
+        val query = mutationQuery(name, call = "$name(input: \$input) { clientMutationId }")
         val _ = graphql<JsonObject>(query) { putJsonObject("input", input) }.complete()
     }
-
-    /** [mutate] と同じことをし、変えた結果から [fields] を読む */
-    suspend fun <T> mutate(
-        name: String,
-        fields: String,
-        deserializer: KSerializer<T>,
-        input: JsonObjectBuilder.() -> Unit,
-    ): T {
-        val query = mutation(name, call = "result: $name(input: \$input) { $fields }")
-        val variables = buildJsonObject { putJsonObject("input", input) }
-        return graphql(query, variables, MutationData.serializer(deserializer)).complete().result
-    }
-
-    /** GitHub の mutation の入力の型は、どれも mutation の名前から決まる */
-    private fun mutation(
-        name: String,
-        call: String,
-    ) = "mutation(\$input: ${name.replaceFirstChar(Char::uppercaseChar)}Input!) { $call }"
-
-    @Serializable
-    private class MutationData<T>(
-        val result: T,
-    )
 
     @Serializable
     private class Envelope(

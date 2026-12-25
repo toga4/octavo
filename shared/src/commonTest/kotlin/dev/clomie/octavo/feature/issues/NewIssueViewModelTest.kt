@@ -4,7 +4,6 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.mention.PeopleApi
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -13,8 +12,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlinx.serialization.serializer
-import okio.Path.Companion.toPath
-import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -22,8 +19,7 @@ import kotlin.test.assertFalse
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewIssueViewModelTest : ViewModelTest() {
-    private val file =
-        JsonFile(FakeFileSystem(), "/data".toPath(), "issue-draft.json", serializer<IssueDraft>(), IssueDraft())
+    private val file = savedFile(serializer<IssueDraft>(), IssueDraft())
     private val templates = mutableMapOf(OCTAVO to listOf(BUG, WISH))
     private val sent = mutableListOf<String>()
     private var isOffline = false
@@ -125,7 +121,7 @@ class NewIssueViewModelTest : ViewModelTest() {
             val first = openedViewModel()
             first.perform(NewIssueAction.PickTemplate(WISH))
             first.perform(NewIssueAction.Write("題名", "本文"))
-            val _ = file.state.first { it.title == "題名" }
+            advanceUntilIdle()
 
             val second = viewModel()
             assertEquals("題名" to "本文", second.text)
@@ -164,10 +160,11 @@ class NewIssueViewModelTest : ViewModelTest() {
             advanceUntilIdle()
             assertEquals(1, sent.size)
             viewModel.perform(NewIssueAction.Opened)
+            advanceUntilIdle()
             assertEquals(null, viewModel.state.value.created)
             assertEquals(BUG.title to BUG.body, viewModel.text)
             // 続けて作れるように、リポジトリと雛形だけを残す
-            val _ = file.state.first { it == IssueDraft(OCTAVO, BUG.title, BUG.name) }
+            assertEquals(IssueDraft(OCTAVO, BUG.title, BUG.name), file.state.value)
         }
 
     @Test

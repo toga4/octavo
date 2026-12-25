@@ -13,6 +13,7 @@ import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.review.ReviewDraft
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.review.Verdict
+import dev.clomie.octavo.testDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -180,7 +181,7 @@ class StoredFormatTest {
         val directory = "/data".toPath()
         fileSystem.createDirectories(directory)
         fileSystem.write(directory / name) { writeUtf8(content) }
-        val file = JsonFile(fileSystem, directory, name, serializer, default)
+        val file = JsonFile(fileSystem, directory, name, serializer, default, testDispatcher())
         file.load()
         return file.state.value
     }

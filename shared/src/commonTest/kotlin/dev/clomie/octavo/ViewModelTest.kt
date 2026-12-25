@@ -1,10 +1,14 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.storage.JsonFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.serialization.KSerializer
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 
@@ -16,9 +20,18 @@ import kotlin.test.BeforeTest
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 abstract class ViewModelTest {
+    private val clock = StandardTestDispatcher()
+    protected val fileSystem = FakeFileSystem()
+
     @BeforeTest
-    fun setUpMain() = Dispatchers.setMain(StandardTestDispatcher())
+    fun setUpMain() = Dispatchers.setMain(clock)
 
     @AfterTest
     fun tearDownMain() = Dispatchers.resetMain()
+
+    /** 端末に保存するファイル。別のスレッドで保存すると、テストが終わった後に ViewModel の処理が続くことがある */
+    protected fun <T> savedFile(
+        serializer: KSerializer<T>,
+        default: T,
+    ) = JsonFile(fileSystem, "/data".toPath(), serializer.descriptor.serialName, serializer, default, clock)
 }
