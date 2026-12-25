@@ -52,7 +52,14 @@ fun PullsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    PullsScreen(state, { viewModel.refresh(byUser = true) }, onOpenPull, onOpenSettings, modifier)
+    PullsScreen(
+        state,
+        { viewModel.refresh(byUser = true) },
+        viewModel::changeFilter,
+        onOpenPull,
+        onOpenSettings,
+        modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,6 +67,7 @@ fun PullsRoute(
 fun PullsScreen(
     state: PullsUiState,
     onRefresh: () -> Unit,
+    onChangeFilter: ((PullFilter) -> PullFilter) -> Unit,
     onOpenPull: (PullRequestRef) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,10 +77,15 @@ fun PullsScreen(
     val tabs = rememberTabPagerState(PullsTab.entries, initialTab)
     // 種類を切り替えて戻ったときに、見ていた位置を保つ
     val listStates = PullsTab.entries.associateWith { rememberLazyListState() }
+    val lists = state.shownLists
+    val owners = state.lists?.owners(state.filter).orEmpty()
     Column(modifier.fillMaxSize()) {
         Header(
             tabs = tabs,
-            lists = state.lists,
+            lists = lists,
+            filterButton = {
+                FilterButton(owners, state.filter, state.lists?.of(tabs.selected).orEmpty(), onChangeFilter)
+            },
             onOpenSettings = onOpenSettings,
             modifier =
                 Modifier.windowInsetsPadding(
@@ -80,6 +93,10 @@ fun PullsScreen(
                 ),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
+        if (state.filter.scopes.isNotEmpty()) {
+            FilterChips(owners, state.filter, onRemove = { scope -> onChangeFilter { it.remove(scope) } })
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
         state.error?.let { ErrorRow(it, onRefresh) }
         PullToRefreshBox(
             isRefreshing = state.progress.isLoading,
@@ -92,7 +109,7 @@ fun PullsScreen(
                     contentPadding = navigationBarPadding(),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.lists?.of(tab).orEmpty(), key = { it.id }) { item ->
+                    items(lists?.of(tab).orEmpty(), key = { it.id }) { item ->
                         PullRow(
                             item = item,
                             status = state.statuses[item.id],
@@ -133,6 +150,7 @@ private fun navigationBarPadding(): PaddingValues =
 private fun Header(
     tabs: TabPagerState<PullsTab>,
     lists: PullLists?,
+    filterButton: @Composable () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -147,6 +165,9 @@ private fun Header(
             state = tabs,
             modifier = Modifier.weight(1f),
         )
-        GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+        Row {
+            filterButton()
+            GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+        }
     }
 }

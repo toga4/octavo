@@ -89,7 +89,7 @@ private fun PullsEntry(
     navigator: Navigator,
 ) {
     PullsRoute(
-        viewModel = viewModel { PullsViewModel(container.pullsApi, container.notes) },
+        viewModel = viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter) },
         onOpenPull = { navigator.open(Route.Pull(it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
     )

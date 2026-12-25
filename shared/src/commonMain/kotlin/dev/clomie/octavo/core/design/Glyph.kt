@@ -48,6 +48,7 @@ enum class Glyph(
     External("M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"),
     File("M6 3h8l5 5v13H6zM14 3v5h5"),
     Files("M5 4v13a2 2 0 0 0 2 2h4M5 9h6M14 6h6v6h-6zM14 16h6v5h-6z"),
+    Filter("M4 5h16l-6 7.5v6.5l-4-2v-4.5z"),
     Forward("M4 12h15M13 6l6 6-6 6"),
     Heading("M6 5v14M18 5v14M6 12h12"),
     Important("M4 5h16v11H11l-4 4v-4H4zM12 7.5v3.5M12 13.5v.01"),
@@ -80,6 +81,7 @@ enum class Glyph(
     Quote("M5 5v14M10 7h10M10 12h10M10 17h6"),
     Reload("M19 12a7 7 0 1 1-2-4.9M19 4v4.5h-4.5"),
     Reply("M10 6l-6 6 6 6M4 12h10a6 6 0 0 1 6 6v1"),
+    Repository("M7.5 4H18v16H7.5A2.5 2.5 0 0 1 5 17.5v-11A2.5 2.5 0 0 1 7.5 4zM5 17.5A2.5 2.5 0 0 1 7.5 15H18"),
     Reviewer("M10 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM4 20a6 6 0 0 1 9-5.2M14.5 18l2.2 2.2L21 16"),
     Running("M12 5a7 7 0 1 0 7 7"),
     Scroll("M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"),
@@ -112,6 +114,7 @@ fun GlyphIcon(
     size: Dp = 16.dp,
     tint: Color = LocalContentColor.current,
     strokeWidth: Float = 2f,
+    isFilled: Boolean = false,
 ) {
     val described =
         if (contentDescription == null) {
@@ -124,6 +127,7 @@ fun GlyphIcon(
         }
     Canvas(described.size(size)) {
         scale(this.size.width / VIEWPORT, pivot = Offset.Zero) {
+            if (isFilled) drawPath(glyph.path, tint)
             drawPath(
                 path = glyph.path,
                 color = tint,

@@ -28,6 +28,8 @@ import kotlin.time.Instant
 data class PullItem(
     val id: String,
     val ref: PullRequestRef,
+    /** リポジトリを持つ organization か利用者 */
+    val owner: Actor,
     val title: String,
     val isDraft: Boolean,
     val author: Actor,
@@ -107,7 +109,7 @@ class PullsApi(
                 nodes {
                   ... on PullRequest {
                     id number title isDraft updatedAt
-                    repository { name owner { login } }
+                    repository { name owner { ${ActorNode.FIELDS} } }
                     author { ${ActorNode.FIELDS} }
                     ${Reviewer.FIELDS}
                     ${ReviewThreadNode.FIELDS}
@@ -148,10 +150,12 @@ private class ItemNode(
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
     val reviewThreads: Nodes<ReviewThreadNode>,
 ) {
-    fun toItem() =
-        PullItem(
+    fun toItem(): PullItem {
+        val owner = repository.owner.toActor()
+        return PullItem(
             id = id,
-            ref = PullRequestRef(repository.owner.login, repository.name, number),
+            ref = PullRequestRef(owner.name, repository.name, number),
+            owner = owner,
             title = title,
             isDraft = isDraft,
             author = author?.toActor() ?: Actor.Ghost,
@@ -159,17 +163,13 @@ private class ItemNode(
             unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
             updatedAt = updatedAt,
         )
+    }
 }
 
 @Serializable
 private class RepositoryNode(
     val name: String,
-    val owner: OwnerNode,
-)
-
-@Serializable
-private class OwnerNode(
-    val login: String,
+    val owner: ActorNode,
 )
 
 @Serializable

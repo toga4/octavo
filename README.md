@@ -18,6 +18,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 - GitHub のログイン (OAuth の device flow)
 - PR の一覧。自分の PR と、レビューを依頼された PR を、タブで切り替えて並べる
+- PR の一覧は、organization かリポジトリをいくつでも選んで絞れる。organization を選ぶと、後から増えたリポジトリも見せる。選んだものは一覧の上に並べ、押すと 1 つずつ外す。アプリを閉じても残す
 - 一覧の行は、左端のアイコンで PR の状態を示す。概要と同じアイコンで、Draft は灰、Open は緑である
 - 一覧の行は、題名の下の `repo #番号` の後ろに、CI が失敗したときだけ、印とチェックの名前を示す。成功と実行中は示さない
 - ほかのアプリからの起動。PR のリンクと、Android の共有メニューから PR を開く
