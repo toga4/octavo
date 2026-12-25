@@ -19,10 +19,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
 /**
- * 文を書く欄の上の端。何について書いているかを [title] で見せ、引くと欄の高さが変わる。
+ * 文を書く欄の上の端。何について書いているかを [glyph] と [title] で見せ、引くと欄の高さが変わる。
  *
  * [action] は、欄に文字を入れるボタンである。無いときだけ、引ける所を示すつまみを出す。
  */
@@ -32,6 +33,7 @@ fun EditorHeader(
     size: EditorSize,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    glyph: Glyph? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val subtle = OctavoTheme.colors.subtle
@@ -47,6 +49,7 @@ fun EditorHeader(
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
+            if (glyph != null) GlyphIcon(glyph, null, Modifier.padding(end = 6.dp), size = 15.dp, tint = subtle)
             Text(
                 title,
                 style = OctavoTheme.type.label,

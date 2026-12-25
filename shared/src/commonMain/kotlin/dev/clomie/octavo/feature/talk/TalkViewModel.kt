@@ -30,24 +30,65 @@ class TalkViewModel(
             reload()
         }
 
-    /** [post] の [index] 番目のチェックボックスを切り替える。続けて押せるように、GitHub の応答を待たずに見せる */
-    fun toggleTask(
+    fun perform(action: TalkAction) {
+        when (action) {
+            is TalkAction.ToggleTask -> toggleTask(action.post, action.index)
+            is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
+            is TalkAction.Send -> send(action.to, action.text)
+            TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+        }
+    }
+
+    private fun toggleTask(
         post: Post,
         index: Int,
     ) {
         val target = post.editableBody ?: return
         // 画面が描き直す前に続けて押すと、[post] は前に押す前の内容のままになる
         val shown = state.value.bodyOf(target) ?: return
-        mutableState.update { state -> state.changeBody(target) { it.toggleTask(index) } }
+        changeAtOnce(
+            show = { state -> state.changeBody(target) { it.toggleTask(index) } },
+            hide = { state -> state.changeBody(target) { it.untoggleTask(index, before = shown) } },
+        ) { api.toggleTask(target, shown, index) }
+    }
+
+    private fun setResolved(
+        id: String,
+        isResolved: Boolean,
+    ) = changeAtOnce(
+        show = { it.setResolved(id, isResolved) },
+        hide = { it.setResolved(id, !isResolved) },
+    ) { api.setResolved(id, isResolved) }
+
+    /** 続けて押せるように、GitHub の応答を待たずに [show] で見せてから送る。変えられなければ [hide] で戻し、今の内容を読み直す */
+    private fun changeAtOnce(
+        show: (TalkUiState) -> TalkUiState,
+        hide: (TalkUiState) -> TalkUiState,
+        send: suspend () -> Unit,
+    ) {
+        mutableState.update(show)
         tasks.changeInOrder {
             try {
-                api.toggleTask(target, shown, index)
+                send()
             } catch (e: GitHubException) {
-                // 読み直せなくても、変えられなかった項目を、変えたように見せない
-                mutableState.update { state -> state.changeBody(target) { it.untoggleTask(index, before = shown) } }
+                mutableState.update(hide)
                 reload()
                 throw e
             }
+        }
+    }
+
+    private fun send(
+        to: Recipient,
+        text: String,
+    ) {
+        val body = text.trim()
+        if (body.isEmpty()) return
+        tasks.change {
+            api.send(ref, to, body)
+            // 読み直せなくても、送った文をもう一度送らせない
+            mutableState.update { it.copy(sentTo = to) }
+            reload()
         }
     }
 
@@ -61,8 +102,15 @@ data class TalkUiState(
     val ref: PullRequestRef,
     val talks: List<Talk>? = null,
     val progress: Progress = Progress(),
+    /** 文を送り終えた相手。書きかけの文を空にするまで残す */
+    val sentTo: Recipient? = null,
 ) {
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
+
+    internal fun setResolved(
+        id: String,
+        isResolved: Boolean,
+    ) = copy(talks = talks?.map { if (it.id == id) it.copy(isResolved = isResolved) else it })
 
     internal fun bodyOf(target: EditableBody): List<MarkdownBlock>? =
         talks

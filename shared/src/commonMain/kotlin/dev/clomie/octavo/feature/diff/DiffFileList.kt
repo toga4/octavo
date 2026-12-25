@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.settings.LineDisplay
 
@@ -262,16 +262,5 @@ private fun KeepSelectionVisible(
             val offset = section.offsetOfRow(selection.last) ?: return@collect
             lazy.showWholeItem(currentSections.indexOfHeader(section) + offset)
         }
-    }
-}
-
-/** [index] の項目の下の端が隠れていたら、見えるまで送る */
-private suspend fun LazyListState.showWholeItem(index: Int) {
-    if (layoutInfo.visibleItemsInfo.isEmpty()) return
-    val item = layoutInfo.visibleItemsInfo.find { it.index == index }
-    val bottom = layoutInfo.viewportEndOffset
-    when {
-        item != null -> scrollBy((item.offset + item.size - bottom).coerceAtLeast(0).toFloat())
-        index > firstVisibleItemIndex -> scrollToItem(index, -bottom / 2)
     }
 }

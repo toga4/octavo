@@ -1,0 +1,105 @@
+package dev.clomie.octavo.core.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.design.OctavoTheme
+
+/**
+ * 画面の下に置く、文を書く枠。[EditorHeader] と [EditorField] を並べる。
+ *
+ * 「戻る」の操作では、広げていれば元の大きさに戻し、そうでなければ [onBack] を呼ぶ。
+ */
+@Composable
+fun EditorPanel(
+    size: EditorSize,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    NavigationBackHandler(
+        rememberNavigationEventState(NavigationEventInfo.None),
+        onBackCompleted = { if (size.isExpanded) size.toggle() else onBack() },
+    )
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .background(OctavoTheme.colors.raised, if (size.isExpanded) RectangleShape else PanelShape)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                .padding(start = 12.dp, bottom = 12.dp),
+        content = content,
+    )
+}
+
+/** 文を書く欄。[button] は欄の右下に置き、長い文でも文字が隠れないように、文字の下の行に並べる */
+@Composable
+fun EditorField(
+    draft: TextFieldState,
+    focus: FocusRequester,
+    size: EditorSize,
+    modifier: Modifier = Modifier,
+    button: @Composable () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    BasicTextField(
+        state = draft,
+        textStyle = OctavoTheme.type.body.copy(color = colors.text),
+        cursorBrush = SolidColor(colors.mark),
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(end = 10.dp)
+                .editorHeight(size)
+                .focusRequester(focus)
+                .semantics { contentDescription = "コメント" },
+        decorator = { field ->
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(colors.background, FieldShape)
+                    .border(1.dp, colors.line, FieldShape)
+                    .padding(start = 10.dp, top = 7.dp, end = 6.dp, bottom = 6.dp),
+            ) {
+                Box(Modifier.weight(1f, fill = size.isFixed).padding(end = 4.dp)) {
+                    if (draft.text.isEmpty()) {
+                        Text("コメント", style = OctavoTheme.type.body, color = colors.subtle)
+                    }
+                    field()
+                }
+                Box(Modifier.align(Alignment.End)) { button() }
+            }
+        },
+    )
+}
+
+private val PanelShape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+private val FieldShape = RoundedCornerShape(9.dp)
