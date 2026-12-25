@@ -248,6 +248,11 @@ class DiffApiTest {
                 val body = request.body.toByteArray().decodeToString()
                 val page = request.url.parameters["page"]?.toInt()
                 when {
+                    // トークンが有効かの確認にも、同じ状態を返す
+                    request.url.encodedPath == "/rate_limit" -> {
+                        respondError(generatedStatus)
+                    }
+
                     page != null -> {
                         if (page == 2) secondPageRequested.complete(Unit)
                         respond(patches.chunked(100)[page - 1].joinToString(",", "[", "]"))

@@ -67,7 +67,16 @@ class FakeTokenStore(
     /** 保存を失敗させる */
     var isBroken = false
 
-    override suspend fun read(): String? = token
+    /** この回数だけ、読み込みを失敗させる */
+    var readFailures = 0
+
+    override suspend fun read(): String? {
+        if (readFailures > 0) {
+            readFailures--
+            throw IOException("unavailable")
+        }
+        return token
+    }
 
     override suspend fun write(token: String) {
         if (isBroken) throw IOException("broken")

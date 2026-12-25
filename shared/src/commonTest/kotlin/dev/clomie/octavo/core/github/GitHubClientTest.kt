@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.github
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.status
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -117,8 +118,55 @@ class GitHubClientTest {
 
             assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>(VIEWER_QUERY) }
 
-            assertIs<Session.State.SignedOut>(session.state.value)
+            assertEquals(Session.State.SignedOut(SignOutCause.Rejected), session.state.value)
             assertNull(store.token)
+        }
+
+    /** GitHub の不調で 1 回だけ拒まれても、認証をやり直させない */
+    @Test
+    fun keepsSignedInWhenGitHubRejectsTemporarily() =
+        runTest {
+            for (rejections in 1..2) {
+                val sent = mutableListOf<String>()
+                val client =
+                    client(
+                        engine { request ->
+                            sent += request.url.encodedPath
+                            when {
+                                sent.size <= rejections -> status(HttpStatusCode.Unauthorized, "Bad credentials")
+                                request.url.encodedPath == "/rate_limit" -> respond("{}")
+                                else -> respond("""{"data":{"viewer":{"login":"toga4"}}}""")
+                            }
+                        },
+                    )
+
+                val viewer = client.graphql<ViewerData>(VIEWER_QUERY).complete().viewer
+
+                assertEquals("toga4", viewer?.login)
+                assertEquals(listOf("/graphql") + List(rejections) { "/rate_limit" } + "/graphql", sent)
+                assertIs<Session.State.SignedIn>(session.state.value)
+            }
+        }
+
+    /** トークンが有効なのに、ある API だけが拒み続けるときは、その API の失敗として見せる */
+    @Test
+    fun reportsRejectionOfSingleApi() =
+        runTest {
+            val client =
+                client(
+                    engine { request ->
+                        if (request.url.encodedPath == "/rate_limit") {
+                            respond("{}")
+                        } else {
+                            status(HttpStatusCode.Unauthorized, "Requires authentication")
+                        }
+                    },
+                )
+
+            val error = assertFailsWith<GitHubException.BadStatus> { client.graphql<ViewerData>(VIEWER_QUERY) }
+
+            assertEquals("Requires authentication", error.message)
+            assertIs<Session.State.SignedIn>(session.state.value)
         }
 
     @Test

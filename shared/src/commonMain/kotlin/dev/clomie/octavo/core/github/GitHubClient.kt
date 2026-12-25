@@ -296,24 +296,28 @@ class GitHubClient(
         configure: HttpRequestBuilder.() -> Unit,
     ): Reply {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
+
+        suspend fun request(): Reply =
+            permits.withPermit {
+                val response =
+                    client.request {
+                        this.method = method
+                        url { appendPathSegments(path) }
+                        header(HttpHeaders.Accept, JSON)
+                        bearerAuth(signedIn.token)
+                        configure()
+                    }
+                Reply(response.status, response.headers, response.bodyAsText())
+            }
         try {
-            val reply =
-                permits.withPermit {
-                    val response =
-                        client.request {
-                            this.method = method
-                            url { appendPathSegments(path) }
-                            header(HttpHeaders.Accept, JSON)
-                            bearerAuth(signedIn.token)
-                            configure()
-                        }
-                    Reply(response.status, response.headers, response.bodyAsText())
-                }
-            if (reply.status == HttpStatusCode.Unauthorized) {
+            val reply = request()
+            if (reply.status != HttpStatusCode.Unauthorized) return reply
+            if (http.rejects(signedIn.token)) {
                 session.expire(signedIn.token)
                 throw GitHubException.SignedOut()
             }
-            return reply
+            // GitHub は拒んだ要求を実行していないため、送り直しても、変更が二重にならない
+            return request()
         } catch (e: IOException) {
             throw GitHubException.Offline(e)
         }

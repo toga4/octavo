@@ -27,22 +27,22 @@ class EncryptedTokenStoreTest {
     @Test
     fun savesEncryptedToken() =
         runTest {
-            EncryptedTokenStore(file) { key }.write("token-1")
+            store().write("token-1")
 
-            assertEquals("token-1", EncryptedTokenStore(file) { key }.read())
+            assertEquals("token-1", store().read())
             assertFalse(file.readBytes().decodeToString().contains("token-1"))
         }
 
     @Test
     fun returnsNothingBeforeSaving() =
         runTest {
-            assertNull(EncryptedTokenStore(file) { key }.read())
+            assertNull(store().read())
         }
 
     @Test
     fun returnsNothingAfterClearing() =
         runTest {
-            val store = EncryptedTokenStore(file) { key }
+            val store = store()
             store.write("token-1")
 
             store.clear()
@@ -51,39 +51,54 @@ class EncryptedTokenStoreTest {
         }
 
     @Test
-    fun returnsNothingWhenKeyIsLost() =
+    fun failsWhenKeyIsLost() =
         runTest {
-            EncryptedTokenStore(file) { key }.write("token-1")
+            store().write("token-1")
 
-            assertNull(EncryptedTokenStore(file, key = ::newKey).read())
+            for (findKey in listOf(::newKey, { null })) {
+                assertFailsWith<IOException> { store(findKey).read() }
+            }
+            // 鍵を作り直さず、元の鍵が使えるようになったら読める
+            assertEquals("token-1", store().read())
         }
 
     @Test
-    fun returnsNothingWhenFileIsBroken() =
+    fun failsWhenFileIsBroken() =
         runTest {
             file.writeBytes(byteArrayOf(1, 2, 3))
 
-            assertNull(EncryptedTokenStore(file) { key }.read())
+            assertFailsWith<IOException> { store().read() }
         }
 
     @Test
-    fun returnsNothingWhenKeystoreFails() =
+    fun failsWhenKeystoreIsUnavailable() =
         runTest {
-            EncryptedTokenStore(file) { key }.write("token-1")
+            store().write("token-1")
 
-            assertNull(EncryptedTokenStore(file) { throw ProviderException("unavailable") }.read())
+            assertFailsWith<IOException> { store { throw ProviderException("unavailable") }.read() }
         }
 
     @Test
     fun keepsSavedTokenWhenWritingFails() =
         runTest {
-            EncryptedTokenStore(file) { key }.write("token-1")
+            store().write("token-1")
 
             assertFailsWith<IOException> {
-                EncryptedTokenStore(file) { throw ProviderException("unavailable") }.write("token-2")
+                store { throw ProviderException("unavailable") }.write("token-2")
             }
-            assertEquals("token-1", EncryptedTokenStore(file) { key }.read())
+            assertEquals("token-1", store().read())
         }
+
+    @Test
+    fun createsKeyWhenSavingForFirstTime() =
+        runTest {
+            store { null }.write("token-1")
+
+            assertEquals("token-1", store().read())
+        }
+
+    private fun store(findKey: () -> SecretKey? = { key }) =
+        EncryptedTokenStore(file, findKey = findKey, createKey = { key })
 
     private fun newKey(): SecretKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
 }

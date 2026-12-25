@@ -1,17 +1,29 @@
 package dev.clomie.octavo.feature.login
 
+import dev.clomie.octavo.core.github.SignOutCause
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 
 class LoginScreens {
     @Test
-    fun waiting() = render("login", LoginUiState.Waiting("WDJB-MJHT", "https://github.com/login/device"))
+    fun waiting() = render("login", WAITING)
 
     @Test
     fun expired() = render("login-expired", LoginUiState.Failed("期限切れ"))
 
+    @Test
+    fun rejected() = render("login-rejected", WAITING, SignOutCause.Rejected)
+
+    @Test
+    fun unreadable() = render("login-unreadable", WAITING, SignOutCause.Unreadable)
+
     private fun render(
         name: String,
         state: LoginUiState,
-    ) = renderScreen(name) { LoginScreen(state, onOpen = {}, onRetry = {}) }
+        cause: SignOutCause? = null,
+    ) = renderScreen(name) { LoginScreen(state, cause, onOpen = {}, onRetry = {}, onRestore = {}) }
+
+    private companion object {
+        val WAITING = LoginUiState.Waiting("WDJB-MJHT", "https://github.com/login/device")
+    }
 }
