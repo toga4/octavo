@@ -4,13 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -29,9 +25,8 @@ import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
-import dev.clomie.octavo.core.reaction.ReactionButton
-import dev.clomie.octavo.core.reaction.ReactionChips
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
@@ -46,15 +41,17 @@ internal fun TalkItem(
     now: Instant,
 ) {
     Column {
-        Column(Modifier.padding(top = 9.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.padding(top = 9.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (talk.place != null) {
                 PlaceLink(talk.place, talk.isResolved, onClick = { onOpenDiff(talk.place.position) })
             }
-            talk.posts.forEach { post ->
-                PostItem(post, onPerform, actions, now)
+            talk.posts.forEachIndexed { index, post ->
+                PostItem(post, onPerform, actions, now) {
+                    // 高さを抑えるため、会話のボタンは、最後のコメントのリアクションと同じ行に置く
+                    if (index == talk.posts.lastIndex) TalkButtons(talk, onWrite, onPerform)
+                }
             }
         }
-        TalkButtons(talk, onWrite, onPerform)
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
 }
@@ -65,16 +62,13 @@ private fun TalkButtons(
     onWrite: (Recipient) -> Unit,
     onPerform: (TalkAction) -> Unit,
 ) {
-    if (!talk.canReply && !talk.canResolve) return
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(start = 20.dp, bottom = 4.dp)) {
-        if (talk.canReply) TalkButton("返信", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
-        if (talk.canResolve) {
-            val resolve = { onPerform(TalkAction.SetResolved(talk.id, !talk.isResolved)) }
-            if (talk.isResolved) {
-                TalkButton("未解決に戻す", Glyph.Undo, resolve)
-            } else {
-                TalkButton("解決", Glyph.Check, resolve)
-            }
+    if (talk.canReply) TalkButton("返信", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
+    if (talk.canResolve) {
+        val resolve = { onPerform(TalkAction.SetResolved(talk.id, !talk.isResolved)) }
+        if (talk.isResolved) {
+            TalkButton("未解決に戻す", Glyph.Undo, resolve)
+        } else {
+            TalkButton("解決", Glyph.Check, resolve)
         }
     }
 }
@@ -133,6 +127,7 @@ private fun PostItem(
     onPerform: (TalkAction) -> Unit,
     actions: MarkdownActions,
     now: Instant,
+    buttons: @Composable () -> Unit,
 ) {
     val onSetReaction = { kind: ReactionKind, isOn: Boolean ->
         onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
@@ -149,13 +144,6 @@ private fun PostItem(
                     modifier = Modifier.alignByBaseline(),
                 )
                 if (post.isPending) PendingMark(Modifier.alignByBaseline())
-                Spacer(Modifier.weight(1f))
-                // 押せる範囲だけを広げ、名前の行を高くせず、顔の印を右端にそろえる
-                ReactionButton(
-                    post.reactions,
-                    onSetReaction,
-                    Modifier.height(NameHeight).wrapContentHeight(unbounded = true).offset(x = 8.dp),
-                )
             }
             MarkdownView(
                 post.body,
@@ -163,8 +151,9 @@ private fun PostItem(
                 onToggleTask =
                     if (post.editableBody == null) null else ({ onPerform(TalkAction.ToggleTask(post, it)) }),
             )
-            if (post.reactions.items.isNotEmpty()) {
-                ReactionChips(post.reactions, onSetReaction, Modifier.padding(top = 5.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f))
+                buttons()
             }
         }
     }
@@ -175,6 +164,3 @@ private fun PostItem(
 private fun PendingMark(modifier: Modifier = Modifier) {
     Text("送信前", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
 }
-
-/** コメントを書いた人の名前の行の高さ */
-private val NameHeight = 18.dp

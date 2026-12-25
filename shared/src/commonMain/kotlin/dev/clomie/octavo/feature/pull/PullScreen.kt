@@ -39,9 +39,8 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
-import dev.clomie.octavo.core.reaction.ReactionButton
-import dev.clomie.octavo.core.reaction.ReactionChips
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -206,7 +205,7 @@ private fun Content(
             onToggleTask = if (pull.canUpdate) ({ onPerform(PullAction.ToggleTask(it)) }) else null,
         )
         val onSetReaction = { kind: ReactionKind, isOn: Boolean -> onPerform(PullAction.SetReaction(kind, isOn)) }
-        ReactionChips(pull.reactions, onSetReaction) { ReactionButton(pull.reactions, onSetReaction) }
+        ReactionRow(pull.reactions, onSetReaction)
     }
 }
 
