@@ -12,7 +12,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
-import coil3.size.Size
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -29,7 +28,7 @@ internal fun ImageViewer(
         Box(Modifier.fillMaxSize().background(colors.background)) {
             ZoomBox(Modifier.fillMaxSize()) {
                 AsyncImage(
-                    model = rememberImageRequest(image.urlFor(colors.isDark), Size.ORIGINAL),
+                    model = rememberImageRequest(image.urlFor(colors.isDark), FullImage),
                     contentDescription = image.description,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize(),

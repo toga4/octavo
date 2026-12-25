@@ -17,7 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,33 +60,25 @@ private fun BlockImage(
     actions: MarkdownActions,
 ) {
     val url = image.urlFor(OctavoTheme.colors.isDark)
-    // 期限の付いた URL は読み直すたびに変わるため、URL の期限を除いた部分で、同じ画像かどうかを見分ける
-    val key = imageKey(url)
-    var loaded by remember(key) { mutableStateOf(Size.Unspecified) }
-    var isReloaded by remember(key) { mutableStateOf(false) }
-    var failedUrl by remember(key) { mutableStateOf<String?>(null) }
-    var isOpen by remember(key) { mutableStateOf(false) }
+    val loaded = actions.images.sizeOf(url)
+    var isOpen by rememberSaveable(imageKey(url)) { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
     val open = { if (image.link == null) isOpen = true else uriHandler.openUri(image.link) }
 
-    if (failedUrl == url) {
+    if (actions.images.isFailed(url)) {
         MissingImage(image, onClick = { uriHandler.openUri(image.link ?: url) })
     } else {
         AsyncImage(
-            model = rememberImageRequest(url),
+            model = rememberImageRequest(url, InlineImage),
             contentDescription = image.description,
             onState = { state ->
                 when (state) {
                     is AsyncImagePainter.State.Success -> {
-                        loaded = state.painter.intrinsicSize
-                        isReloaded = false
+                        actions.images.onLoad(url, state.painter.intrinsicSize)
                     }
 
                     is AsyncImagePainter.State.Error -> {
-                        // 期限が切れたのなら、本文を読み直すと新しい URL が届く。それでも読めなければ、読み直しを繰り返さない
-                        val isExpired = url != key && !isReloaded
-                        isReloaded = isExpired
-                        if (isExpired) actions.onReload() else failedUrl = url
+                        actions.images.onFailure(url)
                     }
 
                     else -> {}

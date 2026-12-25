@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,13 +34,21 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
-/** 本文の中でできる操作 */
-@Immutable
+/**
+ * 本文の中でできる操作と、画面を開いている間の記録。一覧の項目の外で作る。
+ *
+ * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。
+ */
+@Stable
 class MarkdownActions(
     val onCopy: (String) -> Unit,
-    /** 期限の切れた画像の URL を取り直すために、本文を読み直す */
-    val onReload: () -> Unit,
-)
+    onReload: () -> Unit,
+) {
+    internal val images = ImageRecords(onReload)
+
+    /** 利用者が画面を読み直したときに、読めなかった画像をもう一度読む */
+    fun retryImages() = images.retry()
+}
 
 /** [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる */
 @Composable

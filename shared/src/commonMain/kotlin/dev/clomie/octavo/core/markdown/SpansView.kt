@@ -71,7 +71,7 @@ private fun List<MarkdownSpan>.inlineImages(): Map<String, InlineTextContent> =
         image.url to
             InlineTextContent(placeholder) {
                 AsyncImage(
-                    rememberImageRequest(image.urlFor(OctavoTheme.colors.isDark)),
+                    rememberImageRequest(image.urlFor(OctavoTheme.colors.isDark), InlineImage),
                     contentDescription = image.description,
                     modifier = Modifier.fillMaxSize(),
                 )

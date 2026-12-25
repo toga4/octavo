@@ -57,12 +57,16 @@ fun TalkRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val actions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
     TalkScreen(
         state = state,
-        onRefresh = { viewModel.refresh(byUser = true) },
+        onRefresh = {
+            actions.retryImages()
+            viewModel.refresh(byUser = true)
+        },
         onBack = onBack,
         onOpenDiff = onOpenDiff,
-        actions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) },
+        actions = actions,
         modifier = modifier,
     )
 }

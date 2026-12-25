@@ -51,9 +51,13 @@ fun PullRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val bodyActions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
     PullScreen(
         state = state,
-        onRefresh = { viewModel.refresh(byUser = true) },
+        onRefresh = {
+            bodyActions.retryImages()
+            viewModel.refresh(byUser = true)
+        },
         onPerform = viewModel::perform,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
@@ -61,7 +65,7 @@ fun PullRoute(
         onOpenChecks = onOpenChecks,
         onOpenInBrowser = onOpenInBrowser,
         onCopy = onCopy,
-        bodyActions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) },
+        bodyActions = bodyActions,
         modifier = modifier,
     )
 }
