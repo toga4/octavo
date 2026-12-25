@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.EditableBody

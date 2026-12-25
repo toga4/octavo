@@ -8,10 +8,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -59,17 +61,19 @@ class IssueScreenTest {
     private val performed = mutableListOf<IssueAction>()
     private val opened = mutableListOf<ItemRef>()
 
-    /** 送った後に、一番下のコメントを見せる */
+    /** 新しいコメントは上に並ぶ。途中まで送っていても、送った後に先頭を見せる */
     @Test
     fun sendsCommentAndShowsIt() =
         runComposeUiTest {
             showIssue()
+            onNode(hasScrollToIndexAction()).performScrollToIndex(20)
 
             onNodeWithText("コメント").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
             onNodeWithContentDescription("送信").performClick()
             assertEquals(IssueAction.Send("直しました"), performed.last())
-            state = state.copy(issue = issue.copy(comments = issue.comments + post(21)), sentTo = Recipient.Whole)
+            state =
+                state.copy(issue = issue.copy(comments = listOf(post(21)) + issue.comments), sentTo = Recipient.Whole)
 
             waitForOne(hasText("本文 21"))
             onNodeWithText("本文 21").assertIsDisplayed()

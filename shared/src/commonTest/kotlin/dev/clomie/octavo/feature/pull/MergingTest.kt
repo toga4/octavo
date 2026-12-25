@@ -4,7 +4,6 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelApi
-import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -278,7 +277,6 @@ class MergingTest : ViewModelTest() {
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
                 JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
-                PeopleApi(gitHub),
             )
         viewModel.refresh(byUser = false)
         val _ = viewModel.state.first { it.pull != null && it.progress == Progress() }

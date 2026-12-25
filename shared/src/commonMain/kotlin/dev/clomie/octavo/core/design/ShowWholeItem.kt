@@ -2,6 +2,9 @@ package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 
 /** 入力欄やキーボードで一覧が短くなり、[index] の項目の下の端が隠れていたら、見えるまで送る */
 internal suspend fun LazyListState.showWholeItem(index: Int) {
@@ -12,4 +15,13 @@ internal suspend fun LazyListState.showWholeItem(index: Int) {
         item != null -> scrollBy((item.offset + item.size - bottom).coerceAtLeast(0).toFloat())
         index > firstVisibleItemIndex -> scrollToItem(index, -bottom / 2)
     }
+}
+
+/** 入力欄やキーボードで一覧が短くなっても、[index] 番目の項目が隠れないように送る。無ければ、[index] は負 */
+@Composable
+internal fun KeepItemVisible(
+    list: LazyListState,
+    index: Int,
+) = LaunchedEffect(list, index) {
+    if (index >= 0) snapshotFlow { list.layoutInfo.viewportSize.height }.collect { list.showWholeItem(index) }
 }

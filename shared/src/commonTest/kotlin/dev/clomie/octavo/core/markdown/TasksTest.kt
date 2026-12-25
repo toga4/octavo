@@ -31,6 +31,17 @@ class TasksTest {
         assertEquals("A c", current.toggleTask(before.tasks(), 1).summary())
     }
 
+    /** 畳んだ会話の行には、文のある最初のまとまりを、改行せずに見せる */
+    @Test
+    fun findsFirstLine() {
+        val image = "<p><img src=\"https://example.com/a.png\" alt=\"図\"></p>"
+
+        assertEquals("1 行目 2 行目", readMarkdown("$image<p>1 行目<br>2 行目</p><p>次</p>").firstLine())
+        assertEquals("見出し", readMarkdown("<h2>見出し</h2><p>本文</p>").firstLine())
+        assertEquals("項目", readMarkdown("<ul><li>項目</li><li>次</li></ul>").firstLine())
+        assertEquals("", readMarkdown(image).firstLine())
+    }
+
     @Test
     fun rewritesOnlyMark() {
         val markdown = "- [ ] a\r\n- [X] b\r\n  1. [ ] c\r\n> * [ ] d"

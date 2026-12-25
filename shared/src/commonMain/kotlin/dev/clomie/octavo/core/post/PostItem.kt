@@ -8,16 +8,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -38,7 +41,12 @@ fun PostItem(
     buttons: @Composable () -> Unit = {},
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
-        Avatar(post.author, Modifier.padding(top = 1.dp), size = 20.dp)
+        ReviewerAvatar(
+            Reviewer(post.author, post.verdict, isRequested = false),
+            size = 20.dp,
+            // 右下の印がはみ出しても、名前と文の位置を、印の無い文とそろえる
+            Modifier.padding(top = 1.dp).width(20.dp).wrapContentWidth(Alignment.Start, unbounded = true),
+        )
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(post.author.name, style = OctavoTheme.type.label, modifier = Modifier.alignByBaseline())

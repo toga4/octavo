@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
+import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
@@ -23,7 +24,6 @@ import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
 import dev.clomie.octavo.feature.review.ReviewApi
-import dev.clomie.octavo.feature.talk.TalkApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel

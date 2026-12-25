@@ -146,8 +146,8 @@ class IssueScreens {
                 ),
             comments =
                 listOf(
-                    post("1", ren, 5.hours, "結果が 1 件だけのファイルにも、見出しを付けますか?"),
                     post("2", me, 2.hours, "付けます。件数で形が変わると、読みにくくなるためです。"),
+                    post("1", ren, 5.hours, "結果が 1 件だけのファイルにも、見出しを付けますか?"),
                 ),
         )
 

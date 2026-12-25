@@ -1,0 +1,224 @@
+package dev.clomie.octavo.core.talk
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.CodeSnippet
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.firstLine
+import dev.clomie.octavo.core.post.PostItem
+import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
+import kotlin.time.Instant
+
+/** 1 つの会話。解決した会話は 1 行に畳み、押すと開く */
+@Composable
+fun TalkItem(
+    talk: Talk,
+    onOpenDiff: (DiffPosition) -> Unit,
+    onWrite: (Recipient) -> Unit,
+    onPerform: (TalkAction) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
+    // 解決すると畳み、未解決に戻すと開く
+    var isOpen by rememberSaveable(talk.isResolved) { mutableStateOf(!talk.isResolved) }
+    if (talk.place != null && !isOpen) {
+        FoldedTalk(talk, talk.place.label, onOpen = { isOpen = true }, modifier)
+        return
+    }
+    Column(
+        modifier.padding(top = 7.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (talk.place != null) {
+            PlaceLink(
+                talk.place,
+                talk.isResolved,
+                onClick = { onOpenDiff(talk.place.position) },
+                onFold = if (talk.isResolved) ({ isOpen = false }) else null,
+            )
+        }
+        TalkPosts(talk, onWrite, onPerform, actions, now)
+    }
+}
+
+/** 会話の文と、返信・解決のボタン */
+@Composable
+internal fun TalkPosts(
+    talk: Talk,
+    onWrite: (Recipient) -> Unit,
+    onPerform: (TalkAction) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        talk.posts.forEachIndexed { index, post ->
+            PostItem(
+                post,
+                onToggleTask = { onPerform(TalkAction.ToggleTask(post, it)) },
+                onSetReaction = { kind, isOn ->
+                    onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
+                },
+                onEdit = { onPerform(TalkAction.Edit(SourceAction.Open(it))) },
+                actions,
+                now,
+            ) {
+                // 高さを抑えるため、会話のボタンは、最後のコメントのリアクションと同じ行に置く
+                if (index == talk.posts.lastIndex) TalkButtons(talk, onWrite, onPerform)
+            }
+        }
+    }
+}
+
+/** 1 行に畳んだ会話。[label] と、始まりの文の先頭と、文の数を見せる */
+@Composable
+internal fun FoldedTalk(
+    talk: Talk,
+    label: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    val meta = OctavoTheme.type.meta.copy(fontSize = 12.sp)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "会話を開く", role = Role.Button, onClick = onOpen)
+                .then(modifier)
+                .heightIn(min = 38.dp),
+    ) {
+        TalkMark(talk.isResolved)
+        Text(label, style = OctavoTheme.type.label.copy(fontSize = 12.sp), color = colors.subtle, maxLines = 1)
+        Text(
+            talk.posts
+                .first()
+                .body
+                .firstLine(),
+            style = meta,
+            color = colors.subtle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text("${talk.posts.size}", style = meta, color = colors.subtle)
+        GlyphIcon(Glyph.Down, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.6f)
+    }
+}
+
+/** 解決したかどうかを、色で示す */
+@Composable
+private fun TalkMark(isResolved: Boolean) {
+    val colors = OctavoTheme.colors
+    GlyphIcon(
+        Glyph.Talk,
+        if (isResolved) "解決済み" else "未解決",
+        size = 13.dp,
+        tint = if (isResolved) colors.added else colors.removed,
+        strokeWidth = 2.4f,
+    )
+}
+
+@Composable
+private fun TalkButtons(
+    talk: Talk,
+    onWrite: (Recipient) -> Unit,
+    onPerform: (TalkAction) -> Unit,
+) {
+    if (talk.canReply) TalkButton("返信", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
+    if (talk.canResolve) {
+        val resolve = { onPerform(TalkAction.SetResolved(talk.id, !talk.isResolved)) }
+        if (talk.isResolved) {
+            TalkButton("未解決に戻す", Glyph.Undo, resolve)
+        } else {
+            TalkButton("解決", Glyph.Check, resolve)
+        }
+    }
+}
+
+@Composable
+private fun TalkButton(
+    text: String,
+    glyph: Glyph,
+    onClick: () -> Unit,
+) {
+    val color = OctavoTheme.colors.subtle
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 32.dp)
+                .padding(horizontal = 8.dp),
+    ) {
+        GlyphIcon(glyph, null, size = 13.dp, tint = color, strokeWidth = 2.6f)
+        Text(text, style = OctavoTheme.type.label.copy(fontSize = 12.5.sp), color = color)
+    }
+}
+
+/** コメントを付けたコード。押すと、差分のその場所を開く。[onFold] があれば、会話を畳むボタンを付ける */
+@Composable
+private fun PlaceLink(
+    place: TalkPlace,
+    isResolved: Boolean,
+    onClick: () -> Unit,
+    onFold: (() -> Unit)?,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "差分を開く", role = Role.Button, onClick = onClick),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            TalkMark(isResolved)
+            Text(place.label, style = OctavoTheme.type.label.copy(fontSize = 12.sp), modifier = Modifier.weight(1f))
+            if (onFold != null) FoldButton(onFold)
+        }
+        if (place.code.isNotEmpty()) CodeSnippet(place.code, place.position.side, OctavoTheme.type.code(11.sp))
+    }
+}
+
+/** 押せる広さを保ったまま、行を高くしない */
+@Composable
+internal fun FoldButton(onClick: () -> Unit) {
+    GlyphButton(
+        Glyph.Up,
+        "会話を畳む",
+        onClick,
+        modifier = Modifier.height(20.dp).offset(x = 10.dp).requiredSize(36.dp),
+        glyphSize = 12.dp,
+        tint = OctavoTheme.colors.subtle,
+    )
+}

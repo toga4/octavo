@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.feature.pull
 
 import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
@@ -6,18 +6,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -29,7 +35,10 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -39,6 +48,10 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkAction
+import dev.clomie.octavo.core.talk.TalkPlace
+import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.saveFrames
 import dev.clomie.octavo.waitForOne
@@ -47,9 +60,11 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
-class TalkScreenTest {
-    private var state by mutableStateOf(TalkUiState(PullRequestRef("toga4", "octavo", 42), List(20, ::talk)))
+class PullTalksTest {
+    private val ref = PullRequestRef("toga4", "octavo", 42)
+    private var state by mutableStateOf(TalkUiState(ref, List(20, ::talk)))
     private val performed = mutableListOf<TalkAction>()
+    private val opened = mutableListOf<DiffPosition?>()
     private val back = DirectNavigationEventInput()
 
     @Test
@@ -127,6 +142,73 @@ class TalkScreenTest {
             runOnIdle { state = state.copy(progress = Progress(isChanging = true)) }
 
             onSend().assertIsNotEnabled()
+        }
+
+    /** 会話の数を押すと、本文が長くても、会話の見出しまで送る */
+    @Test
+    fun jumpsToTalks() =
+        runComposeUiTest {
+            showTalks(body = "<p>本文</p>".repeat(100))
+            onNodeWithText("質問 0").assertDoesNotExist()
+
+            onNode(SemanticsMatcher("会話の数") { it.opens("未解決の会話") }).performClick()
+            waitForIdle()
+
+            onNodeWithText("質問 0").assertIsDisplayed()
+            onNodeWithText("a.kt:0").performClick()
+            assertEquals(listOf<DiffPosition?>(DiffPosition("a.kt", DiffSide.After, 0)), opened)
+        }
+
+    /** 送った文がある会話は、いちばん上に来る */
+    @Test
+    fun showsSentPost() =
+        runComposeUiTest {
+            showTalks(body = "<p>本文</p>".repeat(100))
+            onNodeWithContentDescription("コミット").assertDoesNotExist()
+            onNode(SemanticsMatcher("会話の数") { it.opens("未解決の会話") }).performClick()
+            waitForIdle()
+            onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+            onNodeWithText("コメント").performClick()
+            onField().performTextInput("直しました")
+            onSend().performClick()
+
+            val sent = talk(20).copy(place = null)
+            runOnIdle { state = state.copy(talks = listOf(sent) + state.talks.orEmpty(), sentTo = Recipient.Whole) }
+            waitForIdle()
+
+            onNodeWithText("質問 20").assertIsDisplayed()
+        }
+
+    @Test
+    fun showsOnlyUnresolvedThreads() =
+        runComposeUiTest {
+            state =
+                state.copy(talks = listOf(talk(0).copy(isResolved = true), talk(1), talk(2).copy(place = null)))
+            showTalks()
+            onNodeWithText("質問 2").assertIsDisplayed()
+
+            onNode(hasText("未解決 1")).performClick()
+
+            onNodeWithText("質問 1").assertIsDisplayed()
+            onNodeWithText("質問 0").assertDoesNotExist()
+            onNodeWithText("質問 2").assertDoesNotExist()
+        }
+
+    /** 解決した会話は畳み、押すと開く */
+    @Test
+    fun foldsResolvedThread() =
+        runComposeUiTest {
+            state = state.copy(talks = listOf(talk(0)))
+            showTalks()
+            onNodeWithText("返信").assertIsDisplayed()
+
+            state = state.copy(talks = listOf(talk(0).copy(isResolved = true)))
+            onNodeWithText("返信").assertDoesNotExist()
+            onNodeWithText("質問 0", substring = true).performClick()
+            onNodeWithText("未解決に戻す").assertIsDisplayed()
+
+            onNodeWithContentDescription("会話を畳む").performClick()
+            onNodeWithText("未解決に戻す").assertDoesNotExist()
         }
 
     @Test
@@ -230,26 +312,62 @@ class TalkScreenTest {
             saveFrames("transition-talk-mention", 50)
         }
 
-    private fun ComposeUiTest.showTalks() =
+    private fun ComposeUiTest.showTalks(body: String = "本文") =
         setContent {
             val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
             remember { dispatcher.addInput(back) }
             OctavoTheme {
-                TalkScreen(
-                    state,
+                PullScreen(
+                    state = PullUiState(ref, pull(body)),
+                    talks = state,
                     onRefresh = {},
-                    onBack = {},
-                    onOpenDiff = {},
-                    onPerform = {
+                    onPerform = {},
+                    onPerformTalk = {
                         performed += it
                         if (it == TalkAction.DraftCleared) state = state.copy(sentTo = null)
                     },
+                    onBack = {},
+                    onOpenDiff = { opened += it },
+                    onOpenReview = {},
+                    onOpenChecks = {},
+                    onOpenCommits = {},
+                    onOpenInBrowser = {},
+                    onCopy = {},
                     actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     modifier = Modifier.background(OctavoTheme.colors.background),
                     now = Now,
                 )
             }
         }
+
+    private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
+
+    private fun pull(body: String) =
+        Pull(
+            id = "pull",
+            ref = ref,
+            title = "差分を読みやすくする",
+            body = readMarkdown(body),
+            reactions = Reactions("pull", emptyList(), canReact = false),
+            state = PullState.Open,
+            author = Actor("toga4", avatarUrl = null, isPerson = true),
+            createdAt = Now,
+            head = "line-display",
+            base = "main",
+            additions = 1,
+            deletions = 1,
+            changedFiles = 1,
+            checks = CheckSummary(emptyList(), running = 0, passed = 1),
+            reviewers = emptyList(),
+            isReviewSatisfied = null,
+            unresolvedThreads = PartialCount(20),
+            commits = 1,
+            labels = emptyList(),
+            canUpdate = true,
+            canSetLabels = false,
+            isMine = true,
+            headCommit = "head",
+        )
 
     private fun ComposeUiTest.goBack() {
         runOnIdle { back.backStarted(NavigationEvent()) }

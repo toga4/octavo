@@ -1,11 +1,11 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 
-/** 会話の画面での操作 */
+/** PR の会話の操作。題名と本文も、会話と同じ入力欄で書き換える */
 sealed interface TalkAction {
     /** [post] の [index] 番目のチェックボックスを切り替える */
     data class ToggleTask(
@@ -36,7 +36,7 @@ sealed interface TalkAction {
         val word: String,
     ) : TalkAction
 
-    /** コメントを書き換える */
+    /** 題名と本文か、コメントを書き換える */
     data class Edit(
         val action: SourceAction,
     ) : TalkAction

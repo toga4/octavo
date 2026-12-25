@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+/**
+ * PR に書いてある文の、読み書き。
+ *
+ * 概要と差分の画面が、それぞれの ViewModel と並べて使う。
+ */
 class TalkViewModel(
     private val ref: PullRequestRef,
     private val api: TalkApi,
