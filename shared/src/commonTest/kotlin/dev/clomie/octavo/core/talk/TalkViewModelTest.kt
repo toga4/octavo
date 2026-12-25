@@ -29,6 +29,10 @@ class TalkViewModelTest : ViewModelTest() {
     private var isOffline = false
     private val sent = mutableListOf<String>()
     private val replies = mutableListOf("質問")
+    private var head = "head-1"
+
+    /** 会話の ID と、最新の差分での行番号 */
+    private val lines = mutableMapOf<String, Int?>("thread" to 2)
 
     @Test
     fun keepsTalksWhenReloadingFails() =
@@ -46,6 +50,31 @@ class TalkViewModelTest : ViewModelTest() {
             val failed = viewModel.state.first { it.progress.error != null }
             assertEquals("rate limited", failed.progress.error)
             assertEquals(loaded.talks, failed.talks)
+        }
+
+    /** push で行番号が変わっても、前の差分では元の行に残し、行の分からない会話はファイルだけを指す */
+    @Test
+    fun keepsLinesOfOlderDiff() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.load()
+
+            head = "head-2"
+            lines += mapOf("thread" to 9, "new" to 5)
+            replies += "返信"
+            viewModel.refresh(byUser = false)
+            val moved = viewModel.state.first { it.headCommit == "head-2" && it.progress == Progress() }
+
+            fun linesAt(commit: String) =
+                moved
+                    .talksAt(commit)
+                    .orEmpty()
+                    .mapNotNull { talk -> talk.place?.let { talk.id to it.position.line } }
+                    .toMap()
+            assertEquals(mapOf("thread" to 9, "new" to 5), linesAt("head-2"))
+            assertEquals(mapOf("thread" to 2, "new" to null), linesAt("head-1"))
+            // 会話の内容は、前の差分でも新しいものを見せる
+            assertEquals(listOf(2, 2, 1), moved.talksAt("head-1")?.map { it.posts.size }?.sortedDescending())
         }
 
     /** 画面が描き直す前に続けて押しても、どちらも残す */
@@ -300,12 +329,22 @@ class TalkViewModelTest : ViewModelTest() {
                 if ("node(id" in body) return@fakeGitHub bodyResponse(markdown)
                 val list =
                     when {
-                        "list: comments" in body -> nodes(comment())
-                        "list: reviewThreads" in body -> nodes(thread())
-                        else -> nodes()
+                        "list: comments" in body -> {
+                            nodes(comment())
+                        }
+
+                        "list: reviewThreads" in body -> {
+                            nodes(
+                                *lines.map { (id, line) -> thread(id, line) }.toTypedArray(),
+                            )
+                        }
+
+                        else -> {
+                            nodes()
+                        }
                     }
                 error?.let { """{"errors": [{"message": "$it"}]}""" }
-                    ?: """{"data": {"repository": {"pullRequest": {"list": $list}}}}"""
+                    ?: """{"data": {"repository": {"pullRequest": {"headRefOid": "$head", "list": $list}}}}"""
             }
         return TalkViewModel(PullRequestRef("toga4", "octavo", 42), TalkApi(gitHub), PeopleApi(gitHub))
     }
@@ -314,13 +353,16 @@ class TalkViewModelTest : ViewModelTest() {
         """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
             "isMinimized": false, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
-    private fun thread(): String {
+    private fun thread(
+        id: String,
+        line: Int?,
+    ): String {
         val posts =
             replies.mapIndexed { index, text ->
                 """{"id": "post-$index", "createdAt": "2026-01-01T00:0$index:00Z", "bodyHTML": "$text",
                     "isMinimized": false, "viewerCanUpdate": false, "viewerDidAuthor": true, "viewerCanReact": true}"""
             }
-        return """{"id": "thread", "isResolved": false, "path": "a.kt", "diffSide": "RIGHT",
+        return """{"id": "$id", "isResolved": false, "path": "a.kt", "diffSide": "RIGHT", "line": $line,
             "viewerCanReply": true, "viewerCanResolve": true, "viewerCanUnresolve": false,
             "comments": ${nodes(*posts.toTypedArray())}}"""
     }

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -224,6 +225,11 @@ private fun DiffBody(
     val textSelection = remember { SelectionState() }
     val talkEditorSize = writing.rememberSize()
     val noteEditorSize = if (anchor == null) null else rememberEditorSize()
+    val shownTalks = remember(talks, state.headCommit) { talks.talksAt(state.headCommit) }
+    val onReload = {
+        onPerform(DiffAction.Load)
+        onReloadTalks()
+    }
     // 入力欄を広げている間は、差分を隠す。見ていた位置は listState に残る
     val showsDiff = (talkEditorSize ?: noteEditorSize)?.isExpanded != true
     Column(
@@ -235,13 +241,13 @@ private fun DiffBody(
             TitleBar(state, onBack, onOpenRecheck)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
-        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+        state.progress.error?.let { ErrorRow(it, onReload) }
         talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
         if (showsDiff) {
             Box(Modifier.weight(1f)) {
                 FileList(
                     state,
-                    talks.talks,
+                    shownTalks,
                     writing.to,
                     listState,
                     textSelection,
@@ -252,15 +258,7 @@ private fun DiffBody(
                 )
                 if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
                 if (anchor == null && writing.to == null) {
-                    DiffToolbar(
-                        state,
-                        talks.unresolved?.size,
-                        listState,
-                        onOpenPanel,
-                        onOpenReview = { onOpenReview(state.headCommit) },
-                        onShowTalks = { onPerform(DiffAction.ShowTalks(it)) },
-                        Modifier.align(Alignment.BottomEnd),
-                    )
+                    FloatingActions(state, talks, listState, onPerform, onReload, onOpenPanel, onOpenReview)
                 }
             }
         }
@@ -271,6 +269,31 @@ private fun DiffBody(
             LineNoteEditor(state, anchor, draft, noteEditorSize, textSelection, onPerform)
         }
     }
+}
+
+/** 差分の上に浮かせる操作。入力欄を開いている間は、書いている行が外れたり隠れたりしないように見せない */
+@Composable
+private fun BoxScope.FloatingActions(
+    state: DiffUiState,
+    talks: TalkUiState,
+    listState: DiffListState,
+    onPerform: (DiffAction) -> Unit,
+    onReload: () -> Unit,
+    onOpenPanel: (DiffPanel) -> Unit,
+    onOpenReview: (commit: String) -> Unit,
+) {
+    if (state.isOlderThan(talks.headCommit) && !state.progress.isLoading) {
+        NewCommitButton(onReload, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+    }
+    DiffToolbar(
+        state,
+        talks.unresolved?.size,
+        listState,
+        onOpenPanel,
+        onOpenReview = { onOpenReview(state.headCommit) },
+        onShowTalks = { onPerform(DiffAction.ShowTalks(it)) },
+        Modifier.align(Alignment.BottomEnd),
+    )
 }
 
 /** 選んだ行に付ける、自分のコメントの入力欄 */

@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkList
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.renderScreen
@@ -125,6 +126,18 @@ class DiffScreens {
     @Test
     fun replying() =
         render("diff-talks-reply", state, talks = TalkSamples.inDiff, interact = { press(REPLY_X, REPLY_Y) })
+
+    /** 差分を読んだ後に push があった。前に読んだ会話は元の行に残し、新しい会話はファイルの見出しの下に置く */
+    @Test
+    fun newCommit() =
+        renderScreen("diff-new-commit") {
+            Screen(
+                state.copy(headCommit = "head-1"),
+                TalkUiState(state.ref)
+                    .show(TalkList("head-1", TalkSamples.inDiff.filterNot { it.id == "gap" }))
+                    .show(TalkList("head-2", TalkSamples.inDiff.filterNot { it.id == "outdated" })),
+            )
+        }
 
     /** 1 つのコミットの差分。確認済みの印とコメントを付けない */
     @Test
@@ -296,15 +309,15 @@ class DiffScreens {
         darkTheme: Boolean = true,
         talks: List<Talk> = emptyList(),
         interact: Stage.() -> Unit = {},
-    ) = renderScreen(name, darkTheme, interact) { Screen(state, talks) }
+    ) = renderScreen(name, darkTheme, interact) { Screen(state, TalkUiState(state.ref, talks)) }
 
     @Composable
     private fun Screen(
         state: DiffUiState,
-        talks: List<Talk> = emptyList(),
+        talks: TalkUiState = TalkUiState(state.ref, emptyList()),
     ) = DiffScreen(
         state,
-        TalkUiState(state.ref, talks),
+        talks,
         onPerform = {},
         onPerformTalk = {},
         onReloadTalks = {},
