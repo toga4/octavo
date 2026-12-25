@@ -2,11 +2,14 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import coil3.Image
 import coil3.PlatformContext
+import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
 import coil3.request.maxBitmapSize
 import coil3.size.Size
+import coil3.svg.Svg
 import coil3.svg.SvgDecoder
 
 @Composable
@@ -42,7 +45,29 @@ internal fun imageRequest(
 }
 
 /** 拡大してもぼやけないように、SVG を画素に直さずに描く */
-private val SvgFactory = SvgDecoder.Factory(renderToBitmap = false)
+@OptIn(ExperimentalCoilApi::class)
+private val SvgFactory =
+    SvgDecoder.Factory(parser = { SizedSvg(Svg.Parser.DEFAULT.parse(it)) }, renderToBitmap = false)
+
+/**
+ * 描く先の大きさに左右されない SVG。
+ *
+ * [SvgDecoder] は、幅と高さを「描く先の 100%」にする。
+ * Android では、描く先の大きさは拡大した後の画素の数なので、その上にもう一度拡大がかかり、左上だけが見える。
+ */
+@OptIn(ExperimentalCoilApi::class)
+private class SizedSvg(
+    private val svg: Svg,
+) : Svg by svg {
+    override fun asImage(
+        width: Int,
+        height: Int,
+    ): Image {
+        svg.width("${width}px")
+        svg.height("${height}px")
+        return svg.asImage(width, height)
+    }
+}
 
 /**
  * 画像を見分ける文字列。
