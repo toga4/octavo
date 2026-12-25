@@ -2,7 +2,11 @@ package dev.clomie.octavo.core.platform
 
 /** 端末にファイルを保存する、OS の機能。保存はアプリを閉じても続き、OS も進み具合と終わりを通知で見せる */
 interface DownloadService {
-    /** [url] のファイルを [name] の名前で保存し始め、[stateOf] と [cancel] に渡す番号を返す */
+    /**
+     * [url] のファイルを [name] の名前で保存し始め、[stateOf] と [cancel] に渡す番号を返す。
+     *
+     * 始められなければ `IOException` を投げる。
+     */
     fun start(
         url: String,
         name: String,

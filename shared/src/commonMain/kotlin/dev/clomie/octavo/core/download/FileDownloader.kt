@@ -1,7 +1,6 @@
 package dev.clomie.octavo.core.download
 
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.platform.DownloadService
 import dev.clomie.octavo.core.platform.DownloadState
 import io.ktor.http.Url
@@ -48,16 +47,16 @@ class FileDownloader(
     suspend fun download(file: RemoteFile) {
         if (states.value[file.key] is DownloadState.Running) return
         show(file.key, DownloadState.Running(bytes = 0, total = null))
-        val url =
-            try {
-                gitHub.locate(file.path, file.accept)
-            } catch (e: GitHubException) {
-                show(file.key, null)
-                throw e
-            }
-        // URL を調べている間に、利用者がやめた
-        if (file.key !in states.value) return
-        val id = service.start(url, fileNameIn(url) ?: file.name)
+        var id: Long? = null
+        try {
+            val url = gitHub.locate(file.path, file.accept)
+            // URL を調べている間に、利用者がやめた
+            if (file.key !in states.value) return
+            id = service.start(url, fileNameIn(url) ?: file.name)
+        } finally {
+            // 始められなければ、もう一度押せるようにする
+            if (id == null) show(file.key, null)
+        }
         ids[file.key] = id
         scope.launch { follow(file.key, id) }
     }

@@ -6,6 +6,7 @@ import android.database.Cursor
 import android.os.Environment
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
+import java.io.IOException
 
 /** 端末のダウンロードのディレクトリに保存する。Android 10 からは、権限が要らない */
 class AndroidDownloadService(
@@ -17,6 +18,23 @@ class AndroidDownloadService(
         url: String,
         name: String,
     ): Long {
+        val cause =
+            try {
+                return manager.enqueue(request(url, name))
+            } catch (e: IllegalArgumentException) {
+                // 利用者が、設定でダウンロードのアプリを無効にしている
+                e
+            } catch (e: IllegalStateException) {
+                // ダウンロードのディレクトリを作れない
+                e
+            }
+        throw IOException("ダウンロードを始められない", cause)
+    }
+
+    private fun request(
+        url: String,
+        name: String,
+    ): DownloadManager.Request {
         val request =
             DownloadManager
                 .Request(url.toUri())
@@ -28,7 +46,7 @@ class AndroidDownloadService(
         if (type != null) {
             val _ = request.setMimeType(type)
         }
-        return manager.enqueue(request)
+        return request
     }
 
     override fun stateOf(id: Long): DownloadState? =

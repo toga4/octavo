@@ -43,5 +43,6 @@ val TestRelease =
                     Reaction(ReactionKind.Rocket, 1, isMine = false),
                 ),
                 canReact = true,
+                choices = ReactionKind.entries - ReactionKind.ThumbsDown - ReactionKind.Confused,
             ),
     )

@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.release
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.fakeRestGitHub
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.test.runTest
@@ -41,6 +42,8 @@ class ReleaseApiTest {
                     .single()
                     .count,
             )
+            // GitHub が返さない種類は、付けられない
+            assertEquals(listOf(ReactionKind.Hooray), read.reactions.choices)
         }
 
     @Test

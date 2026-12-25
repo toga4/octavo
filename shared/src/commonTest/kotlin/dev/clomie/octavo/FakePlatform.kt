@@ -43,6 +43,9 @@ class FakeDownloadService : DownloadService {
     /** 保存し始めたファイルの、URL と名前。並んだ順が番号になる */
     val started = mutableListOf<Pair<String, String>>()
 
+    /** 保存を始められない端末 */
+    var isBroken = false
+
     /** 番号ごとの状態。決めていなければ、すぐに保存し終える */
     val states = mutableMapOf<Long, DownloadState?>()
 
@@ -50,6 +53,7 @@ class FakeDownloadService : DownloadService {
         url: String,
         name: String,
     ): Long {
+        if (isBroken) throw IOException("ダウンロードを始められない")
         started += url to name
         return started.lastIndex.toLong()
     }

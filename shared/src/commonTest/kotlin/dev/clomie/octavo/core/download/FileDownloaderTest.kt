@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -92,6 +93,25 @@ class FileDownloaderTest {
             advanceUntilIdle()
 
             assertEquals(mapOf("screens" to DownloadState.Failed), downloader.states.value)
+            downloader.download(FILE)
+            advanceUntilIdle()
+            assertEquals(mapOf("screens" to DownloadState.Saved), downloader.states.value)
+        }
+
+    /** 端末が保存を始められなければ、進み具合を消し、もう一度押せるようにする */
+    @Test
+    fun allowsRetryWhenDeviceRefuses() =
+        runTest {
+            location = BLOB
+            platform.downloadService.isBroken = true
+            val session = Session(platform.tokenStore)
+            session.restore()
+            val downloader = FileDownloader(GitHubClient(platform.httpEngine, session), platform.downloadService, this)
+
+            val _ = assertFailsWith<IOException> { downloader.download(FILE) }
+            assertEquals(emptyMap(), downloader.states.value)
+
+            platform.downloadService.isBroken = false
             downloader.download(FILE)
             advanceUntilIdle()
             assertEquals(mapOf("screens" to DownloadState.Saved), downloader.states.value)
