@@ -31,11 +31,40 @@ private class SpanBuilder {
         style: MarkdownStyle,
     ) {
         when {
-            element.isHidden() -> Unit
-            element.tag == "br" -> breakLine()
-            element.tag == "img" -> append(element.imageText(), style.copy(url = style.url ?: element.link("src")))
-            else -> append(element.children, element.styleOver(style))
+            element.isHidden() -> {}
+
+            element.tag == "br" -> {
+                breakLine()
+            }
+
+            element.tag == "img" -> {
+                append(readImage(element, picture = null, style.url), style)
+            }
+
+            element.tag == "picture" -> {
+                append(
+                    element.find { it.tag == "img" }?.let { readImage(it, element, style.url) },
+                    style,
+                )
+            }
+
+            element.tag == "video" -> {
+                append("動画を再生", style.copy(url = element.link("src")))
+            }
+
+            else -> {
+                append(element.children, element.styleOver(style))
+            }
         }
+    }
+
+    private fun append(
+        image: MarkdownImage?,
+        style: MarkdownStyle,
+    ) {
+        if (image == null) return
+        spans += MarkdownSpan(image.description, style.copy(url = image.link), image)
+        endsWithSpace = false
     }
 
     private fun append(
@@ -55,19 +84,13 @@ private class SpanBuilder {
         endsWithSpace = true
     }
 
-    fun build(): List<MarkdownSpan> {
-        spans.trimEnd { it == ' ' || it == '\n' }
-        return spans.dropWhile { it.text.isBlank() }.joined()
-    }
+    fun build(): List<MarkdownSpan> = spans.trimmed()
 
     private companion object {
         /** 改行をしない空白 (`&nbsp;`) は、まとめない */
         val Spaces = Regex("[ \t\r\n\u000C]+")
     }
 }
-
-/** 画像の代わりに見せる文 */
-private fun HtmlNode.Element.imageText() = attributes["alt"].orEmpty().ifBlank { "画像" }
 
 /** 画面に出さない要素。アイコンと、読み上げのためだけの文である */
 internal fun HtmlNode.Element.isHidden() =
@@ -88,7 +111,7 @@ internal fun HtmlNode.Element.styleOver(style: MarkdownStyle): MarkdownStyle =
     }
 
 /** [attribute] が指す Web の URL。ページの中の場所や、ブラウザで開けない URL では null */
-private fun HtmlNode.Element.link(attribute: String): String? {
+internal fun HtmlNode.Element.link(attribute: String): String? {
     val url = attributes[attribute] ?: return null
     return when {
         url.startsWith("https://") || url.startsWith("http://") -> url
@@ -102,7 +125,7 @@ private fun HtmlNode.Element.link(attribute: String): String? {
 internal fun List<MarkdownSpan>.joined(): List<MarkdownSpan> =
     fold(mutableListOf()) { spans, span ->
         val last = spans.lastOrNull()
-        if (last?.style == span.style) {
+        if (last != null && last.continuesTo(span)) {
             spans[spans.lastIndex] = MarkdownSpan(last.text + span.text, span.style)
         } else if (span.text.isNotEmpty()) {
             spans += span
@@ -110,9 +133,24 @@ internal fun List<MarkdownSpan>.joined(): List<MarkdownSpan> =
         spans
     }
 
+/** 前後の空白と改行を除く */
+internal fun List<MarkdownSpan>.trimmed(): List<MarkdownSpan> {
+    val spans = dropWhile { it.image == null && it.text.isBlank() }.toMutableList()
+    spans.trimEnd { it == ' ' || it == '\n' }
+    val first = spans.firstOrNull() ?: return emptyList()
+    if (first.image == null) spans[0] = first.copy(text = first.text.trimStart(' ', '\n'))
+    return spans.joined()
+}
+
+private fun MarkdownSpan.continuesTo(next: MarkdownSpan) = style == next.style && image == null && next.image == null
+
 private fun MutableList<MarkdownSpan>.trimEnd(isTrimmed: (Char) -> Boolean) {
     while (isNotEmpty()) {
         val last = removeAt(lastIndex)
+        if (last.image != null) {
+            this += last
+            return
+        }
         val text = last.text.trimEnd(isTrimmed)
         if (text.isNotEmpty()) {
             this += last.copy(text = text)

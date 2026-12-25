@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -36,7 +37,7 @@ class TalkScreens {
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
-            onCopy = {},
+            actions = MarkdownActions(onCopy = {}, onReload = {}),
             initialTab = tab,
             now = now,
         )

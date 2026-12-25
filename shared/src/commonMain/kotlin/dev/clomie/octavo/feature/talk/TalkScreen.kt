@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -40,6 +41,7 @@ import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Clock
@@ -55,7 +57,18 @@ fun TalkRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    TalkScreen(state, { viewModel.refresh(byUser = true) }, onBack, onOpenDiff, onCopy, modifier)
+    val actions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
+    TalkScreen(
+        state = state,
+        onRefresh = {
+            actions.retryImages()
+            viewModel.refresh(byUser = true)
+        },
+        onBack = onBack,
+        onOpenDiff = onOpenDiff,
+        actions = actions,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,7 +78,7 @@ fun TalkScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
     modifier: Modifier = Modifier,
     initialTab: TalkTab = TalkTab.Unresolved,
     now: Instant = Clock.System.now(),
@@ -84,7 +97,7 @@ fun TalkScreen(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, onCopy, now) }
+                    items(state.of(tab).orEmpty(), key = { it.id }) { TalkItem(it, onOpenDiff, actions, now) }
                 }
             }
         }
@@ -138,7 +151,7 @@ private fun Header(
 private fun TalkItem(
     talk: Talk,
     onOpenDiff: (DiffPosition) -> Unit,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
     now: Instant,
 ) {
     Column {
@@ -146,7 +159,7 @@ private fun TalkItem(
             if (talk.place != null) {
                 PlaceLink(talk.place, talk.isResolved, onClick = { onOpenDiff(talk.place.position) })
             }
-            talk.posts.forEach { PostItem(it, onCopy, now) }
+            talk.posts.forEach { PostItem(it, actions, now) }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
@@ -181,7 +194,7 @@ private fun PlaceLink(
 @Composable
 private fun PostItem(
     post: Post,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
     now: Instant,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -196,7 +209,7 @@ private fun PostItem(
                     modifier = Modifier.alignByBaseline(),
                 )
             }
-            MarkdownView(post.body, onCopy)
+            MarkdownView(post.body, actions)
         }
     }
 }

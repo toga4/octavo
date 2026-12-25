@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -49,9 +51,13 @@ fun PullRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val bodyActions = remember(viewModel, onCopy) { MarkdownActions(onCopy, { viewModel.refresh(byUser = false) }) }
     PullScreen(
         state = state,
-        onRefresh = { viewModel.refresh(byUser = true) },
+        onRefresh = {
+            bodyActions.retryImages()
+            viewModel.refresh(byUser = true)
+        },
         onPerform = viewModel::perform,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
@@ -59,6 +65,7 @@ fun PullRoute(
         onOpenChecks = onOpenChecks,
         onOpenInBrowser = onOpenInBrowser,
         onCopy = onCopy,
+        bodyActions = bodyActions,
         modifier = modifier,
     )
 }
@@ -75,6 +82,7 @@ fun PullScreen(
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    bodyActions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
@@ -109,6 +117,7 @@ fun PullScreen(
                         onOpenChecks,
                         onOpenInBrowser,
                         onCopy,
+                        bodyActions,
                         now,
                     )
                 }
@@ -130,6 +139,7 @@ private fun Content(
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    bodyActions: MarkdownActions,
     now: Instant,
 ) {
     Column {
@@ -148,7 +158,7 @@ private fun Content(
             LabelsLine(pull.labels)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
-        MarkdownView(pull.body, onCopy, Modifier.padding(top = 10.dp, bottom = 14.dp))
+        MarkdownView(pull.body, bodyActions, Modifier.padding(top = 10.dp, bottom = 14.dp))
     }
 }
 

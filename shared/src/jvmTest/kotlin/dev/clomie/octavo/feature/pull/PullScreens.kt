@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -100,6 +101,7 @@ class PullScreens {
             onOpenChecks = {},
             onOpenInBrowser = {},
             onCopy = {},
+            bodyActions = MarkdownActions(onCopy = {}, onReload = {}),
             now = now,
         )
     }

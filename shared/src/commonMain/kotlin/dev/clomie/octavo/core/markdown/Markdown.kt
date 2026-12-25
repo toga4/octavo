@@ -41,6 +41,12 @@ sealed interface MarkdownBlock {
         data object None : Marker
     }
 
+    /** 続いて並ぶ画像 */
+    data class Images(
+        val images: List<MarkdownImage>,
+        val alignment: MarkdownAlignment = MarkdownAlignment.Start,
+    ) : MarkdownBlock
+
     data class Table(
         val rows: List<List<Cell>>,
     ) : MarkdownBlock
@@ -103,7 +109,41 @@ enum class MarkdownAlignment { Start, Center, End }
 data class MarkdownSpan(
     val text: String,
     val style: MarkdownStyle = MarkdownStyle(),
+    /** 文の中に置く画像。[text] は、画像の説明 */
+    val image: MarkdownImage? = null,
 )
+
+data class MarkdownImage(
+    val url: String,
+    val description: String,
+    /** 暗い配色のときに見せる画像。同じ画像を見せるなら null */
+    val darkUrl: String? = null,
+    val width: Length? = null,
+    /** 高さの指定 (dp) */
+    val height: Int? = null,
+    /** 押したときに開く URL。null なら、画像を拡大する */
+    val link: String? = null,
+) {
+    /** 幅の指定 */
+    sealed interface Length {
+        data class Dp(
+            val value: Int,
+        ) : Length
+
+        /** 画面の幅に対する割合 */
+        data class Fraction(
+            val value: Float,
+        ) : Length
+    }
+
+    /** 絵文字のように、文字と同じ行に置く小さい画像 */
+    val isInline: Boolean
+        get() = height != null && height <= INLINE_HEIGHT && width is Length.Dp
+
+    private companion object {
+        const val INLINE_HEIGHT = 24
+    }
+}
 
 data class MarkdownStyle(
     val isBold: Boolean = false,

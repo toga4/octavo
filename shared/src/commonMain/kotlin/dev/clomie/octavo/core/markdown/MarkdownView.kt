@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,26 +34,42 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 
+/**
+ * 本文の中でできる操作と、画面を開いている間の記録。一覧の項目の外で作る。
+ *
+ * [onReload] は、期限の切れた画像の URL を取り直すために、本文を読み直す。
+ */
+@Stable
+class MarkdownActions(
+    val onCopy: (String) -> Unit,
+    onReload: () -> Unit,
+) {
+    internal val images = ImageRecords(onReload)
+
+    /** 利用者が画面を読み直したときに、読めなかった画像をもう一度読む */
+    fun retryImages() = images.retry()
+}
+
 /** [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる */
 @Composable
 fun MarkdownView(
     blocks: List<MarkdownBlock>,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
-    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), onCopy, modifier)
+    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), actions, modifier)
 }
 
 @Composable
 internal fun Blocks(
     blocks: List<MarkdownBlock>,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
     modifier: Modifier = Modifier,
     spacing: Dp = 7.dp,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
-        blocks.forEach { Block(it, style, onCopy) }
+        blocks.forEach { Block(it, style, actions) }
     }
 }
 
@@ -60,18 +77,19 @@ internal fun Blocks(
 private fun Block(
     block: MarkdownBlock,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     when (block) {
         is MarkdownBlock.Heading -> Heading(block)
         is MarkdownBlock.Paragraph -> Paragraph(block, style)
-        is MarkdownBlock.Items -> Items(block, style, onCopy)
-        is MarkdownBlock.Table -> TableBlock(block, onCopy)
-        is MarkdownBlock.Quote -> Quote(block, style, onCopy)
-        is MarkdownBlock.Alert -> AlertBlock(block, style, onCopy)
-        is MarkdownBlock.Details -> DetailsBlock(block, style, onCopy)
-        is MarkdownBlock.Code -> CodeBlock(block, onCopy)
-        is MarkdownBlock.Footnotes -> Footnotes(block, style, onCopy)
+        is MarkdownBlock.Items -> Items(block, style, actions)
+        is MarkdownBlock.Images -> ImagesBlock(block, actions)
+        is MarkdownBlock.Table -> TableBlock(block, actions)
+        is MarkdownBlock.Quote -> Quote(block, style, actions)
+        is MarkdownBlock.Alert -> AlertBlock(block, style, actions)
+        is MarkdownBlock.Details -> DetailsBlock(block, style, actions)
+        is MarkdownBlock.Code -> CodeBlock(block, actions)
+        is MarkdownBlock.Footnotes -> Footnotes(block, style, actions)
         MarkdownBlock.Divider -> HorizontalDivider(Modifier.padding(vertical = 5.dp), color = OctavoTheme.colors.line)
     }
 }
@@ -117,10 +135,10 @@ private fun Paragraph(
 private fun Quote(
     quote: MarkdownBlock.Quote,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val colors = OctavoTheme.colors
-    Blocks(quote.content, style.copy(color = colors.subtle), onCopy, Modifier.besideBar(colors.line))
+    Blocks(quote.content, style.copy(color = colors.subtle), actions, Modifier.besideBar(colors.line))
 }
 
 /** 左に縦の線を引き、その右に中身を置く */
@@ -132,7 +150,7 @@ internal fun Modifier.besideBar(color: Color) =
 private fun DetailsBlock(
     details: MarkdownBlock.Details,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(details.isOpen) }
     Column {
@@ -149,7 +167,7 @@ private fun DetailsBlock(
             GlyphIcon(Glyph.Next, null, Modifier.rotate(if (isOpen) 90f else 0f), size = 13.dp, strokeWidth = 2.6f)
             Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold))
         }
-        if (isOpen) Blocks(details.content, style, onCopy, Modifier.padding(start = 19.dp))
+        if (isOpen) Blocks(details.content, style, actions, Modifier.padding(start = 19.dp))
     }
 }
 
@@ -157,7 +175,7 @@ private fun DetailsBlock(
 private fun Footnotes(
     footnotes: MarkdownBlock.Footnotes,
     style: TextStyle,
-    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
 ) {
     val colors = OctavoTheme.colors
     Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -165,7 +183,7 @@ private fun Footnotes(
         Items(
             MarkdownBlock.Items(footnotes.notes),
             style.copy(fontSize = 11.5.sp, lineHeight = 18.sp, color = colors.subtle),
-            onCopy,
+            actions,
         )
     }
 }
