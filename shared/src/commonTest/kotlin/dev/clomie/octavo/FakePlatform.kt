@@ -15,6 +15,7 @@ class FakePlatform(
     override val httpEngine = MockEngine(handler)
     override val tokenStore = FakeTokenStore(token)
     override val fileSystem = FakeFileSystem()
+    override val diagramRenderer = null
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()

@@ -37,7 +37,7 @@ class TalkScreens {
             onRefresh = {},
             onBack = {},
             onOpenDiff = {},
-            actions = MarkdownActions(onCopy = {}, onReload = {}),
+            actions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
             initialTab = tab,
             now = now,
         )

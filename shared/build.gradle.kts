@@ -1,6 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
+import javax.inject.Inject
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -28,6 +29,10 @@ kotlin {
         }
         withHostTest {
             isIncludeAndroidResources = true
+        }
+        // Robolectric では確かめられない WebView のテスト。CI の smoke が、エミュレータで動かす
+        withDeviceTest {
+            instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         }
     }
 
@@ -89,6 +94,13 @@ kotlin {
             implementation(libs.androidx.compose.ui.test.manifest)
             implementation(libs.robolectric)
         }
+        getByName("androidDeviceTest").dependencies {
+            implementation(kotlin("test-junit"))
+            implementation(libs.androidx.compose.ui.test.manifest)
+            implementation(libs.androidx.test.junit)
+            implementation(libs.androidx.test.runner)
+            implementation(libs.compose.ui.test)
+        }
     }
 }
 
@@ -100,6 +112,40 @@ tasks.named("jvmTest") {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// 図を描く Mermaid。Maven には新しい版が無いため、npm の配布物から取り出す。
+// 版は、Dependabot が上げられるように、npm の形式のファイルに書く
+val mermaid =
+    configurations.create("mermaid") {
+        isCanBeConsumed = false
+    }
+dependencies.addProvider(
+    mermaid.name,
+    providers
+        .fileContents(rootProject.layout.projectDirectory.file("config/mermaid/package.json"))
+        .asText
+        .map { """"mermaid": "([\d.]+)"""".toRegex().find(it)?.groupValues?.get(1) ?: error("Mermaid の版が無い") }
+        .map { "npm:mermaid:$it@tgz" },
+)
+
+interface Archives {
+    @get:Inject
+    val operations: ArchiveOperations
+}
+
+val commonResources =
+    tasks.register<Sync>("prepareCommonResources") {
+        description = "共通のリソースに、Mermaid とそのライセンスを足す"
+        val archives = objects.newInstance<Archives>().operations
+        from("src/commonMain/composeResources")
+        from(mermaid.elements.map { files -> files.map { archives.tarTree(it) } }) {
+            include("package/dist/mermaid.min.js", "package/LICENSE")
+            eachFile { path = "files/diagram/${if (name == "LICENSE") "mermaid-LICENSE.txt" else name}" }
+            includeEmptyDirs = false
+        }
+        into(layout.buildDirectory.dir("commonResources"))
+    }
+
 compose.resources {
     packageOfResClass = "dev.clomie.octavo.resources"
+    customDirectory("commonMain", layout.dir(commonResources.map { it.destinationDir }))
 }

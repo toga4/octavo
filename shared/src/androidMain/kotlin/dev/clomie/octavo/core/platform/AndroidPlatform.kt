@@ -14,6 +14,7 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
 import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
+import dev.clomie.octavo.core.markdown.WebViewDiagramRenderer
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import okio.FileSystem
@@ -25,6 +26,7 @@ class AndroidPlatform(
     override val httpEngine: HttpClientEngine = OkHttp.create()
     override val tokenStore: TokenStore = EncryptedTokenStore.withKeystore(context)
     override val fileSystem = FileSystem.SYSTEM
+    override val diagramRenderer = WebViewDiagramRenderer
     override val dataDirectory = context.filesDir.toOkioPath()
 
     override fun openInBrowser(url: String) {

@@ -79,10 +79,11 @@ internal fun readEmbeddedCode(element: HtmlNode.Element): List<MarkdownBlock>? {
     )
 }
 
-/** Mermaid などの図。描く部品が無いため、図の元の文をコードとして見せる */
+/** 図。Mermaid のほかの、地図や立体の図は、元の文をコードとして見せる */
 internal fun readFigure(element: HtmlNode.Element): List<MarkdownBlock>? {
     val source = element.find { "data-plain" in it.attributes }?.attributes?.get("data-plain") ?: return null
-    return listOf(readCode(HtmlNode.Element("pre", emptyMap(), listOf(HtmlNode.Text(source)))))
+    val code = readCode(HtmlNode.Element("pre", emptyMap(), listOf(HtmlNode.Text(source))))
+    return listOf(if (element.attributes["data-type"] == "mermaid") MarkdownBlock.Diagram(code) else code)
 }
 
 private fun List<MarkdownSpan>.withoutPadding(): List<MarkdownSpan> {

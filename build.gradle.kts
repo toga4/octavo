@@ -61,14 +61,16 @@ val verifyWithoutAndroidSdk =
 
 tasks.register("verify") {
     group = "verification"
-    description = "CI と同じ検査をすべて実行し、リリースの APK を組み立てる"
+    description = "CI と同じ検査をすべて実行し、リリースの APK と、端末で動かすテストを組み立てる"
     dependsOn(
         verifyWithoutAndroidSdk,
         ":androidApp:detektRelease",
         ":androidApp:lintRelease",
         ":shared:detektMainAndroid",
         ":shared:detektHostTestAndroid",
+        ":shared:detektDeviceTestAndroid",
         ":shared:testAndroidHostTest",
         ":androidApp:assembleRelease",
+        ":shared:assembleAndroidDeviceTest",
     )
 }

@@ -101,7 +101,7 @@ class PullScreens {
             onOpenChecks = {},
             onOpenInBrowser = {},
             onCopy = {},
-            bodyActions = MarkdownActions(onCopy = {}, onReload = {}),
+            bodyActions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
             now = now,
         )
     }
