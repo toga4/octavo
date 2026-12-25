@@ -70,15 +70,16 @@ fun wrapLine(
         val candidates = (end downTo earliest).filter { source.canBreakAt(it) }
         start = candidates.firstOrNull { source.isWordBoundary(it) }
             ?: candidates.firstOrNull { source[it - 1] in BREAK_AFTER }
+            ?: candidates.firstOrNull()
             ?: end
         breaks += start
     }
     return WrappedText(source, breaks, hanging)
 }
 
-/** 2 つの Char に分かれた 1 文字の途中と、幅の無い文字 (結合文字) の前では、折り返さない */
+/** 2 つの Char に分かれた 1 文字の途中と、前の文字に重なる結合文字の前では、折り返さない */
 private fun String.canBreakAt(position: Int): Boolean =
-    position >= length || (!splitsPair(position) && codePointAtIndex(position).columns() > 0)
+    position >= length || (!splitsPair(position) && !codePointAtIndex(position).isCombining())
 
 /** 空白の後ろか、日本語などの全角の文字の間。句読点と閉じ括弧の前は除く */
 private fun String.isWordBoundary(position: Int): Boolean =
@@ -102,7 +103,7 @@ private fun String.endOfColumns(
     return length
 }
 
-/** 半角を 1、全角を 2 と数えた幅。結合文字は 0 と数える */
+/** 半角を 1、全角を 2 と数えた幅 */
 internal fun String.columns(): Int {
     var total = 0
     var index = 0
@@ -115,72 +116,38 @@ internal fun String.columns(): Int {
 }
 
 /**
- * 同梱の等幅の書体 (M PLUS 1 Code) が描く幅を、半角 1・全角 2 で数える。
+ * 同梱の等幅の書体 (HackGen) が描く幅を、半角 1・全角 2 で数える。
  *
- * 書体を測ると、かな・漢字は全角、ラテン文字・記号の多くは半角、結合文字は幅が無い。
- * 書体に無い文字 (矢印・絵文字など) は、代わりの書体が描くため、幅を測れない。
- * 実際より広く数えると早めに折り返すだけで済み、狭く数えると行が右端からはみ出すため、[WIDE_START] 以上を全角と数える。
- * `FontWidthTest` が、書体の幅と食い違わないことを確かめる。
+ * HackGen は、英数字と一部の記号だけを半角で描き、アクセント付きの文字・ギリシャ文字・矢印・罫線なども全角で描く。
+ * 実際より広く数えると早めに折り返すだけで済み、狭く数えると行が右端からはみ出す。
+ * そのため、まれにしか使わない半角の記号と、代わりの書体が描く文字 (絵文字など) は、全角と数える。
+ * 結合文字は、前の文字と合わせて全角の 1 文字になることがあるため、1 と数える。
+ * `FontWidthTest` が、書体の幅より狭く数えないことを確かめる。
  */
-internal fun Int.columns(): Int =
-    when {
-        ZeroWidth.any { this in it } -> 0
-        this < WIDE_START || HalfWidth.any { this in it } -> 1
-        else -> 2
-    }
+internal fun Int.columns(): Int = if (isCombining() || HalfWidth.any { this in it }) 1 else 2
+
+/** 結合文字 (アクセント・濁点) */
+private fun Int.isCombining() = this in 0x0300..0x036F || this in 0x3099..0x309A
 
 private const val EXTRA_INDENT = 2
 private const val MIN_COLUMNS = 8
 private const val NO_BREAK_BEFORE = "、。，．」』）】ー"
 private const val BREAK_AFTER = ",;.()[]{}<>/|&=:、。」）"
 
-/** これより前の文字 (ラテン文字など) は半角の幅で描く */
-private const val WIDE_START = 0x1100
-
-/** 結合文字 (アクセント・濁点) */
-private val ZeroWidth = listOf(0x0300..0x036F, 0x3099..0x309A)
-
-/** [WIDE_START] 以上で、半角の幅で描く文字 */
+/** 半角の幅で描く文字 */
 private val HalfWidth =
     listOf(
-        // ベトナム語などのラテン文字
-        0x1E00..0x1EFF,
-        // 句読点・単位・通貨・数学記号。書体にある文字だけで、矢印や図形は含まない
-        0x2010..0x2011,
-        0x2013..0x2014,
-        0x2018..0x201A,
-        0x201C..0x201E,
-        0x2020..0x2022,
-        0x2026..0x2026,
-        0x2028..0x2029,
-        0x2030..0x2030,
-        0x2039..0x203A,
-        0x2044..0x2044,
-        0x2070..0x2070,
-        0x2074..0x2074,
-        0x20A1..0x20A1,
-        0x20A3..0x20A4,
-        0x20A6..0x20A7,
-        0x20A9..0x20A9,
-        0x20AB..0x20AD,
-        0x20B1..0x20B2,
-        0x20B5..0x20B5,
-        0x20B9..0x20BA,
-        0x20BC..0x20BD,
-        0x2116..0x2116,
-        0x2122..0x2122,
-        0x2212..0x2212,
-        0x2215..0x2215,
-        0x2219..0x2219,
-        0x2248..0x2248,
-        0x2260..0x2260,
-        0x2264..0x2265,
-        // 罫線とブロック
-        0x2500..0x259F,
-        // 全角の空白は、書体では半角の幅で描く
-        0x3000..0x3000,
-        // 声調を表すラテン文字の記号
-        0xA789..0xA789,
+        0x0000..0x00A3,
+        0x00A5..0x00A6,
+        0x00AA..0x00AB,
+        0x00AE..0x00AE,
+        0x00B0..0x00B0,
+        0x00B2..0x00B3,
+        0x00B7..0x00B7,
+        0x00B9..0x00BB,
+        0x00BF..0x00BF,
+        // 幅の違う空白
+        0x2000..0x200A,
         // 半角のカタカナ
         0xFF61..0xFF9F,
     )

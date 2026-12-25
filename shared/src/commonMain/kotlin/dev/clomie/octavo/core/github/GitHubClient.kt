@@ -98,11 +98,11 @@ class GitHubClient(
                 setBody(body.toString())
             }
         val envelope = readingResponse { GitHubJson.decodeFromString<Envelope>(response) }
-        val error = envelope.errors.firstOrNull()?.message
         try {
-            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), error)
+            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), envelope.errors)
         } catch (e: IllegalArgumentException) {
-            throw error?.let(GitHubException::Refused) ?: GitHubException.Unreadable(e)
+            throw envelope.errors.firstOrNull()?.let { GitHubException.Refused(it.message) }
+                ?: GitHubException.Unreadable(e)
         }
     }
 
@@ -120,13 +120,8 @@ class GitHubClient(
     @Serializable
     private class Envelope(
         val data: JsonElement = JsonNull,
-        val errors: List<Error> = emptyList(),
-    ) {
-        @Serializable
-        class Error(
-            val message: String,
-        )
-    }
+        val errors: List<GraphQlError> = emptyList(),
+    )
 
     /** REST API を読み、応答を [T] として返す */
     suspend inline fun <reified T> get(

@@ -91,7 +91,7 @@ internal fun BranchLine(
                 Text("${pull.changedFiles}", style = count, color = colors.subtle, maxLines = 1)
             }
             Text("+${pull.additions}", style = count, color = colors.added, maxLines = 1)
-            Text("−${pull.deletions}", style = count, color = colors.removed, maxLines = 1)
+            Text("-${pull.deletions}", style = count, color = colors.removed, maxLines = 1)
         }
     }
 }
