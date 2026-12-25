@@ -98,7 +98,7 @@ class ReleaseViewModelTest : ViewModelTest() {
     }
 
     private companion object {
-        val RECENT =
+        const val RECENT =
             """{"data": {"repository": {"releases": {"nodes": [
             {"tagName": "v0.3.0", "isDraft": true, "isPrerelease": false},
             {"tagName": "v0.2.0", "isDraft": false, "isPrerelease": false},

@@ -15,7 +15,7 @@ fun releaseResponse(
     "reactionGroups": [{"content": "HOORAY", "viewerHasReacted": false, "reactors": {"totalCount": 3}}]}}}}"""
 
 /** REST API の、Release に付いたファイルの応答 */
-val ASSETS =
+const val ASSETS =
     """[{"id": 21, "name": "mapping.txt", "size": 57700000, "download_count": 2},
     {"id": 22, "name": "octavo.apk", "size": 11600000, "download_count": 5}]"""
 
