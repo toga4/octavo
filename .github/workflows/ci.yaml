@@ -40,10 +40,30 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6.5.0
         with:
-          cache-provider: basic
+          # basic は、ビルドの設定が同じときのキャッシュしか戻さない。依存を変えても使えるように、次のステップで戻す
+          cache-provider: external
+      # 前のキャッシュに足して保存するため、使わなくなった部品がたまる。月が変わったら、空から作り直す
+      - id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - id: gradle-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ steps.month.outputs.month }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'config/npm/package.json') }}
+          restore-keys: gradle-${{ steps.month.outputs.month }}-
       - uses: astral-sh/setup-uv@v10.4.2
       - run: ./gradlew compileAndroid
       - run: ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
+      # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
+      - uses: actions/cache/save@v6.1.0
+        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
