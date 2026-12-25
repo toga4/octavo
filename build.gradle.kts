@@ -37,8 +37,20 @@ fun registerScriptLint(
     commandLine("uv", "run", "--project", "config/lint", "--locked", *command)
 }
 
+/**
+ * macOS の bash 3.2 は、`[[ ]]` か `(( ))` だけの行が偽になっても、`set -e` で止まらない。
+ * 条件を確かめたつもりで先へ進むため、`if` で書く。
+ */
+val bareConditions =
+    tasks.register<Exec>("bareConditions") {
+        group = "verification"
+        val pattern = """^\s*(\[\[.*\]\]|\(\(.*\)\))\s*$"""
+        commandLine("bash", "-c", "! grep -nE '$pattern' .github/scripts/*.sh design/*.sh")
+    }
+
 val scriptLints =
     listOf(
+        bareConditions,
         registerScriptLint("actionlint", "actionlint"),
         registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
         registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),

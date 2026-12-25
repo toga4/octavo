@@ -78,7 +78,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` の検査には Android SDK が要る | 一部で必要 |
 | `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き | 不要 |
 | iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
-| actionlint・zizmor・ShellCheck | CI の設定とシェルスクリプト | 不要 |
+| actionlint・zizmor・ShellCheck・`bareConditions` | CI の設定とシェルスクリプト | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
 検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。
