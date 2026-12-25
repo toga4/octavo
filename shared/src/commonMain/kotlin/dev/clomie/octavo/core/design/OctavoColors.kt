@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
  *
  * [mark] は利用者が付けた印 (選んだ行・書いたコメント・それを渡すボタン) だけに使う。
  * [added] と [removed] は差分の色と、成功・失敗の色を兼ねる。
+ * [faint] は、終わったものの題名のように、読めればよい文字に使う。[subtle] では [text] と見分けにくい所で使い、背景とのコントラスト比は 4.5 を保つ。
  * [warning] は本文の警告の囲みに使う。黄色は [mark] だけに使うため、橙にする。
  */
 @Immutable
@@ -20,6 +21,7 @@ data class OctavoColors(
     val line: Color,
     val text: Color,
     val subtle: Color,
+    val faint: Color,
     val mark: Color,
     val onMark: Color,
     val markBackground: Color,
@@ -44,6 +46,7 @@ internal val DarkOctavoColors =
         line = Color(0xFF2E3B49),
         text = Color(0xFFE7ECF1),
         subtle = Color(0xFFA3B1BF),
+        faint = Color(0xFF75808C),
         mark = Color(0xFFF5C84B),
         onMark = Color(0xFF1B1605),
         markBackground = Color(0xFF453A16),
@@ -68,6 +71,7 @@ internal val LightOctavoColors =
         line = Color(0xFFCBD5DE),
         text = Color(0xFF141B22),
         subtle = Color(0xFF4F5E6C),
+        faint = Color(0xFF687580),
         mark = Color(0xFFF5C84B),
         onMark = Color(0xFF1B1605),
         markBackground = Color(0xFFFFEFB0),
