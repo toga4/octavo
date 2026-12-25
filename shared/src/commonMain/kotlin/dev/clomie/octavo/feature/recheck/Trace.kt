@@ -32,18 +32,22 @@ sealed interface Trace {
     }
 }
 
-/**
- * [then] は、コメントを書いた時点のファイルの行で、読めなければ null。
- * [now] は、今のファイルの行で、ファイルが無ければ null。
- */
-internal fun Note.traceIn(
-    then: List<String>?,
-    now: List<String>?,
-): Trace =
+/** 1 つのファイルの、コメントを書いた時点と今の行。同じ時点に書いたコメントは、これを共有して 1 度だけ比べる */
+internal class FileVersions(
+    /** 書いた時点の行。読めなければ null */
+    val then: List<String>?,
+    /** 今の行。ファイルが無ければ null */
+    val now: List<String>?,
+) {
+    /** [then] の行の位置から、[now] に残っている同じ行の位置を引く。比べられなければ null */
+    val moved: Map<Int, Int>? by lazy { if (then == null || now == null) null else commonIndices(then, now)?.toMap() }
+}
+
+internal fun Note.traceIn(file: FileVersions): Trace =
     when {
-        side == DiffSide.Before -> traceRemoved(then, now)
-        now == null -> Trace.Lost
-        else -> then?.let { traceKept(it, now) } ?: placeIn(now)?.let(Trace::Kept) ?: Trace.Lost
+        side == DiffSide.Before -> traceRemoved(file.then, file.now)
+        file.now == null -> Trace.Lost
+        else -> traceKept(file) ?: placeIn(file.now)?.let(Trace::Kept) ?: Trace.Lost
     }
 
 /** 書いた時点にもう消えていた行は、戻っていなければ、変わっていないとみなす */
@@ -58,14 +62,13 @@ private fun Note.traceRemoved(
 }
 
 /** 書いた時点と今のファイルを比べて、行を追う。比べられなければ null */
-private fun Note.traceKept(
-    then: List<String>,
-    now: List<String>,
-): Trace? {
+private fun Note.traceKept(file: FileVersions): Trace? {
+    val then = file.then ?: return null
+    val now = file.now ?: return null
     val first = start - 1
     val last = end - 1
     if (last > then.lastIndex || then.slice(first..last) != code) return null
-    val moved = commonIndices(then, now)?.toMap() ?: return null
+    val moved = file.moved ?: return null
     val places = (first..last).map(moved::get)
     // 変わった行は、残っている前後の行に挟まれた所にある
     val from = places.first() ?: ((0 until first).reversed().firstNotNullOfOrNull(moved::get) ?: -1) + 1

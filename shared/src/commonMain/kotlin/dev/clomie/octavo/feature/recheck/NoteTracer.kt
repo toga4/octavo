@@ -28,6 +28,7 @@ internal class NoteTracer(
         coroutineScope {
             // 同じファイルに付けたコメントは、1 度の読み込みで調べる
             val files = mutableMapOf<Pair<String, String>, Deferred<List<String>?>>()
+            val versions = mutableMapOf<Pair<String?, String>, Deferred<FileVersions>>()
             val blames = mutableMapOf<String, Deferred<List<BlameRange>>>()
 
             fun read(
@@ -35,14 +36,23 @@ internal class NoteTracer(
                 path: String,
             ) = files.getOrPut(commit to path) { async { api.lines(ref, commit, path) } }
 
+            fun compare(
+                commit: String?,
+                path: String,
+            ) = versions.getOrPut(commit to path) {
+                async {
+                    val then = commit?.let { read(it, path) }
+                    val now = read(history.headCommit, path)
+                    FileVersions(then?.await(), now.await())
+                }
+            }
+
             fun blame(path: String) = blames.getOrPut(path) { async { blameOrEmpty(history.headCommit, path) } }
 
             suspend fun trace(note: Note): Trace {
                 if (note.commit == history.headCommit) return Trace.Kept(note.anchor)
-                val reading = note.commit?.let { read(it, note.path) }
-                val now = read(history.headCommit, note.path).await()
-                val then = reading?.await()
-                val trace = withContext(computation) { note.traceIn(then, now) }
+                val file = compare(note.commit, note.path).await()
+                val trace = withContext(computation) { note.traceIn(file) }
                 if (trace !is Trace.Changed) return trace
                 val changer =
                     if (trace.added.isEmpty()) {
