@@ -91,7 +91,7 @@ class JobScreenTest {
     private fun longState(): JobUiState {
         val start = Instant.parse("2026-01-01T00:00:10Z")
         val steps = listOf(Step(1, "Run ./gradlew test", RunState.Failed, start, start))
-        val job = Job(REF, "job", "test", "CI", RunState.Failed, start, start, steps)
+        val job = Job(REF, "job", "test", "CI", 1, RunState.Failed, start, start, steps)
         val lines =
             List(400) { "2026-01-01T00:00:10.0Z line $it" }.toMutableList().also {
                 it[150] = "2026-01-01T00:00:10.0Z ##[error]1 つ目"

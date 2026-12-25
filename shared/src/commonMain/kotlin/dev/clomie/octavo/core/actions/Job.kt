@@ -21,6 +21,8 @@ data class Job(
     val nodeId: String,
     val name: String,
     val workflow: String?,
+    /** 実行の何回目のジョブか。動かし直すと、番号の違う別のジョブになる */
+    val attempt: Int,
     val state: RunState,
     /** 動き始めた時刻。まだ動いていなければ null */
     val startedAt: Instant?,
@@ -94,6 +96,7 @@ class JobNode(
     @SerialName("node_id") private val nodeId: String,
     private val name: String,
     @SerialName("workflow_name") private val workflow: String? = null,
+    @SerialName("run_attempt") private val attempt: Int = 1,
     private val status: String,
     private val conclusion: String? = null,
     @SerialName("started_at") private val startedAt: Instant? = null,
@@ -109,6 +112,7 @@ class JobNode(
             nodeId = nodeId,
             name = name,
             workflow = workflow,
+            attempt = attempt,
             state = state,
             startedAt = startedAt.takeIf { hasStarted },
             completedAt = completedAt,

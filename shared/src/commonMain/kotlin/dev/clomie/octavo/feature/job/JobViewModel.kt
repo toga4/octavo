@@ -34,7 +34,7 @@ class JobViewModel(
     private var searching: Task? = null
 
     override val isChangingItself: Boolean
-        get() = state.value.run { page?.canRerun == false && progress.error == null }
+        get() = state.value.run { page?.isRunActive == true && progress.error == null }
 
     override fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.page == null) { reload() }
 

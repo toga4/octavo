@@ -116,6 +116,7 @@ class JobScreens {
             nodeId = "job",
             name = "test (android)",
             workflow = "CI",
+            attempt = 1,
             state = state,
             startedAt = START,
             completedAt = if (state.isActive) null else START + 168.seconds,

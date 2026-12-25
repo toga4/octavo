@@ -27,7 +27,9 @@ internal fun jobResponse(
     startedAt: String = "2026-01-01T00:00:10Z",
     completedAt: String? = if (conclusion == null) null else "2026-01-01T00:01:10Z",
     steps: String = "",
-) = """{"id": $id, "node_id": "CR_$id", "name": "$name", "workflow_name": "CI", "status": "$status",
+    attempt: Int = 1,
+) =
+    """{"id": $id, "node_id": "CR_$id", "name": "$name", "workflow_name": "CI", "run_attempt": $attempt, "status": "$status",
     "conclusion": ${conclusion?.let { "\"$it\"" }}, "started_at": "$startedAt",
     "completed_at": ${completedAt?.let { "\"$it\"" }}, "steps": [$steps]}"""
 

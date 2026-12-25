@@ -57,6 +57,21 @@ class JobLogTest {
         assertFalse(log.isWhole)
     }
 
+    /** GitHub のログは改行で終わる。時刻の無い行は、前の行の続きとして扱う */
+    @Test
+    fun splitsLogEndingWithoutTime() {
+        val steps = listOf(step(1, "Set up job", 1, 2), step(2, "Run make", 3, 9))
+        val text =
+            "\uFEFF2026-01-01T00:00:01.0Z Prepare\n" +
+                "2026-01-01T00:00:03.0Z ##[group]Run make\n" +
+                "2026-01-01T00:00:04.0Z 1 行目\n2 行目\n\n"
+
+        val log = readJobLog(FileTail(text, isCut = false), steps)
+
+        assertFalse(log.isWhole)
+        assertEquals(listOf("Run make", "1 行目", "2 行目"), log.of(2).map { it.text })
+    }
+
     /** ほかの action を呼ぶ action は、1 つのステップの中に `##[group]Run` を何度も書く */
     @Test
     fun keepsNestedRunsInStep() {

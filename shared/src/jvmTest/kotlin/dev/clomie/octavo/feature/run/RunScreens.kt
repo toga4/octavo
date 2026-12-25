@@ -202,6 +202,7 @@ class RunScreens {
         nodeId = name,
         name = name,
         workflow = "CI",
+        attempt = 1,
         state = state,
         startedAt = start?.let { START + it.seconds },
         completedAt = end?.let { START + it.seconds },

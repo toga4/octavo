@@ -19,10 +19,11 @@ data class JobPage(
     val runNumber: Int,
     /** 実行の最後の回。ジョブを動かし直すと 1 増える */
     val lastAttempt: Int,
-    /** 実行のほかのジョブが動いている間は、このジョブを動かし直せない */
+    /** このジョブか、実行のほかのジョブが動いている */
     val isRunActive: Boolean,
 ) {
-    val canRerun: Boolean get() = !job.state.isActive && !isRunActive
+    /** 動かし直せるのは、最後の回のジョブだけで、どのジョブも動いていないときに限る */
+    val canRerun: Boolean get() = !isRunActive && job.attempt == lastAttempt
 }
 
 class JobApi(
@@ -34,7 +35,8 @@ class JobApi(
             val (owner, name) = ref.run.repository
             val job = async { gitHub.get<JobNode>("repos", owner, name, "actions", "jobs", "${ref.id}") }
             val run = async { gitHub.get<RunNode>(ref.run.path) }
-            run.await().let { JobPage(job.await().toJob(ref.run), it.number, it.attempt, it.state.isActive) }
+            val loaded = job.await().toJob(ref.run)
+            run.await().let { JobPage(loaded, it.number, it.attempt, loaded.state.isActive || it.state.isActive) }
         }
 
     /** 終わった [job] のログ。期限が切れたか、ジョブがログを書かなかったときは null を返す */

@@ -145,6 +145,38 @@ class JobViewModelTest : ViewModelTest() {
             assertNull(state.progress.error)
         }
 
+    /** GitHub は、前の回のジョブの再実行を断る。変わらないジョブを、読み直し続けることもしない */
+    @Test
+    fun cannotRerunJobOfPastAttempt() =
+        runTest {
+            run = runResponse(attempt = 2)
+
+            val viewModel = loaded()
+
+            assertFalse(
+                viewModel.state.value.page!!
+                    .canRerun,
+            )
+            assertFalse(viewModel.isChangingItself)
+            assertIs<LogState.Found>(viewModel.state.value.log)
+        }
+
+    /** ほかのジョブが動いていても、終わったジョブのログは読める */
+    @Test
+    fun readsLogWhileOtherJobsRun() =
+        runTest {
+            run = runResponse("in_progress", conclusion = null)
+
+            val viewModel = loaded()
+
+            assertIs<LogState.Found>(viewModel.state.value.log)
+            assertFalse(
+                viewModel.state.value.page!!
+                    .canRerun,
+            )
+            assertTrue(viewModel.isChangingItself)
+        }
+
     /** 動かし直した結果は別のジョブになるため、実行の画面を開く */
     @Test
     fun opensRunAfterRerun() =
