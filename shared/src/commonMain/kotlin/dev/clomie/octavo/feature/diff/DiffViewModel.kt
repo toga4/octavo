@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.FailureFinder
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubException
@@ -26,6 +28,7 @@ import kotlinx.coroutines.withContext
 class DiffViewModel(
     private val ref: PullRequestRef,
     private val api: DiffApi,
+    checksApi: ChecksApi,
     private val settings: JsonFile<DisplaySettings>,
     private val notes: JsonFile<Notes>,
     peopleApi: PeopleApi,
@@ -45,6 +48,9 @@ class DiffViewModel(
 
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+
+    private val failures =
+        FailureFinder(ref, checksApi, viewModelScope) { found -> mutableState.update { it.copy(failures = found) } }
 
     init {
         viewModelScope.launch {
@@ -78,6 +84,7 @@ class DiffViewModel(
             is NoteAction.FindPeople -> finder.find(action.word)
             NoteAction.DraftCleared -> mutableState.update { it.copy(isNoteSaved = false) }
             is NoteAction.Remove -> updateNotes { it.remove(action.id) }
+            NoteAction.FindFailures -> failures.find()
             is NoteAction.Hand -> updateNotes { it.hand(action.ids) }
         }
     }

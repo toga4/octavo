@@ -31,6 +31,11 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.CausePlace
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.CheckSource
+import dev.clomie.octavo.core.checks.isFailureLine
 import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon

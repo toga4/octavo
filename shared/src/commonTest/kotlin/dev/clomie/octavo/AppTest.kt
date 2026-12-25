@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import dev.clomie.octavo.feature.checks.checksResponse
-import dev.clomie.octavo.feature.checks.job
+import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.job
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
@@ -146,12 +146,16 @@ abstract class AppTest {
             onNodeWithText("追加").performClick()
             waitForOne(hasText("Claude 1"))
             onNodeWithText("Claude 1").performClick()
-            onNodeWithText("コピーして Claude へ").performClick()
+            // CI の失敗も、初めから一緒に渡す
+            waitForOne(hasText("Claude 2"))
+            onNodeWithText("Claude 2").performClick()
+            assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
+            onNodeWithContentDescription("コピーした").assertExists()
 
-            assertEquals(
-                listOf("In `DiffLine.kt` at line 2:\n```kt\n    val hanging = 2\n```\n名前で保存して。"),
-                platform.copied,
-            )
+            onNodeWithContentDescription("CI の失敗も渡す").performClick()
+            onNodeWithContentDescription("コピーした").assertDoesNotExist()
+            onNodeWithText("Claude 1").performClick()
+            assertEquals(NOTE_MESSAGE, platform.copied.last())
             onNodeWithContentDescription("閉じて差分に戻る").performClick()
             // 渡したコメントは数えないが、差分には残す
             waitForOne(hasText("Claude"))
@@ -199,14 +203,32 @@ abstract class AppTest {
             onNodeWithText("Claude 1").performClick()
 
             assertEquals(
-                listOf(
-                    "CI check `lint` failed in workflow `CI` at `DiffLine.kt` line 26:\n```text\n長すぎる\n```\n" +
-                        "Log: https://github.com/toga4/octavo/actions/runs/5000/job/11",
-                ),
+                listOf(FAILURE_MESSAGE),
                 platform.copied,
             )
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("本文の文章"))
+        }
+
+    @Test
+    fun copiesFailedCheckWithNotes() =
+        runComposeUiTest {
+            val platform = platformWithDiff()
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42/files")
+            waitForOne(hasText("    val hanging = 2"))
+            onNodeWithText("    val hanging = 2").performClick()
+            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
+            onNodeWithText("追加").performClick()
+            waitForOne(hasText("Claude 1"))
+
+            container.openLink("https://github.com/toga4/octavo/pull/42/checks")
+            waitForOne(hasText("長すぎる"))
+            onNodeWithContentDescription("Claude に渡す").performClick()
+            onNodeWithText("Claude 2").performClick()
+
+            assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
         }
 
     @Test
@@ -295,6 +317,10 @@ abstract class AppTest {
               "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}
         """
+        const val NOTE_MESSAGE = "In `DiffLine.kt` at line 2:\n```kt\n    val hanging = 2\n```\n名前で保存して。"
+        const val FAILURE_MESSAGE =
+            "CI check `lint` failed in workflow `CI` at `DiffLine.kt` line 26:\n```text\n長すぎる\n```\n" +
+                "Log: https://github.com/toga4/octavo/actions/runs/5000/job/11"
         const val ANNOTATIONS =
             """[{"path": "DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]"""
         const val CHANGED_FILES =

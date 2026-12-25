@@ -3,6 +3,9 @@ package dev.clomie.octavo.feature.diff
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
@@ -374,6 +377,22 @@ class DiffViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun findsFailuresToHandWithNotes() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            assertEquals(emptyList(), viewModel.loaded().failures)
+
+            viewModel.perform(NoteAction.FindFailures)
+
+            val failure =
+                viewModel.state
+                    .first { it.failures.isNotEmpty() }
+                    .failures
+                    .single()
+            assertEquals("lint" to listOf("長すぎる"), failure.name to failure.excerpt)
+        }
+
+    @Test
     fun opensAtInitialTarget() =
         runTest {
             viewedPaths = setOf("src/LineTest.kt")
@@ -411,7 +430,12 @@ class DiffViewModelTest : ViewModelTest() {
             testEngine { request ->
                 val body = request.body.toByteArray().decodeToString()
                 requests += request.url.encodedPath
+                val failure = failureAnswer(request.url.encodedPath, body)
                 when {
+                    failure != null -> {
+                        respond(failure)
+                    }
+
                     "/contents/" in request.url.encodedPath -> {
                         contentResponse.await()
                         if (contentStatus == HttpStatusCode.OK) {
@@ -440,17 +464,7 @@ class DiffViewModelTest : ViewModelTest() {
                     }
 
                     else -> {
-                        val files =
-                            paths.map {
-                                val viewed = if (it in viewedPaths) "VIEWED" else "UNVIEWED"
-                                """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
-                            }
-                        respond(
-                            """{"data": {"repository": {"pullRequest": {
-                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
-                                "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
-                            }}}}""",
-                        )
+                        respond(pullAnswer(paths))
                     }
                 }
             }
@@ -459,6 +473,7 @@ class DiffViewModelTest : ViewModelTest() {
         return DiffViewModel(
             ref,
             DiffApi(gitHub),
+            ChecksApi(gitHub, UnconfinedTestDispatcher(testScheduler)),
             settings,
             notes,
             PeopleApi(gitHub),
@@ -466,6 +481,37 @@ class DiffViewModelTest : ViewModelTest() {
             UnconfinedTestDispatcher(testScheduler),
         )
     }
+
+    private fun pullAnswer(paths: List<String>): String {
+        val files =
+            paths.map {
+                val viewed = if (it in viewedPaths) "VIEWED" else "UNVIEWED"
+                """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
+            }
+        return """{"data": {"repository": {"pullRequest": {
+            "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+            "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
+        }}}}"""
+    }
+
+    /** 失敗したチェックと、その原因を読む問い合わせへの応答 */
+    private fun failureAnswer(
+        path: String,
+        body: String,
+    ): String? =
+        when {
+            "oid statusCheckRollup" in body -> {
+                checksResponse(job("lint", "FAILURE", jobId = 11))
+            }
+
+            path.endsWith("/annotations") -> {
+                """[{"path": "a.kt", "annotation_level": "failure", "message": "長すぎる"}]"""
+            }
+
+            else -> {
+                null
+            }
+        }
 
     /** 50 行目から 54 行目までの差分 */
     private fun patch(path: String) =

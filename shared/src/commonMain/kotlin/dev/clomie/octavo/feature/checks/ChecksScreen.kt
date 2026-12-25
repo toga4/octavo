@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -41,6 +43,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.notes.HandBar
+import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.text.takeWhole
 import dev.clomie.octavo.core.time.toAgoText
@@ -104,7 +108,14 @@ fun ChecksScreen(
         }
         if (checks?.failed?.isNotEmpty() == true) {
             HorizontalDivider(color = OctavoTheme.colors.line)
-            HandButton(state, onCopy)
+            HandBar(
+                state.handoff,
+                optional = Handoff.Part.Notes,
+                onHand = {
+                    onCopy(it.toMessage())
+                    onPerform(ChecksAction.Hand(it.noteIds))
+                },
+            )
         }
     }
 }
@@ -231,31 +242,6 @@ private fun NoChecks() {
     ) {
         GlyphIcon(Glyph.Passed, null, size = 28.dp, tint = OctavoTheme.colors.line)
         Text("チェックなし", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-    }
-}
-
-/** 選んだ失敗を、Claude に貼る文にしてコピーする */
-@Composable
-private fun HandButton(
-    state: ChecksUiState,
-    onCopy: (String) -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    val count = state.selected.size
-    // 選び直したら、コピーした印を消す
-    var isCopied by rememberSaveable(state.selected) { mutableStateOf(false) }
-    PillButton(
-        onClick = {
-            onCopy(state.failuresToHand.toMessage())
-            isCopied = true
-        },
-        enabled = count > 0,
-        color = colors.mark,
-        contentColor = colors.onMark,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        if (isCopied) GlyphIcon(Glyph.Check, "コピーした", size = 17.dp, strokeWidth = 2.2f)
-        Text(if (count > 0) "Claude $count" else "Claude", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
     }
 }
 

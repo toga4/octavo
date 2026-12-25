@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.checks
+package dev.clomie.octavo.core.checks
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

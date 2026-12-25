@@ -1,7 +1,18 @@
 package dev.clomie.octavo.feature.checks
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.ChecksPull
+import dev.clomie.octavo.core.checks.appCheck
+import dev.clomie.octavo.core.checks.checksGitHub
+import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.checks.status
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -17,6 +28,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import kotlinx.serialization.serializer
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,6 +47,8 @@ class ChecksViewModelTest : ViewModelTest() {
                 """[{"path": "ui/diff/DiffLine.kt", "start_line": 26, "annotation_level": "failure", "message": "長すぎる"}]""",
         )
     private var isOffline = false
+    private val notes =
+        JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), default = Notes())
 
     /** 次の読み込みに返す応答。空になれば、[checks] を返す */
     private val queuedChecks = mutableListOf<String>()
@@ -141,7 +157,7 @@ class ChecksViewModelTest : ViewModelTest() {
             viewModel.perform(ChecksAction.Select(lint.id))
 
             val handed =
-                viewModel.state.value.failuresToHand
+                viewModel.state.value.handoff.failures
                     .single()
             assertEquals("lint", handed.name)
             assertEquals(listOf("長すぎる"), handed.excerpt)
@@ -149,7 +165,7 @@ class ChecksViewModelTest : ViewModelTest() {
             assertEquals("https://github.com/toga4/octavo/actions/runs/5000/job/11", handed.url)
 
             viewModel.perform(ChecksAction.Select(lint.id))
-            assertEquals(emptyList(), viewModel.state.value.failuresToHand)
+            assertEquals(emptyList(), viewModel.state.value.handoff.failures)
 
             // 選んだ後に成功したチェックの印は外れる
             viewModel.perform(ChecksAction.Select(lint.id))
@@ -298,6 +314,48 @@ class ChecksViewModelTest : ViewModelTest() {
             assertEquals(1, requests.count { it == "graphql:base" })
         }
 
+    /** 渡した後も、押した画面では数が変わらない。渡すものを選び直したら、もう渡したコメントは入れない */
+    @Test
+    fun handsNotesWithFailures() =
+        runTest {
+            writeNotes("b.kt", "a.kt")
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            val loaded = viewModel.state.first { it.checks != null && it.notes.isNotEmpty() }
+            val lint = loaded.checks!!.failed.single()
+            viewModel.perform(ChecksAction.Select(lint.id))
+            val handoff = viewModel.state.value.handoff
+            assertEquals(listOf("a.kt", "b.kt"), handoff.notes.map { it.path })
+            assertEquals(3, handoff.count)
+
+            viewModel.perform(ChecksAction.Hand(handoff.noteIds))
+            viewModel.state.first { state -> state.notes.all { it.isHanded } }
+            assertEquals(handoff.noteIds, viewModel.state.value.handoff.noteIds)
+
+            viewModel.perform(ChecksAction.Select(lint.id))
+            assertEquals(0, viewModel.state.value.handoff.count)
+        }
+
+    /** ほかの人の PR のコメントは、レビューで送る */
+    @Test
+    fun keepsNotesForReviewOfOthers() =
+        runTest {
+            checks = checksResponse(job("lint", "FAILURE", jobId = 11), isMine = false)
+            writeNotes("a.kt")
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+
+            val state = viewModel.state.first { it.checks != null && it.notes.isNotEmpty() }
+
+            assertEquals(emptyList(), state.handoff.notes)
+        }
+
+    private suspend fun writeNotes(vararg paths: String) {
+        for (path in paths) {
+            notes.update { it.add(ChecksPull, path, NoteAnchor(DiffSide.After, 1, 1, listOf("a")), "直して") }
+        }
+    }
+
     private suspend fun viewModel(): ChecksViewModel {
         val gitHub =
             checksGitHub { request, body ->
@@ -306,7 +364,7 @@ class ChecksViewModelTest : ViewModelTest() {
                 if (isOffline && kind.endsWith("/annotations")) throw IOException("接続できない")
                 answer(kind)
             }.first
-        return ChecksViewModel(ChecksPull, ChecksApi(gitHub, testDispatcher()))
+        return ChecksViewModel(ChecksPull, ChecksApi(gitHub, testDispatcher()), notes)
     }
 
     /** 要求の種類。`requests` に残して、読み込みの回数を数える */

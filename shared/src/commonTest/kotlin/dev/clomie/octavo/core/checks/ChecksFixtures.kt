@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.checks
+package dev.clomie.octavo.core.checks
 
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.core.github.GitHubClient
@@ -35,7 +35,9 @@ internal fun checksResponse(
     vararg checks: String,
     next: String? = null,
     sha: String = "7be20d1",
-) = """{"data": {"repository": {"pullRequest": {"id": "pull-1", "commits": {"nodes": [{"commit": {"oid": "$sha",
+    isMine: Boolean = true,
+) =
+    """{"data": {"repository": {"pullRequest": {"id": "pull-1", "viewerDidAuthor": $isMine, "commits": {"nodes": [{"commit": {"oid": "$sha",
     "statusCheckRollup": {"contexts": ${nodes(*checks, next = next)}}}}]}}}}}"""
 
 /** 続きのページへの応答 */

@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.checks
+package dev.clomie.octavo.core.checks
 
 import dev.clomie.octavo.core.text.takeWhole
 

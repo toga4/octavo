@@ -2,11 +2,24 @@ package dev.clomie.octavo.feature.checks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.CheckSource
+import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.FailedCheck
+import dev.clomie.octavo.core.notes.Handoff
+import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.notes.sortedByPlace
+import dev.clomie.octavo.core.notes.unhanded
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -15,20 +28,29 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class ChecksViewModel(
     private val ref: PullRequestRef,
     private val api: ChecksApi,
+    private val notes: JsonFile<Notes>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ChecksUiState(ref))
     val state: StateFlow<ChecksUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
-    private var changedPaths: Deferred<List<String>>? = null
+    /** PR が変更したファイル。複数の原因が同じ答えを使う */
+    private val changedPaths = SharedRead(viewModelScope) { api.changedPaths(ref) }
     private var isReadingDurations = false
+
+    init {
+        viewModelScope.launch {
+            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+        }
+    }
 
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.checks == null) { reload() }
@@ -45,7 +67,12 @@ class ChecksViewModel(
             }
 
             is ChecksAction.Select -> {
-                mutableState.update { it.copy(selected = it.selected.toggled(action.id)) }
+                mutableState.update { it.select(it.selected.toggled(action.id)) }
+            }
+
+            is ChecksAction.Hand -> {
+                mutableState.update { it.copy(handedNotes = action.noteIds) }
+                tasks.runAlongside { notes.update { it.hand(action.noteIds) } }
             }
 
             is ChecksAction.Rerun -> {
@@ -73,16 +100,10 @@ class ChecksViewModel(
     }
 
     private suspend fun reload() {
-        val checks = api.load(ref)
+        val (isMine, checks) = api.load(ref)
+        val failed = checks.failed.map { it.id }
         mutableState.update {
-            it
-                .copy(
-                    checks = checks,
-                    selected =
-                        it.selected.filterTo(mutableSetOf()) { id ->
-                            checks.failed.any { check -> check.id == id }
-                        },
-                )
+            it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(failed.toSet()))
         }
         if (checks.running.isNotEmpty()) readDurations()
     }
@@ -104,7 +125,7 @@ class ChecksViewModel(
             .readAlongside(
                 onFailure = { setCause(check, if (it.isTemporary) CauseState.Retry else CauseState.Missing) },
             ) {
-                val cause = api.cause(ref, check, ::changed)
+                val cause = api.cause(ref, check, changedPaths::get)
                 setCause(check, cause?.let(CauseState::Found) ?: CauseState.Missing)
             }
     }
@@ -113,18 +134,6 @@ class ChecksViewModel(
         check: Check,
         cause: CauseState,
     ) = mutableState.update { it.copy(causes = it.causes + (check.id to cause)) }
-
-    /** PR が変更したファイル。複数の原因が同じ答えを使うため、1 回だけ読む */
-    private suspend fun changed(): List<String> {
-        val reading = changedPaths ?: viewModelScope.async { api.changedPaths(ref) }.also { changedPaths = it }
-        try {
-            return reading.await()
-        } catch (e: GitHubException) {
-            // 読めなかったときは、次の原因が読み直す
-            if (changedPaths === reading) changedPaths = null
-            throw e
-        }
-    }
 
     private fun rerun(check: Check) {
         val job = check.source as? CheckSource.ActionsJob ?: return
@@ -186,6 +195,11 @@ sealed interface ChecksAction {
     ) : ChecksAction
 
     data object RerunFailed : ChecksAction
+
+    /** 失敗と一緒に渡したコメントに、渡した印を付ける */
+    data class Hand(
+        val noteIds: Set<Int>,
+    ) : ChecksAction
 }
 
 /** 失敗したチェックの原因の読み込み状況 */
@@ -213,6 +227,12 @@ data class ChecksUiState(
     /** Claude に渡すと印を付けた、失敗したチェックの [Check.id] */
     val selected: Set<String> = emptySet(),
     val progress: Progress = Progress(),
+    /** 自分が作った PR か。ほかの人の PR のコメントは、レビューで送る */
+    val isMine: Boolean = false,
+    /** この PR に書いた、自分のコメント */
+    val notes: List<Note> = emptyList(),
+    /** この画面で渡したコメントの [Note.id] */
+    val handedNotes: Set<Int> = emptySet(),
 ) {
     val hasRunning: Boolean get() = checks?.running?.isNotEmpty() == true
 
@@ -229,18 +249,22 @@ data class ChecksUiState(
             ?.duration
             ?: previousDurations[check.key]
 
-    /** Claude に渡す、印を付けた失敗 */
-    val failuresToHand: List<FailedCheck>
+    /** 印を付けるチェックを [ids] に変える。変えたら、もう渡したコメントを、一緒に渡し直さない */
+    fun select(ids: Set<String>) = copy(selected = ids, handedNotes = if (ids == selected) handedNotes else emptySet())
+
+    /** Claude に渡す、印を付けた失敗とコメント。渡した後も、数が変わらないように、渡したコメントを残す */
+    val handoff: Handoff
         get() =
-            checks?.failed.orEmpty().filter { it.id in selected }.map { check ->
-                val cause = (causes[check.id] as? CauseState.Found)?.cause
-                FailedCheck(
-                    name = check.name,
-                    workflow = check.workflow,
-                    excerpt = cause?.lines.orEmpty(),
-                    path = cause?.place?.path,
-                    line = cause?.place?.line,
-                    url = check.url,
-                )
-            }
+            Handoff(
+                notes =
+                    if (isMine) {
+                        notes.unhanded().ifEmpty { notes.filter { it.id in handedNotes } }.sortedByPlace()
+                    } else {
+                        emptyList()
+                    },
+                failures =
+                    checks?.failed.orEmpty().filter { it.id in selected }.map { check ->
+                        check.toFailedCheck((causes[check.id] as? CauseState.Found)?.cause)
+                    },
+            )
 }

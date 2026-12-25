@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.checks
+package dev.clomie.octavo.core.checks
 
 /** ログに書かれたファイルと行 */
 internal data class SourceLocation(

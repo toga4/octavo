@@ -1,8 +1,16 @@
 package dev.clomie.octavo.feature.checks
 
+import dev.clomie.octavo.core.checks.Cause
+import dev.clomie.octavo.core.checks.CausePlace
+import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.CheckSource
+import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -22,6 +30,14 @@ class ChecksScreens {
 
     @Test
     fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
+
+    /** 自分の PR に書いたコメントがあれば、一緒に渡すかを選べる */
+    @Test
+    fun failedWithNotes() = render("checks-notes", failedState().copy(isMine = true, notes = notes))
+
+    @Test
+    fun failedWithNotesLight() =
+        render("checks-notes-light", failedState().copy(isMine = true, notes = notes), darkTheme = false)
 
     @Test
     fun light() = render("checks-light", failedState(), darkTheme = false)
@@ -173,6 +189,9 @@ class ChecksScreens {
                 ),
         )
     }
+
+    private val notes =
+        (1..4).map { Note(it, ref, "a.kt", DiffSide.After, it, it, listOf("val a = 1"), "直して") }
 
     private val lintCause =
         Cause(

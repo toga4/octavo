@@ -25,9 +25,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <a href="Main.dc.html" aria-label="閉じて差分に戻る" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
 </header>
 <div style="padding: 0 12px 8px; flex-shrink: 0">
-<div role="group" aria-label="渡す先" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 2px; border-radius: 18px; background: var(--sf)">
-<sc-for list="{{dest}}" as="s" hint-placeholder-count="2"><button aria-pressed="{{s.on}}" onClick="{{s.pick}}" style="min-height: 32px; border-radius: 16px; font-weight: 600; font-size: 12.5px; background: {{s.bg}}; color: {{s.tx}}">{{s.label}}</button></sc-for>
-</div>
+
 </div>
 <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px">
 <sc-for list="{{notes}}" as="n" hint-placeholder-count="4">
@@ -38,8 +36,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </article>
 </sc-for>
 </div>
-<div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); display: flex; flex-direction: column; gap: 7px; flex-shrink: 0">
-<button onClick="{{send}}" style="display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: var(--mk); color: var(--mkt); gap: 8px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{sendIcon}}"></path></svg>{{label}}</button>
+<div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); display: flex; gap: 8px; flex-shrink: 0"><button onClick="{{send}}" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: var(--mk); color: var(--mkt); gap: 8px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{sendIcon}}"></path></svg>{{label}}</button>
 </div>
 </div>
 </x-dc>
@@ -56,7 +53,7 @@ class Component extends DCLogic {
         { file: 'SettingsStore.kt', range: '35', code: 'lineDisplay = LineDisplay.entries.getOrElse(p[LINE_DISPLAY] ?: 0) { LineDisplay.Wrap },', text: '並び順の番号で保存すると、後で項目を足したときにずれる。名前で保存して。' },
         { file: 'DiffList.kt', range: '88', code: 'val shown = files.filter { it.group in openGroups }', text: 'ren-m の指摘のとおり直して。結果を覚えておけば足りるはず。' }
       ],
-      label: to ? '送信' : 'コピーして Claude へ', sendIcon: sent ? 'M5 12.500l4.500 4.500L19 7.500' : to ? 'M4 5h16v11H11l-4 4v-4H4z' : 'M9 9h11v11H9zM5 15H4V4h11v1',
+       label: to ? '送信' : 'Claude 4', sendIcon: sent ? 'M5 12.500l4.500 4.500L19 7.500' : to ? 'M4 5h16v11H11l-4 4v-4H4z' : 'M9 9h11v11H9zM5 15H4V4h11v1',
       send: () => this.setState({ sent: true }) };
   }
 }

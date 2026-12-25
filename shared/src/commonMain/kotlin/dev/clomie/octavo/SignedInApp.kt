@@ -126,6 +126,7 @@ private fun DiffEntry(
                 DiffViewModel(
                     ref = route.ref,
                     api = container.diffApi,
+                    checksApi = container.checksApi,
                     settings = container.displaySettings,
                     notes = container.notes,
                     peopleApi = container.peopleApi,
@@ -176,7 +177,7 @@ private fun ChecksEntry(
     navigator: Navigator,
 ) {
     ChecksRoute(
-        viewModel = viewModel { ChecksViewModel(route.ref, container.checksApi) },
+        viewModel = viewModel { ChecksViewModel(route.ref, container.checksApi, container.notes) },
         onBack = navigator::back,
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenInBrowser = container.platform::openInBrowser,
