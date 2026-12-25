@@ -14,10 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +39,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.text.takeWhole
@@ -76,7 +75,6 @@ fun ChecksRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChecksScreen(
     state: ChecksUiState,
@@ -99,7 +97,7 @@ fun ChecksScreen(
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
-        PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (checks != null) {
                 CheckList(state, checks, now, initialOpen, onPerform, onOpenDiff, onOpenInBrowser)
             }

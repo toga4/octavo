@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +31,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabPagerState
@@ -62,7 +61,6 @@ fun PullsRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullsScreen(
     state: PullsUiState,
@@ -98,7 +96,7 @@ fun PullsScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
-        PullToRefreshBox(
+        RefreshBox(
             isRefreshing = state.progress.isLoading,
             onRefresh = onRefresh,
             modifier = Modifier.weight(1f),

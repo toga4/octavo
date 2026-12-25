@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -32,6 +30,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -81,7 +80,6 @@ fun PullRoute(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullScreen(
     state: PullUiState,
@@ -113,7 +111,7 @@ fun PullScreen(
             GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.ref.url) }, glyphSize = 17.dp)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
-        PullToRefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             Column(
                 Modifier
                     .fillMaxSize()

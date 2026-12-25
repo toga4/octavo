@@ -62,6 +62,19 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** Material の枠は、中身が無いと縮み、読み込みの印が左端に寄る。`RefreshBox` を使う */
+    @Test
+    fun refreshesInFullWidth() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "RefreshBox.kt" }
+                .filter { "PullToRefreshBox" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =
