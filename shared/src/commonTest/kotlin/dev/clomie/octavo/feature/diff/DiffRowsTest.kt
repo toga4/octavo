@@ -85,10 +85,11 @@ class DiffRowsTest {
         val emoji =
             DiffRows(fileOf("@@ -0,0 +1 @@\n+" + "a".repeat(2999) + "😀😀", change = DiffFile.Change.Added)).build()
 
-        assertEquals(3001, long.maxColumns)
+        // 省いた印の「…」は全角
+        assertEquals(3002, long.maxColumns)
         // 切る位置が絵文字の途中でも、絵文字を割らない
         assertEquals("a".repeat(2999) + "…", (emoji.rows.single() as DiffRow.Line).shownText())
-        assertEquals(3000, emoji.maxColumns)
+        assertEquals(3001, emoji.maxColumns)
     }
 
     @Test

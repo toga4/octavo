@@ -3,6 +3,8 @@ package dev.clomie.octavo.core.markdown
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
+import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebMessage
 import android.webkit.WebMessagePort
@@ -58,6 +60,8 @@ private class DiagramWebView(
     private val giveUp = Runnable { finish(DiagramResult.Failed) }
 
     init {
+        // 指定が無いと、Compose は WRAP_CONTENT で置く。WebView はそのとき、ページの高さを 0 とみなし、図が見えない
+        layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         setBackgroundColor(Color.TRANSPARENT)
         isFocusable = isZoomable
         isVerticalScrollBarEnabled = isZoomable
