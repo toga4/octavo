@@ -49,6 +49,7 @@ enum class Glyph(
     File("M6 3h8l5 5v13H6zM14 3v5h5"),
     Files("M5 4v13a2 2 0 0 0 2 2h4M5 9h6M14 6h6v6h-6zM14 16h6v5h-6z"),
     Filter("M4 5h16l-6 7.5v6.5l-4-2v-4.5z"),
+    Forbidden("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12"),
     Forward("M4 12h15M13 6l6 6-6 6"),
     Heading("M6 5v14M18 5v14M6 12h12"),
     Important("M4 5h16v11H11l-4 4v-4H4zM12 7.5v3.5M12 13.5v.01"),
@@ -95,6 +96,7 @@ enum class Glyph(
     Tip("M9.5 20.5h5M9 17.5h6c0-2 .3-2.7 1-3.4a6 6 0 1 0-8 0c.7.7 1 1.4 1 3.4z"),
     Undo("M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"),
     Unfold("M8 8l4-4 4 4M8 16l4 4 4-4M12 5v14"),
+    Unlock("M6 11h12v9H6zM8.5 11V7a3.5 3.5 0 0 1 6.8-1.2"),
     Warning("M12 4L3 19.5h18zM12 10v4.5M12 17v.01"),
     Wrap("M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15l-2.5 3 2.5 3M4 18h4"),
     ;

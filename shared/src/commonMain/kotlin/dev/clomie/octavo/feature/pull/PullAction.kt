@@ -13,6 +13,18 @@ sealed interface PullAction {
         val index: Int,
     ) : PullAction
 
+    /** マージのボタンを押す。できれば確かめる表示に変え、できなければ理由を見せる */
+    data object PressMerge : PullAction
+
+    /** 鍵を開け閉めする。開けると、ルールを bypass してマージできる */
+    data object ToggleLock : PullAction
+
+    /** 確かめる表示か、理由の吹き出しを閉じる */
+    data object LeaveMerge : PullAction
+
+    /** 確かめた後に、マージする */
+    data object Merge : PullAction
+
     /** 本文に、自分の [kind] を付けるか、外す */
     data class SetReaction(
         val kind: ReactionKind,

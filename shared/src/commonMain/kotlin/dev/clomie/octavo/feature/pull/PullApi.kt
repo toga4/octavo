@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
 import dev.clomie.octavo.core.github.EditableBody
@@ -55,6 +56,10 @@ data class Pull(
     val isMine: Boolean,
     /** 先端のコミット */
     val headCommit: String,
+    /** マージのボタンを見せないときは null。Open でない PR と、書き込み権限の無いリポジトリの PR には見せない */
+    val merge: MergeStatus? = null,
+    /** base のブランチの更新を、ルールが禁止している */
+    val isBaseFrozen: Boolean = false,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 ) {
@@ -91,10 +96,37 @@ class PullApi(
                 put("repo", ref.repo)
                 put("number", ref.number)
             }
-        val node = response.readable.repository.pullRequest
+        val repository = response.readable.repository
+        val node = repository.pullRequest
         val checks = node.lastCommit.allChecks(gitHub, node.id)
-        return node.toPull(ref, CheckSummary.of(checks)).copy(error = response.error)
+        val facts = repository.toMergeFacts(checks)
+        val pull = node.toPull(ref, CheckSummary.of(checks))
+        return pull.copy(
+            merge = if (pull.state == PullState.Open && repository.canMerge) mergeStatus(ref, node, facts) else null,
+            isBaseFrozen = facts.isBaseFrozen && pull.state in setOf(PullState.Draft, PullState.Open),
+            error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
+        )
     }
+
+    private suspend fun mergeStatus(
+        ref: PullRequestRef,
+        node: PullNode,
+        facts: MergeFacts,
+    ): MergeStatus {
+        val holds = facts.holds()
+        return MergeStatus(
+            blockers = holds.map { it.blocker },
+            canBypass = gitHub.canBypass(ref, holds, node.viewerCanMergeAsAdmin),
+            method = facts.method,
+        )
+    }
+
+    /** [pull] をマージする。[bypassesRules] が false なら、利用者が bypass できるルールでも、GitHub がマージを止める */
+    suspend fun merge(
+        pull: Pull,
+        method: MergeMethod?,
+        bypassesRules: Boolean,
+    ) = gitHub.merge(pull.ref, pull.headCommit, method, bypassesRules)
 
     suspend fun changeState(
         change: PullChange,
@@ -118,7 +150,14 @@ class PullApi(
         const val PULL_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
+                viewerPermission viewerDefaultMergeMethod
+                mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed
                 pullRequest(number: ${'$'}number) {
+                  mergeStateStatus isInMergeQueue isMergeQueueEnabled viewerCanMergeAsAdmin
+                  approvals: latestOpinionatedReviews(first: 100, writersOnly: true) {
+                    ${Nodes.PAGE_INFO} nodes { state }
+                  }
+                  baseRef { ${BaseRefNode.FIELDS} }
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
                   headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
                   ${ReactionGroupNode.FIELDS}
@@ -142,11 +181,49 @@ private class PullData(
 
 @Serializable
 private class RepositoryNode(
+    private val viewerPermission: String? = null,
+    private val viewerDefaultMergeMethod: String,
+    private val mergeCommitAllowed: Boolean,
+    private val squashMergeAllowed: Boolean,
+    private val rebaseMergeAllowed: Boolean,
     val pullRequest: PullNode,
-)
+) {
+    val canMerge: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+
+    fun toMergeFacts(checks: List<CheckNode>) =
+        MergeFacts(
+            state = pullRequest.mergeStateStatus,
+            isInQueue = pullRequest.isInMergeQueue,
+            reviews =
+                MergeFacts.Reviews(
+                    decision = pullRequest.reviewDecision,
+                    approvals = pullRequest.approvals?.count { it.state == "APPROVED" }?.value ?: 0,
+                    unresolvedThreads = ReviewThreadNode.countUnresolved(pullRequest.reviewThreads),
+                ),
+            checks = checks,
+            guards = pullRequest.baseRef?.guards(isAdmin = viewerPermission == "ADMIN").orEmpty(),
+            methods =
+                MergeFacts.Methods(
+                    allowed =
+                        setOfNotNull(
+                            MergeMethod.Merge.takeIf { mergeCommitAllowed },
+                            MergeMethod.Squash.takeIf { squashMergeAllowed },
+                            MergeMethod.Rebase.takeIf { rebaseMergeAllowed },
+                        ),
+                    preferred = MergeMethod.of(viewerDefaultMergeMethod) ?: MergeMethod.Merge,
+                    isDecidedByQueue = pullRequest.isMergeQueueEnabled,
+                ),
+        )
+}
 
 @Serializable
 private class PullNode(
+    val mergeStateStatus: String,
+    val isInMergeQueue: Boolean,
+    val isMergeQueueEnabled: Boolean,
+    val viewerCanMergeAsAdmin: Boolean,
+    val approvals: Nodes<ReviewNode>? = null,
+    val baseRef: BaseRefNode? = null,
     val id: String,
     val title: String,
     val bodyHTML: String,
