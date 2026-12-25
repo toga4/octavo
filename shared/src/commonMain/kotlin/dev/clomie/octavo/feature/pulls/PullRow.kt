@@ -91,7 +91,7 @@ private fun DetailLine(
             }
             if (status != null) {
                 Text(
-                    "+${status.additions} −${status.deletions}",
+                    "+${status.additions} -${status.deletions}",
                     style = type.metaCode,
                     color = colors.subtle,
                     maxLines = 1,

@@ -6,21 +6,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.resources.Res
+import dev.clomie.octavo.resources.hackgen_regular
 import dev.clomie.octavo.resources.ibm_plex_sans_jp_medium
 import dev.clomie.octavo.resources.ibm_plex_sans_jp_regular
 import dev.clomie.octavo.resources.ibm_plex_sans_jp_semibold
-import dev.clomie.octavo.resources.m_plus_1_code
 import org.jetbrains.compose.resources.Font
 import kotlin.math.roundToInt
 
-/** 文字の大きさと書体。文章は IBM Plex Sans JP、コードと数は M PLUS 1 Code で書く */
+/** 文字の大きさと書体。文章は IBM Plex Sans JP、コードと数は HackGen で書く */
 @Immutable
 class OctavoType(
     ui: FontFamily,
@@ -75,15 +73,8 @@ internal fun rememberOctavoType(): OctavoType {
             Font(Res.font.ibm_plex_sans_jp_semibold, FontWeight.SemiBold),
         )
     val code =
-        FontFamily(
-            listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold).map { weight ->
-                Font(
-                    Res.font.m_plus_1_code,
-                    weight,
-                    variationSettings = FontVariation.Settings(weight, FontStyle.Normal),
-                )
-            },
-        )
+        // 太字は数とログインのコードにしか使わないため、大きい太字の書体は入れず、標準の書体を太らせる
+        FontFamily(Font(Res.font.hackgen_regular, FontWeight.Normal))
     return remember(ui, code) { OctavoType(ui, code) }
 }
 
