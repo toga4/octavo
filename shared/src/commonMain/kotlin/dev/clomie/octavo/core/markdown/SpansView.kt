@@ -121,7 +121,7 @@ private fun List<MarkdownSpan>.inlineImages(records: ImageRecords): Map<String, 
                 LoadedImage(
                     rememberImageRequest(url, InlineImage),
                     contentDescription = image.description,
-                    onState = { records.onState(url, it) },
+                    onState = { state -> records.onState(url, state) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
