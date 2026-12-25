@@ -35,10 +35,17 @@ wait_for() {
   echo "CI $1: $conclusion"
 }
 
+require_success() {
+  if [[ $conclusion != success ]]; then
+    echo 'CI が成功していないため、やめる' >&2
+    exit 1
+  fi
+}
+
 head=$(gh pr view "$pr" --json headRefOid --jq .headRefOid)
 run=$(find_run "$head")
 wait_for "$run"
-[[ $conclusion == success ]]
+require_success
 gh pr ready "$pr"
 gh pr merge "$pr" --merge --match-head-commit "$head"
 
@@ -59,8 +66,8 @@ wait_for "$run"
 while [[ $conclusion == cancelled ]]; do
   previous=$run
   run=$(latest_run --branch main)
-  [[ $run != "$previous" ]]
+  if [[ $run == "$previous" ]]; then break; fi
   wait_for "$run"
 done
-[[ $conclusion == success ]]
+require_success
 gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
