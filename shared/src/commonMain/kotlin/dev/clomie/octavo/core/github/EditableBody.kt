@@ -15,13 +15,39 @@ data class EditableBody(
     enum class Kind(
         internal val mutation: String,
         internal val idName: String,
+        /** 本文のほかに題名を持つ */
+        val hasTitle: Boolean = false,
     ) {
-        Pull("updatePullRequest", "pullRequestId"),
-        Issue("updateIssue", "id"),
+        Pull("updatePullRequest", "pullRequestId", hasTitle = true),
+        Issue("updateIssue", "id", hasTitle = true),
         Comment("updateIssueComment", "id"),
         Review("updatePullRequestReview", "pullRequestReviewId"),
         ReviewComment("updatePullRequestReviewComment", "pullRequestReviewCommentId"),
     }
+}
+
+/** GitHub にある文の、書いたとおりの Markdown */
+data class SourceText(
+    /** コメントには無い */
+    val title: String?,
+    val body: String,
+)
+
+/** [body] の今の文を読む */
+suspend fun GitHubClient.readSource(body: EditableBody): SourceText {
+    val node = graphql<SourceData>(SOURCE_QUERY) { put("id", body.id) }.complete().node
+    // GitHub の Web で書いた文の改行は CRLF になる
+    return SourceText(node.title, node.body.replace("\r\n", "\n"))
+}
+
+/** [body] の文を [text] に書き換える。題名の無い [text] では、題名を変えない */
+suspend fun GitHubClient.writeSource(
+    body: EditableBody,
+    text: SourceText,
+) = mutate(body.kind.mutation) {
+    put(body.kind.idName, body.id)
+    text.title?.let { put("title", it) }
+    put("body", text.body)
 }
 
 /**
@@ -41,11 +67,12 @@ suspend fun GitHubClient.toggleTask(
     val markdown =
         toggleTaskIn(current.body, tasks, index)
             ?: throw GitHubException.Refused("本文の書き方を読み取れないため、チェックを変えなかった")
-    mutate(body.kind.mutation) {
-        put(body.kind.idName, body.id)
-        put("body", markdown)
-    }
+    writeSource(body, SourceText(title = null, markdown))
 }
+
+private const val SOURCE_QUERY =
+    "query(\$id: ID!) { node(id: \$id) { " +
+        "... on Comment { body } ... on PullRequest { title } ... on Issue { title } } }"
 
 private const val BODY_QUERY = "query(\$id: ID!) { node(id: \$id) { ... on Comment { body bodyHTML } } }"
 
@@ -58,4 +85,15 @@ private class BodyData(
 private class BodyNode(
     val body: String,
     val bodyHTML: String,
+)
+
+@Serializable
+private class SourceData(
+    val node: SourceNode,
+)
+
+@Serializable
+private class SourceNode(
+    val title: String? = null,
+    val body: String,
 )

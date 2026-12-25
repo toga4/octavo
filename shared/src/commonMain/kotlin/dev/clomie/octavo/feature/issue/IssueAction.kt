@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.issue
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** Issue の画面での操作 */
@@ -50,6 +51,11 @@ sealed interface IssueAction {
     data class SetLabel(
         val label: Label,
         val isOn: Boolean,
+    ) : IssueAction
+
+    /** 題名と本文か、コメントを書き換える */
+    data class Edit(
+        val action: SourceAction,
     ) : IssueAction
 
     /** [IssueUiState.sentTo] を受けて、書きかけの文を空にした */

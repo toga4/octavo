@@ -18,6 +18,7 @@ import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostNode
+import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -32,6 +33,8 @@ import kotlin.time.Instant
 class IssueApi(
     private val gitHub: GitHubClient,
 ) {
+    val sources = SourceApi(gitHub)
+
     suspend fun load(ref: IssueRef): Issue =
         coroutineScope {
             val statuses = async { loadStatuses(ref) }

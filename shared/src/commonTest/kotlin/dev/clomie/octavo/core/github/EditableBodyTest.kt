@@ -41,7 +41,31 @@ class EditableBodyTest {
             assertEquals(emptyList(), sent)
         }
 
+    /** GitHub の Web で書いた文は、改行が CRLF になる */
+    @Test
+    fun readsSourceWithLineFeeds() =
+        runTest {
+            markdown = "1 行目\\r\n2 行目"
+
+            val source = gitHub().readSource(EditableBody(EditableBody.Kind.Comment, "body-1"))
+
+            assertEquals(SourceText(title = null, "1 行目\n2 行目"), source)
+        }
+
+    @Test
+    fun writesTitleOnlyWhereItExists() =
+        runTest {
+            gitHub().writeSource(EditableBody(EditableBody.Kind.Issue, "issue-1"), SourceText("題名", "本文"))
+            gitHub().writeSource(EditableBody(EditableBody.Kind.Comment, "comment-1"), SourceText(null, "文"))
+
+            assertContains(sent[0], """"input":{"id":"issue-1","title":"題名","body":"本文"}""")
+            assertContains(sent[1], """"input":{"id":"comment-1","body":"文"}""")
+        }
+
     private suspend fun toggle(kind: EditableBody.Kind) =
+        gitHub().toggleTask(EditableBody(kind, "body-1"), listOf(MarkdownTask(isDone = false, "a")), index = 0)
+
+    private suspend fun gitHub() =
         fakeGitHub { body ->
             if ("mutation" in body) {
                 sent += body
@@ -49,7 +73,7 @@ class EditableBodyTest {
             } else {
                 bodyResponse(markdown)
             }
-        }.toggleTask(EditableBody(kind, "body-1"), listOf(MarkdownTask(isDone = false, "a")), index = 0)
+        }
 }
 
 /** 1 行に 1 つのチェックボックスがある [markdown] と、その HTML */

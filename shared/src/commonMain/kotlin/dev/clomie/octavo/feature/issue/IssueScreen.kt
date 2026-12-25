@@ -31,7 +31,8 @@ import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
-import dev.clomie.octavo.core.editor.rememberEditorSize
+import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
@@ -40,7 +41,11 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostEditor
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
+import dev.clomie.octavo.core.post.SourceEditor
 import dev.clomie.octavo.core.post.WriteBar
+import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlin.time.Clock
@@ -91,8 +96,9 @@ fun IssueScreen(
 ) {
     val issue = state.issue
     val list = rememberLazyListState()
-    val writing = rememberWriting(state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
-    val editorSize = if (writing.to == null) null else rememberEditorSize()
+    val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
+    val editorSize = writing.rememberSize()
+    val onEdit = { body: EditableBody -> onPerform(IssueAction.Edit(SourceAction.Open(body))) }
     val onSent = rememberScrollToNewComment(list, issue?.comments?.size ?: 0)
     // 入力欄を広げている間は、本文を隠す。見ていた位置は list に残る
     val showsIssue = editorSize?.isExpanded != true
@@ -101,7 +107,9 @@ fun IssueScreen(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        if (showsIssue) TitleBar(state.ref, onBack, onOpenInBrowser)
+        if (showsIssue) {
+            TitleBar(state.ref, onBack, issue?.body?.editableBody?.let { { onEdit(it) } }, onOpenInBrowser)
+        }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {
             RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
@@ -117,29 +125,64 @@ fun IssueScreen(
                         if (issue.subIssues.isNotEmpty()) {
                             item { SubIssues(issue, onOpen, Modifier.padding(top = 9.dp)) }
                         }
-                        items(issue.comments, key = { it.reactions.subjectId }) { Comment(it, onPerform, actions, now) }
+                        items(issue.comments, key = { it.reactions.subjectId }) {
+                            Comment(it, onPerform, onEdit, actions, now)
+                        }
                     }
                 }
             }
         }
-        if (editorSize != null) {
-            writing.Draft(Recipient.Whole) {
+        if (issue != null || writing.to != null) Editor(state, writing, editorSize, onSent, onPerform, actions)
+    }
+}
+
+/** 画面の下の、新しいコメントを書き始めるボタンか、開いている入力欄 */
+@Composable
+private fun Editor(
+    state: IssueUiState,
+    writing: Writing,
+    size: EditorSize?,
+    onSend: () -> Unit,
+    onPerform: (IssueAction) -> Unit,
+    actions: MarkdownActions,
+) {
+    val to = writing.to
+    if (to == null || size == null) {
+        WriteBar(onClick = { writing.start(Recipient.Whole) })
+        return
+    }
+    val canSend = !state.progress.isChanging
+    val onFindPeople = { word: String -> onPerform(IssueAction.FindPeople(word)) }
+    writing.Draft(to) {
+        when (to) {
+            is Recipient.NewPost -> {
                 PostEditor(
                     replyTo = null,
-                    size = editorSize,
-                    canSend = !state.progress.isChanging,
+                    size = size,
+                    canSend = canSend,
                     onSend = {
-                        onSent()
+                        onSend()
                         onPerform(IssueAction.Send(it))
                     },
                     onClose = writing::stop,
                     people = state.people,
-                    onFindPeople = { onPerform(IssueAction.FindPeople(it)) },
+                    onFindPeople = onFindPeople,
                     actions = actions,
                 )
             }
-        } else if (issue != null) {
-            WriteBar(onClick = { writing.start(Recipient.Whole) })
+
+            is Recipient.Source -> {
+                SourceEditor(
+                    body = to.body,
+                    opened = state.opened,
+                    writing = writing,
+                    size = size,
+                    canSave = canSend,
+                    onPerform = { onPerform(IssueAction.Edit(it)) },
+                    people = state.people,
+                    onFindPeople = onFindPeople,
+                )
+            }
         }
     }
 }
@@ -195,6 +238,7 @@ private fun Heading(
 private fun Comment(
     post: Post,
     onPerform: (IssueAction) -> Unit,
+    onEdit: (EditableBody) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
@@ -206,6 +250,7 @@ private fun Comment(
             onSetReaction = { kind, isOn ->
                 onPerform(IssueAction.SetReaction(post.reactions.subjectId, kind, isOn))
             },
+            onEdit,
             actions,
             now,
             Modifier.padding(top = 9.dp),

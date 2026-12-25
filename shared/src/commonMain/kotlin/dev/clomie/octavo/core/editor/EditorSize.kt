@@ -86,13 +86,14 @@ class EditorSize(
     }
 }
 
+/** [isExpanded] なら、初めから使える高さいっぱいに広げる */
 @Composable
-fun rememberEditorSize(): EditorSize {
+fun rememberEditorSize(isExpanded: Boolean = false): EditorSize {
     val density = LocalDensity.current
-    val create = { isExpanded: Boolean ->
-        with(density) { EditorSize(MIN_HEIGHT.toPx(), SNAP_DISTANCE.toPx(), isExpanded) }
+    val create = { wasExpanded: Boolean ->
+        with(density) { EditorSize(MIN_HEIGHT.toPx(), SNAP_DISTANCE.toPx(), wasExpanded) }
     }
-    return rememberSaveable(density, saver = Saver({ it.isExpanded }, create)) { create(false) }
+    return rememberSaveable(density, saver = Saver({ it.isExpanded }, create)) { create(isExpanded) }
 }
 
 /** 欄の高さを [size] に合わせる */

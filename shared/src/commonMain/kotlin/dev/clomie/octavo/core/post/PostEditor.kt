@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -61,34 +62,66 @@ fun PostEditor(
     modifier: Modifier = Modifier,
 ) {
     val draft = rememberTextFieldState()
+    WritingPanel(
+        draft = draft,
+        title = replyTo?.author?.name ?: "コメント",
+        glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
+        size = size,
+        onBack = onClose,
+        onClose = {
+            draft.clearText()
+            onClose()
+        },
+        people = people,
+        onFindPeople = onFindPeople,
+        button = {
+            PillButton(
+                onClick = { onSend(draft.text.toString()) },
+                enabled = canSend && draft.text.isNotBlank(),
+                minHeight = 34.dp,
+            ) { GlyphIcon(Glyph.Send, "送信", size = 17.dp, strokeWidth = 2.2f) }
+        },
+        modifier = modifier,
+    ) { if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions) }
+}
+
+/** GitHub の Markdown を書く枠。[above] を、欄のすぐ上に置く */
+@Composable
+internal fun WritingPanel(
+    draft: TextFieldState,
+    title: String,
+    glyph: Glyph,
+    size: EditorSize,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+    people: List<Person>,
+    onFindPeople: (String) -> Unit,
+    button: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = "コメント",
+    above: @Composable () -> Unit = {},
+) {
     val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(field, keyboard) {
         field.requestFocus()
         keyboard?.show()
     }
-    EditorPanel(size, onBack = onClose, modifier) {
-        EditorHeader(
-            title = replyTo?.author?.name ?: "コメント",
-            size = size,
-            onClose = {
-                draft.clearText()
-                onClose()
-            },
-            glyph = if (replyTo == null) Glyph.Talk else Glyph.Reply,
-        )
-        if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions)
-        MentionBox(draft, people, if (size.isExpanded) ListPlace.Inside else ListPlace.Above, onFindPeople) {
-            EditorField(draft, field, size)
-        }
-        FormatBar(draft, Modifier.padding(top = 2.dp)) {
-            PillButton(
-                onClick = { onSend(draft.text.toString()) },
-                enabled = canSend && draft.text.isNotBlank(),
-                minHeight = 34.dp,
-            ) { GlyphIcon(Glyph.Send, "送信", size = 17.dp, strokeWidth = 2.2f) }
-        }
-    }
+    EditorPanel(
+        size,
+        onBack,
+        top = {
+            EditorHeader(title, size, onClose, glyph = glyph)
+            above()
+        },
+        field = {
+            MentionBox(draft, people, if (size.isExpanded) ListPlace.Inside else ListPlace.Above, onFindPeople) {
+                EditorField(draft, field, size, label = label)
+            }
+        },
+        modifier = modifier,
+        bar = { FormatBar(draft, Modifier.padding(top = 2.dp), button) },
+    )
 }
 
 /** 返信する相手の文。欄を広げて会話が見えない間も、何への返信かを見せる */

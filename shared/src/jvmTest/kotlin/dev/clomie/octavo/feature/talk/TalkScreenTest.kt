@@ -108,6 +108,7 @@ class TalkScreenTest {
 
             onNodeWithText("返信", index = 1).assertDoesNotExist()
             onNodeWithText("質問 1").assertIsDisplayed()
+            onSend().assertIsDisplayed()
 
             goBack()
             onNodeWithContentDescription("広げる").assertIsDisplayed()

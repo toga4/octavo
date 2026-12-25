@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.talk
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
@@ -8,6 +9,7 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.Progress
@@ -242,6 +244,28 @@ class TalkViewModelTest : ViewModelTest() {
             ?.reactions
             ?.items
 
+    /** 書き換えた文を保存すると、画面を読み直し、入力欄を閉じる */
+    @Test
+    fun savesEditedText() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.load()
+            val body = EditableBody(EditableBody.Kind.Comment, "a")
+
+            viewModel.perform(TalkAction.Edit(SourceAction.Open(body)))
+            val opened = viewModel.state.first { it.opened != null }.opened!!
+            assertEquals(body, opened.body)
+            val text = opened.text.copy(body = "- [x] 書き換えた項目")
+            viewModel.perform(TalkAction.Edit(SourceAction.Save(body, opened.text, text)))
+            val done = viewModel.state.first { it.sentTo != null && it.progress == Progress() }
+
+            assertEquals(Recipient.Source(body), done.sentTo)
+            assertNull(done.opened)
+            assertEquals(listOf(true), viewModel.shownTasks())
+            viewModel.perform(TalkAction.DraftCleared)
+            assertNull(viewModel.state.value.sentTo)
+        }
+
     private suspend fun viewModel(): TalkViewModel {
         val gitHub =
             fakeGitHub { body ->
@@ -270,13 +294,13 @@ class TalkViewModelTest : ViewModelTest() {
 
     private fun comment() =
         """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
-            "isMinimized": false, "viewerCanUpdate": true, "viewerCanReact": true}"""
+            "isMinimized": false, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
     private fun thread(): String {
         val posts =
             replies.mapIndexed { index, text ->
                 """{"id": "post-$index", "createdAt": "2026-01-01T00:0$index:00Z", "bodyHTML": "$text",
-                    "isMinimized": false, "viewerCanUpdate": false, "viewerCanReact": true}"""
+                    "isMinimized": false, "viewerCanUpdate": false, "viewerDidAuthor": true, "viewerCanReact": true}"""
             }
         return """{"id": "thread", "isResolved": false, "path": "a.kt", "diffSide": "RIGHT",
             "viewerCanReply": true, "viewerCanResolve": true, "viewerCanUnresolve": false,

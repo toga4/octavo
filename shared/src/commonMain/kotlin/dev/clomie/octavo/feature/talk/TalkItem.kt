@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
 import kotlin.time.Instant
 
 /** 1 つの会話と、返信・解決のボタン */
@@ -49,6 +50,7 @@ internal fun TalkItem(
                     onSetReaction = { kind, isOn ->
                         onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
                     },
+                    onEdit = { onPerform(TalkAction.Edit(SourceAction.Open(it))) },
                     actions,
                     now,
                 ) {

@@ -45,7 +45,7 @@ internal fun commentNode(
     isMinimized: Boolean = false,
 ): String =
     """{"id": "$id", "createdAt": "2026-01-02T00:00:00Z", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}",
-        "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate, "viewerCanReact": true}"""
+        "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
 /** 細かい状態の応答。[own] は Issue の状態の名前で、null なら GitHub が状態を付けていない */
 internal fun statusResponse(

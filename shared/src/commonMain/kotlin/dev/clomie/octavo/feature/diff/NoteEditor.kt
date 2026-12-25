@@ -65,44 +65,55 @@ internal fun NoteEditor(
     val field = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val selectedCode by remember(textSelection) { derivedStateOf { textSelection.sourceText } }
-    EditorPanel(size, onBack = { onPerform(NoteAction.ClearSelection) }, modifier) {
-        EditorHeader(
-            title = if (size.isExpanded) "${path.substringAfterLast('/')} ${anchor.range}" else anchor.range,
-            size = size,
-            onClose = {
-                draft.clearText()
-                onPerform(NoteAction.ClearSelection)
-            },
-            action =
-                if (selectedCode.isBlank()) {
-                    null
-                } else {
-                    {
-                        InsertCodeButton(selectedCode) {
-                            // 選んだ文字は、選択を解除する前に読む。焦点を戻すと、選択を持つ一覧が焦点を失い、選択を解除する
-                            draft.insertAtCursor(selectedCode)
-                            textSelection.clear()
-                            field.requestFocus()
-                            keyboard?.show()
-                        }
-                    }
-                },
+    val addButton = @Composable {
+        AddButton(
+            onClick = { onPerform(NoteAction.Add(draft.text.toString())) },
+            enabled = draft.text.isNotBlank() && !isSaving,
         )
-        if (size.isExpanded) SelectedCode(anchor, codeStyle)
-        val add = { onPerform(NoteAction.Add(draft.text.toString())) }
-        val canAdd = draft.text.isNotBlank() && !isSaving
-        if (people == null) {
-            EditorField(draft, field, size) { AddButton(add, canAdd) }
-        } else {
-            MentionBox(
-                draft,
-                people,
-                if (size.isExpanded) ListPlace.Inside else ListPlace.Above,
-                onFind = { onPerform(NoteAction.FindPeople(it)) },
-            ) { EditorField(draft, field, size) }
-            FormatBar(draft, Modifier.padding(top = 2.dp)) { AddButton(add, canAdd) }
-        }
     }
+    EditorPanel(
+        size,
+        onBack = { onPerform(NoteAction.ClearSelection) },
+        top = {
+            EditorHeader(
+                title = if (size.isExpanded) "${path.substringAfterLast('/')} ${anchor.range}" else anchor.range,
+                size = size,
+                onClose = {
+                    draft.clearText()
+                    onPerform(NoteAction.ClearSelection)
+                },
+                action =
+                    if (selectedCode.isBlank()) {
+                        null
+                    } else {
+                        {
+                            InsertCodeButton(selectedCode) {
+                                // 選んだ文字は、選択を解除する前に読む。焦点を戻すと、選択を持つ一覧が焦点を失い、選択を解除する
+                                draft.insertAtCursor(selectedCode)
+                                textSelection.clear()
+                                field.requestFocus()
+                                keyboard?.show()
+                            }
+                        }
+                    },
+            )
+            if (size.isExpanded) SelectedCode(anchor, codeStyle)
+        },
+        field = {
+            if (people == null) {
+                EditorField(draft, field, size, button = addButton)
+            } else {
+                MentionBox(
+                    draft,
+                    people,
+                    if (size.isExpanded) ListPlace.Inside else ListPlace.Above,
+                    onFind = { onPerform(NoteAction.FindPeople(it)) },
+                ) { EditorField(draft, field, size) }
+            }
+        },
+        modifier = modifier,
+        bar = { if (people != null) FormatBar(draft, Modifier.padding(top = 2.dp), addButton) },
+    )
 }
 
 @Composable

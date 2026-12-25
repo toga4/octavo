@@ -4,10 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -37,6 +41,11 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
+import dev.clomie.octavo.core.post.Recipient
+import dev.clomie.octavo.core.post.SourceAction
+import dev.clomie.octavo.core.post.SourceEditor
+import dev.clomie.octavo.core.post.rememberSize
+import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlinx.coroutines.launch
@@ -101,51 +110,80 @@ fun PullScreen(
     now: Instant = Clock.System.now(),
 ) {
     val pull = state.pull
-    Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        TitleBar(state.ref, onBack, onOpenInBrowser)
+    val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(PullAction.DraftCleared) })
+    val to = writing.to
+    val editorSize = writing.rememberSize()
+    // 入力欄を広げている間は、概要を隠す。見ていた位置は scroll に残る
+    val showsPull = editorSize?.isExpanded != true
+    Column(
+        modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        if (showsPull) {
+            val onEdit = pull?.editableBody?.let { { onPerform(PullAction.Edit(SourceAction.Open(it))) } }
+            TitleBar(state.ref, onBack, onEdit, onOpenInBrowser)
+        }
         state.error?.let { ErrorRow(it, onRefresh) }
         val scroll = rememberScrollState()
         val scope = rememberCoroutineScope()
-        Box(Modifier.weight(1f)) {
-            RefreshBox(state.progress.isLoading, onRefresh) {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scroll)
-                        .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
-                ) {
-                    pull?.let {
-                        Content(
-                            it,
-                            state,
-                            onPerform,
-                            onOpenTalk,
-                            onOpenChecks,
-                            onOpenCommits,
-                            onCopy,
-                            bodyActions,
-                            now,
-                        )
+        if (showsPull) {
+            Box(Modifier.weight(1f)) {
+                RefreshBox(state.progress.isLoading, onRefresh) {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scroll)
+                            .padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    ) {
+                        pull?.let {
+                            Content(
+                                it,
+                                state,
+                                onPerform,
+                                onOpenTalk,
+                                onOpenChecks,
+                                onOpenCommits,
+                                onCopy,
+                                bodyActions,
+                                now,
+                            )
+                        }
                     }
                 }
-            }
-            if (pull != null && state.merging.step == Merging.Step.Explaining) {
-                MergeReasons(
-                    pull,
-                    onClose = { onPerform(PullAction.LeaveMerge) },
-                    onOpenChecks = onOpenChecks,
-                    onOpenTalk = onOpenTalk,
-                    onShowReviewers = { scope.launch { scroll.animateScrollTo(0) } },
-                    onOpenInBrowser = onOpenInBrowser,
-                )
+                if (pull != null && state.merging.step == Merging.Step.Explaining) {
+                    MergeReasons(
+                        pull,
+                        onClose = { onPerform(MergeAction.Leave) },
+                        onOpenChecks = onOpenChecks,
+                        onOpenTalk = onOpenTalk,
+                        onShowReviewers = { scope.launch { scroll.animateScrollTo(0) } },
+                        onOpenInBrowser = onOpenInBrowser,
+                    )
+                }
             }
         }
-        if (pull != null) {
+        if (to is Recipient.Source && editorSize != null) {
+            writing.Draft(to) {
+                SourceEditor(
+                    body = to.body,
+                    opened = state.opened,
+                    writing = writing,
+                    size = editorSize,
+                    canSave = !state.progress.isChanging,
+                    onPerform = { onPerform(PullAction.Edit(it)) },
+                    people = state.people,
+                    onFindPeople = { onPerform(PullAction.FindPeople(it)) },
+                )
+            }
+        } else if (pull != null) {
             HorizontalDivider(color = OctavoTheme.colors.line)
-            if (state.merging.step == Merging.Step.Confirming) {
-                MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
-            } else {
-                BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
+            Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                if (state.merging.step == Merging.Step.Confirming) {
+                    MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
+                } else {
+                    BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
+                }
             }
         }
     }
