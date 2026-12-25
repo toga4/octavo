@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
@@ -29,7 +29,7 @@ class TalkApi(
 ) {
     val sources = SourceApi(gitHub)
 
-    /** コードへのコメントと PR 全体へのコメントを、始まった順に返す */
+    /** コードへのコメントと PR 全体へのコメントを、最後に書き込みがあった会話から順に返す */
     suspend fun load(ref: PullRequestRef): List<Talk> =
         coroutineScope {
             val threads =
@@ -38,7 +38,7 @@ class TalkApi(
             val reviews = async { posts(ref, "reviews", PostNode.FIELDS_IN_REVIEW, EditableBody.Kind.Review) }
             (threads.await().awaitAll() + comments.await() + reviews.await())
                 .filter { it.posts.isNotEmpty() }
-                .sortedBy { it.posts.first().createdAt }
+                .sortedByDescending { it.updatedAt }
         }
 
     /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */

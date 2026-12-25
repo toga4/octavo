@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.issue
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,23 +12,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
@@ -37,14 +39,15 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.post.CommentsHeader
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostEditor
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.post.SourceEditor
-import dev.clomie.octavo.core.post.WriteBar
 import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionRow
@@ -99,7 +102,9 @@ fun IssueScreen(
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
     val editorSize = writing.rememberSize()
     val onEdit = { body: EditableBody -> onPerform(IssueAction.Edit(SourceAction.Open(body))) }
-    val onSent = rememberScrollToNewComment(list, issue?.comments?.size ?: 0)
+    // 新しいコメントは、いちばん上に来る
+    val onSend =
+        rememberArrival(issue?.comments?.size ?: 0) { list.animateScrollToItem(issue?.commentsHeader ?: 0) }
     // 入力欄を広げている間は、本文を隠す。見ていた位置は list に残る
     val showsIssue = editorSize?.isExpanded != true
     Column(
@@ -115,7 +120,7 @@ fun IssueScreen(
             RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
                 LazyColumn(
                     state = list,
-                    contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     if (issue != null) {
@@ -123,7 +128,10 @@ fun IssueScreen(
                             Heading(issue, state, onPerform, onOpen, actions, now)
                         }
                         if (issue.subIssues.isNotEmpty()) {
-                            item { SubIssues(issue, onOpen, Modifier.padding(top = 9.dp)) }
+                            item { SubIssues(issue, onOpen, Modifier.padding(start = 14.dp, top = 9.dp, end = 14.dp)) }
+                        }
+                        stickyHeader(key = "comments") {
+                            CommentsHeader(onWrite = { writing.start(Recipient.Whole) }) { CommentCount(issue) }
                         }
                         items(issue.comments, key = { it.reactions.subjectId }) {
                             Comment(it, onPerform, onEdit, actions, now)
@@ -132,25 +140,21 @@ fun IssueScreen(
                 }
             }
         }
-        if (issue != null || writing.to != null) Editor(state, writing, editorSize, onSent, onPerform, actions)
+        if (editorSize != null) Editor(state, writing, editorSize, onSend, onPerform, actions)
     }
 }
 
-/** 画面の下の、新しいコメントを書き始めるボタンか、開いている入力欄 */
+/** 開いている入力欄 */
 @Composable
 private fun Editor(
     state: IssueUiState,
     writing: Writing,
-    size: EditorSize?,
+    size: EditorSize,
     onSend: () -> Unit,
     onPerform: (IssueAction) -> Unit,
     actions: MarkdownActions,
 ) {
-    val to = writing.to
-    if (to == null || size == null) {
-        WriteBar(onClick = { writing.start(Recipient.Whole) })
-        return
-    }
+    val to = writing.to ?: return
     val canSend = !state.progress.isChanging
     val onFindPeople = { word: String -> onPerform(IssueAction.FindPeople(word)) }
     writing.Draft(to) {
@@ -187,20 +191,16 @@ private fun Editor(
     }
 }
 
-/** 返した関数を送るときに呼ぶと、送ったコメントが [count] 件の一覧に加わった後に、[list] をその位置まで送る */
+/** 一覧の中での、コメントの見出しの番号 */
+private val Issue.commentsHeader: Int get() = if (subIssues.isEmpty()) 1 else 2
+
 @Composable
-private fun rememberScrollToNewComment(
-    list: LazyListState,
-    count: Int,
-): () -> Unit {
-    var countBefore by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(list, count) {
-        val before = countBefore
-        if (before == null || count <= before) return@LaunchedEffect
-        countBefore = null
-        list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1)
+private fun CommentCount(issue: Issue) {
+    val subtle = OctavoTheme.colors.subtle
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphIcon(Glyph.Talk, null, size = 14.dp, tint = subtle, strokeWidth = 2.4f)
+        Text("${issue.comments.size}", style = OctavoTheme.type.label, color = subtle)
     }
-    return { countBefore = count }
 }
 
 /** 題名から、本文のリアクションまで */
@@ -214,7 +214,7 @@ private fun Heading(
     now: Instant,
 ) {
     val body = issue.body
-    Column {
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp)) {
         Text(issue.title, style = OctavoTheme.type.title)
         IdentityLine(body.author, body.createdAt, now) {
             IssueStatusBadge(issue, state.progress.isChanging, onChange = { onPerform(IssueAction.SetStatus(it)) })
@@ -242,8 +242,7 @@ private fun Comment(
     actions: MarkdownActions,
     now: Instant,
 ) {
-    Column(Modifier.padding(top = 4.dp)) {
-        HorizontalDivider(color = OctavoTheme.colors.line)
+    Column {
         PostItem(
             post,
             onToggleTask = { onPerform(IssueAction.ToggleTask(post, it)) },
@@ -253,7 +252,8 @@ private fun Comment(
             onEdit,
             actions,
             now,
-            Modifier.padding(top = 9.dp),
+            Modifier.padding(start = 14.dp, top = 7.dp, end = 14.dp, bottom = 4.dp),
         )
+        HorizontalDivider(color = OctavoTheme.colors.line)
     }
 }

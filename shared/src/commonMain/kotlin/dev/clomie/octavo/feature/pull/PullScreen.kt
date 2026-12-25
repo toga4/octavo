@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,8 +32,7 @@ import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
-import dev.clomie.octavo.core.editor.EditorSize
-import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelsLine
 import dev.clomie.octavo.core.label.labelPick
@@ -43,25 +40,26 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
-import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
-import dev.clomie.octavo.core.post.SourceEditor
-import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.ReactionRow
-import kotlinx.coroutines.launch
+import dev.clomie.octavo.core.talk.TalkAction
+import dev.clomie.octavo.core.talk.TalkEditor
+import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.core.talk.TalkViewModel
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
 fun PullRoute(
     viewModel: PullViewModel,
+    talkViewModel: TalkViewModel,
     onBack: () -> Unit,
-    onOpenDiff: () -> Unit,
+    onOpenDiff: (DiffPosition?) -> Unit,
     onOpenReview: (commit: String) -> Unit,
-    onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -70,27 +68,37 @@ fun PullRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val bodyActions =
-        remember(viewModel, onCopy, markdownRenderers) {
-            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
+    val talks by talkViewModel.state.collectAsStateWithLifecycle()
+    val refresh = { byUser: Boolean ->
+        viewModel.refresh(byUser)
+        talkViewModel.refresh(byUser)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh(false) }
+    // 会話を解決するとマージできるかが変わり、題名と本文も会話と同じ入力欄で直す
+    LaunchedEffect(viewModel, talks.changeCount) {
+        if (talks.changeCount > 0) viewModel.perform(PullAction.TalksChanged)
+    }
+    val markdownActions =
+        remember(viewModel, talkViewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { refresh(false) }, markdownRenderers)
         }
     PullScreen(
         state = state,
+        talks = talks,
         onRefresh = {
-            bodyActions.retry()
-            viewModel.refresh(byUser = true)
+            markdownActions.retry()
+            refresh(true)
         },
         onPerform = viewModel::perform,
+        onPerformTalk = talkViewModel::perform,
         onBack = onBack,
         onOpenDiff = onOpenDiff,
         onOpenReview = onOpenReview,
-        onOpenTalk = onOpenTalk,
         onOpenChecks = onOpenChecks,
         onOpenCommits = onOpenCommits,
         onOpenInBrowser = onOpenInBrowser,
         onCopy = onCopy,
-        bodyActions = bodyActions,
+        actions = markdownActions,
         modifier = modifier,
     )
 }
@@ -98,25 +106,28 @@ fun PullRoute(
 @Composable
 fun PullScreen(
     state: PullUiState,
+    talks: TalkUiState,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
+    onPerformTalk: (TalkAction) -> Unit,
     onBack: () -> Unit,
-    onOpenDiff: () -> Unit,
+    onOpenDiff: (DiffPosition?) -> Unit,
     onOpenReview: (commit: String) -> Unit,
-    onOpenTalk: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
-    bodyActions: MarkdownActions,
+    actions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
     val pull = state.pull
-    val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(PullAction.DraftCleared) })
-    val to = writing.to
+    val list = rememberPullListState()
+    val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
     val editorSize = writing.rememberSize()
-    // 入力欄を広げている間は、概要を隠す。見ていた位置は scroll に残る
+    // 新しい文を書いた会話は、いちばん上に来る
+    val onSend = rememberArrival(talks.talks.orEmpty().sumOf { it.posts.size }) { list.showTalks() }
+    // 入力欄を広げている間は、概要を隠す。見ていた位置は list に残る
     val showsPull = editorSize?.isExpanded != true
     Column(
         modifier
@@ -124,30 +135,25 @@ fun PullScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         if (showsPull) {
-            val onEdit = pull?.editableBody?.let { { onPerform(PullAction.Edit(SourceAction.Open(it))) } }
+            val onEdit = pull?.editableBody?.let { { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) } }
             TitleBar(state.ref, onBack, onEdit, onOpenInBrowser)
         }
-        state.error?.let { ErrorRow(it, onRefresh) }
-        val scroll = rememberScrollState()
-        val scope = rememberCoroutineScope()
+        (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
         if (showsPull) {
             Box(Modifier.weight(1f)) {
-                RefreshBox(state.progress.isLoading, onRefresh) {
-                    // まだ読めていなくても、引いて読み直せるように、送れる範囲を置く
-                    Box(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                        pull?.let {
-                            Content(
-                                it,
-                                state,
-                                onPerform,
-                                onOpenTalk,
-                                onOpenChecks,
-                                onOpenCommits,
-                                onCopy,
-                                bodyActions,
-                                now,
-                            )
-                        }
+                RefreshBox(state.progress.isLoading || talks.progress.isLoading, onRefresh) {
+                    PullList(list, pull, talks, writing, onOpenDiff, onPerformTalk, actions, now) {
+                        Content(
+                            it,
+                            state,
+                            onPerform,
+                            list::showAllTalks,
+                            onOpenChecks,
+                            onOpenCommits,
+                            onCopy,
+                            actions,
+                            now,
+                        )
                     }
                 }
                 if (pull != null && state.merging.step == Merging.Step.Explaining) {
@@ -155,50 +161,31 @@ fun PullScreen(
                         pull,
                         onClose = { onPerform(MergeAction.Leave) },
                         onOpenChecks = onOpenChecks,
-                        onOpenTalk = onOpenTalk,
-                        onShowReviewers = { scope.launch { scroll.animateScrollTo(0) } },
+                        onOpenTalk = list::showUnresolvedTalks,
+                        onShowReviewers = list::showTop,
                         onOpenInBrowser = onOpenInBrowser,
                     )
                 }
             }
         }
-        if (to is Recipient.Source && editorSize != null) {
-            writing.Draft(to) { BodyEditor(to.body, state, writing, editorSize, onPerform) }
+        if (editorSize != null) {
+            TalkEditor(talks, writing, editorSize, onSend, onPerformTalk, actions)
         } else if (pull != null) {
-            BottomBar(pull, state, onOpenDiff, onOpenReview, onPerform)
+            BottomBar(pull, state, onOpenDiff = { onOpenDiff(null) }, onOpenReview, onPerform)
         }
     }
 }
-
-/** 題名と本文を直す入力欄 */
-@Composable
-private fun BodyEditor(
-    body: EditableBody,
-    state: PullUiState,
-    writing: Writing,
-    size: EditorSize,
-    onPerform: (PullAction) -> Unit,
-) = SourceEditor(
-    body = body,
-    opened = state.opened,
-    writing = writing,
-    size = size,
-    canSave = !state.progress.isChanging,
-    onPerform = { onPerform(PullAction.Edit(it)) },
-    people = state.people,
-    onFindPeople = { onPerform(PullAction.FindPeople(it)) },
-)
 
 @Composable
 private fun Content(
     pull: Pull,
     state: PullUiState,
     onPerform: (PullAction) -> Unit,
-    onOpenTalk: () -> Unit,
+    onShowTalks: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
     onCopy: (String) -> Unit,
-    bodyActions: MarkdownActions,
+    actions: MarkdownActions,
     now: Instant,
 ) {
     Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
@@ -212,7 +199,7 @@ private fun Content(
         PeopleLine(
             pull = pull,
             pick = reviewerPick(pull, state.reviewerChoices, onPerform),
-            onOpenTalk = onOpenTalk,
+            onOpenTalk = onShowTalks,
             onOpenCommits = onOpenCommits,
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
@@ -229,7 +216,7 @@ private fun Content(
         }
         MarkdownView(
             pull.body,
-            bodyActions,
+            actions,
             Modifier.padding(top = 10.dp, bottom = 14.dp),
             onToggleTask = if (pull.canUpdate) ({ onPerform(PullAction.ToggleTask(it)) }) else null,
         )

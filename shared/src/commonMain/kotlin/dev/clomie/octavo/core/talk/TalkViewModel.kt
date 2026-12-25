@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+/**
+ * PR に書いてある文の、読み書き。
+ *
+ * 概要と差分の画面が、それぞれの ViewModel と並べて使う。
+ */
 class TalkViewModel(
     private val ref: PullRequestRef,
     private val api: TalkApi,
@@ -31,7 +36,7 @@ class TalkViewModel(
     private val mutableState = MutableStateFlow(TalkUiState(ref))
     val state: StateFlow<TalkUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { talks -> mutableState.update { it.copy(talks = talks) } }
@@ -120,6 +125,8 @@ data class TalkUiState(
     val ref: PullRequestRef,
     val talks: List<Talk>? = null,
     val progress: Progress = Progress(),
+    /** 終わった変更の数。会話の変更は PR の概要にもかかわるため、増えたら概要を読み直す */
+    val changeCount: Int = 0,
     /** 書き換えるために読んだ文。入力欄を閉じていれば null */
     val opened: OpenedSource? = null,
     /** 文を送り終えた相手。書きかけの文を空にするまで残す */
@@ -127,6 +134,12 @@ data class TalkUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
 ) {
+    /** 続けて変わる途中の状態は画面に届かないことがあるため、変更が終わったことを、数でも残す */
+    internal fun show(progress: Progress): TalkUiState {
+        val isFinished = this.progress.isChanging && !progress.isChanging
+        return copy(progress = progress, changeCount = if (isFinished) changeCount + 1 else changeCount)
+    }
+
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
 
     internal fun tasksOf(target: EditableBody): List<MarkdownTask>? =

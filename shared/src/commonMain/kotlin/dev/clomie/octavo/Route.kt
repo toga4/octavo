@@ -47,6 +47,7 @@ sealed interface Route : NavKey {
         override val ref: PullRequestRef,
     ) : InPull
 
+    /** 前の版にあった、会話の画面。端末に残っている場所を読むために残し、会話のある概要を見せる */
     @Serializable
     data class Talk(
         override val ref: PullRequestRef,

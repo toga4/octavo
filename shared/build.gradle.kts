@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
@@ -110,6 +111,9 @@ kotlin {
         }
     }
 }
+
+// CI のログだけで、どの確認が、何を待って失敗したかが分かるようにする
+tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }
 
 tasks.named("jvmTest") {
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない

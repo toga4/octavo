@@ -6,9 +6,23 @@ set -euo pipefail
 pr=${1:?PR の番号を渡す}
 cd "$(dirname "$0")"
 
-# 同じ時刻に始まった CI は、一覧の並びが決まらないため、番号のいちばん大きいものを選ぶ
+# $1 (コミットかブランチ) の CI のうち、最後に始まったものの番号を出す。
+# gh run list は、始まった CI を数分のあいだ返さないことがあるため、コミットからたどる。
+# 同じ時刻に始まった CI は、並びが決まらないため、番号のいちばん大きいものを選ぶ
 latest_run() {
-  gh run list --workflow ci.yaml --limit 10 --json databaseId --jq 'map(.databaseId) | max // empty' "$@"
+  # shellcheck disable=SC2016 # $ は GraphQL の変数である
+  gh api graphql -F owner='{owner}' -F repo='{repo}' -f at="$1" -f query='
+    query($owner: String!, $repo: String!, $at: String!) {
+      repository(owner: $owner, name: $repo) {
+        object(expression: $at) {
+          ... on Commit {
+            checkSuites(first: 100) { nodes { workflowRun { databaseId workflow { resourcePath } } } }
+          }
+        }
+      }
+    }' --jq '
+      [.data.repository.object.checkSuites.nodes[].workflowRun // empty
+        | select(.workflow.resourcePath | endswith("/ci.yaml")) | .databaseId] | max // empty'
 }
 
 # コミットの CI を探し、その番号を出す
@@ -16,7 +30,7 @@ find_run() {
   local run=''
   # コンフリクトのある PR では CI が始まらないため、待つ時間に限りを付ける
   for _ in {1..30}; do
-    run=$(latest_run --commit "$1" || true)
+    run=$(latest_run "$1" || true)
     [[ -z $run ]] || { echo "$run"; return; }
     sleep 10
   done
@@ -36,13 +50,13 @@ wait_for() {
   echo "CI $1: $conclusion"
 }
 
-# CI が取り消されていれば、引数で探した最新の CI を待つ
+# CI が取り消されていれば、$1 (コミットかブランチ) の最新の CI を待つ
 follow_cancelled() {
   local previous
   while [[ $conclusion == cancelled ]]; do
     previous=$run
-    run=$(latest_run "$@")
-    if [[ $run == "$previous" ]]; then break; fi
+    run=$(latest_run "$1")
+    if [[ -z $run || $run == "$previous" ]]; then break; fi
     wait_for "$run"
   done
 }
@@ -61,7 +75,7 @@ land() {
   run=$(find_run "$head")
   wait_for "$run"
   # ラベルを付けると、GitHub は前の CI を取り消し、同じコミットの CI を始め直す
-  follow_cancelled --commit "$head"
+  follow_cancelled "$head"
   require_success
   # ラベルを付けてから CI が始まるまでに、前の CI が成功していることがある
   smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
@@ -87,7 +101,7 @@ land() {
   run=$(find_run "$merged")
   wait_for "$run"
   # マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
-  follow_cancelled --branch main
+  follow_cancelled main
   require_success
   gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
 }

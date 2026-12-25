@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
@@ -28,8 +29,6 @@ import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
-import dev.clomie.octavo.feature.talk.TalkRoute
-import dev.clomie.octavo.feature.talk.TalkViewModel
 
 /** ログインした後の画面 */
 @Composable
@@ -53,7 +52,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Pull -> PullEntry(route, container, navigator)
             is Route.Diff -> DiffEntry(route, container, navigator)
             is Route.Review -> ReviewEntry(route, container, navigator)
-            is Route.Talk -> TalkEntry(route, container, navigator)
+            is Route.Talk -> PullEntry(Route.Pull(route.ref), container, navigator)
             is Route.Checks -> ChecksEntry(route, container, navigator)
             is Route.Recheck -> RecheckEntry(route, container, navigator)
             is Route.Commit -> CommitEntry(route, container, navigator)
@@ -118,13 +117,12 @@ private fun PullEntry(
                     container.reviewerApi,
                     container.labelApi,
                     container.notes,
-                    container.peopleApi,
                 )
             },
+        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
-        onOpenDiff = { navigator.openInPull(Route.Diff(route.ref)) },
+        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenTalk = { navigator.open(Route.Talk(route.ref)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
@@ -223,21 +221,6 @@ private fun ReviewEntry(
                 )
             },
         onClose = navigator::back,
-    )
-}
-
-@Composable
-private fun TalkEntry(
-    route: Route.Talk,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    TalkRoute(
-        viewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        onBack = navigator::back,
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
     )
 }
 

@@ -230,7 +230,11 @@ private class IssueNode(
             parent = parent?.toRelated(statuses),
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statuses) },
-            comments = comments.filter { !it.isMinimized }.map { it.toPost(EditableBody.Kind.Comment) },
+            comments =
+                comments
+                    .filter { !it.isMinimized }
+                    .map { it.toPost(EditableBody.Kind.Comment) }
+                    .sortedByDescending { it.createdAt },
             error = error,
         )
     }

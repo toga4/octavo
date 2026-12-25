@@ -23,6 +23,7 @@ data class Issue(
     /** マージすると、この Issue を閉じる PR */
     val pulls: List<RelatedPull>,
     val subIssues: List<RelatedIssue>,
+    /** 新しい順 */
     val comments: List<Post>,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,

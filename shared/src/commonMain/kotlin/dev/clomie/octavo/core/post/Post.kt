@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
@@ -24,6 +25,8 @@ data class Post(
     val isMine: Boolean = false,
     /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
     val isPending: Boolean = false,
+    /** レビューに添えた文なら、そのレビューの結果。承認と変更の要求だけを区別する */
+    val verdict: Reviewer.State? = null,
 )
 
 /** PR か Issue [subjectId] の全体に、コメントを付ける */
@@ -62,6 +65,12 @@ class PostNode(
             editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
             isMine = viewerDidAuthor,
             isPending = state == "PENDING",
+            verdict =
+                when (state) {
+                    "APPROVED" -> Reviewer.State.Approved
+                    "CHANGES_REQUESTED" -> Reviewer.State.ChangesRequested
+                    else -> null
+                },
         )
 
     companion object {

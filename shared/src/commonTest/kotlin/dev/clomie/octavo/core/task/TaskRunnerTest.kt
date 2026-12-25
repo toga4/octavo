@@ -52,6 +52,41 @@ class TaskRunnerTest {
             assertEquals(Progress(), progress)
         }
 
+    /** 別の所での変更を見せるため、途中の読み込みをやめて読み直す */
+    @Test
+    fun reloadsInsteadOfStaleLoading() =
+        runTest {
+            val runner = runner()
+            val response = CompletableDeferred<Unit>()
+            runner.load(isShown = true) {
+                response.await()
+                done += "stale"
+            }
+
+            runner.reload { done += "reload" }
+            response.complete(Unit)
+
+            assertEquals(listOf("reload"), done)
+            assertEquals(Progress(), progress)
+        }
+
+    @Test
+    fun reloadsAfterRunningChange() =
+        runTest {
+            val runner = runner()
+            val sent = CompletableDeferred<Unit>()
+            runner.change {
+                sent.await()
+                done += "change"
+            }
+
+            runner.reload { done += "reload" }
+            assertEquals(emptyList(), done)
+            sent.complete(Unit)
+
+            assertEquals(listOf("change", "reload"), done)
+        }
+
     @Test
     fun ignoresEverythingWhileChanging() =
         runTest {

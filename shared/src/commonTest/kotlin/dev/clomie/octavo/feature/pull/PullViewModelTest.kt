@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.bodyResponse
@@ -11,10 +10,7 @@ import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
-import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
-import dev.clomie.octavo.core.post.Recipient
-import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.storage.JsonFile
@@ -30,7 +26,6 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class PullViewModelTest : ViewModelTest() {
     private var isDraft = true
@@ -206,27 +201,6 @@ class PullViewModelTest : ViewModelTest() {
             ?.tasks()
             ?.map { it.isDone }
 
-    /** 書き換えた文を保存すると、画面を読み直し、入力欄を閉じる */
-    @Test
-    fun savesEditedText() =
-        runTest {
-            val viewModel = loadedViewModel()
-            val body = EditableBody(EditableBody.Kind.Pull, "pull")
-
-            viewModel.perform(PullAction.Edit(SourceAction.Open(body)))
-            val opened = viewModel.state.first { it.opened != null }.opened!!
-            assertEquals(body, opened.body)
-            val text = opened.text.copy(body = "- [x] 書き換えた項目")
-            viewModel.perform(PullAction.Edit(SourceAction.Save(body, opened.text, text)))
-            val done = viewModel.state.first { it.sentTo != null && it.progress == Progress() }
-
-            assertEquals(Recipient.Source(body), done.sentTo)
-            assertNull(done.opened)
-            assertEquals(listOf(true), viewModel.shownTasks())
-            viewModel.perform(PullAction.DraftCleared)
-            assertNull(viewModel.state.value.sentTo)
-        }
-
     private suspend fun loadedViewModel(): PullViewModel {
         val gitHub =
             fakeGitHub { body ->
@@ -275,7 +249,6 @@ class PullViewModelTest : ViewModelTest() {
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
                 JsonFile(FakeFileSystem(), "/data".toPath(), "notes.json", serializer<Notes>(), Notes()),
-                PeopleApi(gitHub),
             )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }

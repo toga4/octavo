@@ -21,9 +21,17 @@ fun List<MarkdownBlock>.tasks(): List<MarkdownTask> {
     return tasks
 }
 
+/** 1 行で見せるときの、始まりの文。画像やコードで始まる本文では、その後の文を使い、文が無ければ空 */
+fun List<MarkdownBlock>.firstLine(): String =
+    firstNotNullOfOrNull { block ->
+        val text = if (block is MarkdownBlock.Items) block.items.firstNotNullOfOrNull { it.content } else listOf(block)
+        text?.firstOrNull().plainText().ifBlank { null }
+    }?.replace('\n', ' ').orEmpty()
+
 private fun MarkdownBlock?.plainText(): String =
     when (this) {
         is MarkdownBlock.Paragraph -> text.joinToString("") { it.text }
+        is MarkdownBlock.Heading -> text.joinToString("") { it.text }
         is MarkdownBlock.Details -> summary.joinToString("") { it.text }
         else -> ""
     }

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.design
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -7,6 +8,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +38,28 @@ fun <T> TabStrip(
     tabs: List<TabItem<T>>,
     state: TabPagerState<T>,
     modifier: Modifier = Modifier,
+) = TabStrip(tabs, state.selected, { state.position }, state::select, modifier)
+
+/** ページを持たない一覧の、その場での切り替え */
+@Composable
+fun <T> TabStrip(
+    tabs: List<TabItem<T>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val position by animateFloatAsState(tabs.indexOfFirst { it.value == selected }.toFloat())
+    TabStrip(tabs, selected, { position }, onSelect, modifier)
+}
+
+/** [position] は、下線を引くタブの番号。隣へ動く途中では、その間の値になる */
+@Composable
+private fun <T> TabStrip(
+    tabs: List<TabItem<T>>,
+    selected: T,
+    position: () -> Float,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
     // 下線を描くために測る、各タブの左端と幅
@@ -45,10 +69,10 @@ fun <T> TabStrip(
         modifier
             .selectableGroup()
             .drawBehind {
-                val position = state.position.coerceIn(0f, (tabs.size - 1).toFloat())
-                val from = position.toInt()
+                val place = position().coerceIn(0f, (tabs.size - 1).toFloat())
+                val from = place.toInt()
                 val to = minOf(from + 1, tabs.size - 1)
-                val fraction = position - from
+                val fraction = place - from
                 val thickness = 2.dp.toPx()
                 drawRect(
                     colors.text,
@@ -61,8 +85,8 @@ fun <T> TabStrip(
         tabs.forEachIndexed { index, tab ->
             TabButton(
                 tab,
-                isSelected = tab.value == state.selected,
-                onClick = { state.select(tab.value) },
+                isSelected = tab.value == selected,
+                onClick = { onSelect(tab.value) },
                 modifier =
                     Modifier.onPlaced {
                         starts[index] = it.positionInParent().x

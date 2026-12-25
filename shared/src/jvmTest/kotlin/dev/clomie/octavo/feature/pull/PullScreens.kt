@@ -18,6 +18,8 @@ import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.talk.TalkSamples
+import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
@@ -80,6 +82,36 @@ class PullScreens {
             "pull-editing",
             draft,
             opened = OpenedSource(draft.editableBody!!, SourceText(draft.title, SOURCE)),
+        )
+
+    /** 本文の下に続く会話。会話の数を押して、見出しまで送る */
+    @Test
+    fun talks() = render("pull-talks", draft, interact = { press(TALKS_X, TALKS_Y) })
+
+    @Test
+    fun talksLight() = render("pull-talks-light", draft, darkTheme = false, interact = { press(TALKS_X, TALKS_Y) })
+
+    /** 自分のコメントを直す入力欄 */
+    @Test
+    fun editingComment() {
+        val mine = TalkSamples.talks.flatMap { it.posts }.first { it.isMine }
+        val text = SourceText(title = null, "行番号の列で分かるようにします。\n\n- 追加は `+`\n- 削除は `−`")
+        render(
+            "pull-talks-editing",
+            draft,
+            opened = OpenedSource(mine.editableBody!!, text),
+        )
+    }
+
+    @Test
+    fun reactionMenu() =
+        render(
+            "pull-talks-reaction-menu",
+            draft,
+            interact = {
+                press(TALKS_X, TALKS_Y)
+                press(REACTION_X, REACTION_Y)
+            },
         )
 
     @Test
@@ -288,19 +320,19 @@ class PullScreens {
                     merging,
                     candidates,
                     Choices(LABELS, isSearching = false),
-                    opened,
                 ),
+            talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             onRefresh = {},
             onPerform = {},
+            onPerformTalk = {},
             onBack = {},
             onOpenDiff = {},
             onOpenReview = {},
-            onOpenTalk = {},
             onOpenChecks = {},
             onOpenCommits = {},
             onOpenInBrowser = {},
             onCopy = {},
-            bodyActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = now,
         )
     }
@@ -310,6 +342,12 @@ class PullScreens {
         const val REVIEWERS_X = 210f
         const val REVIEWERS_Y = 191f
         const val LABELS_X = 390f
+
+        /** 未解決の会話の数と、初めの会話の、リアクションのボタンの位置 */
+        const val TALKS_X = 350f
+        const val TALKS_Y = 188f
+        const val REACTION_X = 48f
+        const val REACTION_Y = 178f
         const val LABELS_Y = 240f
 
         /** 色の違うラベル。明るい色・暗い色・中間の色・ごく明るい色・ごく暗い色・読めない色 */

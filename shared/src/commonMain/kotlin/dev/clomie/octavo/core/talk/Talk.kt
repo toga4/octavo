@@ -1,7 +1,8 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.post.Post
+import kotlin.time.Instant
 
 /** 返信をまとめた、1 つの会話 */
 data class Talk(
@@ -15,6 +16,9 @@ data class Talk(
     val canResolve: Boolean = false,
 ) {
     val isUnresolved: Boolean get() = place != null && !isResolved
+
+    /** 最後の書き込みの日時 */
+    val updatedAt: Instant get() = posts.last().createdAt
 }
 
 /** コメントを付けたコード */

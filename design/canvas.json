@@ -207,7 +207,15 @@
    "y": 1400,
    "w": 412,
    "h": 915,
-   "title": "会話",
+   "title": "概要に続くコメント",
+   "is_interactive": true
+  },
+  "MainQuiet.dc.html": {
+   "x": 3444,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "差分 (会話を隠す)",
    "is_interactive": true
   },
   "Pick.dc.html": {
@@ -470,6 +478,7 @@
   "PickPeople.dc.html",
   "PickLabels.dc.html",
   "Talk.dc.html",
+  "MainQuiet.dc.html",
   "Body.dc.html",
   "BodyRich.dc.html",
   "Diagram.dc.html",

@@ -2,11 +2,13 @@ package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 概要の画面での操作 */
 sealed interface PullAction {
+    /** 会話の変更が終わった。マージできるかなどが変わるため、読んでいる途中でも読み直す */
+    data object TalksChanged : PullAction
+
     data class ChangeState(
         val change: PullChange,
     ) : PullAction
@@ -40,19 +42,6 @@ sealed interface PullAction {
         val label: Label,
         val isOn: Boolean,
     ) : PullAction
-
-    /** 題名と本文を書き換える */
-    data class Edit(
-        val action: SourceAction,
-    ) : PullAction
-
-    /** 名前が [word] に合う、メンションの候補を探す */
-    data class FindPeople(
-        val word: String,
-    ) : PullAction
-
-    /** [PullUiState.sentTo] を受けて、書きかけの文を空にした */
-    data object DraftCleared : PullAction
 }
 
 /** マージのボタンと、その吹き出しでの操作 */

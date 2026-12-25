@@ -7,12 +7,15 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.checks.checksResponse
@@ -236,6 +239,49 @@ abstract class AppTest {
             waitForOne(hasText("定数にしませんか?"))
         }
 
+    /** 会話を解決すると、GitHub から読み直して、概要の未解決の数も減らす */
+    @Test
+    fun countsResolvedTalk() =
+        runComposeUiTest {
+            var isResolved = false
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    if ("resolveReviewThread(" in body) isResolved = true
+                    respond(
+                        when {
+                            "list: reviewThreads" in body -> {
+                                talks(THREAD.replace("\"isResolved\": false", "\"isResolved\": $isResolved"))
+                            }
+
+                            "list: " in body -> {
+                                talks()
+                            }
+
+                            else -> {
+                                pullResponse(merge = MergeAnswer(unresolvedCount = if (isResolved) 0 else 1))
+                            }
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            val count = SemanticsMatcher("未解決の数") { it.opens("未解決の会話") }
+            waitForOne(count and hasText("1"))
+            waitForOne(hasText("未解決 1"))
+            waitForIdle()
+
+            // 小さい画面では、会話の数と会話が同時に入らない
+            val list = onNode(hasScrollToNodeAction())
+            list.performScrollToNode(hasText("定数にしませんか?"))
+            onNodeWithText("解決").performClick()
+            waitForOne(hasText("未解決 0"))
+            list.performScrollToIndex(0)
+
+            waitForOne(count and hasText("0"))
+        }
+
     @Test
     fun copiesFailedCheckForClaude() =
         runComposeUiTest {
@@ -304,7 +350,7 @@ abstract class AppTest {
             waitForOne(hasText("長すぎる"))
         }
 
-    /** マージできない理由から会話へ移り、戻ってから、鍵を開けてマージする */
+    /** マージできない理由から会話へ移り、鍵を開けてマージする */
     @Test
     fun mergesPull() =
         runComposeUiTest {
@@ -344,9 +390,7 @@ abstract class AppTest {
             onNodeWithContentDescription("マージ").performClick()
             waitForOne(hasText("未解決 1"))
             onNodeWithText("未解決 1").performClick()
-            waitForCondition { onAllNodesWithContentDescription("マージ").fetchSemanticsNodes().isEmpty() }
-            onNodeWithContentDescription("戻る").performClick()
-            waitForOne(hasContentDescription("ルールを bypass する"))
+            waitForOne(hasText("未解決 0") and isSelected())
             onNodeWithContentDescription("ルールを bypass する").performClick()
             onNodeWithContentDescription("マージ").performClick()
             waitForOne(hasText(" へマージ"))

@@ -1,9 +1,10 @@
-package dev.clomie.octavo.feature.talk
+package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
@@ -18,13 +19,16 @@ import kotlin.test.assertEquals
 
 class TalkApiTest {
     @Test
-    fun sortsEveryKindByStart() =
+    fun sortsEveryKindByLastPost() =
         runTest {
             val talks =
                 load(
                     threads =
                         nodes(
-                            thread("thread", comments = nodes(threadComment("質問", minute = 2))),
+                            thread(
+                                "thread",
+                                comments = nodes(threadComment("質問", minute = 0), threadComment("返信", minute = 2)),
+                            ),
                             thread("spam", comments = nodes(threadComment("宣伝", minute = 0, isMinimized = true))),
                         ),
                     comments = nodes(comment("late", minute = 3), comment("hidden", minute = 0, isMinimized = true)),
@@ -32,8 +36,30 @@ class TalkApiTest {
                     reviews = nodes(comment("review", minute = 1), comment("approval", minute = 0, body = "")),
                 )
 
-            assertEquals(listOf("review", "thread", "late"), talks.map { it.id })
+            assertEquals(listOf("late", "thread", "review"), talks.map { it.id })
             assertEquals(listOf("thread"), talks.filter { it.isUnresolved }.map { it.id })
+        }
+
+    /** レビューに添えた文だけに、承認か変更の要求かを付ける */
+    @Test
+    fun readsVerdict() =
+        runTest {
+            val talks =
+                load(
+                    threads = nodes(),
+                    comments = nodes(comment("comment", minute = 0)),
+                    reviews =
+                        nodes(
+                            comment("commented", minute = 1, state = "COMMENTED"),
+                            comment("approved", minute = 2, state = "APPROVED"),
+                            comment("requested", minute = 3, state = "CHANGES_REQUESTED"),
+                        ),
+                )
+
+            assertEquals(
+                listOf(Reviewer.State.ChangesRequested, Reviewer.State.Approved, null, null),
+                talks.map { it.posts.single().verdict },
+            )
         }
 
     @Test
@@ -215,8 +241,11 @@ class TalkApiTest {
         body: String = "本文",
         isMinimized: Boolean = false,
         reactionGroups: String = "[]",
+        state: String? = null,
     ) =
-        """{"id": "$id", "reactionGroups": $reactionGroups, "author": ${author("hana-k")}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
+        """{"id": "$id", ${state?.let { """"state": "$it",""" }.orEmpty()} "reactionGroups": $reactionGroups, "author": ${author(
+            "hana-k",
+        )}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
         "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
     private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }
