@@ -100,6 +100,17 @@ class Stage internal constructor(
         y: Float,
     ) = touch(PointerEventType.Release, x, y)
 
+    /** [x] と [y] (dp) を押して離し、動きが終わるまで待つ */
+    fun press(
+        x: Float,
+        y: Float,
+    ) {
+        down(x, y)
+        advance(PRESS_MILLIS)
+        up(x, y)
+        advance(MOTION_MILLIS)
+    }
+
     /** 高さ [y] (dp) で、[fromX] から [toX] (dp) まで、指を離さずに引く */
     fun drag(
         fromX: Float,
@@ -159,5 +170,7 @@ private const val HEIGHT = 915
 private const val SCALE = 2
 private const val DRAG_STEPS = 10
 private const val SETTLE_MILLIS = 960L
+private const val PRESS_MILLIS = 32L
+private const val MOTION_MILLIS = 480L
 private const val FRAME_MILLIS = 16L
 private const val NANOS_PER_MILLI = 1_000_000L

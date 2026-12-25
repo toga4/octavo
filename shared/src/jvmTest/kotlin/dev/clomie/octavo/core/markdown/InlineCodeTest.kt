@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -125,22 +127,26 @@ class InlineCodeTest {
 
     /** 上から順に見つけた背景。角は丸いため、行の範囲は、背景の色が最も多い列で調べる */
     private fun PixelMap.boxes(): List<CodeBox> {
-        val box = LightBox
-        val column = (0 until width).maxBy { x -> (0 until height).count { y -> this[x, y] == box } }
-        val rows = (0 until height).filter { y -> this[column, y] == box }
+        val column = (0 until width).maxBy { x -> (0 until height).count { y -> this[x, y].isBox() } }
+        val rows = (0 until height).filter { y -> this[column, y].isBox() }
         val starts = rows.filter { it - 1 !in rows }
         val ends = rows.filter { it + 1 !in rows }
         return starts.zip(ends) { start, end ->
             val middle = (start + end) / 2
-            val columns = (0 until width).filter { x -> this[x, middle] == box }.let { it.first()..it.last() }
+            val columns = (0 until width).filter { x -> this[x, middle].isBox() }.let { it.first()..it.last() }
             val ink = columns.filter { x -> (start..end).any { y -> this[x, y].red < INK } }
             CodeBox(start..end, columns, ink.first()..ink.last())
         }
     }
 
+    /** 背景は半透明で、重ねた色は描くときに丸まるため、わずかな違いを許す */
+    private fun Color.isBox(): Boolean =
+        listOf(red - LightBox.red, green - LightBox.green, blue - LightBox.blue).all { abs(it) < TOLERANCE }
+
     private companion object {
         const val DENSITY = 3f
         const val INK = 0.5f
-        val LightBox = Color(0xFFE1E8EE)
+        const val TOLERANCE = 0.01f
+        val LightBox = Color(0xFF4F5E6C).copy(alpha = 0.15f).compositeOver(Color.White)
     }
 }

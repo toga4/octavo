@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.emphasize
 import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.text.takeWhole
 
 /** ファイルの差分の中で、画面に並べる 1 行 */
@@ -60,17 +61,24 @@ class DiffRowList(
         maxColumns = lines.maxOfOrNull { it.shownText().columns() } ?: 0
     }
 
-    private var placed: Pair<List<Note>, NotePlacement>? = null
+    private val notes = LastPlacement<Note> { placeNotes(rows, it) }
+    private val talks = LastPlacement<Talk> { placeTalks(rows, it) }
 
-    /**
-     * [notes] を付けた行を探す。
-     *
-     * 行の並びも [notes] も変わらない間は、ほかの状態が変わるたびに探し直さないように、前の結果を返す。
-     */
-    internal fun place(notes: List<Note>): NotePlacement {
-        placed?.takeIf { it.first == notes }?.let { return it.second }
-        return placeNotes(rows, notes).also { placed = notes to it }
-    }
+    /** [notes] を付けた行を探す */
+    internal fun placeNotes(notes: List<Note>): Placement<Note> = this.notes.of(notes)
+
+    /** [talks] の付いた行を探す */
+    internal fun placeTalks(talks: List<Talk>): Placement<Talk> = this.talks.of(talks)
+}
+
+/** 行の並びも、置くものも変わらない間は、ほかの状態が変わるたびに探し直さないように、前の結果を返す */
+private class LastPlacement<T>(
+    private val place: (List<T>) -> Placement<T>,
+) {
+    private var last: Pair<List<T>, Placement<T>>? = null
+
+    fun of(items: List<T>): Placement<T> =
+        last?.takeIf { it.first == items }?.second ?: place(items).also { last = items to it }
 }
 
 private const val MAX_SHOWN = 3000

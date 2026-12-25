@@ -87,8 +87,17 @@ class StoredFormatTest {
                     default = DisplaySettings(LineDisplay.Scroll, 14),
                 )
 
-            assertEquals(DisplaySettings(LineDisplay.Scroll, 13), settings)
+            val withoutTalks =
+                read(
+                    "display.json",
+                    serializer<DisplaySettings>(),
+                    """{"lineDisplay":"Wrap","codeSize":11,"showsTalks":false}""",
+                    default = DisplaySettings(),
+                )
+
+            assertEquals(DisplaySettings(LineDisplay.Scroll, 13, showsTalks = true), settings)
             assertEquals(DisplaySettings(LineDisplay.Wrap, 9), wrapped)
+            assertEquals(DisplaySettings(showsTalks = false), withoutTalks)
         }
 
     @Test

@@ -37,6 +37,11 @@ sealed interface DiffAction {
     data class SetCodeSize(
         val size: Int,
     ) : DiffAction
+
+    /** 差分の中の会話を、見せるか隠す */
+    data class ShowTalks(
+        val isShown: Boolean,
+    ) : DiffAction
 }
 
 /** 自分のコメントの操作 */

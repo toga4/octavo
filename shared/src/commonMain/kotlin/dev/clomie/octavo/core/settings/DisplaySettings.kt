@@ -9,6 +9,8 @@ data class DisplaySettings(
     val lineDisplay: LineDisplay = LineDisplay.Wrap,
     /** コードの文字の大きさ (sp) */
     val codeSize: Int = 11,
+    /** 差分の中に、PR の会話を見せる */
+    val showsTalks: Boolean = true,
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 

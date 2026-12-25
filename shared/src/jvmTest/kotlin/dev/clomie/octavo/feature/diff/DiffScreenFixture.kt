@@ -20,11 +20,17 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.talk.TalkAction
+import dev.clomie.octavo.core.talk.TalkUiState
 
 /** 差分の画面を、状態を持つ偽の ViewModel とつないで動かす。画面を操作するテストの土台 */
 @OptIn(ExperimentalTestApi::class)
 abstract class DiffScreenFixture {
     protected var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
+    protected var talks by mutableStateOf(TalkUiState(DiffSamples.ref, emptyList()))
+    protected val talkActions = mutableListOf<TalkAction>()
 
     /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
     protected var bottomInset by mutableStateOf(0.dp)
@@ -62,6 +68,10 @@ abstract class DiffScreenFixture {
 
             is DiffAction.SetCodeSize -> {
                 state = state.copy(display = state.display.withCodeSize(action.size))
+            }
+
+            is DiffAction.ShowTalks -> {
+                state = state.copy(display = state.display.copy(showsTalks = action.isShown))
             }
 
             is NoteAction.MoveSelection -> {
@@ -126,12 +136,16 @@ abstract class DiffScreenFixture {
             OctavoTheme {
                 DiffScreen(
                     state,
+                    talks,
                     ::perform,
+                    onPerformTalk = { talkActions += it },
+                    onReloadTalks = {},
                     onBack = {},
                     onOpenReview = {},
                     onOpenRecheck = {},
                     onOpenInBrowser = {},
                     onCopy = { copied += it },
+                    markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     modifier = Modifier.padding(bottom = bottomInset),
                 )
             }

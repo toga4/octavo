@@ -411,6 +411,24 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals("lint" to listOf("長すぎる"), failure.name to failure.excerpt)
         }
 
+    /** 会話を隠したことは、次に開いた差分でも保つ */
+    @Test
+    fun keepsWhetherTalksAreShown() =
+        runTest {
+            val viewModel = viewModel(listOf("a.kt"))
+            val _ = viewModel.loaded()
+
+            viewModel.perform(DiffAction.ShowTalks(isShown = false))
+            val _ = viewModel.state.first { !it.display.showsTalks }
+
+            assertEquals(
+                false,
+                viewModel(listOf("b.kt"))
+                    .loaded()
+                    .display.showsTalks,
+            )
+        }
+
     @Test
     fun opensAtInitialTarget() =
         runTest {

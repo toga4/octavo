@@ -76,6 +76,7 @@ class DiffViewModel(
             DiffAction.TargetShown -> mutableState.update { it.copy(target = null) }
             is DiffAction.Reveal -> reveal(action.path, action.gap)
             is DiffAction.SetCodeSize -> setCodeSize(action.size)
+            is DiffAction.ShowTalks -> tasks.runAlongside { settings.update { it.copy(showsTalks = action.isShown) } }
             is NoteAction -> performOnNotes(action)
         }
 
