@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -57,7 +58,7 @@ class TalkScreens {
             onBack = {},
             onOpenDiff = {},
             onPerform = {},
-            actions = MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+            actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             initialTab = tab,
             now = now,
         )

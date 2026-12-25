@@ -48,6 +48,11 @@ private class SpanBuilder {
                 )
             }
 
+            element.isFormula() -> {
+                spans += MarkdownSpan(element.text.trim(), style, formula = readFormula(element))
+                endsWithSpace = false
+            }
+
             element.tag == "video" -> {
                 append("動画を再生", style.copy(url = element.link("src")))
             }
@@ -135,19 +140,19 @@ internal fun List<MarkdownSpan>.joined(): List<MarkdownSpan> =
 
 /** 前後の空白と改行を除く */
 internal fun List<MarkdownSpan>.trimmed(): List<MarkdownSpan> {
-    val spans = dropWhile { it.image == null && it.text.isBlank() }.toMutableList()
+    val spans = dropWhile { it.isText && it.text.isBlank() }.toMutableList()
     spans.trimEnd { it == ' ' || it == '\n' }
     val first = spans.firstOrNull() ?: return emptyList()
-    if (first.image == null) spans[0] = first.copy(text = first.text.trimStart(' ', '\n'))
+    if (first.isText) spans[0] = first.copy(text = first.text.trimStart(' ', '\n'))
     return spans.joined()
 }
 
-private fun MarkdownSpan.continuesTo(next: MarkdownSpan) = style == next.style && image == null && next.image == null
+private fun MarkdownSpan.continuesTo(next: MarkdownSpan) = isText && next.isText && style == next.style
 
 private fun MutableList<MarkdownSpan>.trimEnd(isTrimmed: (Char) -> Boolean) {
     while (isNotEmpty()) {
         val last = removeAt(lastIndex)
-        if (last.image != null) {
+        if (!last.isText) {
             this += last
             return
         }

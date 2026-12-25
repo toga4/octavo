@@ -15,8 +15,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.formula.Formula
+import dev.clomie.octavo.core.formula.MathJaxTest
+import dev.clomie.octavo.installEmbeddedImages
 import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +52,13 @@ class MarkdownScreens {
         installImages { "missing" !in it }
         renderScreen("markdown-images", content = { View(readMarkdown(IMAGES)) })
     }
+
+    /** 文の中の数式・文から分けた数式・画面に収まらない数式・表と引用の中の数式・書き方を誤った数式 */
+    @Test
+    fun formulas() = renderFormulas("markdown-formulas", darkTheme = true)
+
+    @Test
+    fun formulasLight() = renderFormulas("markdown-formulas-light", darkTheme = false)
 
     /** 画面に収まらない表とコード。初めは横に送り、収まるものには切り替えのボタンを出さない */
     @Test
@@ -125,7 +136,7 @@ class MarkdownScreens {
                 OctavoTheme {
                     MarkdownView(
                         blocks,
-                        MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+                        MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                         onToggleTask = if (canUpdate) ({ toggled += it }) else null,
                     )
                 }
@@ -162,13 +173,35 @@ class MarkdownScreens {
         renderScreen(name, darkTheme) { View(blocks, scroll) }
     }
 
+    private fun renderFormulas(
+        name: String,
+        darkTheme: Boolean,
+    ) {
+        val html = Samples.resolve("formulas.html").readText()
+        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(formula = MathJaxTest.MathJax))
+        // 描画の時刻は自分で進めるため、別のスレッドで描く数式を、先に描いておく
+        runBlocking {
+            parseHtml(html).flatMap { it.formulas() }.forEach { actions.formulas.draw(it) }
+        }
+        installEmbeddedImages()
+        renderScreen(name, darkTheme) { View(readMarkdown(html), actions = actions) }
+    }
+
+    private fun HtmlNode.formulas(): List<Formula> =
+        when {
+            this !is HtmlNode.Element -> emptyList()
+            isFormula() -> listOf(readFormula(this))
+            else -> children.flatMap { it.formulas() }
+        }
+
     @Composable
     private fun View(
         blocks: List<MarkdownBlock>,
         scroll: Int = 0,
+        actions: MarkdownActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
     ) = MarkdownView(
         blocks,
-        MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+        actions,
         Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = 14.dp),
     )
 
@@ -179,12 +212,13 @@ class MarkdownScreens {
             }
 
             is HtmlNode.Element -> {
-                if (isHidden() ||
-                    isReplaced()
-                ) {
-                    emptyList()
-                } else {
-                    children.flatMap { it.visibleTexts() }
+                when {
+                    isHidden() || isReplaced() -> emptyList()
+
+                    // `$` は、数式の印なので見せない
+                    isFormula() -> listOf(text.trim().trim('$'))
+
+                    else -> children.flatMap { it.visibleTexts() }
                 }
             }
         }

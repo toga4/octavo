@@ -80,12 +80,17 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.browser)
+            implementation(libs.androidx.concurrent.futures.ktx)
+            implementation(libs.androidx.javascriptengine)
             // 動く GIF を再生する。Android 以外は、最初のコマだけを見せる
             implementation(libs.coil.gif)
             implementation(libs.ktor.client.okhttp)
         }
         jvmTest.dependencies {
             implementation(libs.coil.test)
+            // 端末の代わりに、数式を描く JavaScript を動かす
+            implementation(libs.graaljs)
+            implementation(libs.graaljs.polyglot)
             // Dispatchers.Main の実装
             implementation(libs.kotlinx.coroutines.swing)
         }
@@ -112,20 +117,86 @@ tasks.named("jvmTest") {
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-// 図を描く Mermaid。Maven には新しい版が無いため、npm の配布物から取り出す。
+// 図を描く Mermaid と、数式を描く MathJax。Maven には新しい版が無いため、npm の配布物から取り出す。
 // 版は、Dependabot が上げられるように、npm の形式のファイルに書く
-val mermaid =
-    configurations.create("mermaid") {
-        isCanBeConsumed = false
-    }
-dependencies.addProvider(
-    mermaid.name,
+fun npmVersion(name: String): Provider<String> =
     providers
-        .fileContents(rootProject.layout.projectDirectory.file("config/mermaid/package.json"))
+        .fileContents(rootProject.layout.projectDirectory.file("config/npm/package.json"))
         .asText
-        .map { """"mermaid": "([\d.]+)"""".toRegex().find(it)?.groupValues?.get(1) ?: error("Mermaid の版が無い") }
-        .map { "npm:mermaid:$it@tgz" },
-)
+        .map { """"$name": "([\d.]+)"""".toRegex().find(it)?.groupValues?.get(1) ?: error("$name の版が無い") }
+
+val mermaid = configurations.create("mermaid") { isCanBeConsumed = false }
+val mathJax = configurations.create("mathJax") { isCanBeConsumed = false }
+dependencies {
+    addProvider(mermaid.name, npmVersion("mermaid").map { "npm:mermaid:$it@tgz" })
+    addProvider(mathJax.name, npmVersion("mathjax").map { "npm:mathjax:$it@tgz" })
+    addProvider(
+        mathJax.name,
+        npmVersion("@mathjax/mathjax-newcm-font").map { "@mathjax:mathjax-newcm-font:$it@tgz" },
+    )
+}
+
+/** MathJax の部品のうち、TeX を SVG にするのに要るものを、[scripts] の順に 1 つのファイルにまとめる */
+@CacheableTask
+abstract class BundleMathJax : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val packages: ConfigurableFileCollection
+
+    @get:Input
+    abstract val scripts: ListProperty<String>
+
+    @get:OutputDirectory
+    abstract val directory: DirectoryProperty
+
+    @get:Inject
+    abstract val archives: ArchiveOperations
+
+    @TaskAction
+    fun bundle() {
+        val trees = packages.map { archives.tarTree(it) }
+
+        fun read(path: String): String =
+            trees.firstNotNullOfOrNull { it.matching { include("package/$path") }.singleOrNull() }?.readText()
+                ?: error("MathJax に $path が無い")
+        directory.file("mathjax.js").get().asFile.writeText(scripts.get().joinToString("\n;\n") { read(it) })
+        directory.file("mathjax-LICENSE.txt").get().asFile.writeText(read("LICENSE"))
+    }
+}
+
+val bundleMathJax =
+    tasks.register<BundleMathJax>("bundleMathJax") {
+        description = "MathJax の部品を、アプリに入れる 1 つのファイルにまとめる"
+        packages.from(mathJax)
+        directory = layout.buildDirectory.dir("mathJax")
+        // 前の部品を使う部品を、後に置く
+        scripts.addAll("loader.js", "startup.js", "core.js", "adaptors/liteDOM.js", "input/tex.js")
+        scripts.addAll(
+            listOf("boldsymbol", "braket", "color", "enclose", "cancel", "mathtools")
+                .map { "input/tex/extensions/$it.js" },
+        )
+        scripts.addAll("output/svg.js", "svg.js")
+        // よく使う書体だけを入れる。入れていない文字は、端末の書体で描く
+        scripts.addAll(
+            listOf(
+                "accents",
+                "arrows",
+                "calligraphic",
+                "double-struck",
+                "fraktur",
+                "marrows",
+                "math",
+                "monospace",
+                "mshapes",
+                "sans-serif",
+                "sans-serif-b",
+                "script",
+                "shapes",
+                "symbols",
+                "variants",
+            ).map { "svg/dynamic/$it.js" },
+        )
+    }
 
 interface Archives {
     @get:Inject
@@ -134,7 +205,7 @@ interface Archives {
 
 val commonResources =
     tasks.register<Sync>("prepareCommonResources") {
-        description = "共通のリソースに、Mermaid とそのライセンスを足す"
+        description = "共通のリソースに、Mermaid と MathJax と、そのライセンスを足す"
         val archives = objects.newInstance<Archives>().operations
         from("src/commonMain/composeResources")
         from(mermaid.elements.map { files -> files.map { archives.tarTree(it) } }) {
@@ -142,6 +213,7 @@ val commonResources =
             eachFile { path = "files/diagram/${if (name == "LICENSE") "mermaid-LICENSE.txt" else name}" }
             includeEmptyDirs = false
         }
+        from(bundleMathJax) { into("files/formula") }
         into(layout.buildDirectory.dir("commonResources"))
     }
 

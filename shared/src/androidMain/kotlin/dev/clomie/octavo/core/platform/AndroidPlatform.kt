@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.WebViewDiagramRenderer
@@ -28,6 +29,8 @@ class AndroidPlatform(
     override val fileSystem = FileSystem.SYSTEM
     override val diagramRenderer = WebViewDiagramRenderer
     override val dataDirectory = context.filesDir.toOkioPath()
+
+    override suspend fun openScriptEngine() = SandboxScriptEngine.open(context)
 
     override fun openInBrowser(url: String) {
         val browser = browserPackage()

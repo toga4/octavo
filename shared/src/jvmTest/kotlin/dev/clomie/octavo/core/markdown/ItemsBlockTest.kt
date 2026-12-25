@@ -44,7 +44,7 @@ class ItemsBlockTest {
                         Box(Modifier.testTag("item").background(Color.White)) {
                             MarkdownView(
                                 readMarkdown("""<ul><li class="task-list-item"><input type="checkbox"> 国</li></ul>"""),
-                                MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+                                MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                             )
                         }
                     }

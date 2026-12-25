@@ -1,8 +1,0 @@
-{
-  "name": "octavo-mermaid",
-  "description": "アプリに入れる Mermaid の版。shared/build.gradle.kts が読み、npm の配布物から mermaid.min.js を取り出す",
-  "private": true,
-  "dependencies": {
-    "mermaid": "13.0.0"
-  }
-}

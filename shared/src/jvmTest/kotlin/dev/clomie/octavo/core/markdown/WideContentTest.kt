@@ -68,7 +68,7 @@ class WideContentTest {
                 Box(Modifier.width(WIDTH)) {
                     MarkdownView(
                         readMarkdown(html),
-                        MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null),
+                        MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                     )
                 }
             }

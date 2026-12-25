@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.platform
 
+import dev.clomie.octavo.core.formula.ScriptEngine
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.DiagramRenderer
 import io.ktor.client.engine.HttpClientEngine
@@ -14,6 +15,9 @@ interface Platform {
 
     /** 図を描く部品。無ければ、図の元の文を見せる */
     val diagramRenderer: DiagramRenderer?
+
+    /** 数式を描く JavaScript の環境を開く。開けなければ、[dev.clomie.octavo.core.formula.ScriptException] を投げる */
+    suspend fun openScriptEngine(): ScriptEngine
 
     /** 設定や書きかけのコメントを置くディレクトリ */
     val dataDirectory: Path

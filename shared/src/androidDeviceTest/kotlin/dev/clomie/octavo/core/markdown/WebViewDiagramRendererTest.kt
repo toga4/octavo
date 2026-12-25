@@ -41,7 +41,7 @@ class WebViewDiagramRendererTest {
     @Test
     fun showsDiagramInBody() =
         runComposeUiTest {
-            val actions = MarkdownActions(onCopy = {}, onReload = {}, WebViewDiagramRenderer)
+            val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(WebViewDiagramRenderer))
             val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
             showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
 

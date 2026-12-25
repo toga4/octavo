@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.markdown
 
 import dev.clomie.octavo.core.diff.SyntaxSpan
+import dev.clomie.octavo.core.formula.Formula
 
 /** GitHub が HTML にした Markdown の、1 つのまとまり */
 sealed interface MarkdownBlock {
@@ -94,6 +95,11 @@ sealed interface MarkdownBlock {
         val code: Code,
     ) : MarkdownBlock
 
+    /** 文から分けて、大きく見せる数式 */
+    data class Equation(
+        val formula: Formula,
+    ) : MarkdownBlock
+
     data class CodeLine(
         val text: List<MarkdownSpan>,
         val change: Change? = null,
@@ -118,7 +124,11 @@ data class MarkdownSpan(
     val style: MarkdownStyle = MarkdownStyle(),
     /** 文の中に置く画像。[text] は、画像の説明 */
     val image: MarkdownImage? = null,
-)
+    /** 文の中に置く数式。[text] は、描けないときに見せる元の文 */
+    val formula: Formula? = null,
+) {
+    val isText: Boolean get() = image == null && formula == null
+}
 
 data class MarkdownImage(
     val url: String,

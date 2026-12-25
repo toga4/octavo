@@ -1,8 +1,10 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
@@ -16,6 +18,8 @@ import dev.clomie.octavo.feature.pulls.PullFilter
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.review.ReviewApi
 import dev.clomie.octavo.feature.talk.TalkApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -34,6 +38,11 @@ class AppContainer(
     val talkApi = TalkApi(gitHub)
     val checksApi = ChecksApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
+    val markdownRenderers =
+        MarkdownRenderers(
+            platform.diagramRenderer,
+            FormulaRenderer(CoroutineScope(SupervisorJob()), platform::openScriptEngine),
+        )
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 
     val displaySettings =

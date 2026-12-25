@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.reaction.Reaction
@@ -240,7 +241,7 @@ class TalkScreenTest {
                         performed += it
                         if (it == TalkAction.DraftCleared) state = state.copy(sentTo = null)
                     },
-                    actions = remember { MarkdownActions(onCopy = {}, onReload = {}, diagramRenderer = null) },
+                    actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     modifier = Modifier.background(OctavoTheme.colors.background),
                     now = Now,
                 )

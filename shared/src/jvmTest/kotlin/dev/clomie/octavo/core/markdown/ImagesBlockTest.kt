@@ -130,7 +130,7 @@ class ImagesBlockTest {
     private var isShown by mutableStateOf(true)
 
     private fun ComposeUiTest.show(onReload: () -> Unit) {
-        val actions = MarkdownActions(onCopy = {}, onReload = onReload, diagramRenderer = null)
+        val actions = MarkdownActions(onCopy = {}, onReload = onReload, MarkdownRenderers())
         this@ImagesBlockTest.actions = actions
         setContent {
             OctavoTheme { if (isShown) MarkdownView(readMarkdown("""<img alt="画面" src="$url">"""), actions) }

@@ -32,8 +32,8 @@ import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.github.PullState
-import dev.clomie.octavo.core.markdown.DiagramRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.reaction.ReactionButton
@@ -52,14 +52,14 @@ fun PullRoute(
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
-    diagramRenderer: DiagramRenderer?,
+    markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
     val bodyActions =
-        remember(viewModel, onCopy, diagramRenderer) {
-            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, diagramRenderer)
+        remember(viewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
         }
     PullScreen(
         state = state,
