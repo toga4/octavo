@@ -145,7 +145,7 @@ class TalkScreens {
 
     private companion object {
         /** 初めのコメントの、リアクションのボタンの位置 */
-        const val REACTION_X = 390f
-        const val REACTION_Y = 114f
+        const val REACTION_X = 151f
+        const val REACTION_Y = 183f
     }
 }

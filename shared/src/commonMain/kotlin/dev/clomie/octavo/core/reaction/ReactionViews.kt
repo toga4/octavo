@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,13 +32,12 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 
-/** 付いているリアクションと数。押すと、自分のものを付け外しする。[button] を、その後ろに並べる */
+/** 付いているリアクションと数、付けるリアクションを選ぶボタン。並んでいるものを押すと、自分のものを付け外しする */
 @Composable
-fun ReactionChips(
+fun ReactionRow(
     reactions: Reactions,
     onSet: (ReactionKind, Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    button: @Composable () -> Unit = {},
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -46,7 +48,15 @@ fun ReactionChips(
         reactions.items.forEach { reaction ->
             ReactionChip(reaction, reactions.canReact, onChange = { onSet(reaction.kind, it) })
         }
-        button()
+        if (reactions.canReact) {
+            // 押せる範囲を広げたまま、行の高さを抑える。並ぶものが無ければ、顔の印を本文の左端にそろえる
+            val start = if (reactions.items.isEmpty()) (GlyphSize - ButtonSize) / 2 else 0.dp
+            ReactionButton(
+                reactions,
+                onSet,
+                Modifier.height(ChipHeight).wrapContentHeight(unbounded = true).offset(x = start),
+            )
+        }
     }
 }
 
@@ -66,7 +76,7 @@ private fun ReactionChip(
                 .background(if (reaction.isMine) colors.keyword.copy(alpha = MINE_ALPHA) else Color.Transparent)
                 .border(1.dp, if (reaction.isMine) colors.keyword else colors.line, CircleShape)
                 .toggleable(reaction.isMine, enabled = enabled, onValueChange = onChange)
-                .heightIn(min = 26.dp)
+                .heightIn(min = ChipHeight)
                 .padding(horizontal = 9.dp),
     ) {
         Text(reaction.kind.emoji, fontSize = 12.5.sp)
@@ -80,20 +90,19 @@ private fun ReactionChip(
 
 /** 付けるリアクションを選ぶボタン */
 @Composable
-fun ReactionButton(
+private fun ReactionButton(
     reactions: Reactions,
     onSet: (ReactionKind, Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (!reactions.canReact) return
     var isOpen by remember(reactions.subjectId) { mutableStateOf(false) }
     Box(modifier) {
         GlyphButton(
             Glyph.Smile,
             "リアクションを付ける",
             onClick = { isOpen = true },
-            size = 32.dp,
-            glyphSize = 16.dp,
+            size = ButtonSize,
+            glyphSize = GlyphSize,
             tint = OctavoTheme.colors.subtle,
         )
         DropdownMenu(
@@ -128,3 +137,6 @@ fun ReactionButton(
 }
 
 private const val MINE_ALPHA = 0.16f
+private val ChipHeight = 26.dp
+private val ButtonSize = 32.dp
+private val GlyphSize = 16.dp
