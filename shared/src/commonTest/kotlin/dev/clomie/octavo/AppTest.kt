@@ -235,7 +235,11 @@ abstract class AppTest {
             onNodeWithText("DiffLine.kt:2").performClick()
 
             waitForOne(hasText("    val hanging = 2"))
+            waitForOne(hasContentDescription("差分の中の会話"))
+            // 差分でも、行の下に同じ会話を見せる
+            waitForOne(hasText("定数にしませんか?"))
             onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("すべて 1"))
             waitForOne(hasText("定数にしませんか?"))
         }
 

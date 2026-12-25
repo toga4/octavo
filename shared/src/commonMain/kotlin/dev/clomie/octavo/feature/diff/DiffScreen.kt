@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
@@ -47,29 +49,58 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
 import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.notes.NoteAnchor
+import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberSize
+import dev.clomie.octavo.core.post.rememberWriting
+import dev.clomie.octavo.core.talk.TalkAction
+import dev.clomie.octavo.core.talk.TalkBubble
+import dev.clomie.octavo.core.talk.TalkEditor
+import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.core.talk.TalkViewModel
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 fun DiffRoute(
     viewModel: DiffViewModel,
+    talkViewModel: TalkViewModel,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
 ) {
-    // 画面に戻ったときに読み直さない。読み直すと、読んでいる位置と開いた行が消える
+    // 画面に戻ったときに、差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val talks by talkViewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (state.canMark) talkViewModel.refresh(byUser = false) }
+    val markdownActions =
+        remember(talkViewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { talkViewModel.refresh(byUser = false) }, markdownRenderers)
+        }
     DiffScreen(
         state,
+        talks,
         viewModel::perform,
+        talkViewModel::perform,
+        onReloadTalks = {
+            markdownActions.retry()
+            talkViewModel.refresh(byUser = true)
+        },
         onBack,
         onOpenReview,
         onOpenRecheck,
         onOpenInBrowser,
         onCopy,
+        markdownActions,
         modifier,
     )
 }
@@ -77,13 +108,18 @@ fun DiffRoute(
 @Composable
 fun DiffScreen(
     state: DiffUiState,
+    talks: TalkUiState,
     onPerform: (DiffAction) -> Unit,
+    onPerformTalk: (TalkAction) -> Unit,
+    onReloadTalks: () -> Unit,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    markdownActions: MarkdownActions,
     modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
 ) {
     var panel by rememberSaveable { mutableStateOf<DiffPanel?>(null) }
     // 一覧やコメントを開いて戻ったときに、見ていた位置を保つ
@@ -91,6 +127,7 @@ fun DiffScreen(
     val treeState = rememberFileTreeState()
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
+    val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
     // コメントを保存できてから、書きかけの文を空にする
     val currentOnPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(state.isNoteSaved) {
@@ -98,6 +135,11 @@ fun DiffScreen(
         draft.clearText()
         currentOnPerform(NoteAction.DraftCleared)
     }
+    // 入力欄は 1 つだけ開く。会話への入力欄を開いたら、選んだ行を外す。書きかけのコメントは残る
+    LaunchedEffect(writing.to) {
+        if (writing.to != null) currentOnPerform(NoteAction.ClearSelection)
+    }
+    val codeStyle = rememberCodeMetrics(state.display.codeSize).style
     // パネルは画面の遷移と同じ動きで開閉し、「戻る」の操作でも閉じる
     val layers = remember(panel) { listOfNotNull(DiffLayer.Lines, panel?.let(DiffLayer::Panel)) }
     ScreenNavDisplay(layers, onBack = { panel = null }, modifier) { layer ->
@@ -105,68 +147,85 @@ fun DiffScreen(
             DiffLayer.Lines -> {
                 DiffBody(
                     state,
+                    talks,
                     listState,
                     draft,
+                    writing,
                     onPerform,
+                    onPerformTalk,
+                    onReloadTalks,
                     onBack,
                     onOpenReview,
                     onOpenRecheck,
                     onOpenInBrowser,
                     onCopy,
                     onOpenPanel = { panel = it },
-                )
+                    markdownActions,
+                ) { talk, showsCode, place ->
+                    TalkBubble(talk, showsCode, codeStyle, writing::start, onPerformTalk, markdownActions, now, place)
+                }
             }
 
             is DiffLayer.Panel -> {
-                when (layer.panel) {
-                    DiffPanel.Files -> {
-                        DiffFilesPanel(
-                            state = state,
-                            treeState = treeState,
-                            onSelect = {
-                                onPerform(DiffAction.Show(DiffPosition(it)))
-                                panel = null
-                            },
-                            onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
-                            onClose = { panel = null },
-                        )
-                    }
-
-                    DiffPanel.Notes -> {
-                        NotesPanel(
-                            state.ref.number,
-                            state.orderedNotes,
-                            state.failures,
-                            onPerform,
-                            onCopy,
-                            onClose = { panel = null },
-                        )
-                    }
-                }
+                PanelContent(layer.panel, state, treeState, onPerform, onCopy, onClose = { panel = null })
             }
         }
     }
 }
 
 @Composable
+private fun PanelContent(
+    panel: DiffPanel,
+    state: DiffUiState,
+    treeState: FileTreeState,
+    onPerform: (DiffAction) -> Unit,
+    onCopy: (String) -> Unit,
+    onClose: () -> Unit,
+) = when (panel) {
+    DiffPanel.Files -> {
+        DiffFilesPanel(
+            state = state,
+            treeState = treeState,
+            onSelect = {
+                onPerform(DiffAction.Show(DiffPosition(it)))
+                onClose()
+            },
+            onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
+            onClose = onClose,
+        )
+    }
+
+    DiffPanel.Notes -> {
+        NotesPanel(state.ref.number, state.orderedNotes, state.failures, onPerform, onCopy, onClose)
+    }
+}
+
+@Composable
 private fun DiffBody(
     state: DiffUiState,
+    talks: TalkUiState,
     listState: DiffListState,
     draft: TextFieldState,
+    writing: Writing,
     onPerform: (DiffAction) -> Unit,
+    onPerformTalk: (TalkAction) -> Unit,
+    onReloadTalks: () -> Unit,
     onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
+    markdownActions: MarkdownActions,
+    talkSlot: TalkSlot,
 ) {
-    val anchor = state.selectionAnchor
+    val anchor = state.selectionAnchor.takeIf { writing.to == null }
     // 一覧に戻るたびに、新しい選択を始める。選んだ文字は、入力欄へ入れるために、一覧と入力欄が共有する
     val textSelection = remember { SelectionState() }
-    val editorSize = if (anchor == null) null else rememberEditorSize()
+    val talkEditorSize = writing.rememberSize()
+    val noteEditorSize = if (anchor == null) null else rememberEditorSize()
     // 入力欄を広げている間は、差分を隠す。見ていた位置は listState に残る
-    val showsDiff = editorSize?.isExpanded != true
+    val showsDiff = (talkEditorSize ?: noteEditorSize)?.isExpanded != true
     Column(
         Modifier
             .fillMaxSize()
@@ -177,36 +236,63 @@ private fun DiffBody(
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+        talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
         if (showsDiff) {
             Box(Modifier.weight(1f)) {
-                FileList(state, listState, textSelection, onPerform, onOpenInBrowser, onCopy)
+                FileList(
+                    state,
+                    talks.talks,
+                    writing.to,
+                    listState,
+                    textSelection,
+                    onPerform,
+                    onOpenInBrowser,
+                    onCopy,
+                    talkSlot,
+                )
                 if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-                if (anchor == null) {
+                if (anchor == null && writing.to == null) {
                     DiffToolbar(
                         state,
+                        talks.unresolved?.size,
                         listState,
                         onOpenPanel,
                         onOpenReview = { onOpenReview(state.headCommit) },
+                        onShowTalks = { onPerform(DiffAction.ShowTalks(it)) },
                         Modifier.align(Alignment.BottomEnd),
                     )
                 }
             }
         }
-        if (anchor != null && editorSize != null) {
-            NoteEditor(
-                state.selection?.path.orEmpty(),
-                anchor,
-                draft,
-                editorSize,
-                state.isSavingNote,
-                state.people.takeIf { state.isMine == false },
-                textSelection,
-                rememberCodeMetrics(state.display.codeSize).style,
-                onPerform,
-            )
+        if (talkEditorSize != null) {
+            TalkEditor(talks, writing, talkEditorSize, onSend = {}, onPerformTalk, markdownActions)
+        }
+        if (anchor != null && noteEditorSize != null) {
+            LineNoteEditor(state, anchor, draft, noteEditorSize, textSelection, onPerform)
         }
     }
 }
+
+/** 選んだ行に付ける、自分のコメントの入力欄 */
+@Composable
+private fun LineNoteEditor(
+    state: DiffUiState,
+    anchor: NoteAnchor,
+    draft: TextFieldState,
+    size: EditorSize,
+    textSelection: SelectionState,
+    onPerform: (DiffAction) -> Unit,
+) = NoteEditor(
+    state.selection?.path.orEmpty(),
+    anchor,
+    draft,
+    size,
+    state.isSavingNote,
+    state.people.takeIf { state.isMine == false },
+    textSelection,
+    rememberCodeMetrics(state.display.codeSize).style,
+    onPerform,
+)
 
 /** 差分の上に重ねる画面の並び。先頭は差分で、パネルを開くと、その上に重なる */
 private sealed interface DiffLayer {
@@ -231,7 +317,7 @@ private fun TitleBar(
     onBack: () -> Unit,
     onOpenRecheck: () -> Unit,
 ) {
-    // ほかの人の PR へのコメントは、会話の画面で追える
+    // ほかの人の PR へのコメントは、会話で追える
     val canRecheck = state.isMine == true
     Row(Modifier.padding(end = if (canRecheck) 2.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)

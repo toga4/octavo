@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -24,26 +25,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
-import dev.clomie.octavo.core.notes.NoteBubble
+import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.isTargetOf
 
 @Composable
 internal fun FileList(
     state: DiffUiState,
+    /** PR のすべての会話。まだ読んでいなければ null */
+    talks: List<Talk>?,
+    /** 開いている入力欄の送り先。行を選んで書く、自分のコメントの欄を除く */
+    writingTo: Recipient?,
     listState: DiffListState,
     textSelection: SelectionState,
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    talkSlot: TalkSlot,
 ) {
     val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
-    val sections = remember(state.files, state.openKinds, state.notes) { state.sections() }
+    val sections =
+        remember(state.files, state.openKinds, state.notes, state.isMine, talks, state.display.showsTalks) {
+            state.sections(talks)
+        }
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
     KeepSelectionVisible(state.selection, sections, listState)
+    KeepItemVisible(listState.lazy, sections.indexOfTalk { it.isTargetOf(writingTo) } ?: -1)
     val handles = rememberRangeHandles(listState, state.selection, sections)
+    val rowActions = RowActions(canSelect = state.canMark && writingTo == null, onPerform, onOpenInBrowser, talkSlot)
     val onMove = { edge: SelectionEdge, row: String -> onPerform(NoteAction.MoveSelection(edge, row)) }
     AutoScrollWhileDragging(handles, onMove)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -74,26 +88,33 @@ internal fun FileList(
                                 section = section,
                                 state = state,
                                 layout = section.state.layout(metrics, width, listState, textSelection),
-                                onPerform = onPerform,
-                                onOpenInBrowser = onOpenInBrowser,
+                                actions = rowActions,
                             )
                         }
                     }
                 }
-                // マージのコミットは、ファイルを変えていないことがある
-                if (state.headCommit.isNotEmpty() && state.files.isEmpty()) {
-                    item(key = "empty", contentType = "empty") { EmptyRow() }
-                }
-                if (state.omittedFiles > 0) {
-                    item(key = "omitted", contentType = "omitted") {
-                        DisableSelection {
-                            BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.url) }
-                        }
-                    }
-                }
+                endOfFiles(state, onOpenInBrowser)
             }
         }
         RangeHandleMarks(handles, onStep = { edge, step -> stepSelection(state, edge, step, onMove) })
+    }
+}
+
+/** 並べるファイルが無いときと、並べきれないときの行 */
+private fun LazyListScope.endOfFiles(
+    state: DiffUiState,
+    onOpenInBrowser: (String) -> Unit,
+) {
+    // マージのコミットは、ファイルを変えていないことがある
+    if (state.headCommit.isNotEmpty() && state.files.isEmpty()) {
+        item(key = "empty", contentType = "empty") { EmptyRow() }
+    }
+    if (state.omittedFiles > 0) {
+        item(key = "omitted", contentType = "omitted") {
+            DisableSelection {
+                BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.url) }
+            }
+        }
     }
 }
 
@@ -118,6 +139,7 @@ private fun LazyListScope.fileHeader(
         DisableSelection {
             FileHeader(
                 state = section.state,
+                unresolvedCount = section.unresolvedCount,
                 onClick = { onFold(DiffAction.ToggleFile(path)) },
                 onToggleView = if (canMark) ({ onFold(DiffAction.ToggleViewed(path)) }) else null,
             )
@@ -193,22 +215,23 @@ private fun LazyListScope.fileContent(
     section: DiffSection.File,
     state: DiffUiState,
     layout: FileLayout,
-    onPerform: (DiffAction) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    actions: RowActions,
 ) {
     if (!section.isOpen) return
     val file = section.state
     val path = file.file.path
-    if (section.notes.detached.isNotEmpty()) {
+    if (section.hasDetached) {
         item(key = "detached:$path", contentType = "detached") {
             DisableSelection {
-                DetachedNotes(section.notes.detached, layout, onRemove = { onPerform(NoteAction.Remove(it)) })
+                Column {
+                    Comments(section.talks.detached, section.notes.detached, layout, showsCode = true, actions)
+                }
             }
         }
     }
     if (file.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            DisableSelection { BrowserRow("大きいファイルかバイナリ") { onOpenInBrowser(state.url) } }
+            DisableSelection { BrowserRow("大きいファイルかバイナリ") { actions.onOpenInBrowser(state.url) } }
         }
         return
     }
@@ -225,23 +248,22 @@ private fun LazyListScope.fileContent(
                         } else {
                             Modifier
                         }
-                    val onSelect = { onPerform(NoteAction.SelectLine(path, row)) }
-                    CodeLine(row, layout, index in selected, onSelect.takeIf { state.canMark }, measure)
-                    DisableSelection {
-                        section.notes.byRow[row.key]?.forEach { note ->
-                            NoteBubble(note, { onPerform(NoteAction.Remove(note.id)) }, Modifier.besideGutter(layout))
-                        }
-                    }
+                    val onSelect = { actions.onPerform(NoteAction.SelectLine(path, row)) }
+                    CodeLine(row, layout, index in selected, onSelect.takeIf { actions.canSelect }, measure)
+                    DisableSelection { CommentsBelow(section, row, layout, actions) }
                 }
             }
 
             is DiffRow.Gap -> {
                 DisableSelection {
                     Column {
-                        GapLine(row, file.loadingGap == row.index, layout, { onPerform(DiffAction.Reveal(path, row)) })
-                        section.notes.byRow[row.key]?.forEach { note ->
-                            NoteWithCode(note, layout, onRemove = { onPerform(NoteAction.Remove(note.id)) })
-                        }
+                        GapLine(
+                            row,
+                            file.loadingGap == row.index,
+                            layout,
+                            { actions.onPerform(DiffAction.Reveal(path, row)) },
+                        )
+                        CommentsBelow(section, row, layout, actions)
                     }
                 }
             }
@@ -249,7 +271,7 @@ private fun LazyListScope.fileContent(
     }
 }
 
-/** 入力欄やキーボードで一覧が短くなっても、選んだ行が隠れないように送る */
+/** 入力欄やキーボードで一覧が短くなっても、選んだ行が隠れないように送る。行の下の会話は、長いことがあるため数えない */
 @Composable
 private fun KeepSelectionVisible(
     selection: LineSelection?,
@@ -261,13 +283,13 @@ private fun KeepSelectionVisible(
     val currentSections by rememberUpdatedState(sections)
     LaunchedEffect(selection, lazy) {
         if (selection == null) return@LaunchedEffect
-        snapshotFlow { lazy.layoutInfo.viewportSize.height }.collect {
+        snapshotFlow { lazy.layoutInfo.viewportSize.height to listState.lineHeightOf(selection.last) }.collect {
             // つまみを引いている間は、指の下の行を見ているため、範囲の端の行へ戻さない
             if (listState.drag.edge != null) return@collect
 
             val section = currentSections.findFile(selection.path) ?: return@collect
             val offset = section.offsetOfRow(selection.last) ?: return@collect
-            lazy.showWholeItem(currentSections.indexOfHeader(section) + offset)
+            lazy.showWholeItem(currentSections.indexOfHeader(section) + offset, height = it.second ?: 0)
         }
     }
 }

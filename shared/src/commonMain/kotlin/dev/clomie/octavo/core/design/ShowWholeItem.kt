@@ -6,13 +6,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 
-/** 入力欄やキーボードで一覧が短くなり、[index] の項目の下の端が隠れていたら、見えるまで送る */
-internal suspend fun LazyListState.showWholeItem(index: Int) {
+/**
+ * 入力欄やキーボードで一覧が短くなり、[index] の項目の下の端が隠れていたら、見えるまで送る。
+ *
+ * [height] は、項目の上の端から数えた、見せる高さ。null なら、項目の全体を見せる。
+ */
+internal suspend fun LazyListState.showWholeItem(
+    index: Int,
+    height: Int? = null,
+) {
     if (layoutInfo.visibleItemsInfo.isEmpty()) return
     val item = layoutInfo.visibleItemsInfo.find { it.index == index }
     val bottom = layoutInfo.viewportEndOffset
     when {
-        item != null -> scrollBy((item.offset + item.size - bottom).coerceAtLeast(0).toFloat())
+        item != null -> scrollBy((item.offset + (height ?: item.size) - bottom).coerceAtLeast(0).toFloat())
         index > firstVisibleItemIndex -> scrollToItem(index, -bottom / 2)
     }
 }

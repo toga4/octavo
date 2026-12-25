@@ -53,10 +53,7 @@ class PullsScreens {
         renderScreen(
             "pulls-filter-menu",
             interact = {
-                down(FILTER_X, FILTER_Y)
-                advance(32)
-                up(FILTER_X, FILTER_Y)
-                advance(480)
+                press(FILTER_X, FILTER_Y)
             },
         ) { PullsScreen(filtered, {}, {}, {}, {}, now = now) }
 

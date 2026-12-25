@@ -150,11 +150,13 @@ private fun DiffEntry(
                     initialTarget = route.target,
                 )
             },
+        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
     )
 }
 
@@ -194,11 +196,13 @@ private fun CommitEntry(
                     initialTarget = route.target,
                 )
             },
+        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
     )
 }
 

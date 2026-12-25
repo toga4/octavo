@@ -96,7 +96,8 @@ class LineSelectionTest {
 
     @Test
     fun placesNoteBelowItsLastLine() {
-        val placement = file.content.place(listOf(note(11, listOf("B", "C")), note(11, listOf("b"), DiffSide.Before)))
+        val placement =
+            file.content.placeNotes(listOf(note(11, listOf("B", "C")), note(11, listOf("b"), DiffSide.Before)))
 
         assertEquals(setOf(file.line("C").key, file.line("b").key), placement.byRow.keys)
         assertEquals(emptyList(), placement.detached)
@@ -108,7 +109,7 @@ class LineSelectionTest {
 
         fun keyOf(note: Note) =
             moved.content
-                .place(listOf(note))
+                .placeNotes(listOf(note))
                 .byRow.keys
                 .singleOrNull()
 
@@ -124,7 +125,7 @@ class LineSelectionTest {
         // 省いた所をまたいで並ぶ行は、続いた行ではない
         val split = note(13, listOf("d", "x"))
 
-        val placement = file.content.place(listOf(gone, split))
+        val placement = file.content.placeNotes(listOf(gone, split))
 
         assertEquals(listOf(gone), placement.detached)
         // 並びは見つからないが、行番号が省いた所に入るため、その下に出す

@@ -90,6 +90,50 @@ internal object TalkSamples {
             ),
         ).sortedByDescending { it.updatedAt }
 
+    /** 差分の見本 (`DiffSamples`) の行に付いた会話 */
+    val inDiff =
+        listOf(
+            Talk(
+                id = "outdated",
+                posts = listOf(post(ren, 3.hours, "この行は、もう要らないのでは?")),
+                place = place("DiffLine.kt", 40..41, "    val old = line.copy()", "    draw(old)", line = null),
+                canReply = true,
+                canResolve = true,
+            ),
+            Talk(
+                id = "resolved",
+                posts =
+                    listOf(post(ren, 2.hours, "省略できる引数にしませんか?"), post(me, 1.hours, "呼び出し側で必ず選ばせます。")),
+                place = place("DiffLine.kt", 21..21, "    display: LineDisplay,"),
+                isResolved = true,
+                canReply = true,
+                canResolve = true,
+            ),
+            Talk(
+                id = "line",
+                posts =
+                    listOf(
+                        post(hana, 40.minutes, "選んだ行は、追加か削除かが色で分からなくなりませんか?"),
+                        post(
+                            me,
+                            32.minutes,
+                            "行番号の列の色で分かるようにします。",
+                            Reaction(ReactionKind.ThumbsUp, 1, isMine = false),
+                        ),
+                    ),
+                place = place("DiffLine.kt", 62..62, "    selected -> Palette.mark"),
+                canReply = true,
+                canResolve = true,
+            ),
+            Talk(
+                id = "gap",
+                posts = listOf(post(hana, 20.minutes, "ここも <code>hanging</code> を使えますか?")),
+                place = place("DiffLine.kt", 45..45, "    val indent = line.indent"),
+                canReply = true,
+                canResolve = true,
+            ),
+        )
+
     private fun post(
         author: Actor,
         age: Duration,
@@ -109,5 +153,6 @@ internal object TalkSamples {
         lines: IntRange,
         vararg code: String,
         side: DiffSide = DiffSide.After,
-    ) = TalkPlace(DiffPosition("app/src/ui/diff/$name", side, lines.last), lines, code.toList())
+        line: Int? = lines.last,
+    ) = TalkPlace(DiffPosition("app/src/ui/diff/$name", side, line), lines, code.toList())
 }

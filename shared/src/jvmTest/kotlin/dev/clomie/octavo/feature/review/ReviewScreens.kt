@@ -48,10 +48,7 @@ class ReviewScreens {
     @Test
     fun writing() =
         renderScreen("review-writing", interact = {
-            down(FIELD_X, FIELD_Y)
-            advance(32)
-            up(FIELD_X, FIELD_Y)
-            advance(480)
+            press(FIELD_X, FIELD_Y)
         }) { ReviewScreen(state, {}, {}) }
 
     private fun render(

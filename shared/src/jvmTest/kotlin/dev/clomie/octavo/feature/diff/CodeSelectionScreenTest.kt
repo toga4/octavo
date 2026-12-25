@@ -105,12 +105,14 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
                     listState = list
                     FileList(
                         samples.copy(display = DisplaySettings(lineDisplay)),
+                        talks = emptyList(),
+                        writingTo = null,
                         list,
                         selection,
                         onPerform = {},
                         onOpenInBrowser = {},
                         onCopy = { copied += it },
-                    )
+                    ) { _, _, _ -> }
                 }
             }
         }

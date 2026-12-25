@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,14 +39,19 @@ import dev.clomie.octavo.core.notes.unhanded
 @Composable
 internal fun DiffToolbar(
     state: DiffUiState,
+    /** 未解決の会話の数。まだ読んでいなければ null */
+    unresolvedCount: Int?,
     listState: DiffListState,
     onOpenPanel: (DiffPanel) -> Unit,
     onOpenReview: () -> Unit,
+    onShowTalks: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Toolbar(modifier) {
         FilesButton(state.viewedCount, onClick = { onOpenPanel(DiffPanel.Files) })
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+        // 会話の行は PR 全体の差分で決まるため、途中のコミットの差分には見せない
+        if (state.canMark) TalksButton(unresolvedCount, state.display.showsTalks, onShowTalks)
         // 自分の PR へのコメントは Claude に渡し、ほかの人の PR へのコメントはレビューとして送る
         when (state.isMine) {
             true -> {
@@ -98,6 +104,45 @@ private fun FilesButton(
     ) {
         GlyphIcon(Glyph.Files, "ファイル", size = 16.dp)
         Text(viewedCount, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
+    }
+}
+
+/** 差分の中の会話を、見せるか隠す。隠していても、未解決の数は見せる */
+@Composable
+private fun TalksButton(
+    unresolvedCount: Int?,
+    isShown: Boolean,
+    onShow: (Boolean) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    val tint =
+        when {
+            !isShown || unresolvedCount == null -> colors.subtle
+            unresolvedCount == 0 -> colors.added
+            else -> colors.removed
+        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .toggleable(isShown, role = Role.Switch, onValueChange = onShow)
+                .heightIn(min = 40.dp)
+                .padding(start = 8.dp, end = 12.dp),
+    ) {
+        GlyphIcon(
+            if (isShown) Glyph.Talk else Glyph.TalkOff,
+            "差分の中の会話",
+            size = 16.dp,
+            tint = tint,
+            strokeWidth = 2.2f,
+        )
+        Text(
+            "${unresolvedCount ?: ""}",
+            style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium),
+            color = if (isShown) colors.text else colors.subtle,
+        )
     }
 }
 

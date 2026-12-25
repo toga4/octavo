@@ -1,16 +1,20 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkPlace
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
-class NotePlacementTest {
+class PlacementTest {
     /** 100 行のファイルで、11 行目を消し、51 行目の後ろに 1 行足した差分。省いた所は 0 から 2 の番号を持つ */
     private val file =
         DiffFile(
@@ -43,7 +47,7 @@ class NotePlacementTest {
         val removedSide = note(30, listOf("l30"), DiffSide.Before)
         val last = note(90, listOf("l90"))
 
-        val placement = DiffRows(file).build().place(listOf(before, between, removedSide, last))
+        val placement = DiffRows(file).build().placeNotes(listOf(before, between, removedSide, last))
 
         assertEquals(
             mapOf("gap-0" to listOf(before), "gap-1" to listOf(between, removedSide), "gap-2" to listOf(last)),
@@ -57,7 +61,7 @@ class NotePlacementTest {
         val note = note(20, listOf("l20", "l21"))
 
         val rows = DiffRows(file).build(content, mapOf(1 to Revealed(top = 20, bottom = 0)))
-        val placement = rows.place(listOf(note))
+        val placement = rows.placeNotes(listOf(note))
 
         assertEquals(mapOf("21-20" to listOf(note)), placement.byRow)
     }
@@ -67,7 +71,7 @@ class NotePlacementTest {
         // 差分の中で、書いた時点のコードと違う行になった
         val changed = note(9, listOf("l9", "other"))
 
-        val placement = DiffRows(file).build().place(listOf(changed))
+        val placement = DiffRows(file).build().placeNotes(listOf(changed))
 
         assertEquals(emptyMap(), placement.byRow)
         assertEquals(listOf(changed), placement.detached)
@@ -80,9 +84,9 @@ class NotePlacementTest {
         // 省いた行を一部だけ開いた後で、開いた行から省いた所へ続く行
         val partlyOpen = note(15, listOf("l16", "l17", "l18"))
 
-        val placement = DiffRows(file).build().place(listOf(straddling))
+        val placement = DiffRows(file).build().placeNotes(listOf(straddling))
         val opened =
-            DiffRows(file).build(content, mapOf(1 to Revealed(top = 2, bottom = 0))).place(listOf(partlyOpen))
+            DiffRows(file).build(content, mapOf(1 to Revealed(top = 2, bottom = 0))).placeNotes(listOf(partlyOpen))
 
         assertEquals(mapOf("gap-1" to listOf(straddling)), placement.byRow)
         assertEquals(mapOf("gap-1" to listOf(partlyOpen)), opened.byRow)
@@ -95,7 +99,7 @@ class NotePlacementTest {
         val inFirst = note(7, listOf("l7"))
         val inHunk = note(8, listOf("x8"))
 
-        val placement = DiffRows(file).build().place(listOf(inFirst, inHunk))
+        val placement = DiffRows(file).build().placeNotes(listOf(inFirst, inHunk))
 
         assertEquals(mapOf("gap-0" to listOf(inFirst)), placement.byRow)
         assertEquals(listOf(inHunk), placement.detached)
@@ -107,7 +111,7 @@ class NotePlacementTest {
 
         fun keyOf(note: Note) =
             repeated
-                .place(listOf(note))
+                .placeNotes(listOf(note))
                 .byRow.keys
                 .singleOrNull()
 
@@ -122,7 +126,7 @@ class NotePlacementTest {
         assertEquals(
             "2-2",
             single
-                .place(listOf(note(9, listOf(""))))
+                .placeNotes(listOf(note(9, listOf(""))))
                 .byRow.keys
                 .single(),
         )
@@ -135,14 +139,14 @@ class NotePlacementTest {
         assertEquals(
             "3-3",
             repeated
-                .place(listOf(note(4, listOf("x"))))
+                .placeNotes(listOf(note(4, listOf("x"))))
                 .byRow.keys
                 .single(),
         )
         assertEquals(
             "5-5",
             repeated
-                .place(listOf(note(40, listOf("x"))))
+                .placeNotes(listOf(note(40, listOf("x"))))
                 .byRow.keys
                 .single(),
         )
@@ -152,9 +156,74 @@ class NotePlacementTest {
     fun detachesNoteWithoutCode() {
         val empty = note(9, emptyList())
 
-        val placement = DiffRows(file).build().place(listOf(empty))
+        val placement = DiffRows(file).build().placeNotes(listOf(empty))
 
         assertEquals(listOf(empty), placement.detached)
+    }
+
+    /** 会話は、GitHub が返す今の差分での行番号の行に置く。行が無くなった会話と、ファイル全体への会話は、見出しの下に置く */
+    @Test
+    fun placesTalksByLineNumber() {
+        val added = talk("added", 51)
+        val removed = talk("removed", 11, DiffSide.Before)
+        val hidden = talk("hidden", 20)
+        val outdated = talk("outdated", line = null)
+
+        val placement = DiffRows(file).build().placeTalks(listOf(added, removed, hidden, outdated))
+
+        assertEquals(
+            mapOf("null-51" to listOf(added), "11-null" to listOf(removed), "gap-1" to listOf(hidden)),
+            placement.byRow,
+        )
+        assertEquals(listOf(outdated), placement.detached)
+    }
+
+    /** 隠していても未解決の数は数え、一覧での位置は、見せているときだけ返す */
+    @Test
+    fun findsShownTalk() {
+        val state =
+            DiffUiState(
+                PullRequestRef("toga4", "octavo", 42),
+                files = listOf(DiffFileState(file, DiffRows(file).build())),
+                openKinds = setOf(FileKind.Source),
+            )
+        val talks = listOf(talk("outdated", line = null), talk("line", 8), talk("done", 9).copy(isResolved = true))
+        val shown = state.sections(talks)
+        val hidden = state.copy(display = DisplaySettings(showsTalks = false)).sections(talks)
+        val folded = state.update("a.kt", DiffFileState::toggleOpen).sections(talks)
+
+        // 見出し、行の無い会話、省いた所の次に、8 行目がある
+        assertEquals(listOf(1, 3), listOf("outdated", "line").map { id -> shown.indexOfTalk { it.id == id } })
+        assertEquals(listOf(null, null), listOf(hidden, folded).map { it.indexOfTalk { talk -> talk.id == "line" } })
+        assertEquals(listOf(2, 2, 2), listOf(shown, hidden, folded).map { it.findFile("a.kt")?.unresolvedCount })
+    }
+
+    /** ほかの人の PR に送ったコメントは、GitHub の会話と 2 重に見せない。会話を読めないうちは、送ったコメントを見せる */
+    @Test
+    fun omitsSentNotesShownAsTalks() {
+        val sent = note(20, listOf("l20")).copy(id = 1, isHanded = true)
+        val draft = note(21, listOf("l21")).copy(id = 2)
+        val others =
+            DiffUiState(
+                PullRequestRef("toga4", "octavo", 42),
+                isMine = false,
+                files = listOf(DiffFileState(file, DiffRows(file).build())),
+                openKinds = setOf(FileKind.Source),
+                notes = listOf(sent, draft),
+            )
+
+        fun DiffUiState.shownNotes(talks: List<Talk>?) =
+            sections(talks)
+                .findFile("a.kt")
+                ?.notes
+                ?.byRow
+                ?.values
+                ?.flatten()
+
+        assertEquals(listOf(draft), others.shownNotes(listOf(talk("sent", 20))))
+        assertEquals(listOf(sent, draft), others.shownNotes(talks = null))
+        // 自分の PR のコメントは Claude に渡すだけで、GitHub には無い
+        assertEquals(listOf(sent, draft), others.copy(isMine = true).shownNotes(listOf(talk("other", 20))))
     }
 
     @Test
@@ -162,10 +231,10 @@ class NotePlacementTest {
         val rows = DiffRows(file).build()
         val notes = listOf(note(20, listOf("l20")))
 
-        val placed = rows.place(notes)
+        val placed = rows.placeNotes(notes)
 
-        assertSame(placed, rows.place(notes.toList()))
-        assertNotSame(placed, rows.place(listOf(note(21, listOf("l21")))))
+        assertSame(placed, rows.placeNotes(notes.toList()))
+        assertNotSame(placed, rows.placeNotes(listOf(note(21, listOf("l21")))))
     }
 
     @Test
@@ -180,10 +249,16 @@ class NotePlacementTest {
             )
         val loading = state.copy(files = state.files.map { it.copy(loadingGap = 1, isViewed = true) })
 
-        fun placement(state: DiffUiState) = (state.sections().single() as DiffSection.File).notes
+        fun placement(state: DiffUiState) = (state.sections(emptyList()).single() as DiffSection.File).notes
 
         assertSame(placement(state), placement(loading))
     }
+
+    private fun talk(
+        id: String,
+        line: Int?,
+        side: DiffSide = DiffSide.After,
+    ) = Talk(id, posts = emptyList(), place = TalkPlace(DiffPosition("a.kt", side, line), lines = null, emptyList()))
 
     private fun note(
         start: Int,

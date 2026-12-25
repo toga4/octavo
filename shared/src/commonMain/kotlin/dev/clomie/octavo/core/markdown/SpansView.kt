@@ -54,7 +54,8 @@ internal fun Spans(
     val codeBoxes = rememberInlineCodeBoxes()
     Text(
         text,
-        with(codeBoxes) { modifier.drawBoxes(colors.raised) },
+        // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
+        with(codeBoxes) { modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
         inlineContent = images + rememberInlineFormulas(results, style),
         onTextLayout = codeBoxes::update,
         style = style,

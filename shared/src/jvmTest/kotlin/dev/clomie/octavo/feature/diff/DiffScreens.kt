@@ -1,10 +1,17 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkSamples
+import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 
@@ -73,10 +80,7 @@ class DiffScreens {
     @Test
     fun notesPanelWithoutFailures() =
         renderNotesPanelWithFailures("diff-notes-panel-failures-off") {
-            down(FAILURES_X, HAND_BAR_Y)
-            advance(32)
-            up(FAILURES_X, HAND_BAR_Y)
-            advance(480)
+            press(FAILURES_X, HAND_BAR_Y)
         }
 
     private fun renderNotesPanelWithFailures(
@@ -92,6 +96,35 @@ class DiffScreens {
 
     @Test
     fun notes() = render("diff-notes", state.copy(notes = DiffSamples.notes))
+
+    /** 行の下の会話・解決した会話・行が差分に無い会話・省いた所の行への会話を、自分のコメントと並べる */
+    @Test
+    fun talks() = render("diff-talks", state.copy(notes = DiffSamples.notes), talks = TalkSamples.inDiff)
+
+    @Test
+    fun talksLight() =
+        render("diff-talks-light", state.copy(notes = DiffSamples.notes), darkTheme = false, talks = TalkSamples.inDiff)
+
+    @Test
+    fun talksScroll() =
+        render(
+            "diff-talks-scroll",
+            state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
+            talks = TalkSamples.inDiff,
+        )
+
+    @Test
+    fun talksHidden() =
+        render(
+            "diff-talks-hidden",
+            state.copy(display = DisplaySettings(showsTalks = false)),
+            talks = TalkSamples.inDiff,
+        )
+
+    /** 会話への返信を書いている間は、会話を入力欄の上に見せ、右下の操作を隠す */
+    @Test
+    fun replying() =
+        render("diff-talks-reply", state, talks = TalkSamples.inDiff, interact = { press(REPLY_X, REPLY_Y) })
 
     /** 1 つのコミットの差分。確認済みの印とコメントを付けない */
     @Test
@@ -121,6 +154,15 @@ class DiffScreens {
 
     @Test
     fun othersWithNotes() = render("diff-others-notes", state.copy(isMine = false, notes = DiffSamples.notes))
+
+    /** 送ったコメントは、GitHub の会話だけを見せる */
+    @Test
+    fun othersWithTalks() =
+        render(
+            "diff-others-talks",
+            state.copy(isMine = false, notes = DiffSamples.notes),
+            talks = TalkSamples.inDiff.filter { it.id == "line" },
+        )
 
     @Test
     fun editor() = render("diff-editor", selected(25, 27))
@@ -205,15 +247,7 @@ class DiffScreens {
             advance(160)
         },
     ) {
-        DiffScreen(
-            state,
-            onPerform = {},
-            onBack = {},
-            onOpenReview = {},
-            onOpenRecheck = {},
-            onOpenInBrowser = {},
-            onCopy = {},
-        )
+        Screen(state)
     }
 
     private fun selected(
@@ -247,6 +281,10 @@ class DiffScreens {
         /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
         const val ROW_COLOR_Y = 508f
 
+        /** 初めの会話の「返信」の位置 (dp) */
+        const val REPLY_X = 306f
+        const val REPLY_Y = 210f
+
         /** CI の失敗も渡すかを選ぶ印の位置 (dp) */
         const val FAILURES_X = 40f
         const val HAND_BAR_Y = 880f
@@ -256,15 +294,26 @@ class DiffScreens {
         name: String,
         state: DiffUiState,
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) {
-        DiffScreen(
-            state,
-            onPerform = {},
-            onBack = {},
-            onOpenReview = {},
-            onOpenRecheck = {},
-            onOpenInBrowser = {},
-            onCopy = {},
-        )
-    }
+        talks: List<Talk> = emptyList(),
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) { Screen(state, talks) }
+
+    @Composable
+    private fun Screen(
+        state: DiffUiState,
+        talks: List<Talk> = emptyList(),
+    ) = DiffScreen(
+        state,
+        TalkUiState(state.ref, talks),
+        onPerform = {},
+        onPerformTalk = {},
+        onReloadTalks = {},
+        onBack = {},
+        onOpenReview = {},
+        onOpenRecheck = {},
+        onOpenInBrowser = {},
+        onCopy = {},
+        markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+        now = TalkSamples.now,
+    )
 }

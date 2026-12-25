@@ -121,7 +121,7 @@ class DiffScreenTest : DiffScreenFixture() {
             showDiff()
             val path = state.files[29].file.path
             // ファイルの途中まで進む
-            val sections = state.sections()
+            val sections = state.sections(emptyList())
             list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
             assertEquals(HEADER_TOP, top("Feature30.kt"))
 
@@ -219,7 +219,7 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             val path = state.files[29].file.path
-            val sections = state.sections()
+            val sections = state.sections(emptyList())
             list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
             val before = top("Feature30.kt")
 

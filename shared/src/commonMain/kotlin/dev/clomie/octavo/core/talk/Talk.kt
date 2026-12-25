@@ -30,13 +30,10 @@ data class TalkPlace(
     /** 書いた時点の行 */
     val code: List<String>,
 ) {
-    val label: String
-        get() {
-            val name = position.path.substringAfterLast('/')
-            return when {
-                lines == null -> name
-                lines.first == lines.last -> "$name:${lines.first}"
-                else -> "$name:${lines.first}–${lines.last}"
-            }
-        }
+    /** 書いた時点の行番号。ファイル全体へのコメントでは null */
+    val range: String?
+        get() = lines?.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
+
+    /** ファイルの名前と、書いた時点の行番号 */
+    val label: String get() = listOfNotNull(position.path.substringAfterLast('/'), range).joinToString(":")
 }

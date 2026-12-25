@@ -35,19 +35,13 @@ class IssueScreens {
     @Test
     fun menu() =
         render("issue-menu", issue) {
-            down(BADGE_X, BADGE_Y)
-            advance(32)
-            up(BADGE_X, BADGE_Y)
-            advance(480)
+            press(BADGE_X, BADGE_Y)
         }
 
     @Test
     fun pickingLabels() =
         render("issue-pick-labels", issue) {
-            down(LABELS_X, LABELS_Y)
-            advance(32)
-            up(LABELS_X, LABELS_Y)
-            advance(480)
+            press(LABELS_X, LABELS_Y)
         }
 
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */

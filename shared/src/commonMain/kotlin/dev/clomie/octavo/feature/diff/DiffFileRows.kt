@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -82,6 +83,8 @@ internal fun KindRow(
 @Composable
 internal fun FileHeader(
     state: DiffFileState,
+    /** 未解決の会話の数 */
+    unresolvedCount: Int,
     onClick: () -> Unit,
     /** 確認済みの印を付けられなければ null */
     onToggleView: (() -> Unit)?,
@@ -102,9 +105,22 @@ internal fun FileHeader(
             ) {
                 FileName(state, Modifier.weight(1f))
                 ChangeCount(state.file.additions, state.file.deletions)
+                if (unresolvedCount > 0) UnresolvedCount(unresolvedCount)
             }
             if (onToggleView != null) ViewedCheck(state.isViewed, onToggleView, height = 34.dp)
         }
+    }
+}
+
+@Composable
+private fun UnresolvedCount(count: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "未解決の会話 $count" },
+    ) {
+        GlyphIcon(Glyph.Talk, null, size = 12.dp, tint = OctavoTheme.colors.removed, strokeWidth = 2.6f)
+        Text("$count", style = OctavoTheme.type.label.copy(fontSize = 11.5.sp))
     }
 }
 

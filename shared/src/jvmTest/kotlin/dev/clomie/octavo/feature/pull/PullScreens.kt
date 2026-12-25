@@ -292,16 +292,6 @@ class PullScreens {
     @Test
     fun pickingLabels() = render("pull-pick-labels", green, darkTheme = false, interact = { press(LABELS_X, LABELS_Y) })
 
-    private fun Stage.press(
-        x: Float,
-        y: Float,
-    ) {
-        down(x, y)
-        advance(32)
-        up(x, y)
-        advance(480)
-    }
-
     private fun render(
         name: String,
         pull: Pull,
