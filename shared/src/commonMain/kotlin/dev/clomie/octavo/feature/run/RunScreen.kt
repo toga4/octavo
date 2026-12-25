@@ -112,11 +112,13 @@ fun RunScreen(
                     if (state.artifacts.isNotEmpty()) {
                         item(key = "artifacts") { ListHeading("成果物", state.artifacts.size) }
                         items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
+                            val file = artifact.toFile(state.ref.repository)
                             ArtifactItem(
                                 artifact,
-                                isDownloaded = artifact.id in state.downloaded,
+                                state.downloads[file.key],
                                 now,
-                                onDownload = { onPerform(RunAction.Download(artifact)) },
+                                onDownload = { onPerform(RunAction.Download(file)) },
+                                onCancel = { onPerform(RunAction.CancelDownload(file)) },
                             )
                         }
                     }

@@ -4,16 +4,24 @@ import dev.clomie.octavo.FakePlatform
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.status
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FileDownloaderTest {
     private var location: String? = null
     private val accepted = mutableListOf<String?>()
@@ -33,8 +41,8 @@ class FileDownloaderTest {
         runTest {
             suspend fun nameFor(disposition: String): String {
                 location = "$BLOB?$disposition&sig=a%2Fb%3D"
-                download()
-                val (url, name) = platform.downloaded.last()
+                val _ = download()
+                val (url, name) = platform.downloadService.started.last()
                 // 署名が合わなくなるため、URL を書き換えない
                 assertEquals(location, url)
                 return name
@@ -53,7 +61,7 @@ class FileDownloaderTest {
         runTest {
             location = BLOB
 
-            download(accept = "application/octet-stream")
+            val _ = download(accept = "application/octet-stream")
 
             assertEquals(listOf<String?>("application/octet-stream"), accepted)
         }
@@ -64,17 +72,56 @@ class FileDownloaderTest {
             val error = assertFailsWith<GitHubException> { download() }
 
             assertEquals("Artifact has expired", error.message)
-            assertEquals(emptyList(), platform.downloaded)
+            assertEquals(emptyList(), platform.downloadService.started)
         }
 
-    private suspend fun download(accept: String = GitHubClient.JSON) {
+    /** 保存が終わるまで進み具合を読み、途中でもう一度押しても重ねない */
+    @Test
+    fun followsProgress() =
+        runTest {
+            location = BLOB
+            val service = platform.downloadService
+            service.states[0] = DownloadState.Running(30, total = 100)
+            val downloader = download()
+            advanceTimeBy(1.seconds)
+            assertEquals(DownloadState.Running(30, total = 100), downloader.states.value["screens"])
+
+            downloader.download(FILE)
+            assertEquals(1, service.started.size)
+            service.states[0] = DownloadState.Failed
+            advanceUntilIdle()
+
+            assertEquals(mapOf("screens" to DownloadState.Failed), downloader.states.value)
+            downloader.download(FILE)
+            advanceUntilIdle()
+            assertEquals(mapOf("screens" to DownloadState.Saved), downloader.states.value)
+        }
+
+    @Test
+    fun forgetsCancelledFile() =
+        runTest {
+            location = BLOB
+            val service = platform.downloadService
+            service.states[0] = DownloadState.Running(0, total = null)
+            val downloader = download()
+
+            downloader.cancel("screens")
+            advanceUntilIdle()
+
+            assertEquals(emptyMap(), downloader.states.value)
+            assertNull(service.stateOf(0))
+        }
+
+    private suspend fun TestScope.download(accept: String = GitHubClient.JSON): FileDownloader {
         val session = Session(platform.tokenStore)
         session.restore()
-        FileDownloader(GitHubClient(platform.httpEngine, session), platform)
-            .download(listOf("artifacts", "1", "zip"), "screens.zip", accept)
+        val downloader = FileDownloader(GitHubClient(platform.httpEngine, session), platform.downloadService, this)
+        downloader.download(FILE.copy(accept = accept))
+        return downloader
     }
 
     private companion object {
+        val FILE = RemoteFile("screens", listOf("artifacts", "1", "zip"), "screens.zip")
         const val BLOB = "https://blob.example.com/file"
     }
 }

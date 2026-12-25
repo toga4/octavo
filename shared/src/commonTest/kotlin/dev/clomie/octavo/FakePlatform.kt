@@ -2,6 +2,8 @@ package dev.clomie.octavo
 
 import dev.clomie.octavo.core.formula.ScriptException
 import dev.clomie.octavo.core.github.TokenStore
+import dev.clomie.octavo.core.platform.DownloadService
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.platform.Platform
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
@@ -16,13 +18,11 @@ class FakePlatform(
     override val httpEngine = MockEngine(handler)
     override val tokenStore = FakeTokenStore(token)
     override val fileSystem = FakeFileSystem()
+    override val downloadService = FakeDownloadService()
     override val diagramRenderer = null
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
-
-    /** 保存を頼んだファイルの、URL と名前 */
-    val downloaded = mutableListOf<Pair<String, String>>()
 
     override suspend fun openScriptEngine() = throw ScriptException(UnsupportedOperationException())
 
@@ -34,16 +34,31 @@ class FakePlatform(
         copied += text
     }
 
-    override fun download(
-        url: String,
-        name: String,
-    ) {
-        downloaded += url to name
-    }
-
     override fun opensGitHubLinks() = false
 
     override fun openLinkSettings() = Unit
+}
+
+class FakeDownloadService : DownloadService {
+    /** 保存し始めたファイルの、URL と名前。並んだ順が番号になる */
+    val started = mutableListOf<Pair<String, String>>()
+
+    /** 番号ごとの状態。決めていなければ、すぐに保存し終える */
+    val states = mutableMapOf<Long, DownloadState?>()
+
+    override fun start(
+        url: String,
+        name: String,
+    ): Long {
+        started += url to name
+        return started.lastIndex.toLong()
+    }
+
+    override fun stateOf(id: Long) = if (id in states) states[id] else DownloadState.Saved
+
+    override fun cancel(id: Long) {
+        states[id] = null
+    }
 }
 
 class FakeTokenStore(

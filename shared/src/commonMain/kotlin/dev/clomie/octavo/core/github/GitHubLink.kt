@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.github
 
+import io.ktor.http.decodeURLPart
+
 /** アプリに渡された URL の開き先 */
 sealed interface GitHubLink {
     data class Pull(
@@ -36,6 +38,15 @@ sealed interface GitHubLink {
         val repository: RepositoryRef,
     ) : GitHubLink
 
+    /** リポジトリの Release の一覧 */
+    data class Releases(
+        val repository: RepositoryRef,
+    ) : GitHubLink
+
+    data class Release(
+        val ref: ReleaseRef,
+    ) : GitHubLink
+
     /** GitHub Actions の 1 回の実行 */
     data class Run(
         val ref: RunRef,
@@ -68,7 +79,7 @@ sealed interface GitHubLink {
         }
 
         private fun parse(url: String): GitHubLink? =
-            parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseActions(url)
+            parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseActions(url) ?: parseRelease(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -100,6 +111,12 @@ sealed interface GitHubLink {
             return Actions(RepositoryRef(owner, repo))
         }
 
+        private fun parseRelease(url: String): GitHubLink? {
+            val (owner, repo, tag) = ReleaseUrl.matchEntire(url)?.destructured ?: return null
+            val repository = RepositoryRef(owner, repo)
+            return if (tag.isEmpty()) Releases(repository) else Release(ReleaseRef(repository, tag.decodeURLPart()))
+        }
+
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"
 
@@ -118,6 +135,13 @@ sealed interface GitHubLink {
         private val ActionsUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/actions/?(?:#.*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /** タグの名前は `/` を含むことがある */
+        private val ReleaseUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/releases(?:/tag/([^?#]+?))?/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val RunUrl =

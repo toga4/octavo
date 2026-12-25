@@ -54,6 +54,7 @@ internal fun RunEntry(
                     route.ref,
                     container.runApi,
                     container.actionsApi,
+                    container.downloader,
                     container.causeApi,
                     container.checksApi,
                     route.attempt,

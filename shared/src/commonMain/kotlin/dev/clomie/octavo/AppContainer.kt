@@ -75,7 +75,8 @@ class AppContainer(
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
-    val runApi = RunApi(gitHub, FileDownloader(gitHub, platform))
+    val runApi = RunApi(gitHub)
+    val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val markdownRenderers =
