@@ -76,13 +76,6 @@ class TimelineApi(
             .chunked(MAX_ISSUES)
             .fold(emptyMap()) { statuses, ids -> statuses + gitHub.issueStatuses(ids) }
 
-    /** マージした PR には、マージと同時に閉じた出来事も付く */
-    private fun List<ActivityNode>.withoutClosingByMerge(): List<ActivityNode> {
-        if (none { it.type == "MergedEvent" }) return this
-        val closing = lastOrNull { it.type == "ClosedEvent" }
-        return filter { it !== closing }
-    }
-
     /** GitHub が畳んで見せるコメントは null にする */
     private fun ActivityNode.toEntry(
         ref: ItemRef,
@@ -146,6 +139,13 @@ class TimelineApi(
         /** 1 度に状態を読む Issue の数。GitHub は、これより多い ID を受け付けない */
         const val MAX_ISSUES = 100
     }
+}
+
+/** マージした PR には、マージと同時に閉じた出来事も付く */
+internal fun List<ActivityNode>.withoutClosingByMerge(): List<ActivityNode> {
+    if (none { it.type == "MergedEvent" }) return this
+    val closing = lastOrNull { it.type == "ClosedEvent" }
+    return filter { it !== closing }
 }
 
 data class ActivityList(

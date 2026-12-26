@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.timeline
 
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.post.PostNode
@@ -32,6 +33,8 @@ internal class ActivityType(
     companion object {
         private val WordStart = Regex("(?<=[a-z0-9])(?=[A-Z])")
 
+        /** コメントとレビュー */
+        private const val WRITTEN = "id createdAt actor: author { ${ActorNode.FIELDS} }"
         private const val LABEL = "label { ${LabelNode.NODE_FIELDS} }"
         private const val ASSIGNEE =
             "person: assignee { ${ActorNode.PERSON_FIELDS} ... on Organization { login avatarUrl(size: 64) } }"
@@ -127,11 +130,7 @@ internal class ActivityType(
                         Change(ActivityKind.Commit, value = it.messageHeadline, commit = RelatedCommit(it.oid, null))
                     }
                 },
-                ActivityType(
-                    "PullRequestReview",
-                    common = "id createdAt actor: author { ${ActorNode.FIELDS} } reviewState: state",
-                    read = ActivityNode::toReview,
-                ),
+                ActivityType("PullRequestReview", "reviewState: state", WRITTEN, ActivityNode::toReview),
                 ActivityType("ReviewRequestedEvent", REVIEWER) { it.toPeople(ActivityKind.ReviewRequested) },
                 ActivityType("ReviewRequestRemovedEvent", REVIEWER) { it.toPeople(ActivityKind.ReviewRequestRemoved) },
                 ActivityType("ReviewDismissedEvent", "review { author { ${ActorNode.FIELDS} } }") {
@@ -181,6 +180,32 @@ internal class ActivityType(
 
         /** 出来事と並べて読むコメント。[ActivityNode.comment] から読むため、出来事にはしない */
         val Comment = ActivityType("IssueComment", common = PostNode.FIELDS, read = { null })
+
+        /** 書いた文を読む、コメントとレビュー */
+        val Written =
+            listOf(
+                ActivityType("IssueComment", "text: bodyText", WRITTEN) { null },
+                ActivityType(
+                    "PullRequestReview",
+                    "reviewState: state text: bodyText " +
+                        "remarks: comments(first: 1) { ${Nodes.PAGE_INFO} nodes { text: bodyText } }",
+                    WRITTEN,
+                    ActivityNode::toReview,
+                ),
+            )
+
+        /** 起きると通知が届く出来事 */
+        val Notifying =
+            setOf(
+                "AssignedEvent",
+                "ReopenedEvent",
+                "ClosedEvent",
+                "MergedEvent",
+                "ReadyForReviewEvent",
+                "ReviewRequestedEvent",
+                "PullRequestCommit",
+                "HeadRefForcePushedEvent",
+            )
 
         private fun issue(name: String) = "item: $name { ${ItemNode.ISSUE_FIELDS} }"
     }

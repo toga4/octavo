@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
+import dev.clomie.octavo.core.timeline.LatestApi
 import dev.clomie.octavo.core.timeline.TimelineApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
@@ -124,7 +125,7 @@ class AppContainer(
     val peopleApi = PeopleApi(gitHub)
     val issueChoiceApis = IssueChoiceApis(AssigneeApi(gitHub), labelApi, OriginalApi(gitHub), peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
-    val inboxApi = InboxApi(gitHub, referenceApi)
+    val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =
         MarkdownRenderers(
             platform.diagramRenderer,

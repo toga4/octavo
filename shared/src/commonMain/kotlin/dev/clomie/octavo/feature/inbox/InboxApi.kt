@@ -9,6 +9,9 @@ import dev.clomie.octavo.core.github.patch
 import dev.clomie.octavo.core.github.put
 import dev.clomie.octavo.core.markdown.MarkdownReference
 import dev.clomie.octavo.core.markdown.ReferenceReader
+import dev.clomie.octavo.core.timeline.LatestApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +22,7 @@ import kotlin.time.Instant
 class InboxApi(
     private val gitHub: GitHubClient,
     private val references: ReferenceReader,
+    private val latest: LatestApi,
 ) {
     /**
      * 完了にしていない通知を、既読も含めて読む。
@@ -37,18 +41,24 @@ class InboxApi(
         return Inbox(items.distinctBy { it.id }, isCut = true)
     }
 
-    /** 指すものの状態と、詳しい場所を読む。読めなかったものは、結果に含めない */
-    suspend fun details(items: List<InboxItem>): Map<String, SubjectDetail> {
-        val threads = items.associateWith { it.subject.reference() }
-        val found = references.read(threads.values.filterNotNull().toSet())
-        return buildMap {
-            for ((item, reference) in threads) {
-                val look = reference?.let { found[it] }?.look
-                val url = if (item.subject.kind == SubjectKind.Release) releaseUrl(item.subject) else null
-                if (look != null || url != null) put(item.id, SubjectDetail(look, url))
+    /** 指すものの状態・詳しい場所・最後に起きたことを読む。読めなかったものは、結果に含めない */
+    suspend fun details(items: List<InboxItem>): Map<String, SubjectDetail> =
+        coroutineScope {
+            val threads = items.associateWith { it.subject.reference() }
+            val notified =
+                buildMap { for ((item, reference) in threads) if (reference != null) put(reference, item.updatedAt) }
+            val found = async { references.read(notified.keys) }
+            // 読めなければ、届いた理由だけを見せる
+            val events = async { optional { latest.read(notified) }.orEmpty() }
+            buildMap {
+                for ((item, reference) in threads) {
+                    val look = reference?.let { found.await()[it] }?.look
+                    val url = if (item.subject.kind == SubjectKind.Release) releaseUrl(item.subject) else null
+                    val event = reference?.let { events.await()[it] }
+                    if (look != null || url != null || event != null) put(item.id, SubjectDetail(look, url, event))
+                }
             }
         }
-    }
 
     suspend fun markRead(id: String) = gitHub.patch("notifications", "threads", id)
 

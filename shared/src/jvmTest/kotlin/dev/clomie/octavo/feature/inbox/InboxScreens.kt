@@ -9,11 +9,15 @@ import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.timeline.ActivityKind
+import dev.clomie.octavo.core.timeline.Change
+import dev.clomie.octavo.core.timeline.LatestEvent
 import dev.clomie.octavo.renderScreen
 import kotlin.math.sign
 import kotlin.test.Test
@@ -114,7 +118,13 @@ class InboxScreens {
             repository: RepositoryRef = RepositoryRef("nagi", "web"),
         ) = InboxItem("$id", InboxSubject(repository, kind, title, id.toLong(), ""), reason, isUnread, NOW - age)
 
-        fun pull(state: PullState) = SubjectDetail({ StateLook(state.name, state.glyph, state.color(it)) })
+        val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
+        val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
+
+        fun pull(
+            state: PullState,
+            latest: LatestEvent,
+        ) = SubjectDetail({ StateLook(state.name, state.glyph, state.color(it)) }, latest = latest)
 
         val state =
             InboxUiState(
@@ -146,10 +156,26 @@ class InboxScreens {
                 ),
                 details =
                     mapOf(
-                        "1" to pull(PullState.Open),
-                        "2" to pull(PullState.Draft),
-                        "3" to SubjectDetail(IssueStatus.of("CLOSED", "COMPLETED")::look),
-                        "6" to pull(PullState.Merged),
+                        "1" to
+                            pull(
+                                PullState.Open,
+                                LatestEvent(
+                                    ren,
+                                    Change(ActivityKind.ReviewRequested, people = listOf(hana)),
+                                    text = null,
+                                ),
+                            ),
+                        "2" to
+                            pull(
+                                PullState.Draft,
+                                LatestEvent(hana, null, "区切りの無い長い単語は、途中で折り返しますか? 画面の幅を超えると、右端が見えなくなります。"),
+                            ),
+                        "3" to
+                            SubjectDetail(
+                                IssueStatus.of("CLOSED", "COMPLETED")::look,
+                                latest = LatestEvent(ren, Change(ActivityKind.Completed), text = null),
+                            ),
+                        "6" to pull(PullState.Merged, LatestEvent(ren, Change(ActivityKind.Approved), "良さそうです")),
                     ),
             )
     }

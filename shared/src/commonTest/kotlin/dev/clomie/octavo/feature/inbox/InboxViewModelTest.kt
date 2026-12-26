@@ -3,7 +3,9 @@ package dev.clomie.octavo.feature.inbox
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.reference.ReferenceApi
+import dev.clomie.octavo.core.timeline.LatestApi
 import dev.clomie.octavo.fakeRestGitHub
+import dev.clomie.octavo.nodes
 import dev.clomie.octavo.status
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
@@ -275,7 +277,7 @@ class InboxViewModelTest : ViewModelTest() {
             assertEquals("something_new", reasonLabel(items.last().reason))
         }
 
-    /** 見えた行の状態と、リリースのタグを読む */
+    /** 見えた行の状態・通知が届いたきっかけ・リリースのタグを読む */
     @Test
     fun readsDetails() =
         runTest {
@@ -293,6 +295,7 @@ class InboxViewModelTest : ViewModelTest() {
             val details = viewModel.state.value.details
             assertEquals(setOf("42", "4"), details.keys)
             assertEquals("https://github.com/nagi/web/releases/tag/v1", details["4"]?.url)
+            assertEquals("直しました", details["42"]?.latest?.describe())
         }
 
     private fun InboxViewModel.ids() = state.value.items.map { it.id }
@@ -306,7 +309,7 @@ class InboxViewModelTest : ViewModelTest() {
                 val path = request.url.encodedPath
                 when {
                     path == "/graphql" -> {
-                        respond(PULL)
+                        respond(if ("timelineItems(" in body) LATEST else PULL)
                     }
 
                     path.endsWith("/releases/4000") -> {
@@ -342,7 +345,7 @@ class InboxViewModelTest : ViewModelTest() {
             object : Clock {
                 override fun now() = now
             }
-        val viewModel = InboxViewModel(InboxApi(gitHub, ReferenceApi(gitHub)), clock)
+        val viewModel = InboxViewModel(InboxApi(gitHub, ReferenceApi(gitHub), LatestApi(gitHub)), clock)
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel
@@ -351,5 +354,9 @@ class InboxViewModelTest : ViewModelTest() {
     private companion object {
         const val PULL = """{"data": {"repository0": {"item42": {"id": "a", "title": "折り返す",
             "pullState": "MERGED", "isDraft": false}}}}"""
+        val LATEST =
+            """{"data": {"repository0": {"item42": {"timelineItems": ${nodes(
+                """{"__typename": "IssueComment", "id": "c", "createdAt": "2026-12-26T00:00:00Z", "text": "直しました"}""",
+            )}}}}}"""
     }
 }
