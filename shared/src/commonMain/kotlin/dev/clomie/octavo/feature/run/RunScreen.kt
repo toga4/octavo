@@ -111,12 +111,11 @@ fun RunScreen(
                     if (graph != null) {
                         item(key = "jobs") { JobsHeading(graph, run, state.showsGraph, now, openLog, onPerform) }
                     }
-                    if (graph != null && state.showsGraph) {
-                        item(key = "graph") { JobGraphItem(graph, now, openLog) }
-                    } else {
-                        items(run.jobs, key = { "job:${it.ref.id}" }) {
-                            ListedJob(state, run, it, now, onPerform, onOpen)
-                        }
+                    val showsGraph = graph != null && state.showsGraph
+                    if (showsGraph) item(key = "graph") { JobGraphItem(graph, now, openLog) }
+                    // 図の行には原因を続けられないため、失敗したジョブだけを図の下に並べる
+                    items(if (showsGraph) run.failed else run.jobs, key = { "job:${it.ref.id}" }) {
+                        ListedJob(state, run, it, now, onPerform, onOpen)
                     }
                     if (state.notices.isNotEmpty()) {
                         item(key = "notices") { ListHeading("注意", state.notices.size) }
