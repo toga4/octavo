@@ -26,6 +26,11 @@ class LoginViewModel(
         viewModelScope.launch { session.restore() }
     }
 
+    /** 権限を足すためのログインをやめ、今のログインを続ける */
+    fun cancel() {
+        viewModelScope.launch { session.keepScopes() }
+    }
+
     fun start() {
         mutableState.value = LoginUiState.Requesting
         viewModelScope.launch {

@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.design.FullScreenDialog
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.feature.login.LoginRoute
@@ -53,11 +54,28 @@ fun App(
                     ScreenScope {
                         CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
                     }
+                    if (current.needsScopes) AddScopesDialog(container)
                 }
             }
         }
     }
 }
+
+/** 権限を足すためのログイン。見ていた画面に重ね、終わったらそのまま続けられるようにする */
+@Composable
+private fun AddScopesDialog(container: AppContainer) =
+    ScreenScope {
+        val viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) }
+        FullScreenDialog(onClose = viewModel::cancel) {
+            LoginRoute(
+                viewModel,
+                cause = null,
+                onCopy = container.platform::copyText,
+                onOpen = container.platform::openInBrowser,
+                isAddingScopes = true,
+            )
+        }
+    }
 
 /** [content] を表示しなくなったら、その中で作った ViewModel を破棄する。ログインし直したときに、前の状態を使わない */
 @Composable

@@ -9,6 +9,8 @@ import kotlin.time.Instant
 
 /** 利用者か organization のページ */
 data class Profile(
+    /** GraphQL の node ID */
+    val id: String,
     val actor: Actor,
     /** 本人が登録した名前 */
     val name: String?,
@@ -24,6 +26,16 @@ data class Profile(
     val isFollowed: Boolean = false,
 ) {
     val isOrganization: Boolean get() = crowd is Crowd.Members
+
+    /** フォローするか、フォローをやめた後のページ */
+    internal fun followed(isOn: Boolean): Profile {
+        if (isOn == isFollowed) return this
+        val change = if (isOn) 1 else -1
+        return copy(
+            isFollowed = isOn,
+            crowd = if (crowd is Crowd.Follows) crowd.copy(followers = crowd.followers + change) else crowd,
+        )
+    }
 
     internal val tabs: List<ProfileTab>
         get() = ProfileTab.entries.filter { !isOrganization || it != ProfileTab.Stars }

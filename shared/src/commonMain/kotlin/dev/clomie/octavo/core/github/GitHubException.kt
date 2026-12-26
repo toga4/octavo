@@ -19,9 +19,12 @@ sealed class GitHubException(
     ) : GitHubException(message)
 
     /** GitHub が、成功した応答の中でエラーを返した。[message] は GitHub が返した文をそのまま持つ */
-    class Refused(
+    open class Refused(
         message: String,
     ) : GitHubException(message)
+
+    /** 頼んだことをする権限が、トークンに無い。アプリが頼む権限を増やす前に、ログインしていた */
+    class MissingScope : Refused("GitHub での許可が足りない")
 
     /** GitHub が、頼んだことを受け付けたが、待っている間に終えなかった。後から終わることがある */
     class Unfinished : GitHubException("GitHub の処理がまだ終わらない")

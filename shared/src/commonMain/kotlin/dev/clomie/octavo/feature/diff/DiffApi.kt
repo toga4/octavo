@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.fileLines
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope

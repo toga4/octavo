@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -31,20 +32,116 @@ abstract class ProfileAppTest {
             val body = request.body.toByteArray().decodeToString()
             respond(
                 when {
-                    request.url.encodedPath != "/graphql" -> """{"email": null}"""
-                    "defaultBranchRef" in body -> """{"data": {"repository": null}}"""
-                    "viewer { __typename" in body -> profileResponse("toga4", root = "viewer")
-                    """"login":"nagi"""" in body -> ORGANIZATION_RESPONSE
-                    "repositoryOwner" in body -> profileResponse()
-                    "starredRepositories(" in body -> STARS
-                    "contributionCalendar" in body -> calendarResponse("2026-12-20" to 3)
-                    "restrictedContributionsCount" in body -> monthResponse()
-                    "followers(first: 50" in body -> peopleResponse("""{"login": "tanuki", "name": "たぬき"}""")
-                    "viewerPermission" in body -> REPOSITORY
-                    else -> """{"data": {"search": ${found()}}}"""
+                    request.url.encodedPath == "/login/device/code" -> {
+                        CODE
+                    }
+
+                    request.url.encodedPath == "/login/oauth/access_token" -> {
+                        answer
+                    }
+
+                    request.url.encodedPath != "/graphql" -> {
+                        """{"email": null}"""
+                    }
+
+                    "followUser" in body -> {
+                        followed(request.headers["Authorization"])
+                    }
+
+                    "defaultBranchRef" in body -> {
+                        """{"data": {"repository": null}}"""
+                    }
+
+                    "viewer { __typename" in body -> {
+                        profileResponse("toga4", root = "viewer")
+                    }
+
+                    """"login":"nagi"""" in body -> {
+                        ORGANIZATION_RESPONSE
+                    }
+
+                    "repositoryOwner" in body -> {
+                        profileResponse()
+                    }
+
+                    "starredRepositories(" in body -> {
+                        STARS
+                    }
+
+                    "contributionCalendar" in body -> {
+                        calendarResponse("2026-12-20" to 3)
+                    }
+
+                    "restrictedContributionsCount" in body -> {
+                        monthResponse()
+                    }
+
+                    "followers(first: 50" in body -> {
+                        peopleResponse("""{"login": "tanuki", "name": "たぬき"}""")
+                    }
+
+                    "viewerPermission" in body -> {
+                        REPOSITORY
+                    }
+
+                    else -> {
+                        """{"data": {"search": ${found()}}}"""
+                    }
                 },
             )
         }
+
+    /** GitHub の画面でコードを入力した利用者の答え */
+    private var answer = """{"error": "authorization_pending"}"""
+
+    /** 前の版でログインしたトークンには、フォローの権限が無い。許可を足すと、見ていた画面で、押した操作が続く */
+    @Test
+    fun continuesAfterAddingScopes() =
+        runComposeUiTest {
+            openProfile()
+
+            onNodeWithText("フォロー").performClick()
+            waitForOne(hasText("ABCD-1234"))
+            onNodeWithText("コピーして GitHub へ").performClick()
+            assertEquals(listOf("ABCD-1234"), platform.copied)
+            assertEquals(listOf("https://github.com/login/device"), platform.opened)
+            answer = """{"access_token": "token-2"}"""
+
+            waitForOne(hasText("フォロー中"))
+            onNodeWithText("ABCD-1234").assertDoesNotExist()
+            assertEquals("token-2", platform.tokenStore.token)
+        }
+
+    /** 許可を足さずに閉じたら、今のログインを残して、見ていた画面に戻る */
+    @Test
+    fun keepsLoginWithoutNewScopes() =
+        runComposeUiTest {
+            openProfile()
+            onNodeWithText("フォロー").performClick()
+            waitForOne(hasText("ABCD-1234"))
+
+            onNodeWithContentDescription("閉じる").performClick()
+
+            waitForOne(hasText("GitHub での許可が足りない"))
+            onNodeWithText("ABCD-1234").assertDoesNotExist()
+            onNodeWithText("フォロー").assertExists()
+            assertEquals("token-1", platform.tokenStore.token)
+        }
+
+    /** `token-1` には、フォローの権限が無い */
+    private fun followed(authorization: String?): String =
+        when (authorization) {
+            "Bearer token-2" -> """{"data": {"followUser": {"clientMutationId": null}}}"""
+            else -> MISSING_SCOPE
+        }
+
+    private fun ComposeUiTest.openProfile() {
+        val container = AppContainer(platform)
+        showApp(container)
+        waitForOne(hasContentDescription("自分"))
+        container.openLink("https://github.com/hana-k")
+        waitForOne(hasText("フォロー"))
+    }
 
     /** リポジトリの持ち主のページを開き、紹介の中の @ の付いた名前から、organization のページへ移る */
     @Test
@@ -138,6 +235,10 @@ abstract class ProfileAppTest {
         val VerticalScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         val STARS =
             """{"data": {"user": {"starredRepositories": ${nodes(repositorySummaryNode("tanuki/tiles"))}}}}"""
+        const val CODE = """{"device_code": "d", "user_code": "ABCD-1234",
+            "verification_uri": "https://github.com/login/device", "interval": 1}"""
+        const val MISSING_SCOPE = """{"data": {"followUser": null},
+            "errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
         const val REPOSITORY = """{"data": {"repository": {"name": "wrap", "viewerPermission": "READ",
             "isArchived": false, "owner": {"__typename": "User", "login": "hana-k", "avatarUrl": "https://a/h"}}}}"""
     }

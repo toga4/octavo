@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -23,6 +24,9 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest : ViewModelTest() {
     private val asked = mutableListOf<String>()
+
+    /** フォローの付け外しに送った mutation の名前と、対象の ID */
+    private val follows = mutableListOf<Pair<String, String>>()
 
     @Test
     fun showsUser() =
@@ -125,6 +129,41 @@ class ProfileViewModelTest : ViewModelTest() {
             assertEquals("https://github.com/no-such-name", state.url(ProfileTab.Overview))
         }
 
+    @Test
+    fun followsAndUnfollows() =
+        runTest {
+            val viewModel = loadedViewModel("hana-k") { profileResponse() }
+
+            viewModel.setFollowed(true)
+            advanceUntilIdle()
+            val followed = assertNotNull(viewModel.state.value.profile)
+            assertTrue(followed.isFollowed)
+            assertEquals(Crowd.Follows(followers = 1201, following = 8), followed.crowd)
+
+            viewModel.setFollowed(false)
+            advanceUntilIdle()
+            val left = assertNotNull(viewModel.state.value.profile)
+            assertFalse(left.isFollowed)
+            assertEquals(Crowd.Follows(followers = 1200, following = 8), left.crowd)
+            assertEquals(listOf("followUser" to "U_1", "unfollowUser" to "U_1"), follows)
+        }
+
+    @Test
+    fun followsOrganization() =
+        runTest {
+            val viewModel = loadedViewModel("nagi") { ORGANIZATION_RESPONSE }
+
+            viewModel.setFollowed(true)
+            advanceUntilIdle()
+
+            assertEquals(
+                true,
+                viewModel.state.value.profile
+                    ?.isFollowed,
+            )
+            assertEquals(listOf("followOrganization" to "O_1"), follows)
+        }
+
     /** 読み直しに失敗しても、見せていた内容を消さない */
     @Test
     fun keepsPageOnFailure() =
@@ -147,11 +186,17 @@ class ProfileViewModelTest : ViewModelTest() {
         login: String?,
         isReadmePrivate: Boolean = false,
         page: () -> String,
-    ): ProfileUiState {
+    ): ProfileUiState = loadedViewModel(login, isReadmePrivate, page).state.value
+
+    private suspend fun TestScope.loadedViewModel(
+        login: String?,
+        isReadmePrivate: Boolean = false,
+        page: () -> String,
+    ): ProfileViewModel {
         val viewModel = viewModel(login, isReadmePrivate, page)
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
-        return viewModel.state.value
+        return viewModel
     }
 
     private suspend fun viewModel(
@@ -164,7 +209,14 @@ class ProfileViewModelTest : ViewModelTest() {
             fakeRestGitHub { request, body ->
                 val path = request.url.encodedPath
                 asked += path + body
+                val follow = Follow.find(body)?.destructured
                 when {
+                    follow != null -> {
+                        val (name, id) = follow
+                        follows += name to id
+                        respond("""{"data": {"$name": {}}}""")
+                    }
+
                     "defaultBranchRef" in body -> {
                         respond(head(isReadmePrivate))
                     }
@@ -184,6 +236,10 @@ class ProfileViewModelTest : ViewModelTest() {
                 }
             }
         return ProfileViewModel(login, ProfileApi(gitHub, DocumentApi(gitHub, testDispatcher())))
+    }
+
+    private companion object {
+        val Follow = Regex("""(\w*follow\w*)\(input: .*"(?:userId|organizationId)":"(\w+)"""", RegexOption.IGNORE_CASE)
     }
 
     private fun head(isPrivate: Boolean) =

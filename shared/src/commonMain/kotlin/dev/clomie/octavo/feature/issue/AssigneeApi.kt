@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.matches
 import kotlinx.serialization.Serializable

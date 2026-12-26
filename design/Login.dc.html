@@ -20,16 +20,18 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </helmet>
 <div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
 
+<sc-if value="{{adds}}" hint-placeholder-val="{{false}}"><a href="ProfileOrganization.dc.html" aria-label="閉じる" style="position: absolute; top: 0; right: 0; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: var(--rs)"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></sc-if>
 <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 0 28px">
 <div style="display: flex; align-items: center; gap: 12px"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 48 48" style="flex-shrink: 0"><path fill="var(--tx)" d="M4 6h9v17H4zM14.400 6h9v17h-9zM24.800 6h9v17h-9zM4 25h9v17H4zM14.400 25h9v17h-9zM24.800 25h9v17h-9zM35.200 25h9v17h-9z"></path><path fill="var(--mk)" d="M35.200 6h9v12l-5 5h-4z"></path></svg><h1 style="margin: 0; font-size: 28px; line-height: 1; font-weight: 600; letter-spacing: -0.02em">Octavo</h1></div>
+<sc-if value="{{adds}}" hint-placeholder-val="{{false}}"><div style="font-size: 13.5px">この操作には、GitHub での追加の許可が要る</div></sc-if>
 <div style="font-family: 'M PLUS 1 Code', monospace; font-size: 30px; font-weight: 600; letter-spacing: 0.06em; text-align: center; padding: 18px 0; border-radius: 12px; background: var(--sf)">WDJB-MJHT</div>
 <div><a href="Home.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: var(--tx); color: var(--bg)">コピーして GitHub へ</a>
 </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":412,"height":915}}'>
-class Component extends DCLogic { renderVals() { return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk' }; } }
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"purpose":{"editor":"enum","options":["login","scopes"],"default":"login"},"$preview":{"width":412,"height":915}}'>
+class Component extends DCLogic { renderVals() { return { adds: this.props.purpose === 'scopes', themeClass: this.props.theme === 'light' ? 'lt' : 'dk' }; } }
 </script>
 </body>
 </html>

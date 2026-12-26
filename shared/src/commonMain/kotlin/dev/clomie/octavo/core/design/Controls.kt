@@ -94,6 +94,7 @@ fun OutlinedPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    minHeight: Dp = 42.dp,
     contentPadding: Dp = PillPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -104,6 +105,7 @@ fun OutlinedPillButton(
         enabled = enabled,
         color = Color.Transparent,
         contentColor = colors.text,
+        minHeight = minHeight,
         contentPadding = contentPadding,
         content = content,
     )
