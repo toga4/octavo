@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.settings
 
+import dev.clomie.octavo.core.design.CodeThemes
 import kotlinx.serialization.Serializable
 
 /** 画面の見せ方の設定 */
@@ -17,6 +18,8 @@ data class DisplaySettings(
     val fileDisplay: LineDisplay = LineDisplay.Wrap,
     /** Actions の実行のジョブを、流れ図で見せる。最後に選んだ見せ方を、次に開いた実行でも使う */
     val showsJobGraph: Boolean = false,
+    /** コードの配色 */
+    val codeThemes: CodeThemes = CodeThemes(),
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 

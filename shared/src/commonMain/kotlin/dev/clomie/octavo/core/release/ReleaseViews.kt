@@ -28,7 +28,7 @@ fun ReleaseMark(
     val (label, color) =
         when (kind) {
             ReleaseKind.Latest -> "Latest" to colors.added
-            ReleaseKind.Prerelease -> "Pre-release" to colors.keyword
+            ReleaseKind.Prerelease -> "Pre-release" to colors.accent
             ReleaseKind.Draft -> "Draft" to colors.subtle
             ReleaseKind.Published -> return
         }

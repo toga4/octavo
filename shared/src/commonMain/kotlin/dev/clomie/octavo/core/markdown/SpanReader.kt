@@ -117,7 +117,7 @@ internal fun HtmlNode.Element.styleOver(style: MarkdownStyle): MarkdownStyle =
         "code", "tt", "kbd", "samp" -> style.copy(isCode = true)
         "sup" -> style.copy(script = MarkdownStyle.Script.Superscript)
         "sub" -> style.copy(script = MarkdownStyle.Script.Subscript)
-        "span" -> SyntaxClasses.entries.firstOrNull { hasClass(it.key) }?.let { style.copy(syntax = it.value) } ?: style
+        "span" -> readSyntax()?.let { style.copy(syntax = it) } ?: style
         else -> style
     }
 
@@ -172,12 +172,26 @@ private fun MutableList<MarkdownSpan>.trimEnd(isTrimmed: (Char) -> Boolean) {
 
 private val HiddenTags = setOf("input", "script", "source", "style", "svg", "template")
 
-/** GitHub がコードに付ける、色分けの区分 */
-private val SyntaxClasses =
-    mapOf(
-        "pl-c" to SyntaxSpan.Kind.Comment,
-        "pl-k" to SyntaxSpan.Kind.Keyword,
-        "pl-ent" to SyntaxSpan.Kind.Keyword,
-        "pl-c1" to SyntaxSpan.Kind.Type,
-        "pl-en" to SyntaxSpan.Kind.Type,
-    )
+/** GitHub がコードに付けた色分けを、差分と同じ区分にする。色を分けなければ null を返す */
+private fun HtmlNode.Element.readSyntax(): SyntaxSpan.Kind? =
+    when {
+        hasClass("pl-c") -> SyntaxSpan.Kind.Comment
+        hasClass("pl-k") || hasClass("pl-ent") -> SyntaxSpan.Kind.Keyword
+        hasClass("pl-s") -> SyntaxSpan.Kind.String
+        NameClasses.any(::hasClass) -> readName()
+        else -> null
+    }
+
+/** GitHub は、型と変数、数と演算子に同じ名前を付ける。差分と同じく、初めの文字で見分ける */
+private fun HtmlNode.Element.readName(): SyntaxSpan.Kind? {
+    val first = text.firstOrNull() ?: return null
+    return when {
+        first.isUpperCase() -> SyntaxSpan.Kind.Type
+        !first.isLetterOrDigit() -> null
+        hasClass("pl-en") -> SyntaxSpan.Kind.Function
+        hasClass("pl-c1") -> SyntaxSpan.Kind.Number
+        else -> null
+    }
+}
+
+private val NameClasses = listOf("pl-en", "pl-c1", "pl-smi", "pl-v")

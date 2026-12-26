@@ -51,7 +51,7 @@ fun RunState.look(colors: OctavoColors): StateLook =
     when (this) {
         RunState.Queued -> StateLook("待っている", Glyph.DottedCircle, colors.subtle)
         RunState.Running -> StateLook("実行中", Glyph.Running, colors.subtle)
-        RunState.Waiting -> StateLook("承認待ち", Glyph.Clock, colors.keyword)
+        RunState.Waiting -> StateLook("承認待ち", Glyph.Clock, colors.accent)
         RunState.Passed -> StateLook("成功", Glyph.Check, colors.added)
         RunState.Failed -> StateLook("失敗", Glyph.Close, colors.removed)
         RunState.Cancelled -> StateLook("取り消し", Glyph.SlashedCircle, colors.subtle)

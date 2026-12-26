@@ -342,6 +342,18 @@ val bundleLicenses =
         bundled.add(Software("HackGen", null, "OFL-1.1", listOf("files/licenses/HackGen-LICENSE.txt")))
         bundled.add(Software("Hack", null, "MIT, Bitstream Vera", listOf("files/licenses/Hack-LICENSE.txt")))
         bundled.add(Software("源柔ゴシック", null, "OFL-1.1", listOf("files/licenses/GenJyuuGothic-OFL.txt")))
+        // コードの配色。色の値だけを写してある
+        mapOf(
+            "Atom One" to "One",
+            "Catppuccin" to "Catppuccin",
+            "Dracula" to "Dracula",
+            "Nord" to "Nord",
+            "Primer" to "Primer",
+            "Tokyo Night" to "TokyoNight",
+            "Visual Studio Code" to "VisualStudioCode",
+        ).forEach { (name, file) ->
+            bundled.add(Software(name, null, "MIT", listOf("files/licenses/$file-LICENSE.txt")))
+        }
     }
 
 // androidApp が、APK に入る依存と照らす

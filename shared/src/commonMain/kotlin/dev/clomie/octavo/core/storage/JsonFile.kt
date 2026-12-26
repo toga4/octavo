@@ -84,6 +84,11 @@ class JsonFile<T>(
         }
 
     private companion object {
-        val format = Json { ignoreUnknownKeys = true }
+        // 新しい版で保存した選択肢の名前を、前の版は知らない。その項目だけを、初めの値に戻す
+        val format =
+            Json {
+                ignoreUnknownKeys = true
+                coerceInputValues = true
+            }
     }
 }

@@ -44,7 +44,7 @@ class FileScreens {
 
     /** 見出しの途中まで送り、見ている行のコミットを上の端に残す */
     @Test
-    fun blameLight() = render("file-blame-light", blamed.copy(target = 14), darkTheme = false)
+    fun blameLight() = render("file-blame-light", longBlamed, darkTheme = false)
 
     @Test
     fun document() =
@@ -137,6 +137,24 @@ class FileScreens {
                         "C_2" to commit("全角の幅を 2 として数えるように、説明と名前をそろえて直す", "toga4", "2026-10-03T09:00:00Z"),
                         "C_3" to commit("折り返した行にも字下げを付ける", "toga4", "2026-12-26T06:00:00Z"),
                     ),
+            )
+        }
+
+    /** 画面に収まらない長さのファイルの、3 つ目の範囲の途中 */
+    private val longBlamed: FileUiState
+        get() {
+            val ranges =
+                listOf(
+                    BlameRange(LineRange(1, 20), "C_1", "1a2b3c4d5e", age = 10),
+                    BlameRange(LineRange(21, 45), "C_2", "2b3c4d5e6f", age = 6),
+                    BlameRange(LineRange(46, 110), "C_3", "3c4d5e6f70", age = 1),
+                )
+            val code = List(8) { CODE }.joinToString("\n")
+            return shown("shared/src/LineWrap.kt", code).copy(
+                view = FileView.Blame,
+                target = 70,
+                blame = Blame(ranges),
+                commits = blamed.commits,
             )
         }
 

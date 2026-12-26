@@ -96,7 +96,8 @@ class FileScreenTest {
             OctavoTheme(darkTheme = true) {
                 FileScreen(
                     state,
-                    onPerform = { performed += it },
+                    // 見えている行は、送るのが止まってから少し後に届く。ここでは確かめない
+                    onPerform = { if (it !is FileAction.ShowLines) performed += it },
                     onReload = {},
                     onBack = {},
                     onOpenRepository = {},

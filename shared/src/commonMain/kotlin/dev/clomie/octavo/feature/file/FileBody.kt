@@ -111,7 +111,8 @@ private fun CodeLines(
                 items(code.lines.size, key = { it }, contentType = { "line" }) { index ->
                     val line = code.lines[index]
                     val number = index + 1
-                    val text = remember(line, layout.columns, colors) { line.toAnnotatedString(layout.columns, colors) }
+                    val text =
+                        remember(line, layout.columns, colors) { line.toAnnotatedString(layout.columns, colors.syntax) }
                     Column {
                         blame?.startingAt(number)?.let { RangeHeading(state, it, onPerform, onOpenCommit, now) }
                         NumberedLine(

@@ -215,8 +215,8 @@ private fun CommitNumber(
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 8.dp),
     ) {
-        Text(sha.shortCommit(), style = OctavoTheme.type.code(12.sp), color = colors.keyword, maxLines = 1)
-        GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.keyword)
+        Text(sha.shortCommit(), style = OctavoTheme.type.code(12.sp), color = colors.accent, maxLines = 1)
+        GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.accent)
     }
 }
 

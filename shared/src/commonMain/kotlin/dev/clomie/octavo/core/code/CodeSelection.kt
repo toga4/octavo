@@ -101,7 +101,7 @@ internal fun CodeSelectionArea(
     CompositionLocalProvider(
         LocalClipboard provides sourceClipboard,
         LocalTextSelectionColors provides
-            TextSelectionColors(colors.keyword, colors.keyword.copy(alpha = SELECTION_ALPHA)),
+            TextSelectionColors(colors.accent, colors.accent.copy(alpha = SELECTION_ALPHA)),
     ) {
         SelectionContainer(selection, modifier, content)
     }

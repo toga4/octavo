@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -37,6 +38,11 @@ class SettingsViewModel(
         tasks.runAlongside { displaySettings.update { it.copy(lineDisplay = lineDisplay) } }
 
     fun stepCodeSize(step: Int) = tasks.runAlongside { displaySettings.update { it.withCodeSize(it.codeSize + step) } }
+
+    fun selectCodeTheme(
+        theme: CodeTheme,
+        isDark: Boolean,
+    ) = tasks.runAlongside { displaySettings.update { it.copy(codeThemes = it.codeThemes.with(theme, isDark)) } }
 
     /** OS の設定で変わる項目を読み直す */
     fun refresh() = mutableState.update { it.copy(opensLinks = opensGitHubLinks()) }

@@ -27,7 +27,7 @@ internal fun OctavoColors.toDiagramTheme(): Map<String, String> =
         put("noteTextColor", text)
         put("noteBorderColor", line)
         // 円グラフ・ブランチ・マインドマップのように、並ぶものを色で見分ける図
-        val series = listOf(keyword, added, type, removed, warning, subtle)
+        val series = listOf(accent, added, done, removed, warning, subtle)
         repeat(PIE_COLORS) { put("pie${it + 1}", series[it % series.size]) }
         put("pieSectionTextColor", background)
         put("pieStrokeColor", background)

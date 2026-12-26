@@ -1,6 +1,6 @@
 package dev.clomie.octavo.core.code
 
-import dev.clomie.octavo.core.design.DarkOctavoColors
+import dev.clomie.octavo.core.design.DarkSyntaxColors
 import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.diff.tabRuns
 import kotlin.test.Test
@@ -22,7 +22,7 @@ class CodeSelectionTest {
         for (original in lines) {
             for (columns in listOf(null, 8, 10, 17)) {
                 val row = rowOf(original)
-                val shown = row.toAnnotatedString(columns, DarkOctavoColors)
+                val shown = row.toAnnotatedString(columns, DarkSyntaxColors)
                 val origins = originsOf(original, row, columns)
                 assertEquals(shown.length, origins.size, "$original を $columns 文字で折り返した")
                 for (start in 0..shown.length) {
@@ -42,7 +42,7 @@ class CodeSelectionTest {
     fun restoresWholeLongLineWithoutEllipsis() {
         val original = "\t" + "a\t".repeat(2000) + "end"
         val row = rowOf(original)
-        val shown = row.toAnnotatedString(columns = 40, DarkOctavoColors)
+        val shown = row.toAnnotatedString(columns = 40, DarkSyntaxColors)
         val origins = originsOf(original, row, columns = 40)
 
         assertEquals(shown.length, origins.size)
@@ -55,8 +55,8 @@ class CodeSelectionTest {
 
     @Test
     fun joinsRowsWithNewline() {
-        val first = rowOf("\ta").toAnnotatedString(columns = null, DarkOctavoColors)
-        val second = rowOf("b").toAnnotatedString(columns = null, DarkOctavoColors)
+        val first = rowOf("\ta").toAnnotatedString(columns = null, DarkSyntaxColors)
+        val second = rowOf("b").toAnnotatedString(columns = null, DarkSyntaxColors)
 
         assertEquals("\ta\nb", listOf(first, second).toSourceText())
     }

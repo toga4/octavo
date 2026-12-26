@@ -1,7 +1,5 @@
 package dev.clomie.octavo.core.design
 
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import dev.clomie.octavo.core.github.PullState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,15 +39,7 @@ class PullStateStyleTest {
         }
     }
 
-    private fun contrast(
-        a: Color,
-        b: Color,
-    ): Double {
-        val (light, dark) = listOf(a.luminance(), b.luminance()).sortedDescending()
-        return (light + 0.05) / (dark + 0.05)
-    }
-
     private companion object {
-        const val MIN_CONTRAST = 3.0
+        const val MIN_CONTRAST = 3f
     }
 }

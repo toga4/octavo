@@ -6,14 +6,14 @@ data class SyntaxSpan(
     val end: Int,
     val kind: Kind,
 ) {
-    enum class Kind { Keyword, Type, Comment }
+    enum class Kind { Keyword, Type, Function, String, Number, Comment }
 }
 
 /**
  * 行の単位で構文を色分けする。
  *
  * 差分はコードの断片なので、言語の構文を正しくは解析できない。
- * コメント・文字列・キーワード・大文字で始まる名前だけを見分け、1 つの Hunk の中では複数行のコメントと文字列を追う。
+ * コメント・文字列・数・キーワード・大文字で始まる名前・括弧の付いた名前だけを見分け、1 つの Hunk の中では複数行のコメントと文字列を追う。
  */
 class Syntax internal constructor(
     private val keywords: Set<String>,
@@ -21,7 +21,8 @@ class Syntax internal constructor(
     private val blockComment: Pair<String, String>? = null,
     private val quotes: List<String> = listOf("\"", "'"),
     private val multilineQuotes: List<String> = emptyList(),
-    private val highlightsTypes: Boolean = true,
+    /** 見分けられないため、地の文と同じ色で見せる区分 */
+    private val plain: Set<SyntaxSpan.Kind> = emptySet(),
     private val ignoresCase: Boolean = false,
 ) {
     /** [lines] を続いたコードとして読み、行ごとの範囲を返す */
@@ -33,11 +34,11 @@ class Syntax internal constructor(
             var index = 0
             while (index < line.length) {
                 val token = open?.let { readOpen(line, index, it) } ?: readToken(line, index)
-                if (token.kind != null) spans += SyntaxSpan(index, token.end, token.kind)
+                if (token.kind != null && token.kind !in plain) spans += SyntaxSpan(index, token.end, token.kind)
                 open = token.open
                 index = token.end
             }
-            spans.joinComments()
+            spans.joined()
         }
     }
 
@@ -47,9 +48,8 @@ class Syntax internal constructor(
         start: Int,
         open: Open,
     ): Token {
-        val kind = if (open.isComment) SyntaxSpan.Kind.Comment else null
         val end = line.indexOf(open.terminator, start)
-        return if (end < 0) Token(line.length, kind, open) else Token(end + open.terminator.length, kind)
+        return if (end < 0) Token(line.length, open.kind, open) else Token(end + open.terminator.length, open.kind)
     }
 
     private fun readToken(
@@ -60,12 +60,12 @@ class Syntax internal constructor(
         return readComment(line, start) ?: readString(line, start) ?: when {
             char.isWordStart() -> {
                 val end = line.endOfWord(start)
-                Token(end, kindOf(line.substring(start, end)))
+                Token(end, kindOf(line.substring(start, end), isCalled = line.getOrNull(end) == '('))
             }
 
             // 数の後ろに続く文字 (0xFF など) を、名前として読まない
             char.isDigit() -> {
-                Token(line.endOfWord(start))
+                Token(line.endOfNumber(start), SyntaxSpan.Kind.Number)
             }
 
             else -> {
@@ -79,7 +79,7 @@ class Syntax internal constructor(
         start: Int,
     ): Token? {
         if (blockComment != null && line.startsWith(blockComment.first, start)) {
-            val open = Open(blockComment.second, isComment = true)
+            val open = Open(blockComment.second, SyntaxSpan.Kind.Comment)
             return Token(start + blockComment.first.length, SyntaxSpan.Kind.Comment, open)
         }
         val isComment = lineComments.any { line.startsWith(it, start) } && startsComment(line, start)
@@ -92,9 +92,18 @@ class Syntax internal constructor(
     ): Token? {
         val multiline = multilineQuotes.firstOrNull { line.startsWith(it, start) }
         return when {
-            multiline != null -> Token(start + multiline.length, open = Open(multiline, isComment = false))
-            quotes.any { line.startsWith(it, start) } -> Token(endOfString(line, start))
-            else -> null
+            multiline != null -> {
+                val open = Open(multiline, SyntaxSpan.Kind.String)
+                Token(start + multiline.length, open.kind, open)
+            }
+
+            quotes.any { line.startsWith(it, start) } && !line.isApostrophe(start) -> {
+                endOfString(line, start)?.let { Token(it, SyntaxSpan.Kind.String) } ?: Token(start + 1)
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -104,19 +113,23 @@ class Syntax internal constructor(
         index: Int,
     ) = line[index] != '#' || index == 0 || line[index - 1].isWhitespace()
 
-    private fun kindOf(word: String): SyntaxSpan.Kind? =
+    private fun kindOf(
+        word: String,
+        isCalled: Boolean,
+    ): SyntaxSpan.Kind? =
         when {
             (if (ignoresCase) word.lowercase() else word) in keywords -> SyntaxSpan.Kind.Keyword
             word.startsWith('@') -> SyntaxSpan.Kind.Type
-            highlightsTypes && word.first().isUpperCase() -> SyntaxSpan.Kind.Type
+            SyntaxSpan.Kind.Type !in plain && word.first().isUpperCase() -> SyntaxSpan.Kind.Type
+            isCalled -> SyntaxSpan.Kind.Function
             else -> null
         }
 
-    /** 閉じていない文字列は、英文のアポストロフィのように文字列でないことがあるため、記号だけを飛ばす */
+    /** 文字列の終わり。閉じていなければ、文字列でないことがあるため null を返す */
     private fun endOfString(
         line: String,
         start: Int,
-    ): Int {
+    ): Int? {
         val quote = line[start]
         var index = start + 1
         while (index < line.length) {
@@ -126,10 +139,11 @@ class Syntax internal constructor(
                 else -> index++
             }
         }
-        return start + 1
+        return null
     }
 
-    private fun List<SyntaxSpan>.joinComments(): List<SyntaxSpan> =
+    /** 隣り合った同じ区分を、1 つにまとめる */
+    private fun List<SyntaxSpan>.joined(): List<SyntaxSpan> =
         fold(mutableListOf()) { joined, span ->
             val last = joined.lastOrNull()
             if (last != null && last.end == span.start && last.kind == span.kind) {
@@ -150,7 +164,7 @@ class Syntax internal constructor(
     /** 終わりの記号まで続くコメントか文字列 */
     private class Open(
         val terminator: String,
-        val isComment: Boolean,
+        val kind: SyntaxSpan.Kind,
     )
 
     companion object {
@@ -168,6 +182,17 @@ class Syntax internal constructor(
 private fun Char.isWordStart() = isLetter() || this == '_' || this == '@'
 
 private fun Char.isWordPart() = isLetterOrDigit() || this == '_'
+
+/** 英文の `it's` のように、単語に続く記号。Python の `f'…'` のように、1 文字の後ろの記号は文字列の始まりである */
+private fun String.isApostrophe(index: Int) =
+    this[index] == '\'' && index >= 2 && this[index - 1].isLetterOrDigit() && this[index - 2].isLetterOrDigit()
+
+/** 小数点を含めた、数の終わり */
+private fun String.endOfNumber(start: Int): Int {
+    val end = endOfWord(start)
+    val hasFraction = getOrNull(end) == '.' && getOrNull(end + 1)?.isDigit() == true
+    return if (hasFraction) endOfWord(end + 1) else end
+}
 
 private fun String.endOfWord(start: Int): Int {
     var end = start + 1

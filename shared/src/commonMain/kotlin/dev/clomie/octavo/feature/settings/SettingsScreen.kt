@@ -15,6 +15,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -24,6 +27,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.CodeTheme
+import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -49,6 +54,7 @@ fun SettingsRoute(
         state = state,
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
+        onSelectCodeTheme = viewModel::selectCodeTheme,
         onBack = onBack,
         onOpenLinkSettings = onOpenLinkSettings,
         onOpenOrganizationAccess = onOpenOrganizationAccess,
@@ -64,6 +70,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
+    onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
     onBack: () -> Unit,
     onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
@@ -96,6 +103,8 @@ fun SettingsScreen(
                 GlyphButton(Glyph.Add, "大きく", { onStepCodeSize(1) })
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
+            CodeThemeRow(display.codeThemes, onSelectCodeTheme)
+            HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Link,
                 "PR と Issue のリンクを Octavo で開く",
@@ -117,15 +126,34 @@ fun SettingsScreen(
             ActionRow(
                 Glyph.Tag,
                 "バージョン",
-                trailing = {
-                    Text(state.version, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-                    NextIcon()
-                },
+                trailing = { ValueLabel(state.version) },
                 onClick = { onOpenRelease(state.version) },
             )
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
     }
+}
+
+@Composable
+private fun CodeThemeRow(
+    themes: CodeThemes,
+    onSelect: (CodeTheme, isDark: Boolean) -> Unit,
+) {
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    ActionRow(
+        Glyph.Code,
+        "コードの配色",
+        trailing = { ValueLabel(themes.of(OctavoTheme.colors.isDark).label) },
+        onClick = { isChoosing = true },
+    )
+    if (isChoosing) CodeThemeSheet(themes, onSelect, onClose = { isChoosing = false })
+}
+
+/** 今の値。押すと、選び直すか詳しく見られることを示す */
+@Composable
+private fun RowScope.ValueLabel(value: String) {
+    Text(value, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
+    NextIcon()
 }
 
 @Composable

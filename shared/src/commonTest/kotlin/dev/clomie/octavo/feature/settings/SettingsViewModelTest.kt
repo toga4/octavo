@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.settings
 
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.design.CodeTheme
+import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -50,6 +52,20 @@ class SettingsViewModelTest : ViewModelTest() {
             repeat(3) { viewModel.stepCodeSize(1) }
 
             viewModel.state.first { it.display.codeSize == DisplaySettings().codeSize + 3 }
+        }
+
+    /** 暗い画面と明るい画面で、別の配色を選べる */
+    @Test
+    fun savesCodeThemes() =
+        runTest {
+            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
+
+            viewModel.selectCodeTheme(CodeTheme.Dracula, isDark = true)
+            viewModel.selectCodeTheme(CodeTheme.GitHub, isDark = false)
+
+            val themes = CodeThemes(CodeTheme.Dracula, CodeTheme.GitHub)
+            viewModel.state.first { it.display.codeThemes == themes }
+            assertEquals(themes, displaySettings.state.value.codeThemes)
         }
 
     @Test

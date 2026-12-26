@@ -106,7 +106,7 @@ private fun UnreadDot() =
             .padding(start = 3.dp, top = 8.dp)
             .centerOnFirstLine(OctavoTheme.type.item, UnreadSize)
             .size(UnreadSize)
-            .background(OctavoTheme.colors.keyword, CircleShape)
+            .background(OctavoTheme.colors.accent, CircleShape)
             .semantics { contentDescription = "未読" },
     )
 

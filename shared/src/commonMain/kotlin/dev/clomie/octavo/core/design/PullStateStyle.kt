@@ -18,7 +18,7 @@ fun PullState.color(colors: OctavoColors): Color =
     when (this) {
         PullState.Draft -> colors.subtle
         PullState.Open -> colors.added
-        PullState.Merged -> colors.type
+        PullState.Merged -> colors.done
         PullState.Closed -> colors.removed
     }
 

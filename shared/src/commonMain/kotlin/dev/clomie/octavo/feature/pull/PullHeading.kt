@@ -48,12 +48,12 @@ internal fun BranchLine(
         GlyphIcon(Glyph.Into, "へマージ", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
         BranchName(
             pull.head,
-            colors.keyword,
+            colors.accent,
             Modifier
                 .weight(1f, fill = false)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable(onClickLabel = "ブランチ名をコピー", role = Role.Button) { onCopy(pull.head) },
-        ) { GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.keyword, strokeWidth = 2.2f) }
+        ) { GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.accent, strokeWidth = 2.2f) }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
