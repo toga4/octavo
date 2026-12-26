@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
+import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -132,6 +133,12 @@ data class FileUiState(
 
     /** 人に渡すための、選んだ行の URL。後で別の行を指さないように、コミットを固定する */
     fun permalink(): String = place.copy(revision = file?.commit ?: place.revision).url(selection)
+
+    /** ブランチかタグの、いつも最新の内容を指す URL。コミットを見ていれば null */
+    fun branchLink(): String? {
+        val isCommit = place.revision?.let { Revision(it).isCommit } == true
+        return if (isCommit) null else place.url(selection)
+    }
 
     /** 選んだ行のコード */
     fun selectedCode(): String {

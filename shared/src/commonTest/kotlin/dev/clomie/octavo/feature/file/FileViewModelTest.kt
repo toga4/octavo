@@ -62,6 +62,10 @@ class FileViewModelTest : ViewModelTest() {
             val state = viewModel.state.value
             assertEquals(LineRange(2, 3), state.selection)
             assertEquals("https://github.com/toga4/octavo/blob/c0ffee/src/a.kt#L2-L3", state.permalink())
+            assertEquals("https://github.com/toga4/octavo/blob/main/src/a.kt#L2-L3", state.branchLink())
+            // コミットを見ているときは、どちらも同じ URL になる
+            val commit = "0123456789abcdef0123456789abcdef01234567"
+            assertNull(state.copy(place = state.place.copy(revision = commit)).branchLink())
             // 画面ではタブを空白に広げるが、コピーするコードは元のままにする
             assertEquals("\tb()\nc", state.selectedCode())
 
