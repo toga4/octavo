@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.core.actions.RunState
-import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.matches
 
@@ -45,17 +45,6 @@ data class NameChoice(
     override val key get() = name
 
     override fun matches(word: String) = name.contains(word, ignoreCase = true)
-}
-
-/** 絞り込みの候補の、実行した人か bot */
-data class ActorChoice(
-    val actor: Actor,
-    /** GitHub に登録した名前。登録していなければ null */
-    val name: String? = null,
-) : Choice {
-    override val key get() = actor.name
-
-    override fun matches(word: String) = actor.matches(name, word)
 }
 
 /** ワークフローを始めたできごとのうち、絞り込みで選べるもの */

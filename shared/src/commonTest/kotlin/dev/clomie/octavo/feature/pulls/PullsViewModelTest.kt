@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.found
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -15,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PullsViewModelTest : ViewModelTest() {
-    private var lists = """{"data": {"search": ${nodes(ITEM)}}}"""
+    private var lists = """{"data": {"search": ${found(ITEM)}}}"""
     private var statuses = CompletableDeferred("""{"data": {"nodes": [$STATUS]}}""")
 
     @Test
@@ -84,7 +85,7 @@ class PullsViewModelTest : ViewModelTest() {
 
     private companion object {
         const val ITEM = """{
-          "id": "a", "number": 42, "title": "差分を読みやすくする", "isDraft": true,
+          "id": "a", "number": 42, "title": "差分を読みやすくする", "state": "OPEN", "isDraft": true,
           "updatedAt": "2026-01-02T03:04:05Z",
           "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}},
           "reviewThreads": {"pageInfo": {"hasNextPage": false}, "nodes": []}

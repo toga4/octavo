@@ -33,15 +33,21 @@ sealed interface GitHubLink {
         val ref: IssueRef,
     ) : GitHubLink
 
-    /** リポジトリの GitHub Actions の一覧 */
-    data class Actions(
+    /** リポジトリの中の一覧 */
+    data class Listing(
         val repository: RepositoryRef,
-    ) : GitHubLink
-
-    /** リポジトリの Release の一覧 */
-    data class Releases(
-        val repository: RepositoryRef,
-    ) : GitHubLink
+        val kind: Kind,
+    ) : GitHubLink {
+        enum class Kind(
+            /** URL の中の名前 */
+            internal val path: String,
+        ) {
+            Issues("issues"),
+            Pulls("pulls"),
+            Actions("actions"),
+            Releases("releases"),
+        }
+    }
 
     data class Release(
         val ref: ReleaseRef,
@@ -79,7 +85,7 @@ sealed interface GitHubLink {
         }
 
         private fun parse(url: String): GitHubLink? =
-            parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseActions(url) ?: parseRelease(url)
+            parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseListing(url) ?: parseRelease(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -106,15 +112,15 @@ sealed interface GitHubLink {
             return Run(run, attempt.toIntOrNull())
         }
 
-        private fun parseActions(url: String): GitHubLink? {
-            val (owner, repo) = ActionsUrl.matchEntire(url)?.destructured ?: return null
-            return Actions(RepositoryRef(owner, repo))
+        private fun parseListing(url: String): GitHubLink? {
+            val (owner, repo, path) = ListingUrl.matchEntire(url)?.destructured ?: return null
+            val kind = Listing.Kind.entries.first { it.path == path.lowercase() }
+            return Listing(RepositoryRef(owner, repo), kind)
         }
 
         private fun parseRelease(url: String): GitHubLink? {
             val (owner, repo, tag) = ReleaseUrl.matchEntire(url)?.destructured ?: return null
-            val repository = RepositoryRef(owner, repo)
-            return if (tag.isEmpty()) Releases(repository) else Release(ReleaseRef(repository, tag.decodeURLPart()))
+            return Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeURLPart()))
         }
 
         /** URL のすぐ後ろに書いた、文の区切り */
@@ -132,16 +138,18 @@ sealed interface GitHubLink {
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
-        private val ActionsUrl =
+
+        /** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない */
+        private val ListingUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/actions/?(?:#.*)?""",
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(issues|pulls|actions|releases)/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
 
         /** タグの名前は `/` を含むことがある */
         private val ReleaseUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/releases(?:/tag/([^?#]+?))?/?(?:#.*)?""",
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/releases/tag/([^?#]+?)/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val RunUrl =

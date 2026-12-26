@@ -2,8 +2,15 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.issues.NewIssueViewModel
+import dev.clomie.octavo.feature.issues.RepositoryDraft
+import dev.clomie.octavo.feature.issues.RepositoryIssuesRoute
+import dev.clomie.octavo.feature.issues.RepositoryIssuesViewModel
 import dev.clomie.octavo.feature.job.JobRoute
 import dev.clomie.octavo.feature.job.JobViewModel
+import dev.clomie.octavo.feature.pulls.RepositoryPullsRoute
+import dev.clomie.octavo.feature.pulls.RepositoryPullsViewModel
 import dev.clomie.octavo.feature.release.ReleaseRoute
 import dev.clomie.octavo.feature.release.ReleaseViewModel
 import dev.clomie.octavo.feature.releases.ReleasesRoute
@@ -31,6 +38,14 @@ internal fun RepositoryEntry(
         onOpenInBrowser = container.platform::openInBrowser,
     ) { tab, head ->
         when (tab) {
+            RepositoryTab.Issues -> {
+                IssuesTabEntry(route.ref, container, navigator)
+            }
+
+            RepositoryTab.Pulls -> {
+                PullsTabEntry(route.ref, container, navigator)
+            }
+
             RepositoryTab.Actions -> {
                 RunsRoute(
                     viewModel { RunsViewModel(route.ref, container.runsApi, container.actionsApi) },
@@ -62,6 +77,33 @@ internal fun RepositoryEntry(
         }
     }
 }
+
+@Composable
+private fun IssuesTabEntry(
+    repository: RepositoryRef,
+    container: AppContainer,
+    navigator: Navigator,
+) = RepositoryIssuesRoute(
+    viewModel { RepositoryIssuesViewModel(repository, container.issuesApi, container.itemFilterApi) },
+    viewModel {
+        NewIssueViewModel(
+            container.newIssueApi,
+            container.peopleApi,
+            RepositoryDraft(repository, container.repositoryDrafts),
+        )
+    },
+    onOpen = navigator::open,
+)
+
+@Composable
+private fun PullsTabEntry(
+    repository: RepositoryRef,
+    container: AppContainer,
+    navigator: Navigator,
+) = RepositoryPullsRoute(
+    viewModel { RepositoryPullsViewModel(repository, container.pullsApi, container.itemFilterApi, container.notes) },
+    onOpen = navigator::open,
+)
 
 @Composable
 internal fun ReleaseEntry(

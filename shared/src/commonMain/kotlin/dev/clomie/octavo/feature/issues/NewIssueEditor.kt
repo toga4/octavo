@@ -124,7 +124,12 @@ private fun Header(
 ) {
     MeasuredBox { width ->
         EditorHeader(size, onClose, closeLabel = "閉じる") {
-            RepositoryButton(state, menuWidth = width - 12.dp, onPerform, Modifier.weight(1f))
+            if (state.canChangeRepository) {
+                RepositoryButton(state, menuWidth = width - 12.dp, onPerform, Modifier.weight(1f))
+            } else {
+                // リポジトリの名前は、画面の上に見えている
+                Text("新しい Issue", style = OctavoTheme.type.label, modifier = Modifier.weight(1f))
+            }
         }
     }
 }

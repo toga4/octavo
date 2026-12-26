@@ -1,8 +1,8 @@
 package dev.clomie.octavo.core.label
 
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
@@ -12,13 +12,13 @@ import kotlinx.serialization.json.putJsonArray
 class LabelApi(
     private val gitHub: GitHubClient,
 ) {
-    /** [ref] のリポジトリで使えるラベルを、名前の順にすべて読む */
-    suspend fun all(ref: ItemRef): List<Label> {
+    /** [repository] で使えるラベルを、名前の順にすべて読む */
+    suspend fun all(repository: RepositoryRef): List<Label> {
         suspend fun page(after: String?) =
             gitHub
                 .graphql<LabelsData>(LABELS_QUERY) {
-                    put("owner", ref.owner)
-                    put("repo", ref.repo)
+                    put("owner", repository.owner)
+                    put("repo", repository.name)
                     put("after", after)
                 }.complete()
                 .repository.labels ?: Nodes.none()

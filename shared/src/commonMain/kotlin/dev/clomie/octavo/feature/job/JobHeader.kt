@@ -4,30 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.ChoiceMenu
@@ -37,7 +28,6 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.SearchField
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
@@ -119,29 +109,6 @@ private fun MoreMenu(
                 }
             },
         )
-    }
-}
-
-/** ログの中を探す欄。「戻る」の操作でも閉じる */
-@Composable
-internal fun SearchHeader(
-    word: String,
-    onPerform: (JobAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val field = rememberTextFieldState(word)
-    val currentPerform by rememberUpdatedState(onPerform)
-    val text = field.text.toString()
-    LaunchedEffect(text) { currentPerform(JobAction.Search(text)) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    NavigationBackHandler(
-        rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = { onPerform(JobAction.CloseSearch) },
-    )
-    Row(modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SearchField(field, "ログの中を探す", Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus))
-        GlyphButton(Glyph.Close, "探すのをやめる", onClick = { onPerform(JobAction.CloseSearch) })
     }
 }
 

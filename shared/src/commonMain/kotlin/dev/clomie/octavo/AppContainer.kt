@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.label.LabelApi
+import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.ReferenceStore
@@ -28,6 +29,7 @@ import dev.clomie.octavo.feature.issue.OriginalApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.issues.NewIssueApi
+import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
 import dev.clomie.octavo.feature.pull.PullApi
@@ -73,6 +75,7 @@ class AppContainer(
     val assigneeApi = AssigneeApi(gitHub)
     val originalApi = OriginalApi(gitHub)
     val labelApi = LabelApi(gitHub)
+    val itemFilterApi = ItemFilterApi(gitHub, labelApi)
     val causeApi = CauseApi(gitHub)
     val checksApi = ChecksApi(gitHub, causeApi)
     val repositoriesApi = RepositoriesApi(gitHub)
@@ -99,6 +102,7 @@ class AppContainer(
     val notes = savedFile("notes.json", Notes())
     val reviewDrafts = savedFile("review-drafts.json", ReviewDrafts())
     val issueDraft = savedFile("issue-draft.json", IssueDraft())
+    val repositoryDrafts = savedFile("repository-issue-drafts.json", RepositoryDrafts())
 
     /** PR の一覧で選んだ、organization とリポジトリ */
     val pullFilter = savedFile("pull-filter.json", RepositoryFilter())
@@ -125,6 +129,7 @@ class AppContainer(
         notes.load()
         reviewDrafts.load()
         issueDraft.load()
+        repositoryDrafts.load()
         pullFilter.load()
         issueFilter.load()
         pinnedRepositories.load()

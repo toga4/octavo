@@ -8,10 +8,10 @@ class CursorPages<T>(
 ) {
     private val cursors = mutableMapOf<Int, String?>()
 
-    suspend fun page(number: Int): List<T> {
-        val after = if (number == 1) null else cursors[number] ?: return emptyList()
+    suspend fun page(number: Int): ListPage<T> {
+        val after = if (number == 1) null else cursors[number] ?: return ListPage(emptyList(), hasMore = false)
         val nodes = load(after)
         cursors[number + 1] = nodes.next
-        return nodes.firstPage()
+        return ListPage(nodes.firstPage(), hasMore = nodes.next != null)
     }
 }

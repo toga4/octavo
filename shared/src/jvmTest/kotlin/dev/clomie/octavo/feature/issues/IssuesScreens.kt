@@ -66,7 +66,8 @@ class IssuesScreens {
                 "不具合",
                 mapOf("不具合" to "## 起きたこと\n\n差分を横に送ると、選んだ行の色が 1 行遅れる。\n\n## 直したい動き\n\n"),
             ),
-            listOf(IssueTemplate("不具合"), IssueTemplate("要望"), IssueTemplate("ドキュメントの誤り"), IssueTemplate.Blank),
+            templates =
+                listOf(IssueTemplate("不具合"), IssueTemplate("要望"), IssueTemplate("ドキュメントの誤り"), IssueTemplate.Blank),
             repositoryChoices =
                 Choices(
                     listOf("toga4/octavo", "nagi/web", "nagi/api", "toga4/dotfiles").map {
@@ -171,6 +172,8 @@ class IssuesScreens {
         ref = IssueRef("toga4", "octavo", number),
         owner = me,
         title = title,
+        author = me,
+        status = IssueStatus.of("OPEN", reason = null),
         assignees = assignees,
         subIssues = subIssues,
         pulls = pulls,

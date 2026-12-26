@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
@@ -67,7 +69,7 @@ fun labelPick(
     )
 
 @Composable
-private fun RowScope.LabelChoice(label: Label) {
+internal fun RowScope.LabelChoice(label: Label) {
     LabelChip(label)
     Text(
         label.description.orEmpty(),
@@ -79,19 +81,38 @@ private fun RowScope.LabelChoice(label: Label) {
     )
 }
 
+/** 一覧の行に並べるラベル。1 行に収まらない分は省く */
+@Composable
+fun LabelChips(
+    labels: List<Label>,
+    modifier: Modifier = Modifier,
+) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    maxLines = 1,
+    modifier = modifier,
+) {
+    labels.forEach { LabelChip(it, OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp) }
+}
+
 /** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */
 @Composable
-private fun LabelChip(label: Label) {
+private fun LabelChip(
+    label: Label,
+    style: TextStyle = OctavoTheme.type.body.copy(fontSize = 12.sp),
+    horizontalPadding: Dp = 9.dp,
+) {
     val colors = OctavoTheme.colors
-    val style = label.color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
+    val look = label.color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
     Text(
         label.name,
-        style = OctavoTheme.type.body.copy(fontSize = 12.sp),
-        color = style.content,
+        style = style,
+        color = look.content,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier =
             Modifier
-                .background(style.background, CircleShape)
-                .border(1.dp, style.border, CircleShape)
-                .padding(horizontal = 9.dp, vertical = 1.dp),
+                .background(look.background, CircleShape)
+                .border(1.dp, look.border, CircleShape)
+                .padding(horizontal = horizontalPadding, vertical = 1.dp),
     )
 }

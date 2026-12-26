@@ -54,7 +54,7 @@ class PullViewModel(
         }
 
     private val labelFinder =
-        ChoiceFinder(viewModelScope, search = { labelApi.all(ref) }) { choices ->
+        ChoiceFinder(viewModelScope, search = { labelApi.all(ref.repository) }) { choices ->
             mutableState.update { it.copy(labelChoices = choices) }
         }
 

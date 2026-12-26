@@ -42,17 +42,13 @@ class IssuesViewModel(
 
     private suspend fun loadStatuses(lists: IssueLists) =
         coroutineScope {
-            (lists.assigned + lists.created).map { it.id }.distinct().chunked(STATUS_CHUNK).forEach { ids ->
+            (lists.assigned + lists.created).map { it.id }.distinct().chunked(IssuesApi.STATUS_CHUNK).forEach { ids ->
                 launch {
                     val loaded = api.statuses(ids)
                     mutableState.update { it.copy(statuses = it.statuses + loaded) }
                 }
             }
         }
-
-    private companion object {
-        const val STATUS_CHUNK = 50
-    }
 }
 
 data class IssuesUiState(

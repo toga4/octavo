@@ -38,6 +38,22 @@ class PagedReaderTest {
             assertEquals(listOf(1, 2, 3), pages)
         }
 
+    /** 更新が新しい順の一覧では、後ろのページのものが先頭へ移る。間にあるものは消さない */
+    @Test
+    fun keepsItemsBetweenWhenOneMovesToTop() =
+        runTest {
+            val reader = reader()
+            reader.reload()
+            readMore(reader)
+            all = listOf(41) + (all - 41)
+
+            reader.reload()
+
+            assertEquals(all.take(2 * PAGE_SIZE) to 3, list?.items to list?.nextPage)
+            readMore(reader)
+            assertEquals(all, list?.items)
+        }
+
     /** 読んでいる間に増えると、後ろのものは次のページへずれる */
     @Test
     fun readsEachOnceWhileListGrows() =
@@ -158,7 +174,7 @@ class PagedReaderTest {
                 val items = all.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE)
                 gate?.await()
                 if (isBroken) throw GitHubException.BadStatus(500, "Server Error")
-                items
+                ListPage(items, hasMore = page * PAGE_SIZE < all.size)
             },
             onShow = { list = it },
         )

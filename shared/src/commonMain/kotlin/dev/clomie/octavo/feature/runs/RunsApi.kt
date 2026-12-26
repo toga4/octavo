@@ -12,7 +12,9 @@ import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.listing.ListPage
 import dev.clomie.octavo.core.listing.PagedReader
+import dev.clomie.octavo.core.pick.ActorChoice
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -48,7 +50,7 @@ class RunsApi(
         repository: RepositoryRef,
         filter: RunFilter,
         page: Int,
-    ): List<RunItem> {
+    ): ListPage<RunItem> {
         val place = filter.workflow?.let { listOf("workflows", "${it.id}") }.orEmpty() + "runs"
         val paging =
             mapOf(
@@ -56,10 +58,8 @@ class RunsApi(
                 "page" to "$page",
                 "exclude_pull_requests" to "true",
             )
-        return gitHub
-            .get<RunsPage>(repository.actionsPath + place, filter.query + paging)
-            .runs
-            .map { it.toItem(repository) }
+        val runs = gitHub.get<RunsPage>(repository.actionsPath + place, filter.query + paging).runs
+        return ListPage(runs.map { it.toItem(repository) }, hasMore = runs.size == PagedReader.PAGE_SIZE)
     }
 
     suspend fun workflows(repository: RepositoryRef): List<Workflow> =

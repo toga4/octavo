@@ -1,6 +1,6 @@
 package dev.clomie.octavo.core.label
 
-import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
@@ -14,7 +14,7 @@ class LabelApiTest {
     @Test
     fun readsEveryPage() =
         runTest {
-            val labels = api().all(IssueRef("toga4", "octavo", 12))
+            val labels = api().all(RepositoryRef("toga4", "octavo"))
 
             assertEquals(
                 listOf(

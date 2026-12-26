@@ -42,6 +42,7 @@ class RouteTest {
             Route.Settings,
             Route.Repository(run.repository),
             Route.Repository(run.repository, RepositoryTab.Releases),
+            Route.Repository(run.repository, RepositoryTab.Issues),
             Route.Release(ReleaseRef(run.repository, "v0.1.202")),
             Route.Run(run),
             Route.Run(run, attempt = 1),

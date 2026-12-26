@@ -11,17 +11,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,10 +32,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchField
 import dev.clomie.octavo.core.github.RepositoryRef
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import dev.clomie.octavo.core.listing.ShownEffect
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 @Composable
@@ -117,20 +111,3 @@ fun RepositoriesScreen(
         }
     }
 }
-
-/** 画面に見えている行の key を [onShow] に渡す。送っている途中の行は渡さない */
-@Composable
-private fun ShownEffect(
-    list: LazyListState,
-    onShow: (List<String>) -> Unit,
-) {
-    val currentOnShow by rememberUpdatedState(onShow)
-    LaunchedEffect(list) {
-        snapshotFlow { list.layoutInfo.visibleItemsInfo.map { "${it.key}" } }.collectLatest { ids ->
-            delay(SCROLL_PAUSE)
-            currentOnShow(ids)
-        }
-    }
-}
-
-private val SCROLL_PAUSE = 150.milliseconds

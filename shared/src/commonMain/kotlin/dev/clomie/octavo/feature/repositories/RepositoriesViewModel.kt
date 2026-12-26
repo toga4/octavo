@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.repositories
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -21,11 +22,13 @@ class RepositoriesViewModel(
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
-    /** 画面に見えている行 */
-    private var visible = emptyList<String>()
-
-    /** 最後に一覧を読んでから、状態を読み始めたリポジトリ */
-    private val requested = mutableSetOf<String>()
+    private val statuses =
+        VisibleReader(
+            tasks,
+            chunkSize = 50,
+            read = api::statuses,
+            onRead = { loaded -> mutableState.update { it.copy(statuses = it.statuses + loaded) } },
+        )
 
     init {
         viewModelScope.launch {
@@ -38,26 +41,11 @@ class RepositoriesViewModel(
         tasks.load(isShown = byUser || state.value.items == null) {
             val items = api.list(pinned.state.value.repositories)
             mutableState.update { it.copy(items = items) }
-            requested.clear()
-            readStatuses()
+            statuses.reload()
         }
 
     /** [ids] の行が画面に見えた。数が多いと GitHub が計算に数秒かけるため、状態は見えた分だけを読む */
-    fun show(ids: List<String>) {
-        visible = ids
-        readStatuses()
-    }
-
-    private fun readStatuses() {
-        val ids = visible.filter { it !in requested }
-        if (ids.isEmpty()) return
-        requested += ids
-        // 状態が読めなくても、一覧は使える。もう一度見えたときに読み直す
-        tasks.readAlongside(onFailure = { requested -= ids.toSet() }) {
-            val loaded = api.statuses(ids)
-            mutableState.update { it.copy(statuses = it.statuses + loaded) }
-        }
-    }
+    fun show(ids: List<String>) = statuses.show(ids)
 }
 
 data class RepositoriesUiState(

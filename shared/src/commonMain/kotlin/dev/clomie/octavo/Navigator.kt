@@ -39,8 +39,7 @@ internal class Navigator(
             is GitHubLink.Commits -> openInPull(Route.Recheck(link.ref))
             is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
-            is GitHubLink.Actions -> open(Route.Repository(link.repository))
-            is GitHubLink.Releases -> open(Route.Repository(link.repository, RepositoryTab.Releases))
+            is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.Release -> open(Route.Release(link.ref))
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
@@ -85,3 +84,12 @@ internal class Navigator(
         open(page)
     }
 }
+
+private val GitHubLink.Listing.Kind.tab
+    get() =
+        when (this) {
+            GitHubLink.Listing.Kind.Issues -> RepositoryTab.Issues
+            GitHubLink.Listing.Kind.Pulls -> RepositoryTab.Pulls
+            GitHubLink.Listing.Kind.Actions -> RepositoryTab.Actions
+            GitHubLink.Listing.Kind.Releases -> RepositoryTab.Releases
+        }

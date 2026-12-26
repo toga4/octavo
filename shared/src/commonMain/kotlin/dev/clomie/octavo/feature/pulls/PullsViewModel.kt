@@ -46,18 +46,13 @@ class PullsViewModel(
 
     private suspend fun loadStatuses(lists: PullLists) =
         coroutineScope {
-            (lists.mine + lists.requested).map { it.id }.distinct().chunked(STATUS_CHUNK).forEach { ids ->
+            (lists.mine + lists.requested).map { it.id }.distinct().chunked(PullsApi.STATUS_CHUNK).forEach { ids ->
                 launch {
                     val loaded = api.statuses(ids)
                     mutableState.update { it.copy(statuses = it.statuses + loaded) }
                 }
             }
         }
-
-    private companion object {
-        /** 1 回に多く読むと、GitHub が時間切れで失敗することがある */
-        const val STATUS_CHUNK = 10
-    }
 }
 
 data class PullsUiState(

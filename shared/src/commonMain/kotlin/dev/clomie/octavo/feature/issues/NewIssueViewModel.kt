@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,9 +21,12 @@ import kotlinx.coroutines.flow.update
 class NewIssueViewModel(
     private val api: NewIssueApi,
     private val peopleApi: PeopleApi,
-    private val saved: JsonFile<IssueDraft>,
+    private val slot: DraftSlot,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(NewIssueUiState(saved.state.value))
+    /** この画面が最後に読んだか書いた、端末の書きかけ */
+    private var known = slot.draft
+    private val mutableState =
+        MutableStateFlow(NewIssueUiState(known, canChangeRepository = slot.canChangeRepository))
     val state: StateFlow<NewIssueUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -34,9 +36,7 @@ class NewIssueViewModel(
             mutableState.update { it.copy(repositoryChoices = choices) }
         }
 
-    private var peopleFinder =
-        saved.state.value.repository
-            ?.let(::finderIn)
+    private var peopleFinder = known.repository?.let(::finderIn)
 
     /** まだ作っていない Issue には、かかわる人がいない */
     private fun finderIn(repository: RepositoryRef) =
@@ -48,7 +48,7 @@ class NewIssueViewModel(
 
     fun perform(action: NewIssueAction) {
         when (action) {
-            NewIssueAction.Open -> if (state.value.templates == null) loadTemplates()
+            NewIssueAction.Open -> open()
             NewIssueAction.FindRepositories -> repositoryFinder.find(word = "")
             is NewIssueAction.PickRepository -> pickRepository(action.repository)
             is NewIssueAction.PickTemplate -> change { it.pick(action.template) }
@@ -57,6 +57,16 @@ class NewIssueViewModel(
             is NewIssueAction.Create -> create(action.title.trim(), action.body)
             NewIssueAction.Opened -> mutableState.update { it.copy(created = null) }
         }
+    }
+
+    private fun open() {
+        // 同じリポジトリの画面が重なっていると、別の画面が書きかけを変えるか、Issue を作り終えていることがある
+        val saved = slot.draft
+        if (saved != known) {
+            known = saved
+            mutableState.update { it.follow(saved) }
+        }
+        if (state.value.templates == null) loadTemplates()
     }
 
     private fun loadTemplates() {
@@ -80,7 +90,12 @@ class NewIssueViewModel(
         val before = state.value
         val after = transform(before)
         mutableState.value = after
-        if (after.draft != before.draft) tasks.runAlongside { saved.update { after.draft } }
+        if (after.draft != before.draft) {
+            tasks.runAlongside {
+                slot.save(after.draft)
+                known = after.draft
+            }
+        }
     }
 
     private fun create(
@@ -144,6 +159,8 @@ data class RepositoryChoice(
 
 data class NewIssueUiState(
     val draft: IssueDraft = IssueDraft(),
+    /** 作るリポジトリを選び直せる */
+    val canChangeRepository: Boolean = true,
     /** 選べる雛形。選んだリポジトリの雛形を、まだ読んでいなければ null */
     val templates: List<IssueTemplate>? = null,
     /** 雛形を選んだときのように、利用者が書いたのではなく、アプリが文を入れ替えた回数。増えたら、入力欄の文を入れ替える */
@@ -172,6 +189,9 @@ data class NewIssueUiState(
         val bodies = if (isWritten) draft.bodies + (draft.template to body) else draft.bodies - draft.template
         return copy(draft = draft.copy(title = title, bodies = bodies))
     }
+
+    /** 別の画面が変えた書きかけに合わせる */
+    internal fun follow(saved: IssueDraft): NewIssueUiState = copy(draft = saved, replaceCount = replaceCount + 1)
 
     internal fun pick(template: IssueTemplate): NewIssueUiState =
         replaceText(copy(draft = draft.copy(template = template.name)))

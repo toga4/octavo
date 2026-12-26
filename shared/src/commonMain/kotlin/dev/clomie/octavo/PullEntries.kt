@@ -12,6 +12,7 @@ import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
 import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.recheck.RecheckViewModel
+import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
 
@@ -34,7 +35,7 @@ internal fun PullEntry(
             },
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(route.ref.repository) },
+        onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Pulls) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },

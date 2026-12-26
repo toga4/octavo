@@ -17,6 +17,11 @@ import dev.clomie.octavo.core.release.ASSETS
 import dev.clomie.octavo.core.release.releaseNode
 import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.core.release.releasesResponse
+import dev.clomie.octavo.feature.issue.issueResponse
+import dev.clomie.octavo.feature.issue.statusResponse
+import dev.clomie.octavo.feature.issues.issueStatusesResponse
+import dev.clomie.octavo.feature.issues.issuesResponse
+import dev.clomie.octavo.feature.issues.newIssueResponse
 import dev.clomie.octavo.feature.repositories.repositoriesResponse
 import dev.clomie.octavo.feature.repositories.repositoryNode
 import dev.clomie.octavo.feature.repositories.statusNode
@@ -27,6 +32,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** リポジトリの画面から始まる、アプリ全体のテスト。JVM と、Robolectric の Android の両方で動かす */
@@ -77,7 +83,7 @@ abstract class RepositoryAppTest {
                             }
 
                             else -> {
-                                """{"data": {"search": ${nodes()}}}"""
+                                """{"data": {"search": ${found()}}}"""
                             }
                         },
                     )
@@ -115,6 +121,72 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
             onNodeWithContentDescription("ブラウザで開く").performClick()
             assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.opened)
+        }
+
+    /** Issue の一覧のリンクから、そのリポジトリに新しい Issue を作り、できた Issue の画面を開く */
+    @Test
+    fun createsIssueInRepository() =
+        runComposeUiTest {
+            val created = mutableListOf<String>()
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    if ("createIssue" in body) created += body
+                    respond(
+                        when {
+                            "createIssue" in body || "issueTemplates" in body -> newIssueResponse(body)
+                            "issue(number" in body && "planningStatuses" in body -> statusResponse()
+                            "issue(number" in body -> issueResponse("色が遅れる")
+                            "search(" in body -> issuesResponse()
+                            "planningStatuses" in body -> issueStatusesResponse()
+                            else -> REPOSITORY
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/issues")
+            waitForOne(hasText("一覧を足す"))
+
+            onNodeWithContentDescription("Issue を作る").performClick()
+            waitForOne(hasText("新しい Issue"))
+            // 前に選んだリポジトリを選び直さなくても、開いているリポジトリの雛形から始まる
+            waitForOne(hasText("要望"))
+            onNodeWithContentDescription("題名").performTextInput("色が遅れる")
+            onNodeWithContentDescription("Issue を作る").performClick()
+
+            waitForOne(hasText("色が遅れる"))
+            waitForOne(hasText("In progress"))
+            assertContains(created.single(), "id-of-octavo")
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("一覧を足す"))
+        }
+
+    /** PR の一覧を言葉で探し、開いて戻っても、探した言葉を残す */
+    @Test
+    fun keepsWordsAfterOpeningPull() =
+        runComposeUiTest {
+            val queries = mutableListOf<String>()
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    if ("search(" in body) queries += body
+                    respond(if ("search(" in body) PULLS else REPOSITORY)
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo/pulls")
+            waitForOne(hasText("差分を読みやすくする"))
+
+            onNodeWithContentDescription("言葉で探す").performClick()
+            onNodeWithContentDescription("題名と本文の言葉").performTextInput("行番号")
+            waitForCondition { queries.any { "is:open 行番号 sort:" in it } }
+            waitForOne(hasText("差分を読みやすくする"))
+            onNodeWithText("差分を読みやすくする").performClick()
+            waitForOne(hasContentDescription("戻る"))
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasText("行番号"))
         }
 
     /** Releases のリンクから一覧を開き、1 つの Release へ移って、ファイルを端末に保存する */
@@ -216,6 +288,15 @@ abstract class RepositoryAppTest {
         }
 
     private companion object {
+        val PULLS =
+            """{"data": {"search": ${found(
+                """{
+                  "id": "a", "number": 42, "title": "差分を読みやすくする", "state": "OPEN", "isDraft": true,
+                  "updatedAt": "2026-01-02T03:04:05Z",
+                  "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}},
+                  "reviewThreads": ${nodes()}
+                }""",
+            )}}}"""
         const val REPOSITORY =
             """{"data": {"repository": {"name": "octavo",
               "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null},

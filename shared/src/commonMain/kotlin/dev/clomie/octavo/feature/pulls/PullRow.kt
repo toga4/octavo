@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NoteCount
@@ -18,8 +17,8 @@ import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
-import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.ItemRow
 import kotlin.time.Instant
@@ -33,23 +32,26 @@ internal fun PullRow(
     noteCount: Int,
     now: Instant,
     onClick: () -> Unit,
+    /** 1 つのリポジトリの PR だけを並べる。リポジトリの名前を省き、ラベルを見せる */
+    isInRepository: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
     ItemRow(
         look = StateLook(item.state.name, item.state.glyph, item.state.color(colors)),
         title = item.title,
-        label = "${item.ref.repo} #${item.ref.number}",
+        label = if (isInRepository) "#${item.ref.number}" else "${item.ref.repo} #${item.ref.number}",
         time = item.updatedAt,
         now = now,
         onClick = onClick,
+        labels = if (isInRepository) item.labels else emptyList(),
     ) {
         // CI は、対応が要る失敗だけを示す。成功の印は、レビューの承認と見間違える
         val failed = status?.checks?.failed.orEmpty()
         // 長い名前は、後ろの項目に場所を空けて省く
         if (failed.isNotEmpty()) FailedChecks(failed, Modifier.weight(1f, fill = false))
         if (showAuthor) {
-            Author(item.author)
+            AuthorMark(item.author)
         } else if (item.reviewers.isNotEmpty()) {
             Reviewers(item.reviewers)
         }
@@ -65,14 +67,6 @@ internal fun PullRow(
             CountMark(Glyph.Talk, "未解決の会話 ${item.unresolvedThreads}", "${item.unresolvedThreads}")
         }
         if (noteCount > 0) NoteCount(noteCount)
-    }
-}
-
-@Composable
-private fun Author(author: Actor) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(author, size = 15.dp)
-        Text(author.name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
     }
 }
 

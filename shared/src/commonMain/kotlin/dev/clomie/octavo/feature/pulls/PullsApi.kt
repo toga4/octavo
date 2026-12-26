@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
 import dev.clomie.octavo.core.github.Found
+import dev.clomie.octavo.core.github.FoundPage
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
@@ -20,6 +21,9 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.search
+import dev.clomie.octavo.core.github.searchPage
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.listing.ListedItem
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -34,15 +38,13 @@ data class PullItem(
     override val ref: PullRequestRef,
     override val owner: Actor,
     val title: String,
-    val isDraft: Boolean,
+    val state: PullState,
     val author: Actor,
     val reviewers: List<Reviewer>,
     val unresolvedThreads: PartialCount,
     val updatedAt: Instant,
-) : ListedItem {
-    /** 一覧は開いている PR だけを探すため、状態は Draft か Open である */
-    val state: PullState get() = if (isDraft) PullState.Draft else PullState.Open
-}
+    val labels: List<Label> = emptyList(),
+) : ListedItem
 
 /** 一覧の 1 件のうち、GitHub が計算に時間をかける項目 */
 data class PullStatus(
@@ -73,8 +75,13 @@ class PullsApi(
         }
 
     /** [condition] に合う、開いている PR をすべて読む */
-    private suspend fun search(condition: String): Found<ItemNode> =
-        gitHub.search("is:open is:pr $condition", "... on PullRequest { ${ItemNode.FIELDS} }", ItemNode.serializer())
+    private suspend fun search(condition: String): Found<ItemNode> = gitHub.search("is:open is:pr $condition", FIELDS)
+
+    /** 検索の [query] に合う PR のうち、[after] の次のページ */
+    suspend fun page(
+        query: String,
+        after: String?,
+    ): FoundPage<PullItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after).map(ItemNode::toItem)
 
     /** [ids] の PR の状態。読めない PR は、結果に含めない */
     suspend fun statuses(ids: List<String>): Map<String, PullStatus> {
@@ -86,8 +93,11 @@ class PullsApi(
         return data.nodes.filterNotNull().associate { it.id to it.toStatus(it.commits.allChecks(gitHub, it.id)) }
     }
 
-    private companion object {
-        const val STATUSES_QUERY = """
+    companion object {
+        /** [statuses] に 1 回で渡す数。多いと、GitHub が時間切れで失敗することがある */
+        internal const val STATUS_CHUNK = 10
+        private const val FIELDS = "... on PullRequest { ${ItemNode.FIELDS} }"
+        private const val STATUSES_QUERY = """
             query(${'$'}ids: [ID!]!) {
               nodes(ids: ${'$'}ids) {
                 ... on PullRequest {
@@ -105,6 +115,7 @@ private class ItemNode(
     val id: String,
     val number: Int,
     val title: String,
+    val state: String,
     val isDraft: Boolean,
     val updatedAt: Instant,
     val repository: RepositoryNode,
@@ -112,6 +123,7 @@ private class ItemNode(
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
     val reviewThreads: Nodes<ReviewThreadNode>,
+    val labels: Nodes<LabelNode>? = null,
 ) {
     fun toItem(): PullItem {
         val owner = repository.owner.toActor()
@@ -120,18 +132,19 @@ private class ItemNode(
             ref = PullRequestRef(owner.name, repository.name, number),
             owner = owner,
             title = title,
-            isDraft = isDraft,
+            state = PullState.of(state, isDraft),
             author = author?.toActor() ?: Actor.Ghost,
             reviewers = Reviewer.of(reviewRequests, latestOpinionatedReviews),
             unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
             updatedAt = updatedAt,
+            labels = LabelNode.toLabels(labels),
         )
     }
 
     companion object {
         const val FIELDS =
-            "id number title isDraft updatedAt ${RepositoryNode.FIELDS} author { ${ActorNode.FIELDS} } " +
-                "${Reviewer.FIELDS} ${ReviewThreadNode.FIELDS}"
+            "id number title state isDraft updatedAt ${RepositoryNode.FIELDS} author { ${ActorNode.FIELDS} } " +
+                "${Reviewer.FIELDS} ${ReviewThreadNode.FIELDS} ${LabelNode.FIELDS}"
     }
 }
 
