@@ -32,6 +32,19 @@ class SourceStyleTest {
         assertEquals(emptyList(), users)
     }
 
+    /** 画面の大きさをそろえないと、Android だけで失敗するテストに、手元で気付けない */
+    @Test
+    fun showsAppInPhoneSize() {
+        val users =
+            File("src/commonTest")
+                .walk()
+                .filter {
+                    it.extension == "kt" && it.name != "AppStage.kt" && AppContent.containsMatchIn(it.readText())
+                }.toList()
+
+        assertEquals(emptyList(), users)
+    }
+
     private fun brokenComparisons(
         path: String,
         source: String,
@@ -41,6 +54,7 @@ class SourceStyleTest {
         }
 
     private companion object {
+        val AppContent = Regex("""setContent\s*\{\s*App\(""")
         val BrokenComparison = Regex("""(==|!=)\s*$""")
     }
 }

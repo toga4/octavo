@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.repository.repositorySummaryNode
@@ -48,7 +49,7 @@ abstract class ProfileAppTest {
     fun opensOwnerAndMention() =
         runComposeUiTest {
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("自分"))
             container.openLink("https://github.com/hana-k/wrap")
 
@@ -68,7 +69,7 @@ abstract class ProfileAppTest {
     fun opensOwnPage() =
         runComposeUiTest {
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("自分"))
 
             onNodeWithContentDescription("自分").performClick()
@@ -84,14 +85,14 @@ abstract class ProfileAppTest {
     fun opensRepositoryFromActivity() =
         runComposeUiTest {
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("自分"))
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
             onNode(hasScrollToNodeAction() and VerticalScroll).performScrollToNode(hasText("コミット"))
             // コミットの数の行。同じリポジトリの PR の行は、押すと中身を並べる
-            onNode(hasText("hana-k/wrap") and hasText("5")).performClick()
+            onNode(hasText("hana-k/wrap") and hasText("5")).performScrollTo().performClick()
 
             waitForOne(hasContentDescription("一覧の上に固定する"))
         }
@@ -101,7 +102,7 @@ abstract class ProfileAppTest {
     fun opensStarredRepository() =
         runComposeUiTest {
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("自分"))
             container.openLink("https://github.com/hana-k?tab=stars")
 
