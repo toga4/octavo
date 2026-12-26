@@ -24,6 +24,9 @@ class ProfileScreens {
     @Test
     fun light() = render("profile-light", state, darkTheme = false)
 
+    @Test
+    fun followed() = render("profile-followed", state.copy(profile = state.profile?.copy(isFollowed = true)))
+
     /** 何も書いていない利用者 */
     @Test
     fun plain() =
@@ -32,6 +35,7 @@ class ProfileScreens {
             ProfileUiState(
                 "tanuki",
                 Profile(
+                    "U_1",
                     Actor("tanuki", avatarUrl = null, isPerson = true),
                     name = null,
                     About(),
@@ -49,6 +53,7 @@ class ProfileScreens {
             ProfileUiState(
                 "nagi",
                 Profile(
+                    "U_1",
                     Actor("nagi", avatarUrl = null, isPerson = false, hasPage = true),
                     "Nagi",
                     About(
@@ -72,7 +77,7 @@ class ProfileScreens {
 
     /** 最初の画面に置く、自分のページ */
     @Test
-    fun own() = render("profile-own", state, isOwn = true)
+    fun own() = render("profile-own", state.copy(profile = state.profile?.copy(isViewer = true)), isOwn = true)
 
     @Test
     fun missing() = render("profile-missing", ProfileUiState("tour", isMissing = true))
@@ -89,6 +94,7 @@ class ProfileScreens {
         ProfileScreen(
             state,
             onRefresh = {},
+            onFollow = {},
             onBack = {}.takeUnless { isOwn },
             onOpenSettings = {}.takeIf { isOwn },
             onOpenRepository = {},
@@ -125,6 +131,7 @@ class ProfileScreens {
             ProfileUiState(
                 "hana-k",
                 Profile(
+                    "U_1",
                     Actor("hana-k", avatarUrl = null, isPerson = true),
                     "花田 花",
                     About(

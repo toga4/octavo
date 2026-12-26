@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-/** 画像や図を、全画面で見せる */
+/** 画像や図などを、今の画面に重ねて、全画面で見せる */
 @Composable
 internal fun FullScreenDialog(
     onClose: () -> Unit,

@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatusNode

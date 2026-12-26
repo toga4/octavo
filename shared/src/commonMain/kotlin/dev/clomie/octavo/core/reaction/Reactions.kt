@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.reaction
 
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.mutate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 

@@ -58,6 +58,7 @@
 - チェックボックスのように、GitHub の応答を待たずに見せる変更は `InstantChanges` で送る
 - 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
 - GitHub の状態は `GitHubClient.mutate` で変える。GitHub が受け付けなかったときに、失敗として扱うためである
+- 新しい権限が要る機能を足すときは、`DeviceFlow` の `SCOPES` に権限を足す。前からログインしている端末では、`GitHubClient.mutate` が、許可を足すように頼んでから変更を送り直す
 - GraphQL の一覧は `Nodes` で受け取り、続きを読むか、欠けていることを見せるかを、使う所で選ぶ
 - `XxxViewModel` には `commonTest` のテストを、`XxxScreen` には `jvmTest` の描画を付ける
 

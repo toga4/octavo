@@ -31,6 +31,14 @@ class ProfileViewModel(
             }
         }
     }
+
+    /** フォローするか、フォローをやめる */
+    fun setFollowed(isOn: Boolean) =
+        tasks.change {
+            val profile = state.value.profile ?: return@change
+            api.setFollowed(profile, isOn)
+            mutableState.update { it.copy(profile = profile.followed(isOn)) }
+        }
 }
 
 data class ProfileUiState(

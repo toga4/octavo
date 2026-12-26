@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode

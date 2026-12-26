@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.post.PostNode

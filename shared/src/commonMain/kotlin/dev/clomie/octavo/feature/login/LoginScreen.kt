@@ -38,6 +38,8 @@ fun LoginRoute(
     onCopy: (String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 押した操作に足りない権限を、足すために開いた */
+    isAddingScopes: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LoginScreen(
@@ -50,6 +52,7 @@ fun LoginRoute(
         onRetry = viewModel::start,
         onRestore = viewModel::restore,
         modifier = modifier,
+        isAddingScopes = isAddingScopes,
     )
 }
 
@@ -62,6 +65,7 @@ fun LoginScreen(
     /** 端末に保存したログインを、もう一度読む */
     onRestore: () -> Unit,
     modifier: Modifier = Modifier,
+    isAddingScopes: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
@@ -73,17 +77,7 @@ fun LoginScreen(
             Logo(40.dp)
             Text("Octavo", style = type.title.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.02).em))
         }
-        when (cause) {
-            SignOutCause.Rejected -> {
-                ErrorRow("GitHub がログインを無効にした", onRetry = null, Modifier.clip(CardShape))
-            }
-
-            SignOutCause.Unreadable -> {
-                ErrorRow("端末に保存したログインを読めない", onRestore, Modifier.clip(CardShape))
-            }
-
-            null -> {}
-        }
+        Reason(cause, onRestore, isAddingScopes)
         Box(
             contentAlignment = Alignment.Center,
             modifier =
@@ -125,6 +119,28 @@ fun LoginScreen(
                     Text("もう一度")
                 }
             }
+        }
+    }
+}
+
+/** ログインを頼む理由。初めてのログインなら、何も見せない */
+@Composable
+private fun Reason(
+    cause: SignOutCause?,
+    onRestore: () -> Unit,
+    isAddingScopes: Boolean,
+) {
+    when {
+        isAddingScopes -> {
+            Text("この操作には、GitHub での追加の許可が要る", style = OctavoTheme.type.item)
+        }
+
+        cause == SignOutCause.Rejected -> {
+            ErrorRow("GitHub がログインを無効にした", onRetry = null, Modifier.clip(CardShape))
+        }
+
+        cause == SignOutCause.Unreadable -> {
+            ErrorRow("端末に保存したログインを読めない", onRestore, Modifier.clip(CardShape))
         }
     }
 }

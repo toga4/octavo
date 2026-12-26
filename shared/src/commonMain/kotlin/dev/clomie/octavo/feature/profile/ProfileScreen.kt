@@ -78,6 +78,7 @@ fun ProfileRoute(
             viewModel.refresh(byUser = true)
             activity?.refresh()
         },
+        viewModel::setFollowed,
         onBack,
         onOpenSettings,
         onOpenRepository,
@@ -96,6 +97,7 @@ fun ProfileRoute(
 fun ProfileScreen(
     state: ProfileUiState,
     onRefresh: () -> Unit,
+    onFollow: (Boolean) -> Unit,
     onBack: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
     onOpenRepository: (RepositoryRef) -> Unit,
@@ -112,7 +114,7 @@ fun ProfileScreen(
 ) {
     val profile = state.profile
     val overview = @Composable {
-        Overview(state, onRefresh, onOpenRepository, onOpenInBrowser, actions, now) {
+        Overview(state, onRefresh, onFollow, onOpenRepository, onOpenInBrowser, actions, now) {
             if (activity != null) activity(activity, onActivity, onRetry = onRefresh)
         }
     }
@@ -143,6 +145,7 @@ fun ProfileScreen(
 private fun Overview(
     state: ProfileUiState,
     onRefresh: () -> Unit,
+    onFollow: (Boolean) -> Unit,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
@@ -165,7 +168,13 @@ private fun Overview(
                     }
                 }
                 state.profile?.let { profile ->
-                    item(key = "heading") { ProfileHeading(profile, state.email, actions) }
+                    item(key = "heading") {
+                        ProfileHeading(profile, state.email, actions) {
+                            if (!profile.isViewer) {
+                                FollowButton(profile.isFollowed, enabled = !state.progress.isChanging, onFollow)
+                            }
+                        }
+                    }
                     state.readme?.let { readme ->
                         item(key = "readme") {
                             ReadmeSection(

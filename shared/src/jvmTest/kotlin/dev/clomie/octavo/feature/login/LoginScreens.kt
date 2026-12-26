@@ -17,6 +17,12 @@ class LoginScreens {
     @Test
     fun unreadable() = render("login-unreadable", WAITING, SignOutCause.Unreadable)
 
+    @Test
+    fun addingScopes() =
+        renderScreen("login-scopes") {
+            LoginScreen(WAITING, cause = null, onOpen = {}, onRetry = {}, onRestore = {}, isAddingScopes = true)
+        }
+
     private fun render(
         name: String,
         state: LoginUiState,

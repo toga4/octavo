@@ -39,12 +39,15 @@ internal fun ProfileHeading(
     email: String?,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    /** 名前の右に置くボタン */
+    action: @Composable () -> Unit = {},
 ) {
     val about = profile.about
     Column(modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(profile.actor, size = 58.dp)
             Column(Modifier.weight(1f)) { Names(profile) }
+            action()
         }
         about.status?.let { Status(it, actions) }
         if (about.bio.isNotEmpty()) MarkdownView(about.bio, actions, Modifier.padding(top = 10.dp))
@@ -68,7 +71,6 @@ private fun ColumnScope.Names(profile: Profile) {
     val login = profile.actor.name
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(profile.name ?: login, style = OctavoTheme.type.title, modifier = Modifier.weight(1f, fill = false))
-        if (profile.isFollowed) GlyphIcon(Glyph.Following, "フォローしている", size = 16.dp, tint = colors.added)
         if (profile.about.isVerified) {
             GlyphIcon(Glyph.Passed, "GitHub が確かめた organization", size = 16.dp, tint = colors.added)
         }

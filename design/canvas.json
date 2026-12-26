@@ -777,6 +777,14 @@
    "h": 915,
    "title": "コミットの履歴",
    "is_interactive": true
+  },
+  "LoginScopes.dc.html": {
+   "x": 984,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "足りない許可を足す",
+   "is_interactive": true
   }
  },
  "order": [
@@ -868,6 +876,7 @@
   "Inbox.dc.html",
   "Settings.dc.html",
   "Licenses.dc.html",
+  "LoginScopes.dc.html",
   "History.dc.html"
  ],
  "notes": {
