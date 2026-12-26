@@ -152,10 +152,10 @@ private fun TracedCode(
     val style = OctavoTheme.type.code(11.sp)
     Column(modifier.clip(CodeShape)) {
         if (trace is Trace.Changed) {
-            CodeBand(note.code, colors.removedBackground, style, maxLines = MAX_LINES)
-            trace.place?.let { CodeBand(it.code, colors.addedBackground, style, maxLines = MAX_LINES) }
+            CodeBand(note.path, note.code, colors.removedBackground, style, maxLines = MAX_LINES)
+            trace.place?.let { CodeBand(note.path, it.code, colors.addedBackground, style, maxLines = MAX_LINES) }
         } else {
-            CodeBand(note.code, colors.surface, style, maxLines = MAX_LINES)
+            CodeBand(note.path, note.code, colors.surface, style, maxLines = MAX_LINES)
         }
     }
 }

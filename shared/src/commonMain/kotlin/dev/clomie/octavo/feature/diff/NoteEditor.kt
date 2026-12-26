@@ -99,7 +99,7 @@ internal fun NoteEditor(
                         }
                     },
             )
-            if (size.isExpanded) SelectedCode(anchor, codeStyle)
+            if (size.isExpanded) SelectedCode(path, anchor, codeStyle)
         },
         field = {
             if (people == null) {
@@ -132,6 +132,7 @@ private fun AddButton(
 /** 選んだ行のコード。欄を広げて差分が見えない間も、何について書いているかを見せる */
 @Composable
 private fun SelectedCode(
+    path: String,
     anchor: NoteAnchor,
     style: TextStyle,
 ) {
@@ -143,7 +144,7 @@ private fun SelectedCode(
             .padding(start = 3.dp)
             .heightIn(max = 120.dp)
             .verticalScroll(rememberScrollState()),
-    ) { CodeSnippet(anchor.code, anchor.side, style) }
+    ) { CodeSnippet(path, anchor.code, anchor.side, style) }
 }
 
 /** 選んだ文字を入力欄へ入れるボタン。長い文字は、1 行目の先頭だけを見せる */

@@ -39,7 +39,7 @@ fun NoteItem(
                 )
                 Text(note.range, style = type.body.copy(fontSize = 12.sp), color = OctavoTheme.colors.subtle)
             }
-            CodeSnippet(note.code, note.side, type.code(11.sp))
+            CodeSnippet(note.path, note.code, note.side, type.code(11.sp))
             NoteBubble(note, onRemove, showsRange = false)
         }
     }
