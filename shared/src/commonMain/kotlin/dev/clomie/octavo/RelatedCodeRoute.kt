@@ -11,7 +11,7 @@ internal fun RelatedCode.routeFrom(item: ItemRef): Route =
     when (this) {
         is RelatedCommit -> {
             if (repository == null && item is PullRequestRef) {
-                Route.Commit(item, sha)
+                Route.Diff(item, commit = sha)
             } else {
                 Route.RepositoryCommit(repository ?: item.repository, sha)
             }

@@ -887,7 +887,15 @@
    "y": 1400,
    "w": 412,
    "h": 915,
-   "title": "PR のコミット",
+   "title": "差分で見るコミットを選ぶ",
+   "is_interactive": true
+  },
+  "CommitInPull.dc.html": {
+   "x": 4920,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "PR の 1 つのコミットの変更",
    "is_interactive": true
   }
  },
@@ -904,6 +912,7 @@
   "Review.dc.html",
   "Recheck.dc.html",
   "Commits.dc.html",
+  "CommitInPull.dc.html",
   "Scroll.dc.html",
   "Light.dc.html",
   "Ci.dc.html",
@@ -1009,7 +1018,7 @@
    "y": 1140,
    "text": "次に作る画面と、差分の別の見せ方",
    "kind": "title1",
-   "maxW": 4348
+   "maxW": 4840
   },
   "row3": {
    "x": 0,

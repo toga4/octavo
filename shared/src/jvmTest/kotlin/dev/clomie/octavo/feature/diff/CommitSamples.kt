@@ -1,10 +1,13 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.talk.TalkSamples
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
 /** コミットの画面に見せる見本 */
@@ -43,6 +46,58 @@ internal object CommitSamples {
     /** PR のコミットの一覧から開いた */
     fun DiffUiState.inPull(ref: PullRequestRef = DiffSamples.ref) =
         copy(subject = DiffSubject.Commit(ref.repository, SHA, ref))
+
+    /** PR のコミット。新しい順 */
+    val commits =
+        listOf(
+            commit(SHA, "行の色とタップの処理を切り出す", 3.hours, 24, 9),
+            commit("c93f5a81d0e6b47be20d", "長い行の見せ方を設定で選べるようにする", 5.hours, 822, 76),
+            commit("5d1e0aa1c93f5a81d0e6", "Merge branch 'main' into line-display", 6.hours, 0, 0),
+            commit(
+                "1d0e6b47be20d1c93f5a",
+                "1 行に収まらないほど長い題名と、長い名前の作者と、大きな変更を並べたときの見え方を確かめる",
+                300.days,
+                12866,
+                7088,
+                author = "an-author-with-a-very-long-name",
+            ),
+        )
+
+    private fun commit(
+        sha: String,
+        title: String,
+        age: Duration,
+        additions: Int,
+        deletions: Int,
+        author: String = "hana-k",
+    ) = Commit(
+        sha,
+        title,
+        Actor(author, avatarUrl = null, isPerson = true),
+        TalkSamples.now - age,
+        additions,
+        deletions,
+    )
+
+    /** 新しい方から [first] 番目と [last] 番目までを見ている */
+    fun picker(
+        first: Int,
+        last: Int = first,
+        onPick: (CommitRange) -> Unit = {},
+    ): CommitPicker {
+        val range = PickedCommits(commits, range = null).rangeOf(commits[first], commits[last])
+        return CommitPicker(PickedCommits(commits, range), onChoose = {}, onPick)
+    }
+
+    /** PR の、続いた 2 つのコミットの変更 */
+    fun range(): DiffUiState {
+        val range = checkNotNull(picker(0, 1).commits.range)
+        val state = push()
+        return state.copy(
+            subject = DiffSubject.Range(DiffSamples.ref, range),
+            comparison = state.comparison?.copy(excludesBase = false),
+        )
+    }
 
     /** 2 つのタグの間の変更 */
     fun comparison(files: List<DiffFile> = DiffSamples.files): DiffUiState =

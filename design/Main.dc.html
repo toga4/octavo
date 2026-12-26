@@ -28,6 +28,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 
 <sc-if value="{{stale}}" hint-placeholder-val="{{false}}"><button onClick="{{renew}}" style="position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 4; min-height: 34px; padding: 0 15px 0 12px; border-radius: 17px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: var(--tx); color: var(--bg); box-shadow: 0 6px 20px rgba(0,0,0,.45); white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"></path></svg>新しいコミット</button></sc-if>
 <div style="flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--ln)">
+<div style="display: flex; align-items: center; flex-shrink: 0; background: var(--sf); border-bottom: 1px solid var(--ln)"><a href="Commits.dc.html" style="flex: 1; min-width: 0; min-height: 38px; box-sizing: border-box; padding: 4px 14px; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM3 12h5.500M15.500 12H21"></path></svg><span style="font-size: 12.5px; font-weight: 600">すべての変更</span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg><span style="font-size: 11.5px; color: var(--sub)">4 コミット</span></a></div>
 <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
 <section style="border-bottom: 1px solid var(--ln)">
 <div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; background: var(--sf)">
@@ -102,9 +103,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <a href="{{pr.send}}" style="box-shadow: inset 0 0 0 1.5px {{sendEdge}}; min-height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: {{sendBg}}; color: {{sendTx}}; gap: 6px; white-space: nowrap">{{sendLabel}}</a>
 </nav>
 </sc-if>
+<sc-if value="{{choosing}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" aria-label="閉じる" style="position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.45)"></a>
+<div role="dialog" aria-label="見るコミットを選ぶ" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding-bottom: 20px; border-radius: 14px 14px 0 0; background: var(--rs)">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 46px; padding-right: 12px; border-bottom: 1px solid var(--ln)"><span style="width: 42px; box-sizing: border-box; padding-left: 14px; display: flex"><svg role="img" aria-label="選択中" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.500 4.500L19 7"></path></svg></span><span style="flex: 1; font-weight: 500">すべての変更</span><span style="font-size: 11.5px; color: var(--sub)">長押しで範囲を選ぶ</span></a>
+<sc-for list="{{commits}}" as="c" hint-placeholder-count="4"><a href="CommitInPull.dc.html" style="display: block; padding: 8px 12px 8px 42px; border-bottom: 1px solid var(--ln)"><span style="display: block; font-weight: 500">{{c.title}}</span><span style="display: flex; align-items: center; gap: 9px; padding-top: 2px; font-size: 11.5px; color: var(--sub)"><span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{c.c}}" d="{{c.d}}"></path></svg>{{c.by}}</span><span style="font-family: 'M PLUS 1 Code', monospace">{{c.sha}}</span><span style="font-family: 'M PLUS 1 Code', monospace">{{c.change}}</span><span style="flex: 1; text-align: right">{{c.time}}</span></span></a></sc-for>
+</div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
 const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else|export|function|const|if)$/;
 const A = [
@@ -186,6 +192,8 @@ function segs(t) {
   if (t.startsWith('//')) return [{ t, c: 'var(--cm)' }];
   return (t.match(/[A-Za-z_@]+|[^A-Za-z_@]+/g) || ['\u200b']).map((x) => ({ t: x, c: KW.test(x) ? 'var(--kw)' : /^[A-Z@]/.test(x) ? 'var(--ty)' : 'var(--tx)' }));
 }
+// PR のコミット。新しい順に並べる
+const COMMITS = [['行の色とタップの処理を切り出す', 'hana-k', '7be20d1', '+24 −9', '3 時間'], ['長い行の見せ方を設定で選べるようにする', 'toga4', 'c93f5a8', '+822 −76', '5 時間'], ["Merge branch 'main' into line-display", 'toga4', '5d1e0aa', '', '6 時間'], ['DiffLine の引数を LineDisplay に置き換える', 'toga4', '1d0e6b4', '+20 −3', '1 日']];
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
@@ -256,6 +264,7 @@ class Component extends DCLogic {
     const c = st.notes.length, done = Object.values(st.viewed).filter(Boolean).length;
     return {
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 5.5h11V17h-1M15.5 17H11l-4 3.5V17H4V5.5M3 3l18 18' },
+      choosing: this.props.commits === 'open', commits: COMMITS.map(([title, by, sha, change, time]) => ({ title, by, sha, change, time, ...AV[by] })),
       files, pr, stale: st.stale ?? this.props.stale === 'yes', renew: () => set({ stale: false }), themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
       wrapLabel: wrap ? '折返し' : '横送り',

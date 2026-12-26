@@ -124,6 +124,9 @@ class DiffApi(
     /** 2 つの版を比べた変更 */
     suspend fun load(subject: DiffSubject.Comparison): Diff = comparisons.load(subject)
 
+    /** PR の、続いたコミットが加えた変更 */
+    suspend fun load(subject: DiffSubject.Range): Diff = comparisons.load(subject)
+
     /** GitHub の「Viewed」を付け外しする */
     suspend fun setViewed(
         pullId: String,

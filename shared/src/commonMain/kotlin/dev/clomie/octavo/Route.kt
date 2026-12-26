@@ -48,7 +48,13 @@ sealed interface Route : NavKey {
         override val ref: PullRequestRef,
         /** 初めに見せる場所 */
         val target: DiffPosition? = null,
-    ) : InPull
+        /** 初めに見せる、1 つのコミット。null なら、すべての変更を見せる */
+        val commit: String? = null,
+        /** 初めに、コミットの一覧を開く */
+        val showsCommits: Boolean = false,
+    ) : InPull {
+        override fun covers(other: InPull) = super.covers(other) && other is Diff && commit == other.commit
+    }
 
     @Serializable
     data class Checks(
@@ -74,22 +80,20 @@ sealed interface Route : NavKey {
         override val ref: PullRequestRef,
     ) : InPull
 
-    /** PR のコミットの一覧 */
+    /** 前の版にあった、コミットの一覧の画面。端末に残っている場所を読むために残し、差分の中の一覧を見せる */
     @Serializable
     data class Commits(
         override val ref: PullRequestRef,
     ) : InPull
 
-    /** PR のコミットの一覧から開く、1 つのコミットの差分 */
+    /** 前の版にあった、PR の 1 つのコミットの画面。端末に残っている場所を読むために残し、差分の画面でそのコミットを見せる */
     @Serializable
     data class Commit(
         override val ref: PullRequestRef,
         val sha: String,
         /** 初めに見せる場所 */
         val target: DiffPosition? = null,
-    ) : InPull {
-        override fun covers(other: InPull) = super.covers(other) && other is Commit && sha == other.sha
-    }
+    ) : InPull
 
     @Serializable
     data class Issue(

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -35,6 +36,30 @@ internal class ComparisonApi(
 
     suspend fun load(subject: DiffSubject.Comparison): Diff =
         if (subject.isDirect) loadDirect(subject) else loadSinceFork(subject)
+
+    /**
+     * PR の途中からの範囲では、1 つ前と最後のコミットを直接比べる。
+     *
+     * 分かれた所からの変更を読むと、間に base を取り込んだときに、base の変更まで含む。
+     * 最初のコミットからの範囲では、base から分かれた後の変更が、そのまま範囲の変更になる。
+     */
+    suspend fun load(subject: DiffSubject.Range): Diff {
+        val (pull, range) = subject
+        val previous = range.previous
+        if (previous == null) {
+            return loadSinceFork(DiffSubject.Comparison(pull.repository, baseOf(pull), range.newest))
+        }
+        return loadDirect(DiffSubject.Comparison(pull.repository, previous, range.newest, isDirect = true, pull))
+    }
+
+    private suspend fun baseOf(pull: PullRequestRef): String =
+        gitHub
+            .graphql<BaseData>(BASE_QUERY) {
+                put("owner", pull.owner)
+                put("repo", pull.repo)
+                put("number", pull.number)
+            }.complete()
+            .repository.pullRequest.baseRefOid
 
     /** 2 つが分かれた所から、後の版までの変更 */
     private suspend fun loadSinceFork(subject: DiffSubject.Comparison): Diff {
@@ -137,6 +162,13 @@ internal class ComparisonApi(
             .repository
 
     private companion object {
+        const val BASE_QUERY = """
+            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
+              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+                pullRequest(number: ${'$'}number) { baseRefOid }
+              }
+            }
+        """
         const val ENDS_QUERY = """
             query(
               ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}before: String!, ${'$'}after: String!,
@@ -191,6 +223,16 @@ internal class ComparedCommitNode(
 ) {
     fun toCompared() = ComparedCommit(sha, commit.title)
 }
+
+@Serializable
+private class BaseData(
+    val repository: BaseRepository,
+)
+
+@Serializable
+private class BaseRepository(
+    val pullRequest: BaseNode,
+)
 
 @Serializable
 private class EndsData(

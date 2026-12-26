@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.commit
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,12 +32,16 @@ fun CommitRow(
     modifier: Modifier = Modifier,
     /** CI の結果。まだ読んでいないか、見せない一覧では null */
     checks: CheckSummary? = null,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
     /** 右の端に置くボタン */
     action: @Composable () -> Unit = {},
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
-    Row(modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+    val click =
+        Modifier.combinedClickable(onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick)
+    Row(modifier.fillMaxWidth().then(click), verticalAlignment = Alignment.CenterVertically) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),

@@ -47,21 +47,43 @@ internal fun ComparisonHeading(
             VersionName(subject.after, Modifier.weight(1f, fill = false))
             ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
         }
-        if (comparison.excludesBase) {
-            Text(
-                "base の更新だけで変わったファイルは省いている",
-                style = OctavoTheme.type.meta,
-                color = OctavoTheme.colors.subtle,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
-            )
-        }
+        if (comparison.excludesBase) ExcludedBaseNote()
         if (subject.isDirect) {
             ComparedEnds(comparison.commits, onOpen)
         } else {
-            AddedCommits(comparison, onOpen, onOpenAll = { onOpenInBrowser(subject.url) })
+            AddedCommits(
+                comparison.commits,
+                comparison.omittedCommits,
+                onOpen = { onOpen(CommitPage.Commit(it)) },
+                onOpenAll = { onOpenInBrowser(subject.url) },
+            )
         }
     }
 }
+
+/** PR の、続いたコミット。押すと、その 1 つだけの変更を見せる */
+@Composable
+internal fun RangeHeading(
+    state: DiffUiState,
+    picker: CommitPicker,
+) = Column(Modifier.padding(vertical = 4.dp)) {
+    AddedCommits(
+        picker.commits.picked.map { ComparedCommit(it.sha, it.title) },
+        omitted = 0,
+        onOpen = { picker.onPick(CommitRange(it)) },
+        onOpenAll = {},
+    )
+    if (state.comparison?.excludesBase == true) ExcludedBaseNote()
+}
+
+@Composable
+private fun ExcludedBaseNote() =
+    Text(
+        "base の更新だけで変わったファイルは省いている",
+        style = OctavoTheme.type.meta,
+        color = OctavoTheme.colors.subtle,
+        modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+    )
 
 /** コミット・ブランチ・タグの名前。長い名前どうしは、残りの幅を分け合って末尾を省く */
 @Composable
@@ -83,24 +105,25 @@ private fun ComparedEnds(
     onOpen: (CommitPage) -> Unit,
 ) = FactPanel {
     commits.zip(listOf("後", "前")).forEach { (commit, side) ->
-        CommitRow(commit, "$side ${commit.sha.shortCommit()}", onOpen)
+        CommitRow(commit, "$side ${commit.sha.shortCommit()}", onOpen = { onOpen(CommitPage.Commit(commit.sha)) })
     }
 }
 
 /** 後の版にだけあるコミット。多いときは、初めの数件だけを見せる */
 @Composable
 private fun AddedCommits(
-    comparison: ComparisonDetail,
-    onOpen: (CommitPage) -> Unit,
+    commits: List<ComparedCommit>,
+    /** 多すぎて [commits] に含まれないコミットの数 */
+    omitted: Int,
+    onOpen: (sha: String) -> Unit,
     onOpenAll: () -> Unit,
 ) {
-    val commits = comparison.commits
     if (commits.isEmpty()) return
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val shown = if (isOpen || commits.size <= MAX_COMMITS + 1) commits else commits.take(MAX_COMMITS)
-    val rest = commits.size - shown.size + comparison.omittedCommits
+    val rest = commits.size - shown.size + omitted
     FactPanel {
-        shown.forEach { CommitRow(it, it.sha.shortCommit(), onOpen) }
+        shown.forEach { commit -> CommitRow(commit, commit.sha.shortCommit(), onOpen = { onOpen(commit.sha) }) }
         if (rest > 0) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -120,13 +143,13 @@ private fun AddedCommits(
 private fun CommitRow(
     commit: ComparedCommit,
     detail: String,
-    onOpen: (CommitPage) -> Unit,
+    onOpen: () -> Unit,
 ) = FactRow(
     Glyph.Commit,
     OctavoTheme.colors.subtle,
     commit.title,
     detail,
-    onClick = { onOpen(CommitPage.Commit(commit.sha)) },
+    onClick = onOpen,
 )
 
 private val FullSha = Regex("[0-9a-f]{40}")

@@ -121,8 +121,8 @@ private val GitHubLink.InPull.page: Route.InPull
         when (this) {
             is GitHubLink.Diff -> Route.Diff(ref)
             is GitHubLink.Checks -> Route.Checks(ref)
-            is GitHubLink.Commits -> Route.Commits(ref)
-            is GitHubLink.Commit -> Route.Commit(ref, sha)
+            is GitHubLink.Commits -> Route.Diff(ref, showsCommits = true)
+            is GitHubLink.Commit -> Route.Diff(ref, commit = sha)
         }
 
 private val GitHubLink.Listing.Kind.tab

@@ -3,24 +3,12 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.diff.CommitPage
 import dev.clomie.octavo.feature.diff.CommitRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.diff.NoteTools
-
-/** PR のコミットの一覧から開く、1 つのコミットの画面 */
-@Composable
-internal fun CommitEntry(
-    route: Route.Commit,
-    container: AppContainer,
-    navigator: Navigator,
-) = CommitEntry(
-    DiffSubject.Commit(route.ref.repository, route.sha, route.ref),
-    route.target,
-    container,
-    navigator,
-)
 
 /** リポジトリの 1 つのコミットの画面 */
 @Composable
@@ -50,18 +38,10 @@ private fun CommitEntry(
     container: AppContainer,
     navigator: Navigator,
 ) {
-    val repository = subject.repository
     CommitRoute(
         viewModel = diffViewModel(subject, target, container),
         onBack = navigator::back,
-        onOpen = { page ->
-            when (page) {
-                CommitPage.Repository -> navigator.openOrReturn(Route.Repository(repository))
-                is CommitPage.Checks -> navigator.openOrReturn(Route.CommitChecks(repository, page.sha))
-                is CommitPage.Pull -> navigator.open(page.ref)
-                is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(repository, page.sha))
-            }
-        },
+        onOpen = { navigator.open(it, subject.repository) },
         onOpenInBrowser = container.platform::openInBrowser,
         onShare = container.platform::share,
         onCopy = container.platform::copyText,
@@ -69,13 +49,24 @@ private fun CommitEntry(
     )
 }
 
-/** [target] は、差分を初めて読んだときに移る場所 */
+/** コミットの画面から、[repository] の別の画面を開く */
+internal fun Navigator.open(
+    page: CommitPage,
+    repository: RepositoryRef,
+) = when (page) {
+    CommitPage.Repository -> openOrReturn(Route.Repository(repository))
+    is CommitPage.Checks -> openOrReturn(Route.CommitChecks(repository, page.sha))
+    is CommitPage.Pull -> open(page.ref)
+    is CommitPage.Commit -> open(Route.RepositoryCommit(repository, page.sha))
+}
+
+/** 対象ごとの差分。[target] は、差分を初めて読んだときに移る場所 */
 @Composable
 internal fun diffViewModel(
     subject: DiffSubject,
     target: DiffPosition?,
     container: AppContainer,
-) = viewModel {
+) = viewModel(key = "$subject") {
     DiffViewModel(
         subject,
         container.diffApi,

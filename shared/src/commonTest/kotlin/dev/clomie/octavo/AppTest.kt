@@ -190,7 +190,7 @@ abstract class AppTest {
             waitForOne(hasText("本文の文章"))
         }
 
-    /** 概要のコミットの数から、1 つのコミットの差分まで進む */
+    /** 概要のコミットの数から、1 つのコミットの差分まで進み、すべての変更に戻す */
     @Test
     fun opensCommitFromPull() =
         runComposeUiTest {
@@ -203,8 +203,13 @@ abstract class AppTest {
             waitForOne(hasText("abc1234 の題名"))
             onNodeWithText("abc1234 の題名").performClick()
 
+            waitForOne(hasText("1/1"))
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("確認済み").assertDoesNotExist()
+            onNodeWithText("abc1234 の題名").performClick()
+            waitForOne(hasText("すべての変更"))
+            onNodeWithText("すべての変更").performClick()
+            waitForOne(hasContentDescription("確認済み"))
         }
 
     /** コピーしたコメントの行がどう直ったかを、自分の PR の差分の見出しから開く */

@@ -34,6 +34,7 @@ class RouteTest {
             Route.Pull(pull),
             Route.Diff(pull),
             Route.Diff(pull, DiffPosition("a.kt", line = 3)),
+            Route.Diff(pull, commit = "abc1234", showsCommits = true),
             Route.Checks(pull),
             Route.Talk(pull),
             Route.Review(pull, "head"),

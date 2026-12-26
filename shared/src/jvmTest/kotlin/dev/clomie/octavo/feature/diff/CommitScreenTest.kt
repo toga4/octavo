@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -16,6 +17,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.feature.diff.CommitSamples.inPull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -95,6 +97,35 @@ class CommitScreenTest {
             assertEquals(listOf("https://github.com/toga4/octavo/compare/v0.1.335...v0.1.337"), opened)
         }
 
+    /** PR の中では、前と後のコミットへ移れる。いちばん新しいコミットの後には移れない */
+    @Test
+    fun movesBetweenCommits() =
+        runComposeUiTest {
+            state = CommitSamples.state().inPull()
+            val picked = mutableListOf<CommitRange>()
+            showCommit(CommitSamples.picker(0, onPick = { picked += it }))
+
+            onNodeWithText("4/4").assertIsDisplayed()
+            onNodeWithContentDescription("1 つ後のコミット").assertIsNotEnabled()
+            onNodeWithContentDescription("1 つ前のコミット").performClick()
+
+            assertEquals(listOf(CommitRange("c93f5a81d0e6b47be20d")), picked)
+        }
+
+    /** まとめて見ているコミットを押すと、その 1 つだけにする */
+    @Test
+    fun narrowsRange() =
+        runComposeUiTest {
+            state = CommitSamples.range()
+            val picked = mutableListOf<CommitRange>()
+            showCommit(CommitSamples.picker(0, 1, onPick = { picked += it }))
+
+            onNodeWithText("2 コミット").assertIsDisplayed()
+            onNodeWithText("長い行の見せ方を設定で選べるようにする").performClick()
+
+            assertEquals(listOf(CommitRange("c93f5a81d0e6b47be20d")), picked)
+        }
+
     @Test
     fun movesToFileFromTree() =
         runComposeUiTest {
@@ -109,7 +140,7 @@ class CommitScreenTest {
             onNodeWithText(state.title).assertDoesNotExist()
         }
 
-    private fun ComposeUiTest.showCommit() =
+    private fun ComposeUiTest.showCommit(picker: CommitPicker? = null) =
         setContent {
             OctavoTheme {
                 CommitScreen(
@@ -133,6 +164,7 @@ class CommitScreenTest {
                     onShare = {},
                     onCopy = { copied += it },
                     markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+                    picker = picker,
                 )
             }
         }
