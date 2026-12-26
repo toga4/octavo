@@ -1,12 +1,12 @@
 package dev.clomie.octavo.core.notes
 
-/** Claude に渡す、失敗した CI のチェック 1 つ */
+/** コピーする、失敗した CI のチェック 1 つ */
 data class FailedCheck(
     val name: String,
     val workflow: String?,
     /** 原因の行。読めなかったときは空 */
     val excerpt: List<String>,
-    /** 原因のファイル。annotation が指したファイルは、PR が変更していなくても渡す */
+    /** 原因のファイル。annotation が指したファイルは、PR が変更していなくても含める */
     val path: String?,
     val line: Int?,
     /** ログを開く URL */
@@ -14,7 +14,7 @@ data class FailedCheck(
 )
 
 /**
- * 失敗したチェックを、Claude の入力欄に貼る文にまとめる。
+ * 失敗したチェックを、コピーする文にまとめる。
  *
  * 書き方は [Note] の [toMessage] と同じで、英語の見出し行にコードの囲みを続ける。
  */

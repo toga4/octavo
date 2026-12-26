@@ -86,7 +86,7 @@ fun FailureButton(
     }
 }
 
-/** 失敗を Claude に渡すかを選ぶ印 */
+/** 失敗をコピーに含めるかを選ぶ印 */
 @Composable
 fun HandMark(
     isSelected: Boolean,
@@ -100,7 +100,7 @@ fun HandMark(
             modifier
                 .size(FailureButtonSize)
                 .toggleable(isSelected, role = Role.Checkbox, onValueChange = { onToggle() })
-                .semantics { contentDescription = "Claude に渡す" },
+                .semantics { contentDescription = "コピーに含める" },
     ) {
         // 黄色は、利用者が付けた印だけに使う
         CheckMark(isSelected, color = if (isSelected) colors.mark else colors.subtle, tickColor = colors.onMark)

@@ -34,7 +34,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.time.toClockText
 
-/** 失敗したチェック。原因の行と、原因のファイル・ログ・再実行・Claude に渡す印を持つ */
+/** 失敗したチェック。原因の行と、原因のファイル・ログ・再実行・コピーする印を持つ */
 @Composable
 internal fun FailedItem(
     check: Check,
@@ -78,7 +78,7 @@ internal fun FailedItem(
     }
 }
 
-/** ログ全文・再実行・Claude に渡す印 */
+/** ログ全文・再実行・コピーする印 */
 @Composable
 private fun Buttons(
     check: Check,

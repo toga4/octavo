@@ -1,6 +1,6 @@
 package dev.clomie.octavo.core.notes
 
-/** 1 回のコピーで Claude に渡すもの */
+/** 1 回のコピーで コピーするもの */
 data class Handoff(
     val notes: List<Note>,
     val failures: List<FailedCheck>,
@@ -21,7 +21,7 @@ data class Handoff(
             Part.Failures -> copy(failures = emptyList())
         }
 
-    /** Claude の入力欄に貼る文。どの画面から渡しても、コメント、CI の失敗の順に並べる */
+    /** コピーする文。どの画面からコピーしても、コメント、CI の失敗の順に並べる */
     fun toMessage(): String =
         listOf(notes.toMessage(), failures.toMessage()).filter { it.isNotEmpty() }.joinToString("\n\n")
 

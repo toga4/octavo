@@ -152,7 +152,7 @@ private fun TimeBar(
     ) {}
 }
 
-/** 失敗したジョブの原因と、その場所・再実行・Claude に渡す印 */
+/** 失敗したジョブの原因と、その場所・再実行・コピーする印 */
 @Composable
 internal fun FailureDetail(
     state: RunUiState,

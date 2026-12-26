@@ -222,7 +222,7 @@ class PlacementTest {
 
         assertEquals(listOf(draft), others.shownNotes(listOf(talk("sent", 20))))
         assertEquals(listOf(sent, draft), others.shownNotes(talks = null))
-        // 自分の PR のコメントは Claude に渡すだけで、GitHub には無い
+        // 自分の PR のコメントは コピーするだけで、GitHub には無い
         assertEquals(listOf(sent, draft), others.copy(isMine = true).shownNotes(listOf(talk("other", 20))))
     }
 

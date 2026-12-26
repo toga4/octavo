@@ -47,7 +47,7 @@ private fun Catalog() {
         }
         PillButton(onClick = {}) { Text("差分") }
         PillButton(onClick = {}, color = OctavoTheme.colors.mark, contentColor = OctavoTheme.colors.onMark) {
-            Text("Claude 2")
+            Text("コピー 2")
         }
         PillButton(onClick = {}, enabled = false) { Text("マージ") }
     }

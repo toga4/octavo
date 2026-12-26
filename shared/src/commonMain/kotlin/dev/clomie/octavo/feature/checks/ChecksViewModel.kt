@@ -146,7 +146,7 @@ sealed interface ChecksAction {
         val check: Check,
     ) : ChecksAction
 
-    /** Claude に渡すチェックの印を付け外しする */
+    /** コピーするチェックの印を付け外しする */
     data class Select(
         val id: String,
     ) : ChecksAction
@@ -157,7 +157,7 @@ sealed interface ChecksAction {
 
     data object RerunFailed : ChecksAction
 
-    /** 失敗と一緒に渡したコメントに、渡した印を付ける */
+    /** 失敗と一緒にコピーしたコメントに、コピーした印を付ける */
     data class Hand(
         val noteIds: Set<Int>,
     ) : ChecksAction
@@ -170,14 +170,14 @@ data class ChecksUiState(
     val causes: Map<String, CauseState> = emptyMap(),
     /** ベースブランチのチェックにかかった時間 */
     val previousDurations: Map<Pair<String?, String>, Duration> = emptyMap(),
-    /** Claude に渡すと印を付けた、失敗したチェックの [Check.id] */
+    /** コピーすると印を付けた、失敗したチェックの [Check.id] */
     val selected: Set<String> = emptySet(),
     val progress: Progress = Progress(),
     /** 自分が作った PR か。ほかの人の PR のコメントは、レビューで送る */
     val isMine: Boolean = false,
     /** この PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
-    /** この画面で渡したコメントの [Note.id] */
+    /** この画面でコピーしたコメントの [Note.id] */
     val handedNotes: Set<Int> = emptySet(),
 ) {
     val hasRunning: Boolean get() = checks?.running?.isNotEmpty() == true
@@ -195,10 +195,10 @@ data class ChecksUiState(
             ?.duration
             ?: previousDurations[check.key]
 
-    /** 印を付けるチェックを [ids] に変える。変えたら、もう渡したコメントを、一緒に渡し直さない */
+    /** 印を付けるチェックを [ids] に変える。変えたら、もうコピーしたコメントを、一緒にコピーし直さない */
     fun select(ids: Set<String>) = copy(selected = ids, handedNotes = if (ids == selected) handedNotes else emptySet())
 
-    /** Claude に渡す、印を付けた失敗とコメント。渡した後も、数が変わらないように、渡したコメントを残す */
+    /** コピーする、印を付けた失敗とコメント。コピーした後も、数が変わらないように、コピーしたコメントを残す */
     val handoff: Handoff
         get() =
             Handoff(

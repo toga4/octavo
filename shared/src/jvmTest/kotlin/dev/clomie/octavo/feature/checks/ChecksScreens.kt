@@ -32,7 +32,7 @@ class ChecksScreens {
     @Test
     fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
 
-    /** 自分の PR に書いたコメントがあれば、一緒に渡すかを選べる */
+    /** 自分の PR に書いたコメントがあれば、一緒にコピーするかを選べる */
     @Test
     fun failedWithNotes() = render("checks-notes", failedState().copy(isMine = true, notes = notes))
 

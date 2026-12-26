@@ -63,7 +63,7 @@
    "y": 0,
    "w": 412,
    "h": 915,
-   "title": "コメントを渡す",
+   "title": "コメントをコピーする",
    "is_interactive": true
   },
   "Review.dc.html": {
@@ -343,7 +343,7 @@
    "y": 7000,
    "w": 412,
    "h": 915,
-   "title": "長いコメント (Claude に渡す)",
+   "title": "長いコメント (自分の PR)",
    "is_interactive": true
   },
   "WriteNoteFull.dc.html": {
@@ -351,7 +351,7 @@
    "y": 7000,
    "w": 412,
    "h": 915,
-   "title": "広げた入力欄 (Claude に渡す)",
+   "title": "広げた入力欄 (自分の PR)",
    "is_interactive": true
   },
   "Write.dc.html": {
@@ -447,7 +447,7 @@
    "y": 8400,
    "w": 412,
    "h": 915,
-   "title": "コメントに CI の失敗を足して渡す",
+   "title": "コメントに CI の失敗を足してコピーする",
    "is_interactive": true
   },
   "CiBoth.dc.html": {
@@ -455,7 +455,7 @@
    "y": 8400,
    "w": 412,
    "h": 915,
-   "title": "CI の失敗にコメントを足して渡す",
+   "title": "CI の失敗にコメントを足してコピーする",
    "is_interactive": true
   },
   "Issue.dc.html": {

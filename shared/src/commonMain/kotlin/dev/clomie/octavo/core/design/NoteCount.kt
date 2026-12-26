@@ -13,7 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/** 自分が書いて、まだ渡していないコメントの数 */
+/** 自分が書いて、まだコピーしていないコメントの数 */
 @Composable
 fun NoteCount(
     count: Int,
@@ -27,7 +27,7 @@ fun NoteCount(
             modifier
                 .background(colors.mark, CircleShape)
                 .padding(horizontal = 7.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "渡していないコメント $count" },
+                .semantics(mergeDescendants = true) { contentDescription = "コピーしていないコメント $count" },
     ) {
         GlyphIcon(Glyph.Talk, null, size = 11.dp, tint = colors.onMark, strokeWidth = 2.8f)
         Text(

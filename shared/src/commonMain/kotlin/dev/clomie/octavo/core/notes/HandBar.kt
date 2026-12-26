@@ -28,9 +28,9 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
 
 /**
- * Claude に渡すものをまとめてコピーするボタン。
+ * コメントと CI の失敗を、まとめてコピーするボタン。
  *
- * [optional] があれば、一緒に渡すかを選ぶ印を左に出す。渡し忘れないように、初めは一緒に渡す。
+ * [optional] があれば、一緒にコピーするかを選ぶ印を左に出す。忘れないように、初めは一緒にコピーする。
  */
 @Composable
 fun HandBar(
@@ -42,7 +42,7 @@ fun HandBar(
     val colors = OctavoTheme.colors
     var isIncluded by rememberSaveable { mutableStateOf(true) }
     val chosen = if (isIncluded) handoff else handoff.without(optional)
-    // 渡すものが変わったら、コピーした印を消す
+    // コピーするものが変わったら、コピーした印を消す
     var isCopied by rememberSaveable(chosen.noteIds, chosen.failures) { mutableStateOf(false) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -66,12 +66,12 @@ fun HandBar(
                 size = 17.dp,
                 strokeWidth = 2.2f,
             )
-            Text(if (chosen.count > 0) "Claude ${chosen.count}" else "Claude")
+            Text(if (chosen.count > 0) "コピー ${chosen.count}" else "コピー")
         }
     }
 }
 
-/** [part] も一緒に渡すかを切り替える */
+/** [part] も一緒にコピーするかを切り替える */
 @Composable
 private fun PartToggle(
     part: Handoff.Part,
@@ -95,11 +95,11 @@ private fun PartToggle(
     ) {
         when (part) {
             Handoff.Part.Notes -> {
-                GlyphIcon(Glyph.Talk, "コメントも渡す", size = 15.dp, tint = content, strokeWidth = 2.6f)
+                GlyphIcon(Glyph.Talk, "コメントも含める", size = 15.dp, tint = content, strokeWidth = 2.6f)
             }
 
             Handoff.Part.Failures -> {
-                GlyphIcon(Glyph.Close, "CI の失敗も渡す", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
+                GlyphIcon(Glyph.Close, "CI の失敗も含める", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
             }
         }
         Text("$count", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)

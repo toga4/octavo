@@ -314,7 +314,7 @@ class ChecksViewModelTest : ViewModelTest() {
             assertEquals(1, requests.count { it == "graphql:base" })
         }
 
-    /** 渡した後も、押した画面では数が変わらない。渡すものを選び直したら、もう渡したコメントは入れない */
+    /** コピーした後も、押した画面では数が変わらない。コピーするものを選び直したら、もうコピーしたコメントは入れない */
     @Test
     fun handsNotesWithFailures() =
         runTest {

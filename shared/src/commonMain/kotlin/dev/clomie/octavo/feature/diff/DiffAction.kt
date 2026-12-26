@@ -80,7 +80,7 @@ sealed interface NoteAction : DiffAction {
     /** コメントと一緒に渡せる、CI の失敗を読む */
     data object FindFailures : NoteAction
 
-    /** 渡したコメントに印を付け、まだ渡していないものと見分ける */
+    /** コピーしたコメントに印を付け、まだコピーしていないものと見分ける */
     data class Hand(
         val ids: Set<Int>,
     ) : NoteAction

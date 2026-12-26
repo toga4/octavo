@@ -32,7 +32,7 @@ import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.notes.BubbleShape
 import dev.clomie.octavo.core.notes.Note
 
-/** Claude に渡したコメントと、その行がどう直ったか */
+/** コピーしたコメントと、その行がどう直ったか */
 @Composable
 internal fun TracedNotes(
     state: RecheckUiState,
@@ -44,7 +44,7 @@ internal fun TracedNotes(
         if (state.notes.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "Claude に渡したコメントは無い",
+                    "コメントをコピーすると、直ったかをここで確かめられる",
                     style = OctavoTheme.type.body,
                     color = OctavoTheme.colors.subtle,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -89,7 +89,7 @@ private fun TracedNote(
             Place(note, trace, Modifier.weight(1f))
             // 押せる広さを保ったまま、見出しの行を詰める
             val button = Modifier.requiredSize(36.dp)
-            GlyphButton(Glyph.Reload, "もう一度渡す", onHandAgain, button, glyphSize = 16.dp, tint = colors.subtle)
+            GlyphButton(Glyph.Copy, "もう一度コピーする", onHandAgain, button, glyphSize = 16.dp, tint = colors.subtle)
             GlyphButton(Glyph.Check, "済みにする", onFinish, button, glyphSize = 17.dp, strokeWidth = 2.6f)
         }
         Text(

@@ -161,7 +161,7 @@ sealed interface RunAction {
         val job: Job,
     ) : RunAction
 
-    /** Claude に渡すジョブの印を付け外しする */
+    /** コピーするジョブの印を付け外しする */
     data class Select(
         val job: Job,
     ) : RunAction
@@ -229,13 +229,13 @@ data class RunUiState(
     val gates: List<Gate> = emptyList(),
     /** 失敗したジョブの原因。[dev.clomie.octavo.core.checks.Check.id] ごとに持つ */
     val causes: Map<String, CauseState> = emptyMap(),
-    /** Claude に渡すと印を付けた、失敗したジョブの番号 */
+    /** コピーすると印を付けた、失敗したジョブの番号 */
     val selected: Set<Long> = emptySet(),
     val progress: Progress = Progress(),
 ) {
     fun causeOf(job: Job): CauseState? = causes[job.toCheck().id]
 
-    /** Claude に渡す、印を付けた失敗 */
+    /** コピーする、印を付けた失敗 */
     val handoff: Handoff
         get() =
             Handoff(
@@ -251,6 +251,6 @@ data class RunUiState(
         return copy(selected = if (id in selected) selected - id else selected + id)
     }
 
-    /** もう失敗していないジョブは、渡す印を外す */
+    /** もう失敗していないジョブは、コピーする印を外す */
     internal fun show(run: Run) = copy(run = run, selected = selected.intersect(run.failed.map { it.ref.id }.toSet()))
 }

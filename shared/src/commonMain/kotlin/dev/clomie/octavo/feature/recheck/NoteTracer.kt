@@ -11,7 +11,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
- * 渡したコメントの行が、どう直ったかを調べる。
+ * コピーしたコメントの行が、どう直ったかを調べる。
  *
  * GitHub の比較の API は、force push の後は共通の祖先からの差分を返し、書いた時点の行を追えない。
  * そのため、書いた時点と今のファイルを読み、端末で比べる。

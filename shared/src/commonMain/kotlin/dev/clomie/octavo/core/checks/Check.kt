@@ -163,7 +163,7 @@ data class CausePlace(
         get() = path.substringAfterLast('/') + (line?.let { ":$it" }.orEmpty())
 }
 
-/** Claude に渡す形にする。[cause] は、読めなかったときは null */
+/** コピーする形にする。[cause] は、読めなかったときは null */
 fun Check.toFailedCheck(cause: Cause?) =
     FailedCheck(
         name = name,
