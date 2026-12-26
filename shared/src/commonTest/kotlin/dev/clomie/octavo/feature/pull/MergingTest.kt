@@ -4,7 +4,6 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.LabelApi
-import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -14,7 +13,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -384,7 +382,6 @@ class MergingTest : ViewModelTest() {
                 PullApi(gitHub),
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
-                savedFile(serializer<Notes>(), Notes()),
             )
         viewModel.refresh(byUser = false)
         val _ = viewModel.state.first { it.pull != null && it.progress == Progress() }

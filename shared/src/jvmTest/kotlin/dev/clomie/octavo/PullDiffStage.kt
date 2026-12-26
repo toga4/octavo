@@ -52,7 +52,6 @@ internal fun PullDiffStage(
         onPerformTalk = onPerformTalk,
         onBack = onBack,
         onOpenRepository = {},
-        onOpenReview = {},
         onOpenChecks = {},
         onOpenRecheck = {},
         onOpenInBrowser = {},

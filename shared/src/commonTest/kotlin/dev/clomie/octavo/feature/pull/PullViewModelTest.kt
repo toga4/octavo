@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
-import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.Progress
@@ -20,7 +19,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
-import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -245,7 +243,6 @@ class PullViewModelTest : ViewModelTest() {
                 PullApi(gitHub),
                 ReviewerApi(gitHub),
                 LabelApi(gitHub),
-                savedFile(serializer<Notes>(), Notes()),
             )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }

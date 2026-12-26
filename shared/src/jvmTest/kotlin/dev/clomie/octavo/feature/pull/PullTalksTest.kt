@@ -513,7 +513,6 @@ class PullTalksTest {
                     },
                     onBack = { closedCount++ },
                     onOpenRepository = {},
-                    onOpenReview = {},
                     onOpenChecks = {},
                     onOpenRecheck = {},
                     onOpenInBrowser = {},

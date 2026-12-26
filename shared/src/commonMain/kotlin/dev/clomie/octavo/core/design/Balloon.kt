@@ -24,7 +24,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -33,13 +32,12 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 /**
  * 画面の下の端に並べたボタンから出す吹き出し。親の下に置く。
  *
- * [tail] は、吹き出しの左端から、ボタンを指す先の中心までの長さである。null なら、吹き出しを左右の中央に置き、真下を指す。
+ * 左右の中央に置き、真下を指す。
  * 親の中の吹き出しの外を押すか、「戻る」の操作をすると [onClose] を呼ぶ。親の外にあるボタンは、そのまま押せる。
  */
 @Composable
 fun BoxScope.Balloon(
     description: String,
-    tail: Dp?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -51,12 +49,12 @@ fun BoxScope.Balloon(
         content = content,
         modifier =
             modifier
-                .align(if (tail == null) Alignment.BottomCenter else Alignment.BottomStart)
+                .align(Alignment.BottomCenter)
                 .padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = TailHeight + 3.dp)
                 .drawWithContent {
                     drawContent()
                     // 四角の影が三角を暗くしないように、影の後に描く
-                    drawPath(tailPath(tail), color)
+                    drawPath(tailPath(), color)
                 }.shadow(12.dp, RoundedCornerShape(12.dp))
                 .background(color)
                 .semantics {
@@ -73,8 +71,8 @@ fun BoxScope.Balloon(
 }
 
 /** 四角の下の辺から出る、下向きの三角 */
-private fun DrawScope.tailPath(center: Dp?): Path {
-    val x = center?.toPx() ?: (size.width / 2)
+private fun DrawScope.tailPath(): Path {
+    val x = size.width / 2
     val height = TailHeight.toPx()
     return Path().apply {
         moveTo(x - height, size.height)

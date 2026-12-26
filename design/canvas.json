@@ -311,7 +311,7 @@
    "y": 5600,
    "w": 412,
    "h": 915,
-   "title": "ほかの人の PR の概要 (コメント 0 件)",
+   "title": "ほかの人の PR の概要",
    "is_interactive": true
   },
   "AskedDiff.dc.html": {
@@ -335,7 +335,7 @@
    "y": 5600,
    "w": 412,
    "h": 915,
-   "title": "ほかの人の PR の概要 (コメントあり)",
+   "title": "ほかの人の PR の概要 (別の PR)",
    "is_interactive": true
   },
   "WriteNote.dc.html": {

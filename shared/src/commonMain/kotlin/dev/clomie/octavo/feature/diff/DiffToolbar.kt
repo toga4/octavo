@@ -30,9 +30,10 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.OutlinedPillButton
+import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.notes.Note
-import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.notes.unhanded
 
 /** 差分の右下に浮かせる操作 */
@@ -63,6 +64,20 @@ internal fun DiffToolbar(
 
             null -> {}
         }
+    }
+}
+
+/** レビューを送る画面を開く。一緒に送るコメントが [count] 件あれば、印の色で数を見せる */
+@Composable
+private fun ReviewButton(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    if (count == 0) {
+        OutlinedPillButton(onClick) { Text("レビュー") }
+    } else {
+        val colors = OctavoTheme.colors
+        PillButton(onClick, color = colors.mark, contentColor = colors.onMark) { Text("レビュー $count") }
     }
 }
 
