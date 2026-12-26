@@ -52,6 +52,7 @@ class RouteTest {
             Route.Job(JobRef(run, 7)),
             Route.File(CodePlace(run.repository, "main", "src/a.kt")),
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), "c0ffee", LineRange(1, 3)),
+            Route.Profile("hana-k"),
         )
 
     /** 登録が漏れた画面は、開いたままアプリを離れたときに保存に失敗し、アプリが落ちる */
@@ -74,7 +75,7 @@ class RouteTest {
     fun keepsStoredNames() {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings") +
-                listOf("Repository", "Release", "Run", "Job", "File")
+                listOf("Repository", "Release", "Run", "Job", "File", "Profile")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }

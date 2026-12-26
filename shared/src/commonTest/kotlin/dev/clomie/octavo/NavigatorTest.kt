@@ -57,6 +57,14 @@ class NavigatorTest {
         assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Code, folder)), backStack)
     }
 
+    /** 同じ人のページの中で自分の名前を押しても、同じ画面を重ねない */
+    @Test
+    fun opensProfileOnce() {
+        repeat(2) { navigator.open(GitHubLink.Profile("hana-k")) }
+
+        assertEquals(listOf<NavKey>(Route.Profile("hana-k")), backStack)
+    }
+
     @Test
     fun opensRepositoryLink() {
         navigator.open(GitHubLink.Folder(CodePlace(octavo)))

@@ -8,26 +8,29 @@ sealed interface GitHubLink {
         val ref: PullRequestRef,
     ) : GitHubLink
 
+    /** PR の概要から開く、同じ PR の画面 */
+    sealed interface InPull : GitHubLink
+
     /** PR の変更の全体。いくつかのコミットをまとめた差分は、対応する画面が無い */
     data class Diff(
         val ref: PullRequestRef,
-    ) : GitHubLink
+    ) : InPull
 
     /** PR の CI の結果 */
     data class Checks(
         val ref: PullRequestRef,
-    ) : GitHubLink
+    ) : InPull
 
     /** PR のコミットの一覧 */
     data class Commits(
         val ref: PullRequestRef,
-    ) : GitHubLink
+    ) : InPull
 
     /** PR の 1 つのコミットの差分 */
     data class Commit(
         val ref: PullRequestRef,
         val sha: String,
-    ) : GitHubLink
+    ) : InPull
 
     data class Issue(
         val ref: IssueRef,
@@ -77,6 +80,11 @@ sealed interface GitHubLink {
         val ref: JobRef,
     ) : GitHubLink
 
+    /** 利用者か organization のページ。URL だけでは、どちらか分からない */
+    data class Profile(
+        val login: String,
+    ) : GitHubLink
+
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
         val url: String,
@@ -98,7 +106,7 @@ sealed interface GitHubLink {
 
         private fun parse(url: String): GitHubLink? =
             parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseListing(url) ?: parseRelease(url)
-                ?: parseCode(url)
+                ?: parseCode(url) ?: parseProfile(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -157,6 +165,11 @@ sealed interface GitHubLink {
             return if (kind.lowercase() == "tree") Folder(place) else File(place, linesOf(fragment))
         }
 
+        private fun parseProfile(url: String): GitHubLink? {
+            val (login) = ProfileUrl.matchEntire(url)?.destructured ?: return null
+            return if (login.lowercase() in ReservedNames) null else Profile(login)
+        }
+
         private fun linesOf(fragment: String): LineRange? {
             val (first, last) = Lines.matchEntire(fragment)?.destructured ?: return null
             val start = first.toIntOrNull()?.takeIf { it > 0 } ?: return null
@@ -164,14 +177,19 @@ sealed interface GitHubLink {
             return LineRange(minOf(start, end), maxOf(start, end))
         }
 
-        /** 利用者と organization の名前に使えない、GitHub の画面の名前 */
+        /**
+         * 利用者と organization の名前に使えない、GitHub の画面の名前。
+         *
+         * GitHub は一覧を公開していないため、足りないことがある。利用者の画面は、見つからない名前をブラウザで開けるようにする。
+         */
         private val ReservedNames =
             setOf("about", "account", "advisories", "apps", "codespaces", "collections", "contact", "copilot") +
-                setOf("customer-stories", "dashboard", "discussions", "enterprise", "enterprises", "events") +
-                setOf("explore", "features", "issues", "login", "marketplace", "models", "new", "notifications") +
-                setOf("organizations", "orgs", "premium-support", "pulls", "repos", "resources", "search") +
+                setOf("customer-stories", "dashboard", "discussions", "edu", "enterprise", "enterprises", "events") +
+                setOf("explore", "features", "gist", "home", "issues", "join", "login", "logout", "marketplace") +
+                setOf("mobile", "models", "new", "newsroom", "notifications", "open-source", "organizations", "orgs") +
+                setOf("premium-support", "pricing", "projects", "pulls", "readme", "repos", "resources", "search") +
                 setOf("security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars") +
-                setOf("team", "topics", "trending", "users", "watching")
+                setOf("team", "topics", "trending", "trust-center", "users", "watching", "why-github")
 
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"
@@ -201,6 +219,10 @@ sealed interface GitHubLink {
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/?(?:[?#].*)?""",
                 RegexOption.IGNORE_CASE,
             )
+
+        /** `?tab=repositories` などの付いた URL は、対応する画面が無いため、含めない */
+        private val ProfileUrl =
+            Regex("""https?://(?:www\.)?github\.com/([\w-]+)/?(?:#.*)?""", RegexOption.IGNORE_CASE)
         private val CodeUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(blob|tree)/([^?#]+?)/?(?:\?[^#]*)?(?:#(.*))?""",

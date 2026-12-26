@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -45,12 +46,16 @@ fun PostItem(
             Reviewer(post.author, post.verdict, isRequested = false),
             size = 20.dp,
             // 右下の印がはみ出しても、名前と文の位置を、印の無い文とそろえる
-            Modifier.width(20.dp).wrapContentWidth(Alignment.Start, unbounded = true),
+            Modifier.width(20.dp).wrapContentWidth(Alignment.Start, unbounded = true).opensPage(post.author),
         )
         // 名前の行の中心を、左の絵とそろえる
         Column(Modifier.weight(1f).padding(top = 1.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(post.author.name, style = OctavoTheme.type.label, modifier = Modifier.alignByBaseline())
+                Text(
+                    post.author.name,
+                    style = OctavoTheme.type.label,
+                    modifier = Modifier.alignByBaseline().opensPage(post.author),
+                )
                 Text(
                     (now - post.createdAt).toAgoText(),
                     style = OctavoTheme.type.meta,

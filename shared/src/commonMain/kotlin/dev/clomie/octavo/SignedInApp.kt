@@ -1,8 +1,10 @@
 package dev.clomie.octavo
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -10,6 +12,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
+import dev.clomie.octavo.feature.profile.ProfileRoute
+import dev.clomie.octavo.feature.profile.ProfileViewModel
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
@@ -41,6 +45,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Run -> RunEntry(route, container, navigator)
             is Route.Job -> JobEntry(route, container, navigator)
             is Route.File -> FileEntry(route, container, navigator)
+            is Route.Profile -> ProfileEntry(route.login, container, navigator, Modifier.safeDrawingPadding())
             Route.Settings -> SettingsEntry(container, navigator)
         }
     }
@@ -56,8 +61,27 @@ private fun HomeEntry(
         navigator::open,
         onOpenRepository = { navigator.open(Route.Repository(it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
+        ownProfile = { ProfileEntry(login = null, container, navigator, it) },
     )
 }
+
+/** [login] が null なら、最初の画面に置く、自分のページ */
+@Composable
+private fun ProfileEntry(
+    login: String?,
+    container: AppContainer,
+    navigator: Navigator,
+    modifier: Modifier = Modifier,
+) = ProfileRoute(
+    viewModel { ProfileViewModel(login, container.profileApi) },
+    onBack = if (login == null) null else navigator::back,
+    onOpenSettings = if (login == null) ({ navigator.open(Route.Settings) }) else null,
+    onOpenRepository = { navigator.open(Route.Repository(it)) },
+    onOpenInBrowser = container.platform::openInBrowser,
+    onCopy = container.platform::copyText,
+    markdownRenderers = container.markdownRenderers,
+    modifier = modifier,
+)
 
 @Composable
 private fun IssueEntry(

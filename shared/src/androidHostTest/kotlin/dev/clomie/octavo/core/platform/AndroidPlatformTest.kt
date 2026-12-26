@@ -1,0 +1,27 @@
+package dev.clomie.octavo.core.platform
+
+import android.content.Intent
+import androidx.core.net.toUri
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+@RunWith(RobolectricTestRunner::class)
+class AndroidPlatformTest {
+    private val context = RuntimeEnvironment.getApplication()
+
+    /** 本文のメールアドレスのリンクを、ブラウザを指定して開くと、受け取るアプリが無くて落ちる */
+    @Test
+    fun opensMailWithoutBrowser() {
+        AndroidPlatform(context).openInBrowser("mailto:hana@example.com")
+
+        val intent = shadowOf(context).nextStartedActivity
+        assertEquals(Intent.ACTION_SENDTO, intent.action)
+        assertEquals("mailto:hana@example.com".toUri(), intent.data)
+        assertNull(intent.`package`)
+    }
+}

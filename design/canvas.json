@@ -689,6 +689,30 @@
    "h": 915,
    "title": "整えた文書",
    "is_interactive": true
+  },
+  "Profile.dc.html": {
+   "x": 0,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "利用者のページ",
+   "is_interactive": true
+  },
+  "ProfileOwn.dc.html": {
+   "x": 492,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "自分のページ",
+   "is_interactive": true
+  },
+  "ProfileOrganization.dc.html": {
+   "x": 984,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "organization のページ",
+   "is_interactive": true
   }
  },
  "order": [
@@ -769,7 +793,10 @@
   "RepoCode.dc.html",
   "RepoRefs.dc.html",
   "File.dc.html",
-  "FileDocument.dc.html"
+  "FileDocument.dc.html",
+  "Profile.dc.html",
+  "ProfileOwn.dc.html",
+  "ProfileOrganization.dc.html"
  ],
  "notes": {
   "row1": {
@@ -827,6 +854,13 @@
    "text": "リポジトリ",
    "kind": "title1",
    "maxW": 10252
+  },
+  "row10": {
+   "x": 0,
+   "y": 12340,
+   "text": "利用者",
+   "kind": "title1",
+   "maxW": 1396
   }
  },
  "designSystems": []

@@ -1,10 +1,8 @@
 package dev.clomie.octavo.feature.file
 
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -18,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
@@ -28,12 +25,10 @@ import dev.clomie.octavo.core.code.NumberedLine
 import dev.clomie.octavo.core.code.hasSelectedText
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.BrowserNotice
 import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ZoomBox
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.markdown.FullImage
@@ -73,7 +68,7 @@ internal fun FileBody(
         }
 
         else -> {
-            Unreadable("アプリでは見られないファイル (${fileSizeText(file.bytes)})", onOpenInBrowser)
+            BrowserNotice("アプリでは見られないファイル (${fileSizeText(file.bytes)})", onOpenInBrowser)
         }
     }
 }
@@ -147,7 +142,7 @@ private fun FileImage(
 ) {
     var isFailed by remember(url) { mutableStateOf(false) }
     if (isFailed) {
-        Unreadable("画像を読めない", onOpenInBrowser)
+        BrowserNotice("画像を読めない", onOpenInBrowser)
         return
     }
     ZoomBox(Modifier.fillMaxSize()) {
@@ -158,14 +153,4 @@ private fun FileImage(
             modifier = Modifier.fillMaxSize().padding(12.dp),
         )
     }
-}
-
-/** 中身の代わりに見せる、見られない理由 */
-@Composable
-private fun Unreadable(
-    reason: String,
-    onOpenInBrowser: () -> Unit,
-) = Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Text(reason, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-    GlyphButton(Glyph.External, "ブラウザで見る", onOpenInBrowser)
 }

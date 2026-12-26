@@ -35,10 +35,7 @@ internal class Navigator(
     fun open(link: GitHubLink) =
         when (link) {
             is GitHubLink.Pull -> open(Route.Pull(link.ref))
-            is GitHubLink.Diff -> openInPull(Route.Diff(link.ref))
-            is GitHubLink.Checks -> openInPull(Route.Checks(link.ref))
-            is GitHubLink.Commits -> openInPull(Route.Recheck(link.ref))
-            is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
+            is GitHubLink.InPull -> openInPull(link.page)
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.Release -> open(Route.Release(link.ref))
@@ -46,6 +43,7 @@ internal class Navigator(
             is GitHubLink.Folder -> openFolder(link.place)
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
+            is GitHubLink.Profile -> open(Route.Profile(link.login))
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
         }
 
@@ -99,6 +97,15 @@ internal class Navigator(
         open(page)
     }
 }
+
+private val GitHubLink.InPull.page: Route.InPull
+    get() =
+        when (this) {
+            is GitHubLink.Diff -> Route.Diff(ref)
+            is GitHubLink.Checks -> Route.Checks(ref)
+            is GitHubLink.Commits -> Route.Recheck(ref)
+            is GitHubLink.Commit -> Route.Commit(ref, sha)
+        }
 
 private val GitHubLink.Listing.Kind.tab
     get() =

@@ -33,7 +33,7 @@ fun IdentityLine(
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).opensPage(author),
         ) {
             Avatar(author)
             Text(author.name, style = type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)

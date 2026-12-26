@@ -130,6 +130,12 @@ sealed interface Route : NavKey {
         val ref: JobRef,
     ) : Route
 
+    /** 利用者か organization のページ */
+    @Serializable
+    data class Profile(
+        val login: String,
+    ) : Route
+
     @Serializable
     data object Settings : Route
 }

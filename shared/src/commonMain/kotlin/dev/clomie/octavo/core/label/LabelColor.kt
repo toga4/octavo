@@ -33,6 +33,9 @@ value class LabelColor private constructor(
     /** 知覚する明るさ。0 から 1 */
     private val lightness get() = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / MAX_CHANNEL
 
+    /** 文字の無い印に塗る、元の色 */
+    val solid: Color get() = base(alpha = 1f)
+
     fun style(isDark: Boolean): LabelStyle = if (isDark) darkStyle() else lightStyle()
 
     /** 元の色を薄く敷き、文字と枠は、暗い背景で読めるように明るくする */
