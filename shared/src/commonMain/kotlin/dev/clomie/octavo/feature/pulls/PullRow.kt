@@ -82,7 +82,7 @@ private fun FailedChecks(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        GlyphIcon(Glyph.Close, "CI が失敗", size = 12.dp, tint = color, strokeWidth = 3f)
+        GlyphIcon(Glyph.Close, "Checks が失敗", size = 12.dp, tint = color, strokeWidth = 3f)
         Text(
             if (names.size > 1) "${names.first()} 他 ${names.size - 1}" else names.first(),
             style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),

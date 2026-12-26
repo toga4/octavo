@@ -63,6 +63,8 @@ fun ReviewerAvatar(
     reviewer: Reviewer,
     size: Dp,
     modifier: Modifier = Modifier,
+    /** 置く場所の背景の色。印の縁に使う */
+    background: Color = OctavoTheme.colors.background,
 ) {
     val colors = OctavoTheme.colors
     val name = reviewer.actor.name
@@ -72,11 +74,11 @@ fun ReviewerAvatar(
         }
 
         Reviewer.State.Approved -> {
-            BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "$name が承認", modifier)
+            BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "$name が承認", background, modifier)
         }
 
         Reviewer.State.ChangesRequested -> {
-            BadgedAvatar(reviewer.actor, size, Glyph.Changes, colors.removed, "$name が変更を要求", modifier)
+            BadgedAvatar(reviewer.actor, size, Glyph.Changes, colors.removed, "$name が変更を要求", background, modifier)
         }
     }
 }
@@ -88,9 +90,9 @@ private fun BadgedAvatar(
     glyph: Glyph,
     color: Color,
     description: String,
+    background: Color,
     modifier: Modifier = Modifier,
 ) {
-    val background = OctavoTheme.colors.background
     // 印がはみ出す分だけ、右に続く文字を離す
     Box(modifier.padding(end = 4.dp).clearAndSetSemantics { contentDescription = description }) {
         Avatar(actor, size = size)
@@ -106,7 +108,7 @@ private fun BadgedAvatar(
                     .size(11.dp)
                     .background(color, CircleShape),
         ) {
-            GlyphIcon(glyph, null, size = 9.dp, tint = background, strokeWidth = 4f)
+            GlyphIcon(glyph, null, size = 9.dp, tint = OctavoTheme.colors.background, strokeWidth = 4f)
         }
     }
 }

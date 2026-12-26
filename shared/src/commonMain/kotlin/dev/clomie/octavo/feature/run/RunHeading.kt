@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.run
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.actions.badgeColor
 import dev.clomie.octavo.core.actions.look
+import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.IdentityLine
@@ -34,39 +34,42 @@ internal fun RunHeading(
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
-    Column(modifier.padding(horizontal = 14.dp)) {
-        Text(run.title, style = type.title)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IdentityLine(run.actor, run.startedAt, now, Modifier.weight(1f)) {
-                val background = run.state.badgeColor(colors)
-                StateBadge<Nothing>(
-                    look = run.state.look(colors),
-                    background = background,
-                    contentColor = if (background == colors.line) colors.text else colors.background,
-                    choices = emptyList(),
-                    isChanging = false,
-                    onChange = {},
+    Column(modifier) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            Text(run.title, style = type.title)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IdentityLine(run.actor, run.startedAt, now, Modifier.weight(1f)) {
+                    val background = run.state.badgeColor(colors)
+                    StateBadge<Nothing>(
+                        look = run.state.look(colors),
+                        background = background,
+                        contentColor = if (background == colors.line) colors.text else colors.background,
+                        choices = emptyList(),
+                        isChanging = false,
+                        onChange = {},
+                    )
+                }
+                Text(run.elapsed(now)?.toClockText().orEmpty(), style = type.body, color = colors.subtle)
+            }
+        }
+        FactPanel {
+            if (pull != null) {
+                FactRow(
+                    pull.state.glyph,
+                    pull.state.color(colors),
+                    pull.title,
+                    "#${pull.ref.number}",
+                    onClick = { onOpen(RunPage.Pull(pull.ref)) },
                 )
             }
-            Text(run.elapsed(now)?.toClockText().orEmpty(), style = type.body, color = colors.subtle)
-        }
-        HorizontalDivider(color = colors.line, modifier = Modifier.padding(top = 3.dp))
-        if (pull != null) {
             FactRow(
-                pull.state.glyph,
-                pull.state.color(colors),
-                pull.title,
-                "#${pull.ref.number}",
-                onClick = { onOpen(RunPage.Pull(pull.ref)) },
+                Glyph.Commit,
+                colors.subtle,
+                run.sha.shortCommit(),
+                run.branch.orEmpty(),
+                onClick = { onOpen(RunPage.Commit(run.ref.repository, run.sha)) },
+                style = type.code(12.sp),
             )
         }
-        FactRow(
-            Glyph.Commit,
-            colors.subtle,
-            run.sha.shortCommit(),
-            run.branch.orEmpty(),
-            onClick = { onOpen(RunPage.Commit(run.ref.repository, run.sha)) },
-            style = type.code(12.sp),
-        )
     }
 }

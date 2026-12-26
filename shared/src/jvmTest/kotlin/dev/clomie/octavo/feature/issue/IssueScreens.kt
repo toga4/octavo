@@ -54,6 +54,14 @@ class IssueScreens {
     @Test
     fun duplicate() = render("issue-duplicate", issue.copy(status = statuses.last(), duplicateOf = originals.first()))
 
+    /** 値が無くても、何の行かが分かるようにする */
+    @Test
+    fun withoutPeople() =
+        render(
+            "issue-without-people",
+            issue.copy(assignees = emptyList(), labels = emptyList(), parent = null, pulls = emptyList()),
+        )
+
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
     @Test
     fun plain() =

@@ -99,7 +99,7 @@ private fun PartToggle(
             }
 
             Handoff.Part.Failures -> {
-                GlyphIcon(Glyph.Close, "CI の失敗も含める", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
+                GlyphIcon(Glyph.Close, "Checks の失敗も含める", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
             }
         }
         Text("$count", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)

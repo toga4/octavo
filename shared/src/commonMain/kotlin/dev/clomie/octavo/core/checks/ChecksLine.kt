@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -16,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -40,9 +40,9 @@ fun ChecksLine(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 35.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "CI" },
+                .semantics(mergeDescendants = true) {},
     ) {
-        GlyphIcon(Glyph.Passed, null, tint = tint)
+        FactLabel(Glyph.Passed, "Checks", showsName = true, tint = tint)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             checks.failed.take(MAX_FAILED).forEach { name ->
                 IconAndText(

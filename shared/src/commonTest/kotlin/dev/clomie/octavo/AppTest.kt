@@ -218,7 +218,7 @@ abstract class AppTest {
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
             onNodeWithContentDescription("コピーした").assertExists()
 
-            onNodeWithContentDescription("CI の失敗も含める").performClick()
+            onNodeWithContentDescription("Checks の失敗も含める").performClick()
             onNodeWithContentDescription("コピーした").assertDoesNotExist()
             onNodeWithText("コピー 1").performClick()
             assertEquals(NOTE_MESSAGE, platform.copied.last())
@@ -310,7 +310,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithContentDescription("CI").performClick()
+            onNodeWithText("Checks").performClick()
             waitForOne(hasText("長すぎる"))
             onNodeWithContentDescription("コピーに含める").performClick()
             onNodeWithText("コピー 1").performClick()
