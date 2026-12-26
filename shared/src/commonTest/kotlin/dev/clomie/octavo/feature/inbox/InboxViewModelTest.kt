@@ -43,14 +43,14 @@ class InboxViewModelTest : ViewModelTest() {
             val viewModel = shown()
             assertEquals(true, viewModel.state.value.hasUnread)
 
-            viewModel.perform(InboxAction.MarkRead("1"))
-            viewModel.perform(InboxAction.MarkRead("2"))
+            viewModel.perform(InboxAction.MarkRead(setOf("1")))
+            viewModel.perform(InboxAction.MarkRead(setOf("2")))
             assertEquals(
                 listOf(false, false, true),
                 viewModel.state.value.items
                     .map { it.isUnread },
             )
-            viewModel.perform(InboxAction.MarkRead("3"))
+            viewModel.perform(InboxAction.MarkRead(setOf("3")))
             advanceUntilIdle()
 
             assertEquals(false, viewModel.state.value.hasUnread)
@@ -64,10 +64,10 @@ class InboxViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = shown()
 
-            viewModel.perform(InboxAction.Finish("1"))
+            viewModel.perform(InboxAction.Finish(setOf("1")))
             assertEquals(listOf("2", "3"), viewModel.ids())
             advanceTimeBy(4.seconds)
-            viewModel.perform(InboxAction.Finish("2"))
+            viewModel.perform(InboxAction.Finish(setOf("2")))
             advanceTimeBy(4.seconds)
             assertEquals(2, viewModel.state.value.leaving.size)
             assertEquals(emptyList(), sent)
@@ -82,8 +82,8 @@ class InboxViewModelTest : ViewModelTest() {
     fun undoesFinish() =
         runTest {
             val viewModel = shown()
-            viewModel.perform(InboxAction.Finish("1"))
-            viewModel.perform(InboxAction.Unsubscribe("3"))
+            viewModel.perform(InboxAction.Finish(setOf("1")))
+            viewModel.perform(InboxAction.Unsubscribe(setOf("3")))
 
             viewModel.perform(InboxAction.Undo)
             advanceUntilIdle()
@@ -92,12 +92,83 @@ class InboxViewModelTest : ViewModelTest() {
             assertEquals(emptyList(), sent)
         }
 
+    /** 選んだものだけをまとめて片付け、まとめて戻せる。片付けると、選ぶ状態が終わる */
+    @Test
+    fun finishesSelected() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Toggle("1"))
+            viewModel.perform(InboxAction.Toggle("2"))
+            viewModel.perform(InboxAction.Toggle("3"))
+            viewModel.perform(InboxAction.Toggle("2"))
+            assertEquals(listOf("1", "3"), viewModel.selected())
+
+            viewModel.perform(InboxAction.Finish(setOf("1", "3")))
+            assertEquals(listOf("2"), viewModel.ids())
+            assertEquals(emptyList(), viewModel.selected())
+            viewModel.perform(InboxAction.Undo)
+            assertEquals(listOf("1", "2", "3"), viewModel.ids())
+
+            viewModel.perform(InboxAction.Unsubscribe(setOf("1", "3")))
+            advanceUntilIdle()
+            assertEquals(
+                listOf(
+                    """PUT /notifications/threads/1/subscription {"ignored":true}""",
+                    "DELETE /notifications/threads/1",
+                    """PUT /notifications/threads/3/subscription {"ignored":true}""",
+                    "DELETE /notifications/threads/3",
+                ),
+                sent,
+            )
+        }
+
+    /** すべてを選ぶと、絞り込みで隠したものは含めない。既読のものには送らない */
+    @Test
+    fun marksAllShownRead() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Filter(InboxFilter(repository = RepositoryRef("nagi", "web"))))
+            viewModel.perform(InboxAction.SelectAll)
+            assertEquals(listOf("1", "2"), viewModel.selected())
+
+            viewModel.perform(InboxAction.MarkRead(setOf("1", "2")))
+            advanceUntilIdle()
+
+            assertEquals(listOf("PATCH /notifications/threads/1"), sent)
+            assertEquals(emptyList(), viewModel.selected())
+        }
+
+    @Test
+    fun clearsSelection() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Toggle("1"))
+
+            viewModel.perform(InboxAction.ClearSelection)
+
+            assertEquals(emptyList(), viewModel.selected())
+        }
+
+    /** 選んだ後に、Web で完了にしたものは、読み直すと選んだ中からも外れる */
+    @Test
+    fun dropsFinishedElsewhere() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.SelectAll)
+            threads = threads.drop(1)
+
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+
+            assertEquals(listOf("2", "3"), viewModel.selected())
+        }
+
     /** 画面を離れるときは、待たずに送る */
     @Test
     fun sendsWhenLeavingScreen() =
         runTest {
             val viewModel = shown()
-            viewModel.perform(InboxAction.Unsubscribe("3"))
+            viewModel.perform(InboxAction.Unsubscribe(setOf("3")))
 
             viewModel.sendLeaving()
             runCurrent()
@@ -119,7 +190,7 @@ class InboxViewModelTest : ViewModelTest() {
             val viewModel = shown()
             isBroken = true
 
-            viewModel.perform(InboxAction.Finish("1"))
+            viewModel.perform(InboxAction.Finish(setOf("1")))
             advanceUntilIdle()
 
             assertEquals(listOf("1", "2", "3"), viewModel.ids())
@@ -225,6 +296,8 @@ class InboxViewModelTest : ViewModelTest() {
         }
 
     private fun InboxViewModel.ids() = state.value.items.map { it.id }
+
+    private fun InboxViewModel.selected() = state.value.selectedItems.map { it.id }
 
     private suspend fun TestScope.shown(): InboxViewModel {
         reads = 0

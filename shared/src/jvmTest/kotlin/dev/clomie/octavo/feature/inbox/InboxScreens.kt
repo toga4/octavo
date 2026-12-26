@@ -15,8 +15,8 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
+import kotlin.math.sign
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -44,18 +44,36 @@ class InboxScreens {
     @Test
     fun failed() = render("inbox-failed", InboxUiState(progress = Progress(error = "通信に失敗した")))
 
-    /** 長く押すと、ほかの操作を選ぶ */
+    /** まとめて片付けるために選んでいる */
     @Test
-    fun choosesOnLongPress() {
-        val performed = mutableListOf<InboxAction>()
-        render("inbox-menu", state, onPerform = { if (it !is InboxAction.Show) performed += it }) {
-            down(x = 150f, y = 80f)
-            advance(800)
-            up(x = 150f, y = 80f)
-            advance(300)
-        }
+    fun selecting() = render("inbox-select", state.copy(selected = setOf("1", "3")))
 
-        assertEquals(emptyList(), performed)
+    @Test
+    fun selectingLight() = render("inbox-select-light", state.copy(selected = setOf("1", "3")), darkTheme = false)
+
+    /** 既読のものだけを選ぶと、既読のボタンは押せない */
+    @Test
+    fun selectingRead() = render("inbox-select-read", state.copy(selected = setOf("3")))
+
+    /** 右へ滑らせている途中。色が付いてから離すと、既読にする */
+    @Test
+    fun swipingToRight() = swipe("inbox-swipe-read", by = 130f)
+
+    @Test
+    fun swipingToLeft() = swipe("inbox-swipe-finish", by = -130f)
+
+    /** まだ短いため、離しても何も起きない */
+    @Test
+    fun swipingShort() = swipe("inbox-swipe-short", by = 70f)
+
+    private fun swipe(
+        name: String,
+        by: Float,
+    ) = render(name, state) {
+        down(x = 200f, y = 80f)
+        // 初めの少しの動きは、横に滑らせているかを見分けるために使う
+        repeat(10) { move(x = 200f + (by + sign(by) * SLOP) * (it + 1) / 10, y = 80f) }
+        advance(300)
     }
 
     /** デザインと見比べられるように、下のタブも付けて描く */
@@ -70,19 +88,20 @@ class InboxScreens {
             InboxScreen(state, onPerform, onRefresh = {}, onOpenSettings = {}, Modifier.weight(1f), NOW)
             SectionBar(
                 listOf(
-                    SectionItem(0, "PR", Glyph.Open),
-                    SectionItem(1, "Issue", Glyph.Issue),
-                    SectionItem(2, "リポジトリ", Glyph.Repository),
-                    SectionItem(3, "通知", Glyph.Inbox, hasNews = state.hasUnread),
+                    SectionItem(0, "通知", Glyph.Inbox, hasNews = state.hasUnread),
+                    SectionItem(1, "PR", Glyph.Open),
+                    SectionItem(2, "Issue", Glyph.Issue),
+                    SectionItem(3, "リポジトリ", Glyph.Repository),
                     SectionItem(4, "自分", Glyph.Person),
                 ),
-                selected = 3,
+                selected = 0,
                 onSelect = {},
             )
         }
     }
 
     private companion object {
+        const val SLOP = 18f
         val NOW = Instant.parse("2026-12-26T03:00:00Z")
 
         fun item(

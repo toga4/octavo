@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 
 /**
@@ -14,3 +17,10 @@ import androidx.compose.ui.unit.dp
  */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.showApp(container: AppContainer) = setContent { App(container, Modifier.size(320.dp, 470.dp)) }
+
+/** 初めに見せる通知の一覧から、PR の一覧へ移る */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.showPulls() {
+    waitForOne(hasContentDescription("PR"))
+    onNodeWithContentDescription("PR").performClick()
+}
