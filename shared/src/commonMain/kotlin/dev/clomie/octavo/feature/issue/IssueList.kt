@@ -14,10 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.TabItem
-import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
@@ -25,7 +22,8 @@ import dev.clomie.octavo.core.listing.LoadingRow
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
-import dev.clomie.octavo.core.post.CommentsHeader
+import dev.clomie.octavo.core.post.ActivityBar
+import dev.clomie.octavo.core.post.CommentsFilter
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.reaction.ReactionRow
@@ -41,10 +39,10 @@ import kotlin.time.Instant
 internal fun IssueList(
     state: IssueUiState,
     list: LazyListState,
-    tab: IssueTab,
-    onSelectTab: (IssueTab) -> Unit,
+    /** 出来事を隠し、コメントだけを並べる */
+    showsComments: Boolean,
+    onToggleComments: () -> Unit,
     timelineActions: TimelineActions,
-    onWrite: () -> Unit,
     onEdit: (EditableBody) -> Unit,
     onOpen: (ItemRef) -> Unit,
     onPerform: (IssueAction) -> Unit,
@@ -60,25 +58,27 @@ internal fun IssueList(
             item { SubIssues(issue, onOpen, Modifier.padding(start = 14.dp, top = 9.dp, end = 14.dp)) }
         }
         stickyHeader(key = "comments") {
-            CommentsHeader(
-                timeline.order,
-                onArrange = { order ->
-                    timelineActions.onArrange(order)
-                    list.keepTop(issue)
-                },
-                onWrite,
-            ) {
-                IssueTabs(timeline.commentCount, tab) { selected ->
-                    onSelectTab(selected)
-                    list.keepTop(issue)
+            Column {
+                HorizontalDivider(color = OctavoTheme.colors.line)
+                ActivityBar(
+                    timeline.order,
+                    onArrange = { order ->
+                        timelineActions.onArrange(order)
+                        list.keepTop(issue)
+                    },
+                ) {
+                    CommentsFilter(timeline.commentCount, showsComments) {
+                        onToggleComments()
+                        list.keepTop(issue)
+                    }
                 }
             }
         }
         val comment: @Composable (Post) -> Unit = { Comment(it, onPerform, onEdit, actions, now) }
-        if (tab == IssueTab.All) {
-            timelineItems(rows, state.ref, now, timelineActions, comment)
-        } else {
+        if (showsComments) {
             items(timeline.comments, key = { it.id }) { comment(it) }
+        } else {
+            timelineItems(rows, state.ref, now, timelineActions, comment)
         }
         if (timeline.list != null) {
             moreRow(timeline.list, onReadMore = { onPerform(IssueAction.ReadMore) })
@@ -106,24 +106,6 @@ private fun LazyListState.keepTop(issue: Issue) {
 
 /** 一覧の中での、コメントの見出しの番号 */
 internal val Issue.commentsHeader: Int get() = if (subIssues.isEmpty()) 1 else 2
-
-/** 本文の下に見せるもの。[All] は、コメントのほかに、ラベルの付け外しなどの出来事も含む */
-internal enum class IssueTab { All, Comments }
-
-@Composable
-private fun IssueTabs(
-    commentCount: Int?,
-    selected: IssueTab,
-    onSelect: (IssueTab) -> Unit,
-) = TabStrip(
-    tabs =
-        listOf(
-            TabItem(IssueTab.All, "すべて", count = null),
-            TabItem(IssueTab.Comments, "コメント", commentCount, Glyph.Talk, OctavoTheme.colors.subtle),
-        ),
-    selected = selected,
-    onSelect = onSelect,
-)
 
 /** 題名から、本文のリアクションまで */
 @Composable

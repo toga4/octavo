@@ -1,14 +1,11 @@
 package dev.clomie.octavo
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -183,33 +180,58 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithText("差分").performClick()
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
 
             waitForOne(hasText("    val hanging = 2"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithText("概要").performClick()
             waitForOne(hasText("本文の文章"))
         }
 
-    /** 概要のコミットの数から、1 つのコミットの差分まで進み、すべての変更に戻す */
+    /** 差分で 1 つのコミットを選び、すべての変更に戻す。タブを替えても、選んだコミットは残る */
     @Test
-    fun opensCommitFromPull() =
+    fun picksCommitInDiff() =
         runComposeUiTest {
             val container = AppContainer(platformWithDiff())
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNode(hasText("3") and hasClickAction()).performClick()
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
+            waitForOne(hasContentDescription("確認済み"))
+            onNodeWithText("すべての変更").performClick()
             waitForOne(hasText("abc1234 の題名"))
             onNodeWithText("abc1234 の題名").performClick()
-
             waitForOne(hasText("1/1"))
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithContentDescription("確認済み").assertDoesNotExist()
+
+            onNodeWithText("概要").performClick()
+            waitForOne(hasText("本文の文章"))
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
+            waitForOne(hasText("1/1"))
+
             onNodeWithText("abc1234 の題名").performClick()
             waitForOne(hasText("すべての変更"))
             onNodeWithText("すべての変更").performClick()
             waitForOne(hasContentDescription("確認済み"))
+        }
+
+    /** 見ている PR のコミットの一覧のリンクは、同じ画面の差分のタブで開く。戻ると、見ていたタブに戻る */
+    @Test
+    fun opensCommitsOfShownPull() =
+        runComposeUiTest {
+            val container = AppContainer(platformWithDiff())
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/pull/42")
+            waitForOne(hasText("本文の文章"))
+
+            container.openLink("https://github.com/toga4/octavo/pull/42/commits")
+            waitForOne(hasText("abc1234 の題名"))
+            onNodeWithText("abc1234 の題名").performClick()
+            waitForOne(hasText("1/1"))
+
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("本文の文章"))
         }
 
     /** コピーしたコメントの行がどう直ったかを、自分の PR の差分の見出しから開く */
@@ -276,7 +298,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNode(SemanticsMatcher("会話を開く") { it.opens("未解決の会話") }).performClick()
+            onNodeWithText("アクティビティ").performClick()
             waitForOne(hasText("定数にしませんか?"))
             onNodeWithText("DiffLine.kt:2").performClick()
 
@@ -284,12 +306,18 @@ abstract class AppTest {
             waitForOne(hasContentDescription("差分の中の会話"))
             // 差分でも、行の下に同じ会話を見せる
             waitForOne(hasText("定数にしませんか?"))
+            onNodeWithText("DiffLine.kt", substring = true).performClick()
+            onNodeWithText("    val hanging = 2").assertDoesNotExist()
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("コメント 1"))
             waitForOne(hasText("定数にしませんか?"))
+
+            // 差分を読んだ後にもう一度押しても、畳んだファイルを開いて、その場所へ移る
+            onNodeWithText("DiffLine.kt:2").performClick()
+            waitForOne(hasText("    val hanging = 2"))
         }
 
-    /** 会話を解決すると、GitHub から読み直して、概要の未解決の数も減らす */
+    /** 会話を解決すると、GitHub から読み直して、未解決の数も減らす */
     @Test
     fun countsResolvedTalk() =
         runComposeUiTest {
@@ -321,8 +349,8 @@ abstract class AppTest {
             val container = AppContainer(platform)
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            val count = SemanticsMatcher("未解決の数") { it.opens("未解決の会話") }
-            waitForOne(count and hasText("1"))
+            waitForOne(hasText("アクティビティ") and hasText("1"))
+            onNodeWithText("アクティビティ").performClick()
             waitForOne(hasText("未解決 1"))
             waitForIdle()
 
@@ -330,10 +358,9 @@ abstract class AppTest {
             val list = onNode(hasScrollToNodeAction())
             list.performScrollToNode(hasText("定数にしませんか?"))
             onNodeWithText("解決").performScrollTo().performClick()
-            waitForOne(hasText("未解決 0"))
+            waitForOne(hasText("アクティビティ") and !hasText("1"))
             list.performScrollToIndex(0)
-
-            waitForOne(count and hasText("0"))
+            waitForOne(hasText("未解決 0"))
         }
 
     @Test
@@ -444,7 +471,8 @@ abstract class AppTest {
             onNodeWithContentDescription("マージ").performClick()
             waitForOne(hasText("未解決 1"))
             onNodeWithText("未解決 1").performClick()
-            waitForOne(hasText("未解決 0") and isSelected())
+            waitForOne(hasText("未解決 0") and isOn())
+            onNodeWithText("概要").performClick()
             onNodeWithContentDescription("ルールを bypass する").performClick()
             onNodeWithContentDescription("マージ").performClick()
             waitForOne(hasText(" へマージ"))
@@ -453,8 +481,6 @@ abstract class AppTest {
             waitForOne(hasText("Merged"))
             assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges)
         }
-
-    private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
 
     private fun talks(vararg threads: String) =
         """{"data": {"repository": {"pullRequest": {"headRefOid": "head", "list": ${nodes(*threads)}}}}}"""

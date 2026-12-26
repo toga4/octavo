@@ -4,20 +4,13 @@ import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
-import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.SourceText
-import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
-import dev.clomie.octavo.core.reaction.Reaction
-import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.timeline.TimelineActions
@@ -25,12 +18,10 @@ import dev.clomie.octavo.core.timeline.TimelineSamples
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 class PullScreens {
     private val now = Instant.parse("2026-01-10T00:00:00Z")
-    private val author = Actor("toga4", avatarUrl = null, isPerson = true)
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
     private val bot = Actor("review-bot", avatarUrl = null, isPerson = false)
 
@@ -47,33 +38,7 @@ class PullScreens {
             isSearching = false,
         )
 
-    private val draft =
-        Pull(
-            id = "1",
-            ref = PullRequestRef("toga4", "octavo", 42),
-            title = "長い行の見せ方を選べるようにする",
-            body = BODY,
-            reactions = REACTIONS,
-            state = PullState.Draft,
-            author = author,
-            createdAt = now - 3.hours,
-            head = "line-display",
-            base = "main",
-            additions = 866,
-            deletions = 88,
-            changedFiles = 24,
-            checks = CheckSummary(listOf("lint", "test"), running = 2, passed = 9, isBlocking = true),
-            reviewers = emptyList(),
-            isReviewSatisfied = false,
-            unresolvedThreads = PartialCount(2),
-            commits = 3,
-            labels = LABELS,
-            canUpdate = true,
-            canSetLabels = true,
-            canSetReviewers = true,
-            isMine = true,
-            headCommit = "head",
-        )
+    private val draft = PullSamples.draft
 
     @Test
     fun draft() = render("pull-draft", draft)
@@ -100,14 +65,36 @@ class PullScreens {
             opened = OpenedSource(draft.editableBody!!, SourceText(draft.title, SOURCE)),
         )
 
-    /** 本文の下に続く会話。会話の数を押して、見出しまで送る */
+    /** 会話だけに絞り込む */
     @Test
-    fun talks() = render("pull-talks", draft, interact = { press(TALKS_X, TALKS_Y) })
+    fun talks() = render("pull-talks", draft, tab = PullTab.Activity, interact = { press(COMMENTS_X, FILTERS_Y) })
 
     @Test
-    fun talksLight() = render("pull-talks-light", draft, darkTheme = false, interact = { press(TALKS_X, TALKS_Y) })
+    fun talksLight() =
+        render(
+            "pull-talks-light",
+            draft,
+            darkTheme = false,
+            tab = PullTab.Activity,
+            interact = { press(COMMENTS_X, FILTERS_Y) },
+        )
 
-    /** 出来事の間に会話を挟む。会話の見出しまで送ってから、タブを切り替える */
+    /** 下へ送ると、タブだけを残して畳む */
+    @Test
+    fun folded() =
+        render("pull-folded", draft, tab = PullTab.Activity, timeline = TimelineUiState(TimelineSamples.inPull)) {
+            swipe(fromY = 640f, toY = 140f)
+        }
+
+    /** 少し上へ戻すと、戻るボタンと題名の行を出す */
+    @Test
+    fun foldedWithTitle() =
+        render("pull-folded-title", draft, tab = PullTab.Activity, timeline = TimelineUiState(TimelineSamples.inPull)) {
+            swipe(fromY = 640f, toY = 140f)
+            swipe(fromY = 560f, toY = 640f)
+        }
+
+    /** 出来事の間に会話を挟む */
     @Test
     fun timeline() = renderTimeline("pull-timeline")
 
@@ -122,10 +109,7 @@ class PullScreens {
         draft,
         darkTheme,
         timeline = TimelineUiState(TimelineSamples.inPull),
-        interact = {
-            press(TALKS_X, TALKS_Y)
-            press(ALL_X, ALL_Y)
-        },
+        tab = PullTab.Activity,
     )
 
     /** 自分のコメントを直す入力欄 */
@@ -136,6 +120,7 @@ class PullScreens {
         render(
             "pull-talks-editing",
             draft,
+            tab = PullTab.Activity,
             opened = OpenedSource(mine.editableBody!!, text),
         )
     }
@@ -145,10 +130,8 @@ class PullScreens {
         render(
             "pull-talks-reaction-menu",
             draft,
-            interact = {
-                press(TALKS_X, TALKS_Y)
-                press(REACTION_X, REACTION_Y)
-            },
+            tab = PullTab.Activity,
+            interact = { press(REACTION_X, REACTION_Y) },
         )
 
     @Test
@@ -381,6 +364,7 @@ class PullScreens {
         merging: Merging = Merging(),
         opened: OpenedSource? = null,
         timeline: TimelineUiState = TimelineUiState(emptyList()),
+        tab: PullTab = PullTab.Overview,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
@@ -391,7 +375,7 @@ class PullScreens {
                     noteCount,
                     merging,
                     candidates,
-                    Choices(LABELS, isSearching = false),
+                    Choices(PullSamples.labels, isSearching = false),
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             timeline = timeline,
@@ -401,85 +385,40 @@ class PullScreens {
             onPerformTalk = {},
             onBack = {},
             onOpenRepository = {},
-            onOpenDiff = {},
             onOpenReview = {},
             onOpenChecks = {},
-            onOpenCommits = {},
+            onOpenRecheck = {},
             onOpenInBrowser = {},
             onShare = {},
             onCopy = {},
             actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            initialView = PullView(tab),
             now = now,
+            diff = {},
         )
     }
 
     private companion object {
         /** レビュアーとラベルを選ぶボタンの位置 */
-        const val REVIEWERS_X = 210f
-        const val REVIEWERS_Y = 191f
-        const val LABELS_X = 390f
+        const val REVIEWERS_X = 216f
+        const val REVIEWERS_Y = 243f
+        const val LABELS_X = 380f
+        const val LABELS_Y = 305f
 
-        /** 未解決の会話の数と、初めの会話の、リアクションのボタンの位置 */
-        const val TALKS_X = 350f
-        const val TALKS_Y = 188f
+        /** 会話だけに絞り込むボタンと、初めの会話の、リアクションのボタンの位置 */
+        const val COMMENTS_X = 60f
+        const val FILTERS_Y = 210f
         const val REACTION_X = 48f
-
-        /** 会話の見出しまで送った後の、「すべて」のタブの位置 */
-        const val ALL_X = 30f
-        const val ALL_Y = 90f
-        const val REACTION_Y = 178f
-        const val LABELS_Y = 240f
+        const val REACTION_Y = 281f
 
         /** マージの方法を選ぶボタンの位置 */
         const val METHODS_X = 380f
         const val METHODS_Y = 880f
-
-        /** 色の違うラベル。明るい色・暗い色・中間の色・ごく明るい色・ごく暗い色・読めない色 */
-        val LABELS =
-            listOf(
-                "bug" to "d73a4a",
-                "documentation" to "0075ca",
-                "good first issue" to "7057ff",
-                "enhancement" to "a2eeef",
-                "差分" to "fbca04",
-                "wontfix" to "ffffff",
-                "darkest" to "000000",
-                "色が読めない" to "red",
-            ).map { (name, color) -> Label(name, name, LabelColor.parse(color)) }
-
-        val REACTIONS =
-            Reactions(
-                "1",
-                listOf(
-                    Reaction(ReactionKind.ThumbsUp, 2, isMine = false),
-                    Reaction(ReactionKind.Hooray, 2, isMine = true),
-                ),
-                canReact = true,
-            )
 
         /** 書き換える前の本文 */
         const val SOURCE =
             "スマートフォンの縦画面では、長い行が画面に収まらない。\n" +
                 "**折り返し**と横送りを切り替えられるようにし、`LineDisplay` で既定を選ぶ。\n\n" +
                 "- 折り返した続きの行は、元の字下げより深くする\n- [x] 確かめた項目\n- [ ] まだの項目"
-
-        /** GitHub の `bodyHTML` と同じ形の本文 */
-        val BODY =
-            readMarkdown(
-                """
-                <h2>背景</h2>
-                <p>スマートフォンの縦画面では、長い行が画面に収まらない。<strong>折り返し</strong>と横送りを切り替えられるようにし、<code>LineDisplay</code> で既定を選ぶ。</p>
-                <ul>
-                <li>折り返した続きの行は、元の字下げより深くする。画面の幅に収まらない項目は、行頭をそろえて折り返す
-                <ul><li>横送りでは、行番号を左端に残す</li></ul></li>
-                <li class="task-list-item"><input type="checkbox" checked=""> 確かめた項目</li>
-                <li class="task-list-item"><input type="checkbox"> まだの項目</li>
-                </ul>
-                <table><thead><tr><th>表示</th><th>既定</th></tr></thead><tbody><tr><td>折り返し</td><td>はい</td></tr></tbody></table>
-                <blockquote><p>引用した文</p></blockquote>
-                <div class="highlight highlight-source-kotlin"><pre><span class="pl-k">val</span> hanging = line.indent + 2</pre></div>
-                <p><a href="https://example.com/spec">仕様</a> を参照。</p>
-                """,
-            )
     }
 }

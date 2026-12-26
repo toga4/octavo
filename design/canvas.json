@@ -239,7 +239,7 @@
    "y": 1400,
    "w": 412,
    "h": 915,
-   "title": "概要に続くコメントと出来事",
+   "title": "PR のアクティビティ",
    "is_interactive": true
   },
   "MainQuiet.dc.html": {
@@ -897,6 +897,14 @@
    "h": 915,
    "title": "PR の 1 つのコミットの変更",
    "is_interactive": true
+  },
+  "TalkFolded.dc.html": {
+   "x": 5412,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "下へ送ってから、少し戻した PR",
+   "is_interactive": true
   }
  },
  "order": [
@@ -933,6 +941,7 @@
   "StAutoOff.dc.html",
   "StWays.dc.html",
   "Talk.dc.html",
+  "TalkFolded.dc.html",
   "MainQuiet.dc.html",
   "MainStale.dc.html",
   "Body.dc.html",
@@ -1018,7 +1027,7 @@
    "y": 1140,
    "text": "次に作る画面と、差分の別の見せ方",
    "kind": "title1",
-   "maxW": 4840
+   "maxW": 5824
   },
   "row3": {
    "x": 0,

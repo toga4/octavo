@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.checks.ChecksSubject
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
@@ -13,7 +14,7 @@ internal fun ChecksEntry(
     route: Route.Checks,
     container: AppContainer,
     navigator: Navigator,
-) = ChecksEntry(ChecksSubject.Pull(route.ref), { Route.Diff(route.ref, it) }, container, navigator)
+) = ChecksEntry(ChecksSubject.Pull(route.ref), { Route.Pull(route.ref, DiffPlace(it)) }, container, navigator)
 
 /** 1 つのコミットの、CI の結果の画面 */
 @Composable

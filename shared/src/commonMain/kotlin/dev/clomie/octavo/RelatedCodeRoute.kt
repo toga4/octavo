@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.timeline.RelatedCode
@@ -11,7 +12,7 @@ internal fun RelatedCode.routeFrom(item: ItemRef): Route =
     when (this) {
         is RelatedCommit -> {
             if (repository == null && item is PullRequestRef) {
-                Route.Diff(item, commit = sha)
+                Route.Pull(item, DiffPlace(commit = sha))
             } else {
                 Route.RepositoryCommit(repository ?: item.repository, sha)
             }

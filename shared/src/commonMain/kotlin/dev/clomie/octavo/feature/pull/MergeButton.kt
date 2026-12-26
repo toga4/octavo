@@ -103,7 +103,7 @@ private val MergeLook.description: String?
 /**
  * マージのボタン。できないときも押せて、押すと理由を見せる。
  *
- * ルールを bypass できるときは、左に鍵を出す。ほかの人の PR では、レビューのボタンに場所を譲るため、アイコンだけにする。
+ * ルールを bypass できるときは、左に鍵を出す。自分の PR では、[modifier] の幅いっぱいに広げる。ほかの人の PR では、レビューのボタンに場所を譲るため、アイコンだけにする。
  */
 @Composable
 internal fun MergeButton(
@@ -126,10 +126,11 @@ internal fun MergeButton(
     ) {
         if (status.canBypass) Lock(merging.isUnlocked, enabled, onToggle = { onPerform(MergeAction.ToggleLock) })
         Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
+                    .then(if (pull.isMine) Modifier.weight(1f) else Modifier)
                     .clickable(enabled = enabled, role = Role.Button) { onPerform(MergeAction.Press) }
                     .semantics(mergeDescendants = true) {
                         contentDescription = "マージ"

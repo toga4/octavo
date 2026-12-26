@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
+import dev.clomie.octavo.core.post.CommentField
 import dev.clomie.octavo.core.post.PostEditor
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
@@ -99,7 +100,7 @@ fun IssueScreen(
     val issue = state.issue
     val timeline = state.timeline
     val list = rememberLazyListState()
-    var tab by rememberSaveable { mutableStateOf(IssueTab.All) }
+    var showsComments by rememberSaveable { mutableStateOf(false) }
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
     val editorSize = writing.rememberSize()
     val onEdit = { body: EditableBody -> onPerform(IssueAction.Edit(SourceAction.Open(body))) }
@@ -125,10 +126,9 @@ fun IssueScreen(
                 IssueList(
                     state,
                     list,
-                    tab,
-                    onSelectTab = { tab = it },
+                    showsComments,
+                    onToggleComments = { showsComments = !showsComments },
                     timelineActions,
-                    onWrite = { writing.start(Recipient.Whole) },
                     onEdit,
                     onOpen,
                     onPerform,
@@ -137,7 +137,11 @@ fun IssueScreen(
                 )
             }
         }
-        if (editorSize != null) Editor(state, writing, editorSize, onSend, onPerform, actions)
+        if (editorSize != null) {
+            Editor(state, writing, editorSize, onSend, onPerform, actions)
+        } else if (issue != null) {
+            CommentField(onClick = { writing.start(Recipient.Whole) })
+        }
     }
 }
 

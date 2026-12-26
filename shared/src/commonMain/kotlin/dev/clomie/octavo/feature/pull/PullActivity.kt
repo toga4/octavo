@@ -15,7 +15,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,11 +22,12 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.TabItem
-import dev.clomie.octavo.core.design.TabStrip
-import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.design.ToggleChip
+import dev.clomie.octavo.core.diff.DiffPlace
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.post.CommentsHeader
+import dev.clomie.octavo.core.post.ActivityBar
+import dev.clomie.octavo.core.post.CommentsFilter
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.post.rememberArrival
@@ -42,78 +42,55 @@ import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.core.timeline.arranged
 import dev.clomie.octavo.core.timeline.rowsWith
 import dev.clomie.octavo.core.timeline.timelineItems
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlin.time.Instant
 
-/** 本文の下に見せるもの。[All] は、会話のほかに、コミットなどの出来事も含む */
-internal enum class TalkRange { All, Comments, Unresolved }
+/** アクティビティのタブの絞り込み。どちらも選んでいなければ、会話のほかに、コミットなどの出来事も並べる */
+internal enum class TalkFilter { Comments, Unresolved }
 
-/** 概要の画面の、見ている位置と、本文の下に見せるもの */
+/** アクティビティのタブの、見ている位置と絞り込み */
 @Stable
-internal class PullListState(
+internal class PullActivityState(
     val lazy: LazyListState,
-    range: MutableState<TalkRange>,
-    private val scope: CoroutineScope,
+    filter: MutableState<TalkFilter?>,
 ) {
-    var range by range
+    var filter by filter
         private set
 
-    fun select(range: TalkRange) {
-        this.range = range
+    /** 選んでいる [filter] をもう一度押すと、絞り込みをやめる */
+    fun toggle(filter: TalkFilter) = show(filter.takeIf { it != this.filter })
+
+    fun show(filter: TalkFilter?) {
+        this.filter = filter
         keepTop()
     }
 
-    /** 会話の途中まで送っていれば、範囲か順を変えたときに、会話の先頭へ戻す */
-    fun keepTop() {
-        if (lazy.firstVisibleItemIndex >= HEADER) lazy.requestScrollToItem(HEADER)
-    }
-
-    fun showTop() {
-        scope.launch { lazy.animateScrollToItem(0) }
-    }
-
-    fun showComments() {
-        range = TalkRange.Comments
-        scope.launch { showTalks() }
-    }
-
-    fun showUnresolvedTalks() {
-        range = TalkRange.Unresolved
-        scope.launch { showTalks() }
-    }
-
-    suspend fun showTalks() = lazy.animateScrollToItem(HEADER)
+    /** 並べるものか順を変えたときは、先頭から見せる */
+    fun keepTop() = lazy.requestScrollToItem(0)
 
     /** 最後に書き込みがあった会話を見せる */
     suspend fun showNewest(order: ActivityOrder) =
-        if (order == ActivityOrder.NewestFirst) {
-            showTalks()
-        } else {
-            lazy.animateScrollToItem(lazy.layoutInfo.totalItemsCount - 1)
-        }
+        lazy.animateScrollToItem(if (order == ActivityOrder.NewestFirst) 0 else lazy.layoutInfo.totalItemsCount - 1)
 
     companion object {
-        /** 一覧の中での、会話の見出しの番号。前には、題名から本文までを 1 つの項目にして置く */
-        const val HEADER = 1
+        /** 一覧の中での、初めの会話の番号。前に、絞り込みの行を置く */
+        const val FIRST = 1
     }
 }
 
 @Composable
-internal fun rememberPullListState(): PullListState {
+internal fun rememberPullActivityState(): PullActivityState {
     val lazy = rememberLazyListState()
-    val range = rememberSaveable { mutableStateOf(TalkRange.All) }
-    val scope = rememberCoroutineScope()
-    return remember(lazy, range, scope) { PullListState(lazy, range, scope) }
+    val filter = rememberSaveable { mutableStateOf<TalkFilter?>(null) }
+    return remember(lazy, filter) { PullActivityState(lazy, filter) }
 }
 
 /**
  * 新しい文を送るときに呼ぶ関数を返す。文が加わると、その会話を見せる。
  *
- * 「すべて」の会話は、返信しても元の所に残るため、送らない。
+ * 絞り込んでいないときの会話は、返信しても元の所に残るため、送らない。
  */
 @Composable
-internal fun PullListState.rememberSending(
+internal fun PullActivityState.rememberSending(
     talks: TalkUiState,
     order: ActivityOrder,
     writing: Writing,
@@ -124,27 +101,27 @@ internal fun PullListState.rememberSending(
             .flatMap { it.posts }
             .maxByOrNull { it.createdAt }
     val onArrive = rememberArrival(newest?.reactions?.subjectId) { showNewest(order) }
-    return { if (range != TalkRange.All || writing.to == Recipient.Whole) onArrive() }
+    return { if (filter != null || writing.to == Recipient.Whole) onArrive() }
 }
 
-/** 題名から本文まで ([top]) の下に、会話を続けて並べる */
+/** アクティビティのタブ。会話と、コミットやラベルの付け外しなどの出来事を並べる */
 @Composable
-internal fun PullList(
-    list: PullListState,
-    pull: Pull?,
+internal fun PullActivity(
+    activity: PullActivityState,
+    ref: PullRequestRef,
     talks: TalkUiState,
     timeline: TimelineUiState,
     timelineActions: TimelineActions,
     writing: Writing,
-    onOpenDiff: (DiffPosition) -> Unit,
+    onOpenDiff: (DiffPlace) -> Unit,
     onPerform: (TalkAction) -> Unit,
     actions: MarkdownActions,
     now: Instant,
-    top: @Composable (Pull) -> Unit,
 ) {
+    val filter = activity.filter
     val shown =
         talks
-            .of(list.range)
+            .of(filter)
             .orEmpty()
             .asReversed()
             .arranged(timeline.order)
@@ -154,26 +131,27 @@ internal fun PullList(
             timeline.rowsWith(talks.talks.orEmpty(), idOf = { it.id }, startOf = { it.posts.first().createdAt })
         }
     val isTarget = { talk: Talk -> talk.isTargetOf(writing.to) }
-    val target = if (list.range == TalkRange.All) rows.indexOf(isTarget) else shown.indexOfFirst(isTarget)
-    KeepItemVisible(list.lazy, if (target < 0) target else PullListState.HEADER + 1 + target)
-    LazyColumn(state = list.lazy, contentPadding = PaddingValues(bottom = 12.dp), modifier = Modifier.fillMaxSize()) {
-        if (pull == null) return@LazyColumn
-        item(key = "top", contentType = "top") { top(pull) }
-        stickyHeader(key = "talks", contentType = "talks") {
-            CommentsHeader(
+    val target = if (filter == null) rows.indexOf(isTarget) else shown.indexOfFirst(isTarget)
+    KeepItemVisible(activity.lazy, if (target < 0) target else PullActivityState.FIRST + target)
+    LazyColumn(
+        state = activity.lazy,
+        contentPadding = PaddingValues(bottom = 12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "filters", contentType = "filters") {
+            ActivityBar(
                 timeline.order,
                 onArrange = { order ->
                     timelineActions.onArrange(order)
-                    list.keepTop()
+                    activity.keepTop()
                 },
-                onWrite = { writing.start(Recipient.Whole) },
-            ) { TalkTabs(talks, list) }
+            ) { TalkFilters(talks, filter, activity::toggle) }
         }
         val item: @Composable (Talk) -> Unit = { talk ->
             Column {
                 TalkItem(
                     talk,
-                    onOpenDiff,
+                    onOpenDiff = { onOpenDiff(DiffPlace(it)) },
                     writing::start,
                     onPerform,
                     actions,
@@ -183,42 +161,41 @@ internal fun PullList(
                 HorizontalDivider(color = OctavoTheme.colors.line)
             }
         }
-        if (list.range == TalkRange.All) {
-            timelineItems(rows, pull.ref, now, timelineActions, item)
+        if (filter == null) {
+            val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
+            timelineItems(rows, ref, now, rowActions, item)
         } else {
             items(shown, key = { it.id }, contentType = { "talk" }) { item(it) }
         }
     }
 }
 
-private fun TalkUiState.of(range: TalkRange): List<Talk>? =
-    when (range) {
-        TalkRange.All -> null
-        TalkRange.Comments -> talks
-        TalkRange.Unresolved -> unresolved
+private fun TalkUiState.of(filter: TalkFilter?): List<Talk>? =
+    when (filter) {
+        null -> null
+        TalkFilter.Comments -> talks
+        TalkFilter.Unresolved -> unresolved
     }
 
 @Composable
-private fun TalkTabs(
+private fun TalkFilters(
     talks: TalkUiState,
-    list: PullListState,
+    filter: TalkFilter?,
+    onToggle: (TalkFilter) -> Unit,
 ) {
     val colors = OctavoTheme.colors
     val unresolved = talks.unresolved?.size
-    val tint =
+    CommentsFilter(talks.talks?.size, filter == TalkFilter.Comments, onToggle = { onToggle(TalkFilter.Comments) })
+    ToggleChip(
+        "未解決",
+        unresolved,
+        filter == TalkFilter.Unresolved,
+        onToggle = { onToggle(TalkFilter.Unresolved) },
+        Glyph.Talk,
         when (unresolved) {
             null -> colors.subtle
             0 -> colors.added
             else -> colors.removed
-        }
-    TabStrip(
-        tabs =
-            listOf(
-                TabItem(TalkRange.All, "すべて", count = null),
-                TabItem(TalkRange.Comments, "コメント", talks.talks?.size, Glyph.Talk, colors.subtle),
-                TabItem(TalkRange.Unresolved, "未解決", unresolved, Glyph.Talk, tint),
-            ),
-        selected = list.range,
-        onSelect = list::select,
+        },
     )
 }

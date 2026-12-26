@@ -116,14 +116,19 @@ class CommitScreens {
         CommitScreen(
             state,
             onPerform = {},
-            onBack = {},
             onOpen = {},
             onOpenInBrowser = {},
-            onShare = {},
             onCopy = {},
             markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
             now = TalkSamples.now,
             picker = picker,
+            frame = { isWriting, content ->
+                if (picker == null) {
+                    CommitFrame(state, onBack = {}, onOpen = {}, onShare = {}, onCopy = {}, content)
+                } else {
+                    PlainFrame(isWriting, content)
+                }
+            },
         )
     }
 }

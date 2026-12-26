@@ -484,6 +484,19 @@ class DiffViewModelTest : ViewModelTest() {
             assertNull(viewModel.loaded().target)
         }
 
+    /** 差分を読んでいる間に頼まれた場所へは、読み終えてから移る */
+    @Test
+    fun showsTargetAskedWhileLoading() =
+        runTest {
+            val target = DiffPosition("src/Line.kt", DiffSide.After, 51)
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            assertEquals(emptyList(), viewModel.state.value.files)
+
+            viewModel.perform(DiffAction.Show(target))
+
+            assertEquals(target, viewModel.loaded().target)
+        }
+
     /** 読み終わるまで待つ */
     @IgnorableReturnValue
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }

@@ -1,6 +1,13 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.commit.Commit
+import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -9,6 +16,14 @@ import dev.clomie.octavo.core.talk.TalkSamples
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+
+/** 差分の上に置く見出しの代わりに、同じ高さの空きを置く */
+internal val PlainFrame: HeaderFrame = { _, content ->
+    Column {
+        Spacer(Modifier.height(41.dp))
+        Box(Modifier.weight(1f)) { content() }
+    }
+}
 
 /** コミットの画面に見せる見本 */
 internal object CommitSamples {
@@ -79,7 +94,11 @@ internal object CommitSamples {
         deletions,
     )
 
+    /** すべての変更を見ている */
+    val wholePull get() = CommitPicker(PickedCommits(commits, range = null), onChoose = {}, onPick = {})
+
     /** 新しい方から [first] 番目と [last] 番目までを見ている */
+
     fun picker(
         first: Int,
         last: Int = first,

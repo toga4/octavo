@@ -105,7 +105,7 @@ class IssueScreenTest {
             showIssue()
             onNode(hasScrollToIndexAction()).performScrollToIndex(20)
 
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
             onNodeWithContentDescription("送信").performClick()
             assertEquals(IssueAction.Send("直しました"), performed.last())
@@ -128,7 +128,7 @@ class IssueScreenTest {
             showIssue()
             onNode(hasScrollToIndexAction()).performScrollToIndex(5)
 
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
             onNodeWithContentDescription("送信").performClick()
             state = state.copy(timeline = oldest.copy(list = PagedList(said.take(12), nextPage = 3)))
@@ -153,7 +153,7 @@ class IssueScreenTest {
             waitForIdle()
             assertEquals(listOf<IssueAction>(IssueAction.ReadMore), performed)
 
-            onNodeWithContentDescription("新しい順", substring = true).performClick()
+            onNodeWithText("新しい順").performClick()
             assertEquals(listOf(ActivityOrder.OldestFirst), arranged)
         }
 

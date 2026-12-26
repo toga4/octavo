@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
@@ -64,8 +65,6 @@ fun CommitRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
-    /** PR の中で開いたときに、見るコミットを、差分の上の行で選ぶ */
-    picker: CommitPicker? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val markdownActions =
@@ -75,14 +74,12 @@ fun CommitRoute(
     CommitScreen(
         state,
         viewModel::perform,
-        onBack,
         onOpen,
         onOpenInBrowser,
-        onShare,
         onCopy,
+        frame = { _, content -> CommitFrame(state, onBack, onOpen, onShare, onCopy, content) },
         markdownActions,
         modifier,
-        picker = picker,
     )
 }
 
@@ -110,14 +107,15 @@ sealed interface CommitPage {
 fun CommitScreen(
     state: DiffUiState,
     onPerform: (DiffAction) -> Unit,
-    onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
-    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
+    /** 差分の上に置く見出し */
+    frame: HeaderFrame,
     markdownActions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
+    /** PR の中で開いたときに、見るコミットを、差分の上の行で選ぶ */
     picker: CommitPicker? = null,
 ) {
     var showsFiles by rememberSaveable { mutableStateOf(false) }
@@ -132,13 +130,11 @@ fun CommitScreen(
                     state,
                     listState,
                     onPerform,
-                    onBack,
-                    onOpen,
                     onOpenInBrowser,
-                    onShare,
                     onCopy,
                     onOpenFiles = { showsFiles = true },
                     picker,
+                    frame,
                 ) {
                     when (state.subject) {
                         is DiffSubject.Comparison -> {
@@ -150,7 +146,7 @@ fun CommitScreen(
                         }
 
                         is DiffSubject.Commit, is DiffSubject.Pull -> {
-                            CommitHeading(state, showsTitle = picker == null, onOpen, markdownActions, now)
+                            CommitHeading(state, isInPull = picker != null, onOpen, onCopy, markdownActions, now)
                         }
                     }
                 }
@@ -181,42 +177,57 @@ private fun CommitBody(
     state: DiffUiState,
     listState: DiffListState,
     onPerform: (DiffAction) -> Unit,
-    onBack: () -> Unit,
-    onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
-    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     onOpenFiles: () -> Unit,
     picker: CommitPicker?,
+    frame: HeaderFrame,
     heading: @Composable () -> Unit,
 ) {
     val textSelection = remember { SelectionState() }
-    Column(
+    Box(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        CommitBar(state, onBack, onOpen, onShare, onCopy)
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        picker?.let { CommitRangeBar(it) }
-        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-        Box(Modifier.weight(1f)) {
-            FileList(
-                state,
-                talks = null,
-                writingTo = null,
-                listState,
-                textSelection,
-                onPerform,
-                onOpenInBrowser,
-                onCopy,
-                talkSlot = { _, _, _ -> },
-                heading = heading,
-            )
-            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-            CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+        frame(false) {
+            Column {
+                picker?.let { CommitRangeBar(it) }
+                state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+                Box(Modifier.weight(1f)) {
+                    FileList(
+                        state,
+                        talks = null,
+                        writingTo = null,
+                        listState,
+                        textSelection,
+                        onPerform,
+                        onOpenInBrowser,
+                        onCopy,
+                        talkSlot = { _, _, _ -> },
+                        heading = heading,
+                    )
+                    if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+                    CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+                }
+            }
         }
     }
+}
+
+/** PR の外で開いたコミットと比較の、見出しと中身 */
+@Composable
+internal fun CommitFrame(
+    state: DiffUiState,
+    onBack: () -> Unit,
+    onOpen: (CommitPage) -> Unit,
+    onShare: (SharedLink) -> Unit,
+    onCopy: (String) -> Unit,
+    content: @Composable () -> Unit,
+) = Column {
+    CommitBar(state, onBack, onOpen, onShare, onCopy)
+    HorizontalDivider(color = OctavoTheme.colors.line)
+    Box(Modifier.weight(1f)) { content() }
 }
 
 @Composable
@@ -275,19 +286,21 @@ private fun CommitNumber(
 @Composable
 private fun CommitHeading(
     state: DiffUiState,
-    /** 見るコミットを選ぶ行に題名があれば、繰り返さない */
-    showsTitle: Boolean,
+    /** 上の見出しが PR のものなら、番号をここに置く。題名は、見るコミットを選ぶ行にある */
+    isInPull: Boolean,
     onOpen: (CommitPage) -> Unit,
+    onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
     now: Instant,
 ) {
     val commit = state.commit
     Column(Modifier.padding(vertical = 8.dp)) {
         Column(Modifier.padding(horizontal = 14.dp)) {
-            if (showsTitle) Text(state.title, style = OctavoTheme.type.title)
+            if (!isInPull) Text(state.title, style = OctavoTheme.type.title)
             if (commit == null) return@Column
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}
+                if (isInPull) CommitNumber(state.headCommit, onCopy)
                 ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
             }
             if (commit.message.isNotEmpty()) {

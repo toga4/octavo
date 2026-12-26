@@ -39,6 +39,7 @@ internal fun SignedInApp(container: AppContainer) {
         when (val route = key as Route) {
             Route.Home -> HomeEntry(container, navigator)
             is Route.Pull -> PullEntry(route, container, navigator)
+            is Route.Former -> PullEntry(route.current, container, navigator)
             is Route.InPull -> InPullEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
             is Route.InRepository -> InRepositoryEntry(route, container, navigator)

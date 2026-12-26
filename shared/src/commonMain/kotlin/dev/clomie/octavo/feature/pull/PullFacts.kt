@@ -22,7 +22,6 @@ import dev.clomie.octavo.core.checks.ChecksLine
 import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
@@ -35,23 +34,16 @@ import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickLine
 import dev.clomie.octavo.core.pick.PickState
 
-/** CI の結果・レビュアーと会話とコミット・ラベル */
+/** CI の結果・レビュアー・ラベル */
 @Composable
 internal fun PullFacts(
     pull: Pull,
     state: PullUiState,
     onPerform: (PullAction) -> Unit,
-    onShowTalks: () -> Unit,
     onOpenChecks: () -> Unit,
-    onOpenCommits: () -> Unit,
 ) = FactPanel {
     PullChecksLine(pull, onClick = onOpenChecks)
-    PeopleLine(
-        pull = pull,
-        pick = reviewerPick(pull, state.reviewerChoices, onPerform),
-        onOpenTalk = onShowTalks,
-        onOpenCommits = onOpenCommits,
-    )
+    ReviewersLine(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
     val labelPick =
         labelPick(
             pull.labels,
@@ -118,47 +110,30 @@ private fun PullChecksLine(
     )
 }
 
-/** レビュアー・未解決の会話・コミット。レビュアーが多ければ、右の 2 つを残して折り返す。[pick] があれば、レビュアーを選べる */
+/** レビュアー。[pick] があれば、選べる */
 @Composable
-private fun PeopleLine(
+private fun ReviewersLine(
     pull: Pull,
     pick: Pick<Candidate>?,
-    onOpenTalk: () -> Unit,
-    onOpenCommits: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val count = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
     PickLine(pick, label = "レビュアーを選ぶ", hint = "名前", item = { ReviewerChoice(pull, it) }) { button ->
-        Row(modifier = Modifier.fillMaxWidth()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).heightIn(min = 38.dp).padding(vertical = 9.dp),
-            ) {
-                val reviewTint =
-                    when (pull.isReviewSatisfied) {
-                        true -> colors.added
-                        false -> colors.removed
-                        null -> colors.subtle
-                    }
-                FactLabel(Glyph.Person, "レビュアー", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
-                pull.reviewers.forEach { ReviewerName(it) }
-                // 押せる範囲を広げたまま、行の高さを抑える
-                Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
-            }
-            LinkCell("未解決の会話", onOpenTalk) {
-                GlyphIcon(
-                    Glyph.Talk,
-                    null,
-                    tint = if (pull.unresolvedThreads.value > 0) colors.removed else colors.added,
-                )
-                Text("${pull.unresolvedThreads}", style = count)
-            }
-            LinkCell("コミット", onOpenCommits) {
-                GlyphIcon(Glyph.Commit, null, tint = colors.subtle)
-                Text("${pull.commits}", style = count)
-            }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(vertical = 9.dp),
+        ) {
+            val reviewTint =
+                when (pull.isReviewSatisfied) {
+                    true -> colors.added
+                    false -> colors.removed
+                    null -> colors.subtle
+                }
+            FactLabel(Glyph.Person, "レビュアー", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
+            pull.reviewers.forEach { ReviewerName(it) }
+            // 押せる範囲を広げたまま、行の高さを抑える
+            Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
         }
     }
 }
@@ -177,22 +152,4 @@ private fun ReviewerName(reviewer: Reviewer) {
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun LinkCell(
-    description: String,
-    onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content,
-        modifier =
-            Modifier
-                .clickable(onClickLabel = description, onClick = onClick)
-                .heightIn(min = 38.dp)
-                .padding(start = 13.dp),
-    )
 }

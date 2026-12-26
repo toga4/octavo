@@ -14,9 +14,9 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
-import dev.clomie.octavo.core.talk.TalkUiState
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.measureTime
@@ -43,13 +43,14 @@ class LargeDiffTest {
                         OctavoTheme {
                             DiffScreen(
                                 state,
-                                TalkUiState(DiffSamples.ref),
+                                DiffSamples.talks(),
+                                rememberWriting(opened = null, sentTo = null, onFinish = {}),
+                                CommitSamples.wholePull,
+                                PlainFrame,
                                 onPerform = {},
                                 onPerformTalk = {},
                                 onReloadTalks = {},
-                                onBack = {},
                                 onOpenReview = {},
-                                onOpenRecheck = {},
                                 onOpenInBrowser = {},
                                 onCopy = {},
                                 markdownActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

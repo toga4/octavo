@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
@@ -105,8 +106,10 @@ class TabItem<T>(
     val label: String,
     /** まだ数えていないときは null */
     val count: Int?,
+    /** 数の前に置く、何の数かを表すアイコン */
     val glyph: Glyph? = null,
-    val glyphTint: Color = Color.Unspecified,
+    /** アイコンと数の色 */
+    val countTint: Color = Color.Unspecified,
 )
 
 @Composable
@@ -125,16 +128,18 @@ private fun TabButton(
                 .height(42.dp)
                 .selectable(isSelected, role = Role.Tab, onClick = onClick),
     ) {
-        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 14.dp, tint = tab.glyphTint, strokeWidth = 2.4f)
+        val style = OctavoTheme.type.label.copy(fontSize = 13.sp)
+        val count = SpanStyle(tab.countTint.takeOrElse { colors.subtle }, fontWeight = FontWeight.Normal)
+        val isCountApart = tab.glyph != null
         Text(
             buildAnnotatedString {
                 append(tab.label)
-                withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
-                    tab.count?.let { append(" $it") }
-                }
+                if (tab.count != null && !isCountApart) withStyle(count) { append(" ${tab.count}") }
             },
-            style = OctavoTheme.type.label.copy(fontSize = 13.sp),
+            style = style,
             color = if (isSelected) colors.text else colors.subtle,
         )
+        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = count.color, strokeWidth = 2.4f)
+        if (tab.count != null && isCountApart) Text("${tab.count}", style = style.merge(count))
     }
 }
