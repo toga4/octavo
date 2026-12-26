@@ -25,6 +25,9 @@ data class CodePlace(
         isFolder: Boolean = false,
     ): String = urlOf(if (isFolder) "tree" else "blob") + lines?.let { "#$it" }.orEmpty()
 
+    /** 行ごとの、最後に変えたコミットを見る URL。[lines] があれば、その行を指す */
+    fun blameUrl(lines: LineRange? = null): String = urlOf("blame") + lines?.let { "#$it" }.orEmpty()
+
     /** この場所を変えたコミットの一覧の URL */
     val historyUrl: String get() = urlOf("commits")
 

@@ -32,6 +32,7 @@ class FileScreenTest {
     private val performed = mutableListOf<FileAction>()
     private val copied = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private val commits = mutableListOf<String>()
 
     /** 行を指す URL から開いたら、その行を選んで見せる */
     @Test
@@ -68,6 +69,28 @@ class FileScreenTest {
             assertEquals(listOf("https://github.com/toga4/octavo/blob/main/a.txt#L3-L4"), opened)
         }
 
+    /** 続いた行の途中まで送っても、その行を変えたコミットが分かり、押すと差分を開ける */
+    @Test
+    fun keepsBlameHeadingOnTop() =
+        runComposeUiTest {
+            val ranges =
+                listOf(
+                    BlameRange(LineRange(1, 200), "C_1", "1111111aaa", age = 10),
+                    BlameRange(LineRange(201, 400), "C_2", "2222222bbb", age = 1),
+                )
+            state = state.copy(view = FileView.Blame, blame = Blame(ranges), target = 100)
+            show()
+
+            waitForOne(hasText("line 100"))
+            onNodeWithText("1111111").assertIsDisplayed().performClick()
+            assertEquals(listOf("1111111aaa"), commits)
+
+            state = state.copy(target = 300)
+            waitForOne(hasText("line 300"))
+            onNodeWithText("2222222").assertIsDisplayed()
+            onNodeWithText("1111111").assertDoesNotExist()
+        }
+
     private fun ComposeUiTest.show() =
         setContent {
             OctavoTheme(darkTheme = true) {
@@ -78,6 +101,7 @@ class FileScreenTest {
                     onBack = {},
                     onOpenRepository = {},
                     onOpenHistory = {},
+                    onOpenCommit = { commits += it },
                     onOpenInBrowser = { opened += it },
                     onCopy = { copied += it },
                     MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

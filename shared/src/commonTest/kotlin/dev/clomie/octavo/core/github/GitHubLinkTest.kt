@@ -223,6 +223,8 @@ class GitHubLinkTest {
         ).forEach { (link, lines) -> assertEquals(GitHubLink.File(file, lines), GitHubLink.of(link), link) }
         assertEquals(url, file.url())
         assertEquals("$url#L10-L20", file.url(LineRange(10, 20)))
+        val blame = file.blameUrl(LineRange(10))
+        assertEquals(GitHubLink.File(file, LineRange(10), isBlame = true), GitHubLink.of(blame), blame)
     }
 
     /** `HEAD` は、既定のブランチを指す */

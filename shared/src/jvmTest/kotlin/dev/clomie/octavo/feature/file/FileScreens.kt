@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.file
 
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.SourceLine
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -14,6 +15,7 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
+import kotlin.time.Instant
 
 class FileScreens {
     @Test
@@ -36,6 +38,13 @@ class FileScreens {
                 display = DisplaySettings(fileDisplay = LineDisplay.Scroll),
             ),
         )
+
+    @Test
+    fun blame() = render("file-blame", blamed)
+
+    /** 見出しの途中まで送り、見ている行のコミットを上の端に残す */
+    @Test
+    fun blameLight() = render("file-blame-light", blamed.copy(target = 14), darkTheme = false)
 
     @Test
     fun document() =
@@ -101,11 +110,42 @@ class FileScreens {
             onBack = {},
             onOpenRepository = {},
             onOpenHistory = {},
+            onOpenCommit = {},
             onOpenInBrowser = {},
             onCopy = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }
+
+    private val blamed: FileUiState
+        get() {
+            val ranges =
+                listOf(
+                    BlameRange(LineRange(1, 3), "C_1", "1a2b3c4d5e", age = 10),
+                    BlameRange(LineRange(4, 4), "C_2", "2b3c4d5e6f", age = 6),
+                    BlameRange(LineRange(5, 8), "C_1", "1a2b3c4d5e", age = 10),
+                    BlameRange(LineRange(9, 10), "C_3", "3c4d5e6f70", age = 1),
+                    BlameRange(LineRange(11, 15), "C_4", "4d5e6f7081", age = 3),
+                )
+            return shown("shared/src/LineWrap.kt", CODE).copy(
+                view = FileView.Blame,
+                blame = Blame(ranges),
+                commits =
+                    mapOf(
+                        "C_1" to commit("文字の幅を数える", "hana-k", "2026-06-01T09:00:00Z", parent = null),
+                        "C_2" to commit("全角の幅を 2 として数えるように、説明と名前をそろえて直す", "toga4", "2026-10-03T09:00:00Z"),
+                        "C_3" to commit("折り返した行にも字下げを付ける", "toga4", "2026-12-26T06:00:00Z"),
+                    ),
+            )
+        }
+
+    private fun commit(
+        title: String,
+        author: String,
+        at: String,
+        parent: String? = "0a1b2c3d4e",
+    ) = BlamedCommit("", title, Actor(author, null, isPerson = true), Instant.parse(at), parent, isInParent = true)
 
     private companion object {
         const val SHA = "0123456789abcdef0123456789abcdef01234567"

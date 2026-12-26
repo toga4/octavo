@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
+import dev.clomie.octavo.feature.file.BlameApi
 import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
@@ -97,6 +98,7 @@ class AppContainer(
     val repositoryApi = RepositoryApi(gitHub)
     val codeApi = CodeApi(gitHub)
     val fileApi = FileApi(gitHub)
+    val blameApi = BlameApi(gitHub)
     val historyApi = HistoryApi(gitHub)
     val documentApi = DocumentApi(gitHub)
     val refApi = RefApi(gitHub)

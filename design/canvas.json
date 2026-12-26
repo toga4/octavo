@@ -785,6 +785,14 @@
    "h": 915,
    "title": "足りない許可を足す",
    "is_interactive": true
+  },
+  "FileBlame.dc.html": {
+   "x": 11316,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "行ごとの最後に変えたコミット",
+   "is_interactive": true
   }
  },
  "order": [
@@ -877,7 +885,8 @@
   "Settings.dc.html",
   "Licenses.dc.html",
   "LoginScopes.dc.html",
-  "History.dc.html"
+  "History.dc.html",
+  "FileBlame.dc.html"
  ],
  "notes": {
   "row1": {

@@ -122,6 +122,10 @@ sealed interface Route : NavKey {
         val commit: String? = null,
         /** 初めに選んで見せる行 */
         val lines: LineRange? = null,
+        /** 行ごとに、最後に変えたコミットを見せる */
+        val isBlame: Boolean = false,
+        /** 選ばずに、初めに見せる行 */
+        val line: Int? = null,
     ) : InRepository
 
     /** ファイルかフォルダーを変えたコミットの一覧 */

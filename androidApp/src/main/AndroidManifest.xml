@@ -65,6 +65,7 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/tag/.+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/blob/.+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/tree/.+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/blame/.+" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

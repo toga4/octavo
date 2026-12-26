@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.file
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -31,12 +32,14 @@ import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ZoomBox
 import dev.clomie.octavo.core.download.fileSizeText
+import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.markdown.FullImage
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.markdown.rememberImageRequest
 import dev.clomie.octavo.core.settings.LineDisplay
 import kotlinx.coroutines.flow.first
+import kotlin.time.Instant
 
 /** ファイルの中身 */
 @Composable
@@ -46,6 +49,8 @@ internal fun FileBody(
     onOpenInBrowser: () -> Unit,
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
+    onOpenCommit: (sha: String) -> Unit,
+    now: Instant,
 ) {
     // 整えた文書を見て戻ったときに、見ていた行を保つ
     val lines = rememberLazyListState()
@@ -64,7 +69,7 @@ internal fun FileBody(
         }
 
         file.code != null -> {
-            CodeLines(state, file.code, lines, onPerform, onCopy)
+            CodeLines(state, file.code, lines, onPerform, onCopy, onOpenCommit, now)
         }
 
         else -> {
@@ -80,11 +85,15 @@ private fun CodeLines(
     lines: LazyListState,
     onPerform: (FileAction) -> Unit,
     onCopy: (String) -> Unit,
+    onOpenCommit: (sha: String) -> Unit,
+    now: Instant,
 ) {
+    val blame = state.blame?.takeIf { state.view == FileView.Blame }
     val colors = OctavoTheme.colors
     val metrics = rememberCodeMetrics(state.display.codeSize)
     val textSelection = remember { SelectionState() }
     val sideways = remember { HorizontalOffset() }
+    ShownEffect(lines) { keys -> onPerform(FileAction.ShowLines(keys.map { it.toInt() + 1 })) }
     ShowTarget(state.target, lines, onShow = { onPerform(FileAction.TargetShown) })
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val offset = sideways.takeIf { state.display.fileDisplay == LineDisplay.Scroll }
@@ -93,7 +102,7 @@ private fun CodeLines(
         CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lines,
-                contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+                contentPadding = PaddingValues(top = if (blame == null) 4.dp else 0.dp, bottom = 24.dp),
                 modifier =
                     Modifier
                         .fillMaxSize()
@@ -103,19 +112,40 @@ private fun CodeLines(
                     val line = code.lines[index]
                     val number = index + 1
                     val text = remember(line, layout.columns, colors) { line.toAnnotatedString(layout.columns, colors) }
-                    NumberedLine(
-                        // 差分と同じく、番号とコードの間を 1 文字空ける
-                        "$number ",
-                        text,
-                        layout,
-                        isSelected = state.selection?.contains(number) == true,
-                        onClick = { onPerform(FileAction.SelectLine(number)) },
-                    )
+                    Column {
+                        blame?.startingAt(number)?.let { RangeHeading(state, it, onPerform, onOpenCommit, now) }
+                        NumberedLine(
+                            // 差分と同じく、番号とコードの間を 1 文字空ける
+                            "$number ",
+                            text,
+                            layout,
+                            isSelected = state.selection?.contains(number) == true,
+                            onClick = { onPerform(FileAction.SelectLine(number)) },
+                            Modifier.ageBar(blame?.at(number)),
+                        )
+                    }
                 }
             }
         }
+        if (blame != null) PinnedBlameHeading(blame, lines) { RangeHeading(state, it, onPerform, onOpenCommit, now) }
     }
 }
+
+@Composable
+private fun RangeHeading(
+    state: FileUiState,
+    range: BlameRange,
+    onPerform: (FileAction) -> Unit,
+    onOpenCommit: (sha: String) -> Unit,
+    now: Instant,
+) = BlameHeading(
+    range,
+    state.commits[range.commitId],
+    now,
+    onOpenCommit,
+    onOpenBefore = { onPerform(FileAction.OpenBefore(range)) },
+    Modifier.ageBar(range),
+)
 
 /** [target] 行目を、画面の上から 3 分の 1 に見せる */
 @Composable
