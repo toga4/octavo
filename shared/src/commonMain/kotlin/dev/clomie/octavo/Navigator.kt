@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
 
 /** 画面を重ねる・戻る操作 */
@@ -38,6 +39,8 @@ internal class Navigator(
             is GitHubLink.Commit -> openInPull(Route.Commit(link.ref, link.sha))
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
             is GitHubLink.Actions -> open(Route.Repository(link.repository))
+            is GitHubLink.Releases -> open(Route.Repository(link.repository, RepositoryTab.Releases))
+            is GitHubLink.Release -> open(Route.Release(link.ref))
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)

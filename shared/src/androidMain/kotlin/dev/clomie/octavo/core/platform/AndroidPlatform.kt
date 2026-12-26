@@ -27,6 +27,7 @@ class AndroidPlatform(
     override val httpEngine: HttpClientEngine = OkHttp.create()
     override val tokenStore: TokenStore = EncryptedTokenStore.withKeystore(context)
     override val fileSystem = FileSystem.SYSTEM
+    override val downloadService = AndroidDownloadService(context)
     override val diagramRenderer = WebViewDiagramRenderer
     override val dataDirectory = context.filesDir.toOkioPath()
 
@@ -73,11 +74,6 @@ class AndroidPlatform(
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText("Octavo", text))
     }
-
-    override fun download(
-        url: String,
-        name: String,
-    ) = context.saveToDownloads(url, name)
 
     override fun opensGitHubLinks(): Boolean {
         val state =

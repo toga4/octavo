@@ -33,6 +33,9 @@ class Nodes<T>(
     /** このページの要素。続きを捨ててよいときだけに使う */
     fun firstPage(): List<T> = readable
 
+    /** 続きがあるときの、次のページの位置 */
+    val next: String? get() = pageInfo.endCursor.takeIf { pageInfo.hasNextPage }
+
     companion object {
         const val PAGE_INFO = "pageInfo { hasNextPage endCursor }"
 

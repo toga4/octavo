@@ -10,8 +10,11 @@ import dev.clomie.octavo.core.checks.CauseReader
 import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.toFailedCheck
+import dev.clomie.octavo.core.download.FileDownloader
+import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.Handoff
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.SharedRead
@@ -23,11 +26,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class RunViewModel(
     private val ref: RunRef,
     private val api: RunApi,
     private val actionsApi: ActionsApi,
+    private val downloader: FileDownloader,
     causeApi: CauseApi,
     checksApi: ChecksApi,
     initialAttempt: Int? = null,
@@ -54,6 +59,12 @@ class RunViewModel(
             onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
         )
 
+    init {
+        viewModelScope.launch {
+            downloader.states.collect { downloads -> mutableState.update { it.copy(downloads = downloads) } }
+        }
+    }
+
     override val isChangingItself: Boolean
         get() = state.value.run { run?.state?.isActive == true && progress.error == null }
 
@@ -70,7 +81,8 @@ class RunViewModel(
             is RunAction.RerunJob -> rerun { actionsApi.rerunJob(action.job.ref) }
             is RunAction.Cancel -> cancel(action.isForced)
             is RunAction.Review -> review(action)
-            is RunAction.Download -> download(action.artifact)
+            is RunAction.Download -> tasks.runAlongside { downloader.download(action.file) }
+            is RunAction.CancelDownload -> downloader.cancel(action.file.key)
         }
     }
 
@@ -121,12 +133,6 @@ class RunViewModel(
             actionsApi.review(ref, action.environments, action.isApproved, action.comment)
             reloadUntil({ state.value.gates.none { it.environmentId in action.environments } }, ::reload)
         }
-
-    private fun download(artifact: Artifact) =
-        tasks.runAlongside {
-            api.download(ref, artifact)
-            mutableState.update { it.copy(downloaded = it.downloaded + artifact.id) }
-        }
 }
 
 /** 利用者の操作と、画面に出た項目の通知 */
@@ -175,8 +181,13 @@ sealed interface RunAction {
         val comment: String,
     ) : RunAction
 
+    /** 成果物を端末に保存する */
     data class Download(
-        val artifact: Artifact,
+        val file: RemoteFile,
+    ) : RunAction
+
+    data class CancelDownload(
+        val file: RemoteFile,
     ) : RunAction
 }
 
@@ -189,8 +200,8 @@ data class RunUiState(
     val notices: List<RunNotice> = emptyList(),
     /** 最後の回の成果物。前の回を見ているときは空 */
     val artifacts: List<Artifact> = emptyList(),
-    /** 保存を始めた成果物の番号 */
-    val downloaded: Set<Long> = emptySet(),
+    /** 端末に保存しているファイルの状態。[RemoteFile.key] ごとに持つ */
+    val downloads: Map<String, DownloadState> = emptyMap(),
     /** 承認か時間を待っている environment */
     val gates: List<Gate> = emptyList(),
     /** 失敗したジョブの原因。[dev.clomie.octavo.core.checks.Check.id] ごとに持つ */

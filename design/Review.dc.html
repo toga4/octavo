@@ -45,7 +45,7 @@ const PRS = {"notes": {"at": "api #321", "by": "hana-k", "d": "M1 3h1v1h-1zM1 5h
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { k: 0, text: '' }; }
   renderVals() {
-    const { k, text } = this.state, pr = PRS[this.props.scene] || PRS.notes, L = [['コメント', 'M4 5h16v11H11l-4 4v-4H4z', 'var(--tx)'], ['Approve', 'M5 12.500l4.500 4.500L19 7.500', 'var(--adt)'], ['修正', 'M12 4.500v9M7.500 9h9M7.500 18.500h9', 'var(--dlt)']];
+    const { k, text } = this.state, pr = PRS[this.props.scene] || PRS.notes, L = [['コメント', 'M4 5.5h16V17h-9l-4 3.5V17H4z', 'var(--tx)'], ['Approve', 'M5 12l4.5 4.5L19 7', 'var(--adt)'], ['修正', 'M12 4.500v9M7.500 9h9M7.500 18.500h9', 'var(--dlt)']];
     // Approve だけは、何も書かなくても送れる
     const off = k !== 1 && !pr.notes && !text.trim();
     return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', pr, text, type: (e) => this.setState({ text: e.target.value }), off, send: pr.notes ? `送信 ${pr.notes}` : '送信', sendOp: off ? '.6' : '1', sendBg: off ? 'var(--sf)' : L[k][2], sendTx: off ? 'var(--sub)' : 'var(--bg)',

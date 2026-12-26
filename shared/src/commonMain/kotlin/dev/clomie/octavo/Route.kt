@@ -6,9 +6,11 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.recheck.RecheckTab
+import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -91,6 +93,13 @@ sealed interface Route : NavKey {
     @Serializable
     data class Repository(
         val ref: RepositoryRef,
+        /** 初めに見せるタブ */
+        val tab: RepositoryTab = RepositoryTab.Actions,
+    ) : Route
+
+    @Serializable
+    data class Release(
+        val ref: ReleaseRef,
     ) : Route
 
     /** GitHub Actions の 1 回の実行 */

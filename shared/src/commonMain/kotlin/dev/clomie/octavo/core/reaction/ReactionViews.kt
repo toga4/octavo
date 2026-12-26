@@ -112,7 +112,7 @@ private fun ReactionButton(
             containerColor = OctavoTheme.colors.raised,
         ) {
             Row(Modifier.padding(horizontal = 8.dp)) {
-                ReactionKind.entries.forEach { kind ->
+                reactions.choices.forEach { kind ->
                     val isMine = reactions.isMine(kind)
                     Box(
                         contentAlignment = Alignment.Center,

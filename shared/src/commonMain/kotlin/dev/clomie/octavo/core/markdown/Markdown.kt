@@ -174,3 +174,13 @@ data class MarkdownStyle(
     /** 上付きと下付き */
     enum class Script { Superscript, Subscript }
 }
+
+/** 見出しを除いた、初めの段落か項目の文。無ければ空 */
+fun List<MarkdownBlock>.firstText(): String =
+    firstNotNullOfOrNull { block ->
+        when (block) {
+            is MarkdownBlock.Paragraph -> block.text.joinToString("") { it.text }.trim()
+            is MarkdownBlock.Items -> block.items.firstNotNullOfOrNull { it.content.firstText().ifEmpty { null } }
+            else -> null
+        }?.ifEmpty { null }
+    }.orEmpty()

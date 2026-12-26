@@ -4,13 +4,14 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunNode
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.jobs
-import dev.clomie.octavo.core.download.FileDownloader
+import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.REST_PAGE_SIZE
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
@@ -83,11 +84,18 @@ data class Artifact(
     val expiresAt: Instant?,
     /** GitHub が中身を消し、名前だけが残っている */
     val isExpired: Boolean,
-)
+) {
+    /** [repository] に置いた、この成果物。複数のファイルは、GitHub が zip にまとめる */
+    fun toFile(repository: RepositoryRef) =
+        RemoteFile(
+            key = "artifact:$id",
+            path = listOf("repos", repository.owner, repository.name, "actions", "artifacts", "$id", "zip"),
+            name = "$name.zip",
+        )
+}
 
 class RunApi(
     private val gitHub: GitHubClient,
-    private val downloader: FileDownloader,
 ) {
     /** [attempt] 回目の実行を読む。null なら、最後の回を読む */
     suspend fun load(
@@ -175,18 +183,6 @@ class RunApi(
                     mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
                 ).artifacts
         }.map { Artifact(it.id, it.name, it.bytes, it.expiresAt, it.isExpired) }
-
-    /** [artifact] を端末に保存する。複数のファイルは、GitHub が zip にまとめる */
-    suspend fun download(
-        run: RunRef,
-        artifact: Artifact,
-    ) {
-        val (owner, name) = run.repository
-        downloader.download(
-            listOf("repos", owner, name, "actions", "artifacts", "${artifact.id}", "zip"),
-            name = "${artifact.name}.zip",
-        )
-    }
 
     private companion object {
         /** `nodes` で 1 回に読める数 */

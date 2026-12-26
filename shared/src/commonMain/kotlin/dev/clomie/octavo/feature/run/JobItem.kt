@@ -182,32 +182,6 @@ internal fun FailureDetail(
     }
 }
 
-/** 一覧の区切りの見出し */
-@Composable
-internal fun ListHeading(
-    label: String,
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    Column(modifier) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface)
-                    .heightIn(min = 32.dp)
-                    .padding(horizontal = 12.dp),
-        ) {
-            Text(label, style = OctavoTheme.type.label)
-            Text("$count", style = OctavoTheme.type.body, color = colors.subtle)
-        }
-        HorizontalDivider(color = colors.line)
-    }
-}
-
 @Composable
 internal fun NoticeItem(
     notice: RunNotice,

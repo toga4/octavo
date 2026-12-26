@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.notes.HandBar
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.task.RefreshEffects
@@ -112,11 +113,13 @@ fun RunScreen(
                     if (state.artifacts.isNotEmpty()) {
                         item(key = "artifacts") { ListHeading("成果物", state.artifacts.size) }
                         items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
+                            val file = artifact.toFile(state.ref.repository)
                             ArtifactItem(
                                 artifact,
-                                isDownloaded = artifact.id in state.downloaded,
+                                state.downloads[file.key],
                                 now,
-                                onDownload = { onPerform(RunAction.Download(artifact)) },
+                                onDownload = { onPerform(RunAction.Download(file)) },
+                                onCancel = { onPerform(RunAction.CancelDownload(file)) },
                             )
                         }
                     }

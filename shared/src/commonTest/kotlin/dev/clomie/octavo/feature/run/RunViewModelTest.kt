@@ -1,6 +1,6 @@
 package dev.clomie.octavo.feature.run
 
-import dev.clomie.octavo.FakePlatform
+import dev.clomie.octavo.FakeDownloadService
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.actions.Gate
@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -53,7 +54,7 @@ class RunViewModelTest : ViewModelTest() {
     private var onSend: (path: String) -> Unit = {}
     private var onRead: (path: String) -> Unit = {}
     private var gates = emptyList<String>()
-    private val platform = FakePlatform { error("使わない") }
+    private val downloads = FakeDownloadService()
     private val sent = mutableListOf<Pair<String, String>>()
     private val requests = mutableListOf<String>()
 
@@ -224,11 +225,15 @@ class RunViewModelTest : ViewModelTest() {
             assertEquals(Triple("screens", 22_400_000L, false), Triple(screens.name, screens.bytes, screens.isExpired))
             assertTrue(old.isExpired)
 
-            viewModel.perform(RunAction.Download(screens))
+            val file = screens.toFile(TestRun.repository)
+            viewModel.perform(RunAction.Download(file))
             advanceUntilIdle()
 
-            assertEquals(listOf(BLOB to "screens.zip"), platform.downloaded)
-            assertEquals(setOf(screens.id), viewModel.state.value.downloaded)
+            assertEquals(listOf(BLOB to "screens.zip"), downloads.started)
+            assertEquals(mapOf(file.key to DownloadState.Saved), viewModel.state.value.downloads)
+            viewModel.perform(RunAction.CancelDownload(file))
+            advanceUntilIdle()
+            assertEquals(emptyMap(), viewModel.state.value.downloads)
         }
 
     /** GitHub は最後の回の成果物だけを返すため、前の回の成果物として見せない */
@@ -304,8 +309,9 @@ class RunViewModelTest : ViewModelTest() {
         val viewModel =
             RunViewModel(
                 TestRun,
-                RunApi(gitHub, FileDownloader(gitHub, platform)),
+                RunApi(gitHub),
                 ActionsApi(gitHub),
+                FileDownloader(gitHub, downloads, this),
                 causeApi,
                 ChecksApi(gitHub, causeApi),
             )
