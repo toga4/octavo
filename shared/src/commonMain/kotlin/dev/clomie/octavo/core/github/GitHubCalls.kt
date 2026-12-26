@@ -1,11 +1,9 @@
 package dev.clomie.octavo.core.github
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.putJsonObject
 import kotlinx.serialization.serializer
 
 // 応答を読む方法を、受け取る型から決める。それぞれの決まりは、GitHubClient の同じ名前の関数にある
@@ -48,29 +46,6 @@ suspend inline fun <reified T> GitHubClient.viewerRepositories(
     fields: String,
     condition: String = "",
 ): List<T> = viewerRepositories(fields, serializer<T>(), condition)
-
-/** 引数が 2 つの [GitHubClient.mutate] と同じことをし、変えた結果から [fields] を読む */
-suspend inline fun <reified T> GitHubClient.mutate(
-    name: String,
-    fields: String,
-    noinline input: JsonObjectBuilder.() -> Unit,
-): T {
-    val query = mutationQuery(name, call = "result: $name(input: \$input) { $fields }")
-    return graphql<MutationData<T>>(query) { putJsonObject("input", input) }.complete().result
-}
-
-@PublishedApi
-@Serializable
-internal class MutationData<T>(
-    val result: T,
-)
-
-/** [name] の mutation を [call] で呼ぶ問い合わせ。GitHub の mutation の入力の型は、どれも mutation の名前から決まる */
-@PublishedApi
-internal fun mutationQuery(
-    name: String,
-    call: String,
-) = "mutation(\$input: ${name.replaceFirstChar(Char::uppercaseChar)}Input!) { $call }"
 
 /** 権限が無い・見つからない・読めない形など、時間を空けても読めない情報は、null にする。通信の失敗とログアウトは、そのまま投げる */
 suspend fun <T> optional(block: suspend () -> T): T? =

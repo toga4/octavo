@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -43,6 +44,19 @@ class ProfileApi(
                 }
             ProfileExtras(readme.await(), email?.ifBlank { null })
         }
+
+    /** [profile] をフォローするか、フォローをやめる */
+    suspend fun setFollowed(
+        profile: Profile,
+        isOn: Boolean,
+    ) {
+        val verb = if (isOn) "follow" else "unfollow"
+        if (profile.isOrganization) {
+            gitHub.mutate("${verb}Organization") { put("organizationId", profile.id) }
+        } else {
+            gitHub.mutate("${verb}User") { put("userId", profile.id) }
+        }
+    }
 
     /** 利用者は自分と同じ名前のリポジトリに、organization は `.github` に、ページに載せる文書を置く */
     private suspend fun readme(profile: Profile): ProfileReadme? {

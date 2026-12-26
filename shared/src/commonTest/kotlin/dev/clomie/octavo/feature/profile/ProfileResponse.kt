@@ -8,7 +8,7 @@ fun profileResponse(
     login: String = "hana-k",
     root: String = "repositoryOwner",
 ) = """{"data": {"$root": {
-    "__typename": "User", "login": "$login", "avatarUrl": "https://avatars.example.com/$login",
+    "__typename": "User", "id": "U_1", "login": "$login", "avatarUrl": "https://avatars.example.com/$login",
     "name": "花田 花", "pronouns": "she/her", "location": "札幌", "websiteUrl": "hana.example.com/",
     "bioHTML": "<div>コードを読む人。<a class=\"user-mention\" href=\"https://github.com/nagi\">@nagi</a></div>",
     "companyHTML": "", "status": {"emojiHTML": "<div><g-emoji>🌴</g-emoji></div>", "message": "休暇中",
@@ -21,7 +21,8 @@ fun profileResponse(
 
 /** organization のページ。`errors` は、一部の項目を読めないときに GitHub が添える */
 const val ORGANIZATION_RESPONSE = """{"data": {"repositoryOwner": {
-    "__typename": "Organization", "login": "nagi", "avatarUrl": "https://avatars.example.com/nagi", "name": "Nagi",
+    "__typename": "Organization", "id": "O_1", "login": "nagi",
+    "avatarUrl": "https://avatars.example.com/nagi", "name": "Nagi",
     "descriptionHTML": "<div>静かな道具</div>", "location": null, "websiteUrl": null, "email": "hello@example.com",
     "twitterUsername": "nagi", "isVerified": true, "membersWithRole": null,
     "repositories": {"totalCount": 577},

@@ -18,8 +18,8 @@ class GraphQlResponse<T>(
 
     /** 1 つでも読めない項目があれば、失敗にする */
     fun complete(): T {
-        val reason = error ?: return readable
-        throw GitHubException.Refused(reason)
+        val error = errors.firstOrNull() ?: return readable
+        throw error.toException()
     }
 }
 
@@ -33,4 +33,7 @@ class GraphQlError(
 ) {
     /** 読めなかった項目の名前 */
     val field: String? get() = path.lastOrNull()?.content
+
+    internal fun toException(): GitHubException =
+        if (type == "INSUFFICIENT_SCOPES") GitHubException.MissingScope() else GitHubException.Refused(message)
 }

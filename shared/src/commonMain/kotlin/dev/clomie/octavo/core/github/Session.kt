@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -73,6 +74,17 @@ class Session(
             State.SignedOut()
         }
 
+    /** 権限を足すためにログインし直すように、利用者に頼む。終わるまで待ち、ログインし直さなければ false を返す */
+    suspend fun addScopes(): Boolean {
+        val before = state.value as? State.SignedIn ?: return false
+        change { if (it === before) State.SignedIn(before.token, needsScopes = true) else it }
+        val after = state.first { it !is State.SignedIn || !it.needsScopes }
+        return after is State.SignedIn && after.token != before.token
+    }
+
+    /** 権限を足さずに、今のログインを続ける */
+    suspend fun keepScopes() = change { if (it is State.SignedIn) State.SignedIn(it.token) else it }
+
     /** GitHub が [token] を無効にしたときにログアウトする。その間に別のトークンでログインしていれば、何もしない */
     suspend fun expire(token: String) =
         change { current ->
@@ -101,6 +113,8 @@ class Session(
         // data class にすると toString がトークンを含み、ログに出るおそれがある
         class SignedIn(
             internal val token: String,
+            /** 権限を足すために、ログインし直すのを待っている */
+            val needsScopes: Boolean = false,
         ) : State
     }
 

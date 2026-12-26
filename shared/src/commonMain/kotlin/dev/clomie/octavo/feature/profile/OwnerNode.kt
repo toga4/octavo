@@ -11,6 +11,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal class OwnerNode(
     @SerialName("__typename") private val type: String,
+    private val id: String,
     private val login: String,
     private val avatarUrl: String,
     private val name: String? = null,
@@ -38,6 +39,7 @@ internal class OwnerNode(
     fun toProfile(): Profile {
         val isPerson = type == "User"
         return Profile(
+            id,
             Actor(login, avatarUrl, isPerson, hasPage = true),
             name?.ifBlank { null },
             About(
@@ -86,13 +88,13 @@ internal class OwnerNode(
             "itemShowcase { hasPinnedItems items(first: 6) { ${Nodes.PAGE_INFO} nodes { ${ItemNode.FIELDS} } } }"
         private const val REPOSITORIES = "repositories(ownerAffiliations: [OWNER]) { totalCount }"
         const val USER_FIELDS =
-            "login avatarUrl(size: 256) isViewer viewerIsFollowing name pronouns bioHTML companyHTML " +
+            "id login avatarUrl(size: 256) isViewer viewerIsFollowing name pronouns bioHTML companyHTML " +
                 "location websiteUrl status { emojiHTML message indicatesLimitedAvailability } " +
                 "socialAccounts(first: 10) { ${Nodes.PAGE_INFO} nodes { provider displayName url } } " +
                 "followers { totalCount } following { totalCount } $REPOSITORIES starredRepositories { totalCount } " +
                 "organizations(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.FIELDS} } } $SHOWCASE"
         const val ORGANIZATION_FIELDS =
-            "login avatarUrl(size: 256) viewerIsFollowing name descriptionHTML location websiteUrl " +
+            "id login avatarUrl(size: 256) viewerIsFollowing name descriptionHTML location websiteUrl " +
                 "twitterUsername isVerified email membersWithRole { totalCount } $REPOSITORIES $SHOWCASE"
     }
 }

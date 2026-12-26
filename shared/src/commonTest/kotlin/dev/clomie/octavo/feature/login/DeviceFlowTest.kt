@@ -32,7 +32,7 @@ class DeviceFlowTest {
             assertEquals("ABCD-1234", code.userCode)
             assertEquals("https://github.com/login/device/code", request.url.toString())
             assertEquals("client-1", form["client_id"])
-            assertEquals("repo read:org", form["scope"])
+            assertEquals("repo read:org user:follow", form["scope"])
         }
 
     @Test

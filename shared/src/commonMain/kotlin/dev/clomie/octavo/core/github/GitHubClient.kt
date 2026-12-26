@@ -33,10 +33,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 
 /** api.github.com を、ログイン中の利用者として呼ぶ */
 class GitHubClient(
@@ -92,18 +90,29 @@ class GitHubClient(
         try {
             return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), envelope.errors)
         } catch (e: IllegalArgumentException) {
-            throw envelope.errors.firstOrNull()?.let { GitHubException.Refused(it.message) }
-                ?: GitHubException.Unreadable(e)
+            throw envelope.errors.firstOrNull()?.toException() ?: GitHubException.Unreadable(e)
         }
     }
 
-    /** GraphQL の mutation の [name] を呼び、GitHub の状態を変える。GitHub が受け付けなければ、返した理由を添えて失敗にする */
-    suspend fun mutate(
-        name: String,
-        input: JsonObjectBuilder.() -> Unit,
-    ) {
-        val query = mutationQuery(name, call = "$name(input: \$input) { clientMutationId }")
-        val _ = graphql<JsonObject>(query) { putJsonObject("input", input) }.complete()
+    /**
+     * GraphQL の mutation の [query] に [input] を渡し、GitHub の状態を変える。
+     *
+     * 権限が足りないために GitHub が断ったら、利用者に許可を足してもらうまで待ち、もう 1 回だけ送る。
+     */
+    suspend fun <T> mutate(
+        query: String,
+        input: JsonObject,
+        deserializer: DeserializationStrategy<T>,
+    ): T {
+        val variables = buildJsonObject { put("input", input) }
+
+        suspend fun request() = graphql(query, variables, deserializer).complete()
+        return try {
+            request()
+        } catch (e: GitHubException.MissingScope) {
+            if (!session.addScopes()) throw e
+            request()
+        }
     }
 
     @Serializable

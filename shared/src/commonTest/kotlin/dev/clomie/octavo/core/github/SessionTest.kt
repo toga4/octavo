@@ -3,13 +3,17 @@ package dev.clomie.octavo.core.github
 import dev.clomie.octavo.FakeTokenStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class SessionTest {
     @Test
     fun finishesSigningOutWhenCancelled() =
@@ -64,6 +68,35 @@ class SessionTest {
             session.signOut()
 
             assertEquals(Session.State.SignedOut(cause = null), session.state.value)
+        }
+
+    @Test
+    fun waitsForNewScopes() =
+        runTest {
+            val session = Session(FakeTokenStore("token-1")).apply { restore() }
+
+            val isAdded = async { session.addScopes() }
+            runCurrent()
+            assertEquals(true, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
+            session.signIn("token-2")
+
+            assertEquals(true, isAdded.await())
+            assertEquals(false, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
+        }
+
+    @Test
+    fun keepsTokenWithoutNewScopes() =
+        runTest {
+            val store = FakeTokenStore("token-1")
+            val session = Session(store).apply { restore() }
+
+            val isAdded = async { session.addScopes() }
+            runCurrent()
+            session.keepScopes()
+
+            assertEquals(false, isAdded.await())
+            assertEquals("token-1", store.token)
+            assertEquals(false, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
         }
 
     /** [isReady] まで、消去が終わらない保存先 */
