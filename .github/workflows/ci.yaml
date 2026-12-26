@@ -22,12 +22,13 @@ defaults:
     # パイプの途中の失敗を検出するため、pipefail の付く bash を指定する
     shell: bash
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
+  # 続けて push したら、組み立てている途中の古い CI を取り消し、まとめて 1 つの版にする。
+  # ワークフローの全体を取り消すと、push が続く間、組み立て終えた版まで捨て、公開の途中でも止まる
   build:
+    concurrency:
+      group: build-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -177,6 +178,10 @@ jobs:
       needs.build.outputs.needs-smoke == 'true'
     needs:
       - build
+    # 古い CI の確認が長引いても、新しい版より後に公開しないように取り消す
+    concurrency:
+      group: smoke-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
