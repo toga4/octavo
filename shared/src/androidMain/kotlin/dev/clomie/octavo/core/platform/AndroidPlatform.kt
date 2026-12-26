@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.platform
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -39,11 +40,9 @@ class AndroidPlatform(
     override suspend fun openScriptEngine() = SandboxScriptEngine.open(context)
 
     override fun openInBrowser(url: String) {
-        val browser = browserPackage()
-        if (browser == null) {
-            Toast.makeText(context, "ブラウザが無い", Toast.LENGTH_SHORT).show()
-            return
-        }
+        // ブラウザは https のほかのリンクを受け取らず、指定して開くとアプリが落ちる
+        if (url.startsWith(MAIL_SCHEME, ignoreCase = true)) return writeMail(url)
+        val browser = browserPackage() ?: return warn("ブラウザが無い")
         // Custom Tabs に対応していれば、ログイン済みの状態のまま、アプリの上に重ねて開く
         val intent =
             CustomTabsIntent
@@ -53,8 +52,22 @@ class AndroidPlatform(
                 .intent
         intent.setPackage(browser)
         intent.setData(url.toUri())
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        start(intent, "開けないリンク")
     }
+
+    private fun writeMail(url: String) = start(Intent(Intent.ACTION_SENDTO, url.toUri()), "メールのアプリが無い")
+
+    /** [intent] を受け取るアプリが無ければ、[problem] を伝える */
+    private fun start(
+        intent: Intent,
+        problem: String,
+    ) = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        warn(problem)
+    }
+
+    private fun warn(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     /** 既定のブラウザ。既定が決まっていなければ、入っているブラウザのどれか */
     private fun browserPackage(): String? {
@@ -94,5 +107,9 @@ class AndroidPlatform(
             Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, "package:${context.packageName}".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+
+    private companion object {
+        const val MAIL_SCHEME = "mailto:"
     }
 }

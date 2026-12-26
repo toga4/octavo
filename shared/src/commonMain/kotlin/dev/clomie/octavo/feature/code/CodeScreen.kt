@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,8 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.code.ReadmeSection
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.isImagePath
@@ -49,7 +48,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
 
@@ -131,7 +129,17 @@ fun CodeScreen(
                     items(rows, key = { "entry:${it.entry.path}" }, contentType = { "row" }) { row ->
                         EntryRow(row, onPerform, onOpenFile, onOpenSubmodule)
                     }
-                    state.readme?.let { readme(it, onOpenFile, actions) }
+                    state.readme?.let { readme ->
+                        item(key = "readme", contentType = "readme") {
+                            ReadmeSection(
+                                readme,
+                                readme.path,
+                                onOpen = { onOpenFile(readme.path) },
+                                actions,
+                                Modifier.padding(top = 8.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -254,32 +262,6 @@ private fun EntryIcon(row: CodeRow) {
         CodeEntry.Kind.Submodule -> {
             GlyphIcon(Glyph.Repository, "取り込んだリポジトリ", size = 13.dp, tint = subtle)
         }
-    }
-}
-
-private fun LazyListScope.readme(
-    readme: Document,
-    onOpenFile: (path: String) -> Unit,
-    actions: MarkdownActions,
-) = item(key = "readme", contentType = "readme") {
-    val colors = OctavoTheme.colors
-    Column(Modifier.padding(top = 8.dp)) {
-        HorizontalDivider(color = colors.line)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = "ファイルを開く", role = Role.Button) { onOpenFile(readme.path) }
-                    .heightIn(min = 36.dp)
-                    .padding(horizontal = 12.dp),
-        ) {
-            GlyphIcon(Glyph.File, null, size = 13.dp, tint = colors.subtle)
-            PathText(readme.path, OctavoTheme.type.label)
-        }
-        HorizontalDivider(color = colors.line)
-        MarkdownView(readme.blocks, actions, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
     }
 }
 

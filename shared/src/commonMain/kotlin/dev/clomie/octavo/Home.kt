@@ -2,7 +2,12 @@ package dev.clomie.octavo
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,22 +30,24 @@ import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.repositories.RepositoriesRoute
 import dev.clomie.octavo.feature.repositories.RepositoriesViewModel
 
-private enum class HomeSection { Pulls, Issues, Repositories }
+private enum class HomeSection { Pulls, Issues, Repositories, Profile }
 
 private val Sections =
     listOf(
         SectionItem(HomeSection.Pulls, "PR", Glyph.Open),
         SectionItem(HomeSection.Issues, "Issue", Glyph.Issue),
         SectionItem(HomeSection.Repositories, "リポジトリ", Glyph.Repository),
+        SectionItem(HomeSection.Profile, "自分", Glyph.Person),
     )
 
-/** 最初の画面。PR・Issue・リポジトリの一覧を、下のタブで切り替える */
+/** 最初の画面。PR・Issue・リポジトリの一覧と、[ownProfile] で描く自分のページを、下のタブで切り替える */
 @Composable
 internal fun Home(
     container: AppContainer,
     onOpen: (ItemRef) -> Unit,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenSettings: () -> Unit,
+    ownProfile: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var section by rememberSaveable { mutableStateOf(HomeSection.Pulls) }
@@ -85,6 +92,14 @@ internal fun Home(
                             },
                             onOpenRepository,
                             onOpenSettings,
+                        )
+                    }
+
+                    HomeSection.Profile -> {
+                        ownProfile(
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                            ),
                         )
                     }
                 }

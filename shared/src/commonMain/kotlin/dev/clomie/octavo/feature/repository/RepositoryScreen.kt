@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.RepositoryRef
 
@@ -92,7 +93,7 @@ fun RepositoryScreen(
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).opensPage(state.owner),
             ) {
                 Avatar(state.owner)
                 Name(state)

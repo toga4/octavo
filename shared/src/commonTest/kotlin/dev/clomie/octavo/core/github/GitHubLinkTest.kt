@@ -128,7 +128,10 @@ class GitHubLinkTest {
     @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
-            "https://github.com/toga4",
+            // 利用者のページと URL の形が同じ、案内のページ
+            "https://github.com/pricing",
+            "https://github.com/toga4?tab=repositories",
+            "https://github.com/dependabot%5Bbot%5D",
             // 利用者の名前に見えても、リポジトリではない
             "https://github.com/login/device",
             "https://github.com/settings/profile",
@@ -153,6 +156,13 @@ class GitHubLinkTest {
             "https://github.com.example.com/toga4/octavo/pull/42",
             "https://example.com/?u=github.com/toga4/octavo/pull/42",
         ).forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.find(it), it) }
+    }
+
+    @Test
+    fun findsProfile() {
+        listOf("https://github.com/hana-k", "https://www.github.com/hana-k/", "https://github.com/hana-k#top").forEach {
+            assertEquals(GitHubLink.Profile("hana-k"), GitHubLink.of(it), it)
+        }
     }
 
     @Test

@@ -7,7 +7,7 @@
 持ち主は、このリポジトリの設計からマージまでを Claude に任せている。
 会話の記録が無くても続きから始められるように、決めたことと残った作業は、すべてリポジトリと Issue に残す。
 
-- 作業は Issue で管理する。[GitHub の公式モバイルアプリから移行する](https://github.com/toga4/octavo/issues/26) の sub-issue を、並んでいる順に作る。`gh api repos/toga4/octavo/issues/26/sub_issues --jq '.[] | "\(.number) \(.state) \(.title)"'` で一覧を見る
+- 作業は Issue で管理する。[GitHub の公式モバイルアプリから移行する](https://github.com/toga4/octavo/issues/26) の sub-issue を、並んでいる順に作る。`gh api repos/toga4/octavo/issues/26/sub_issues --paginate --jq '.[] | "\(.number) \(.state) \(.title)"'` で一覧を見る
 - 始める前に、開いている PR を見る。途中の作業は、Draft PR と、その Issue のコメントにある
 - PR の本文に `Closes #番号` を書き、マージしたときに Issue が閉じるようにする
 - 画面の見た目は、持ち主が Claude に任せている (2026-12-26 から)。作る前の了承は待たず、作った後に画像を見せ、コメントを受けて直す。`design` とキャンバスは、実装と同じ形に保つ
