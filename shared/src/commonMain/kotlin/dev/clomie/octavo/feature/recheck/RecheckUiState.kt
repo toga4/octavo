@@ -13,13 +13,13 @@ data class RecheckUiState(
     val isMine: Boolean? = null,
     /** 新しい順のコミット。まだ読んでいなければ null */
     val commits: List<Commit>? = null,
-    /** Claude に渡したコメント */
+    /** コピーしたコメント */
     val notes: List<Note> = emptyList(),
     /** コメントを付けた行がどう直ったか。まだ調べていないコメントは含まない */
     val traces: Map<Note, Trace> = emptyMap(),
     val progress: Progress = Progress(),
 ) {
-    /** もう一度渡すときの [note]。直した後の行が分かれば、その行に付け直す */
+    /** もう一度コピーするときの [note]。直した後の行が分かれば、その行に付け直す */
     fun renewed(note: Note): Note {
         val place = traces[note]?.place ?: return note
         return if (headCommit == null) note else note.movedTo(place, headCommit)

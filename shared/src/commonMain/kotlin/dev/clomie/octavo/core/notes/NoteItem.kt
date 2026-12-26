@@ -20,7 +20,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.diff.CodeSnippet
 
-/** 渡すコメントを並べる画面の 1 件。ファイル名・行・コードも見せる */
+/** コピーするコメントを並べる画面の 1 件。ファイル名・行・コードも見せる */
 @Composable
 fun NoteItem(
     note: Note,
@@ -45,7 +45,7 @@ fun NoteItem(
     }
 }
 
-/** 自分のコメントの吹き出し。渡したコメントは、印の色を外してチェックを付ける */
+/** 自分のコメントの吹き出し。コピーしたコメントは、印の色を外してチェックを付ける */
 @Composable
 fun NoteBubble(
     note: Note,
@@ -70,7 +70,7 @@ fun NoteBubble(
                 if (note.isHanded) {
                     GlyphIcon(
                         Glyph.Check,
-                        "渡したコメント",
+                        "コピーしたコメント",
                         Modifier.centerOnFirstLine(style, 13.dp),
                         size = 13.dp,
                         tint = colors.subtle,

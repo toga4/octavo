@@ -172,7 +172,7 @@ abstract class AppTest {
             onNodeWithContentDescription("確認済み").assertDoesNotExist()
         }
 
-    /** 渡したコメントの行がどう直ったかを、自分の PR の差分の見出しから開く */
+    /** コピーしたコメントの行がどう直ったかを、自分の PR の差分の見出しから開く */
     @Test
     fun opensRecheckFromDiff() =
         runComposeUiTest {
@@ -184,22 +184,22 @@ abstract class AppTest {
             onNodeWithText("    val hanging = 2").performClick()
             onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
             onNodeWithText("追加").performClick()
-            waitForOne(hasText("Claude 1"))
-            onNodeWithText("Claude 1").performClick()
-            waitForOne(hasText("Claude 2"))
-            onNodeWithText("Claude 2").performClick()
+            waitForOne(hasText("コメント 1"))
+            onNodeWithText("コメント 1").performClick()
+            waitForOne(hasText("コピー 2"))
+            onNodeWithText("コピー 2").performClick()
             onNodeWithContentDescription("閉じて差分に戻る").performClick()
             waitForOne(hasText("再確認"))
 
             onNodeWithText("再確認").performClick()
             waitForOne(hasContentDescription("行は変わっていない"))
-            onNodeWithContentDescription("もう一度渡す").performClick()
+            onNodeWithContentDescription("もう一度コピーする").performClick()
 
             assertEquals(NOTE_MESSAGE, platform.copied.last())
         }
 
     @Test
-    fun copiesNotesForClaude() =
+    fun copiesNotes() =
         runComposeUiTest {
             val platform = platformWithDiff()
             val container = AppContainer(platform)
@@ -210,21 +210,21 @@ abstract class AppTest {
             onNodeWithText("    val hanging = 2").performClick()
             onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
             onNodeWithText("追加").performClick()
-            waitForOne(hasText("Claude 1"))
-            onNodeWithText("Claude 1").performClick()
-            // CI の失敗も、初めから一緒に渡す
-            waitForOne(hasText("Claude 2"))
-            onNodeWithText("Claude 2").performClick()
+            waitForOne(hasText("コメント 1"))
+            onNodeWithText("コメント 1").performClick()
+            // CI の失敗も、初めから一緒にコピーする
+            waitForOne(hasText("コピー 2"))
+            onNodeWithText("コピー 2").performClick()
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
             onNodeWithContentDescription("コピーした").assertExists()
 
-            onNodeWithContentDescription("CI の失敗も渡す").performClick()
+            onNodeWithContentDescription("CI の失敗も含める").performClick()
             onNodeWithContentDescription("コピーした").assertDoesNotExist()
-            onNodeWithText("Claude 1").performClick()
+            onNodeWithText("コピー 1").performClick()
             assertEquals(NOTE_MESSAGE, platform.copied.last())
             onNodeWithContentDescription("閉じて差分に戻る").performClick()
-            // 渡したコメントは数えないが、差分には残す
-            waitForOne(hasText("Claude"))
+            // コピーしたコメントは数えないが、差分には残す
+            waitForOne(hasText("コメント"))
             onNodeWithText("名前で保存して。").assertExists()
         }
 
@@ -293,7 +293,7 @@ abstract class AppTest {
         }
 
     @Test
-    fun copiesFailedCheckForClaude() =
+    fun copiesFailedCheck() =
         runComposeUiTest {
             val platform =
                 FakePlatform(token = "token-1") { request ->
@@ -312,8 +312,8 @@ abstract class AppTest {
 
             onNodeWithContentDescription("CI").performClick()
             waitForOne(hasText("長すぎる"))
-            onNodeWithContentDescription("Claude に渡す").performClick()
-            onNodeWithText("Claude 1").performClick()
+            onNodeWithContentDescription("コピーに含める").performClick()
+            onNodeWithText("コピー 1").performClick()
 
             assertEquals(
                 listOf(FAILURE_MESSAGE),
@@ -334,12 +334,12 @@ abstract class AppTest {
             onNodeWithText("    val hanging = 2").performClick()
             onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
             onNodeWithText("追加").performClick()
-            waitForOne(hasText("Claude 1"))
+            waitForOne(hasText("コメント 1"))
 
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
-            onNodeWithContentDescription("Claude に渡す").performClick()
-            onNodeWithText("Claude 2").performClick()
+            onNodeWithContentDescription("コピーに含める").performClick()
+            onNodeWithText("コピー 2").performClick()
 
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
         }

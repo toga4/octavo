@@ -194,7 +194,7 @@ class ArchitectureTest {
             .toList()
     }
 
-    /** まだ渡していないコメントの選び方は、`core/notes` の `unhanded` だけに書く。数えるときと渡すときで、判定がずれないようにするため */
+    /** まだコピーしていないコメントの選び方は、`core/notes` の `unhanded` だけに書く。数えるときとコピーするときで、判定がずれないようにするため */
     private fun unhandedViolations(
         path: String,
         source: String,

@@ -14,7 +14,7 @@ import kotlinx.coroutines.supervisorScope
 /**
  * PR の最新のコミットで失敗したチェックを、原因も含めてすべて読み、[onFound] に渡す。
  *
- * コメントに添えて渡すために使う。読めなくてもコメントは渡せるため、GitHub の失敗は見せず、失敗したチェックは無いものとする。
+ * コメントと一緒にコピーするために使う。読めなくてもコメントはコピーできるため、GitHub の失敗は見せず、失敗したチェックは無いものとする。
  */
 class FailureFinder(
     private val ref: PullRequestRef,

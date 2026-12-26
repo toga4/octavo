@@ -74,7 +74,7 @@ class DiffScreens {
             NotesPanel(42, DiffSamples.notes, failures = emptyList(), onPerform = {}, onCopy = {}, onClose = {})
         }
 
-    /** CI の失敗も一緒に渡すかを選べる。押す前と、押して外した後 */
+    /** CI の失敗も一緒にコピーするかを選べる。押す前と、押して外した後 */
     @Test
     fun notesPanelWithFailures() = renderNotesPanelWithFailures("diff-notes-panel-failures")
 
@@ -161,7 +161,7 @@ class DiffScreens {
 
     private fun commitState() = state.copy(commit = SHA, title = "行の色とタップの処理を切り出す", isMine = null)
 
-    /** ほかの人の PR では、Claude の代わりにレビューを出す */
+    /** ほかの人の PR では、コピーの代わりにレビューを出す */
     @Test
     fun others() = render("diff-others", state.copy(isMine = false))
 
@@ -298,7 +298,7 @@ class DiffScreens {
         const val REPLY_X = 306f
         const val REPLY_Y = 210f
 
-        /** CI の失敗も渡すかを選ぶ印の位置 (dp) */
+        /** CI の失敗も含めるかを選ぶ印の位置 (dp) */
         const val FAILURES_X = 40f
         const val HAND_BAR_Y = 880f
     }

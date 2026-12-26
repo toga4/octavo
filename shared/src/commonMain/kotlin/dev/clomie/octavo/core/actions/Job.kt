@@ -31,7 +31,7 @@ data class Job(
 ) {
     val currentStep: Step? get() = steps.firstOrNull { it.state == RunState.Running }
 
-    /** 失敗の原因の読み込みと、Claude に渡す文に使う形 */
+    /** 失敗の原因の読み込みと、コピーする文に使う形 */
     fun toCheck() =
         Check(
             id = "${ref.id}",

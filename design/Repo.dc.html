@@ -99,7 +99,7 @@ const ISSUES = [['started', 77, '検索の結果を、開いたファイルご�
 const PICK = { pr: { open: ['open', 'draft'], draft: ['draft'], merged: ['merged'], closed: ['closed'] }, issue: { open: ['open', 'started'], closed: ['closed', 'dropped'] } };
 const label = (name) => ({ name, bg: `color-mix(in srgb, ${LB[name]} 22%, var(--bg))`, tx: `color-mix(in srgb, ${LB[name]} 45%, var(--tx))`, line: `color-mix(in srgb, ${LB[name]} 45%, var(--bg))` });
 const FLOWS = [['すべてのワークフロー'], ['CI'], ['Release'], ['Screens'], ['Audit'], ['Nightly', true]];
-const OLDER = [['v0.1.200', '文中の画像の後ろで、コードの背景がずれるのを直す', '', '昨日'], ['v0.1.198', '差分の中に、会話を出す', '', '昨日'], ['v0.2.0-beta.1', 'Issue の画面を試す', 'Pre-release', '2 日'], ['v0.1.195', '会話を、概要の本文の下に続ける', '', '2 日'], ['v0.1.193', 'CI の失敗を、まとめて渡す', '', '3 日'], ['v0.1.189', 'レビューの書きかけを残す', '', '4 日'], ['v0.1.184', '題名と本文を直せるようにする', '', '5 日'], ['v0.1.179', '渡したコメントの行を確かめる', '', '1 週間'], ['v0.1.175', 'コミットごとの差分を開く', '', '1 週間'], ['v0.1.170', 'レビュアーとラベルを選ぶ', '', '1 週間']];
+const OLDER = [['v0.1.200', '文中の画像の後ろで、コードの背景がずれるのを直す', '', '昨日'], ['v0.1.198', '差分の中に、会話を出す', '', '昨日'], ['v0.2.0-beta.1', 'Issue の画面を試す', 'Pre-release', '2 日'], ['v0.1.195', '会話を、概要の本文の下に続ける', '', '2 日'], ['v0.1.193', 'CI の失敗を、まとめてコピーする', '', '3 日'], ['v0.1.189', 'レビューの書きかけを残す', '', '4 日'], ['v0.1.184', '題名と本文を直せるようにする', '', '5 日'], ['v0.1.179', 'コピーしたコメントの行を確かめる', '', '1 週間'], ['v0.1.175', 'コミットごとの差分を開く', '', '1 週間'], ['v0.1.170', 'レビュアーとラベルを選ぶ', '', '1 週間']];
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { tab: p.tab || 'actions', open: p.open || '', flow: p.flow || 'すべてのワークフロー', bump: 'patch', dry: true, only: 'open', find: false, ref: REFS[0], folders: p.tab === 'code' ? ['design', 'shared', 'shared/core'] : [] }; }
   renderVals() {

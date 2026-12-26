@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>コメントを渡す</title>
+<title>コメントをコピーする</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </article>
 </sc-for>
 </div>
-<div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); display: flex; gap: 8px; flex-shrink: 0"><button onClick="{{with}}" aria-pressed="{{both}}" aria-label="CI の失敗も一緒に渡す" style="min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid {{chipLine}}; background: {{chipBg}}; color: {{chipTx}}; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg>2</button><button onClick="{{send}}" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: var(--mk); color: var(--mkt); gap: 8px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{sendIcon}}"></path></svg>{{label}}</button>
+<div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); display: flex; gap: 8px; flex-shrink: 0"><button onClick="{{with}}" aria-pressed="{{both}}" aria-label="CI の失敗も含める" style="min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid {{chipLine}}; background: {{chipBg}}; color: {{chipTx}}; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg>2</button><button onClick="{{send}}" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: var(--mk); color: var(--mkt); gap: 8px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{sendIcon}}"></path></svg>{{label}}</button>
 </div>
 </div>
 </x-dc>
@@ -46,14 +46,14 @@ class Component extends DCLogic {
   renderVals() {
     const { to, sent, both } = this.state;
     return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
-      dest: ['Claude', 'GitHub のレビュー'].map((label, i) => ({ label, on: to === i, bg: to === i ? 'var(--ln)' : 'transparent', tx: to === i ? 'var(--tx)' : 'var(--sub)', pick: () => this.setState({ to: i, sent: false }) })),
+      dest: ['コピー', 'GitHub のレビュー'].map((label, i) => ({ label, on: to === i, bg: to === i ? 'var(--ln)' : 'transparent', tx: to === i ? 'var(--tx)' : 'var(--sub)', pick: () => this.setState({ to: i, sent: false }) })),
       notes: [
         { file: 'DiffLine.kt', range: '25–27', code: '// 続きの行は元の字下げより 2 文字深くし、行の区切りが分かるようにする\nval hanging = line.indent + 2\nRow(Modifier.background(rowColor(line.kind, selected)).clickable { onTap(line.ref) }) {', text: '色の決定とタップの処理は、行ごとの Modifier に切り出して。' },
         { file: 'DiffLine.kt', range: '32', code: 'style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),', text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' },
         { file: 'SettingsStore.kt', range: '35', code: 'lineDisplay = LineDisplay.entries.getOrElse(p[LINE_DISPLAY] ?: 0) { LineDisplay.Wrap },', text: '並び順の番号で保存すると、後で項目を足したときにずれる。名前で保存して。' },
         { file: 'DiffList.kt', range: '88', code: 'val shown = files.filter { it.group in openGroups }', text: 'ren-m の指摘のとおり直して。結果を覚えておけば足りるはず。' }
       ],
-      both, with: () => this.setState({ both: !both }), chipLine: both ? 'var(--mk)' : 'var(--ln)', chipBg: both ? 'var(--mkb)' : 'transparent', chipTx: both ? 'var(--tx)' : 'var(--sub)', label: to ? '送信' : 'Claude ' + (both ? 6 : 4), sendIcon: sent ? 'M5 12l4.5 4.5L19 7' : to ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 9h11v11H9zM5 15H4V4h11v1',
+      both, with: () => this.setState({ both: !both }), chipLine: both ? 'var(--mk)' : 'var(--ln)', chipBg: both ? 'var(--mkb)' : 'transparent', chipTx: both ? 'var(--tx)' : 'var(--sub)', label: to ? '送信' : 'コピー ' + (both ? 6 : 4), sendIcon: sent ? 'M5 12l4.5 4.5L19 7' : to ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 9h11v11H9zM5 15H4V4h11v1',
       send: () => this.setState({ sent: true }) };
   }
 }

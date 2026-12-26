@@ -57,7 +57,7 @@ internal fun NoteEditor(
     draft: TextFieldState,
     size: EditorSize,
     isSaving: Boolean,
-    /** GitHub に送るコメントの、メンションの候補。Claude に渡すコメントでは null */
+    /** GitHub に送るコメントの、メンションの候補。コピーするコメントでは null */
     people: List<Person>?,
     textSelection: SelectionState,
     codeStyle: TextStyle,

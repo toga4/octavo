@@ -52,7 +52,7 @@ internal fun DiffToolbar(
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
         // 会話の行は PR 全体の差分で決まるため、途中のコミットの差分には見せない
         if (state.canMark) TalksButton(unresolvedCount, state.display.showsTalks, onShowTalks)
-        // 自分の PR へのコメントは Claude に渡し、ほかの人の PR へのコメントはレビューとして送る
+        // 自分の PR へのコメントはコピーして使い、ほかの人の PR へのコメントはレビューとして送る
         when (state.isMine) {
             true -> {
                 NotesButton(state.notes, onClick = { onOpenPanel(DiffPanel.Notes) })
@@ -173,7 +173,7 @@ private fun TalksButton(
     }
 }
 
-/** コメントを渡す画面を開く。まだ渡していないコメントがあれば、印の色で数を見せる */
+/** コメントをコピーする画面を開く。まだコピーしていないコメントがあれば、印の色で数を見せる */
 @Composable
 private fun NotesButton(
     notes: List<Note>,
@@ -189,14 +189,14 @@ private fun NotesButton(
                 .background(if (count > 0) colors.mark else Color.Transparent)
                 .clickable(
                     enabled = notes.isNotEmpty(),
-                    onClickLabel = "コメントを渡す",
+                    onClickLabel = "コピーするコメントを見る",
                     role = Role.Button,
                     onClick = onClick,
                 ).heightIn(min = 40.dp)
                 .padding(horizontal = 15.dp),
     ) {
         Text(
-            if (count > 0) "Claude $count" else "Claude",
+            if (count > 0) "コメント $count" else "コメント",
             style = OctavoTheme.type.label,
             color = if (count > 0) colors.onMark else colors.subtle,
         )

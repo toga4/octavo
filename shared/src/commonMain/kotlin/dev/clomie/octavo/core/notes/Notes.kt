@@ -17,7 +17,7 @@ data class Note(
     /** 書いた時点の行。後から行の位置を探すのと、位置を追えなくなったときに見せるのに使う */
     val code: List<String>,
     val text: String,
-    /** コピーして渡したコメントも、読み返せるように残す */
+    /** コピーしたコメントも、読み返せるように残す */
     val isHanded: Boolean = false,
     /** [start] から [end] までの行がある、PR の先端のコミット。この項目の無い版が保存したコメントでは null */
     val commit: String? = null,
@@ -52,7 +52,7 @@ data class Notes(
         return Notes(items + note)
     }
 
-    /** [ids] のコメントに、渡した印を付ける */
+    /** [ids] のコメントに、コピーした印を付ける */
     fun hand(ids: Set<Int>) = Notes(items.map { if (it.id in ids) it.copy(isHanded = true) else it })
 
     /** 同じ番号のコメントを [note] に置き換える */
@@ -61,7 +61,7 @@ data class Notes(
     fun remove(id: Int) = Notes(items.filter { it.id != id })
 }
 
-/** まだ渡していないコメント。数えるときも、渡すものを選ぶときも、この関数を使う */
+/** まだコピーしていないコメント。数えるときも、コピーするものを選ぶときも、この関数を使う */
 fun List<Note>.unhanded(): List<Note> = filterNot { it.isHanded }
 
 /** 差分を読んでいない画面での並び。ファイルのパスと行の順に並べる */

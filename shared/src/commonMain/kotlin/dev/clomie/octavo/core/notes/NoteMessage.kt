@@ -3,9 +3,9 @@ package dev.clomie.octavo.core.notes
 import dev.clomie.octavo.core.diff.DiffSide
 
 /**
- * コメントを、Claude の入力欄に貼る文にまとめる。
+ * コメントを、コピーする文にまとめる。
  *
- * 書き方は、Claude のデスクトップアプリが差分へのコメントを入力欄に入れるときの形に合わせる。
+ * 書き方は、Claude のデスクトップアプリが差分へのコメントを入力欄に入れるときの形に合わせる。貼る先は決めないため、どこに貼っても読める形にする。
  */
 fun List<Note>.toMessage(): String = joinToString("\n\n") { it.toMessage() }
 

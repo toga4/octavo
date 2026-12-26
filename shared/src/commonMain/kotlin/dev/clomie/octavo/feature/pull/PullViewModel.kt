@@ -145,7 +145,7 @@ class PullViewModel(
 data class PullUiState(
     val ref: PullRequestRef,
     val pull: Pull? = null,
-    /** この PR に書いて、まだ渡していないコメントの数 */
+    /** この PR に書いて、まだコピーしていないコメントの数 */
     val noteCount: Int = 0,
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),

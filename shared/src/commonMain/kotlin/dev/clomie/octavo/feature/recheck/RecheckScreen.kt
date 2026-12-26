@@ -120,7 +120,7 @@ fun RecheckScreen(
 @Serializable
 enum class RecheckTab { Notes, Commits }
 
-/** 自分の PR でだけ、渡したコメントを見せる。まだ分からなければ、[initial] だけにする */
+/** 自分の PR でだけ、コピーしたコメントを見せる。まだ分からなければ、[initial] だけにする */
 private fun Boolean?.tabs(initial: RecheckTab): List<RecheckTab> =
     when (this) {
         null -> listOf(initial)

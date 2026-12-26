@@ -34,7 +34,7 @@ import dev.clomie.octavo.core.notes.NoteItem
 import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.notes.unhanded
 
-/** 書いたコメントを、CI の [failures] も添えて、まとめてコピーして Claude に渡す */
+/** 書いたコメントを、CI の [failures] も添えて、まとめてコピーする */
 @Composable
 fun NotesPanel(
     number: Int,
@@ -46,7 +46,7 @@ fun NotesPanel(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    // コピーした後も、渡したコメントをそのまま見せる
+    // コピーした後も、コピーしたコメントをそのまま見せる
     val ids = rememberSaveable { notes.toHand().map { it.id } }
     val shown = notes.filter { it.id in ids }
     val currentOnPerform by rememberUpdatedState(onPerform)
@@ -83,5 +83,5 @@ fun NotesPanel(
     }
 }
 
-/** まだ渡していないコメント。すべて渡した後は、もう一度渡せるようにすべてを返す */
+/** まだコピーしていないコメント。すべてコピーした後は、もう一度コピーできるようにすべてを返す */
 internal fun List<Note>.toHand(): List<Note> = unhanded().ifEmpty { this }

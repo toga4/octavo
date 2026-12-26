@@ -69,7 +69,7 @@ sealed interface Route : NavKey {
         val commit: String,
     ) : InPull
 
-    /** 渡したコメントがどう直ったかと、コミットの一覧 */
+    /** コピーしたコメントがどう直ったかと、コミットの一覧 */
     @Serializable
     data class Recheck(
         override val ref: PullRequestRef,

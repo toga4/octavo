@@ -104,12 +104,12 @@ class RecheckViewModelTest : ViewModelTest() {
             assertEquals(DiffPosition("a.kt", line = 2), state.destinationOf(note).position)
         }
 
-    /** まだ渡していないコメントと、ほかの PR のコメントは並べない */
+    /** まだコピーしていないコメントと、ほかの PR のコメントは並べない */
     @Test
     fun showsHandedNotes() =
         runTest {
             val handed = hand("a.kt", 2, "b")
-            notes.update { it.add(ref, "old", "a.kt", NoteAnchor(DiffSide.After, 1, 1, listOf("a")), "渡していない") }
+            notes.update { it.add(ref, "old", "a.kt", NoteAnchor(DiffSide.After, 1, 1, listOf("a")), "コピーしていない") }
             notes.update { it.add(ref.copy(number = 43), "old", "a.kt", handed.anchor, "ほかの PR") }
 
             assertEquals(listOf(handed), refreshed().notes)
@@ -169,7 +169,7 @@ class RecheckViewModelTest : ViewModelTest() {
             assertEquals(Trace.Kept(renewed.anchor), after.traces[renewed])
         }
 
-    /** 追えないコメントは、書いた時点の行のまま渡す */
+    /** 追えないコメントは、書いた時点の行のままコピーする */
     @Test
     fun handsLostNoteAsWritten() =
         runTest {
