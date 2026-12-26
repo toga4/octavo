@@ -69,13 +69,13 @@ const AV = {"hana-k": {"d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 
 // 1 つのコミットが加えた変更。確認済みの印とコメントは付けない
 const ROWS = [[18, ' ', '@Composable'], [19, ' ', 'internal fun DiffLine('], [20, ' ', '    line: DiffLine,'], [21, '-', '    softWrap: Boolean = true,'], [21, '+', '    display: LineDisplay,'], [22, '+', '    selected: Boolean,'], [23, ' ', '    onTap: (LineRef) -> Unit,'], [24, ' ', ') {'], [24, '-', '    Row(Modifier.clickable { onTap(line.ref) }) {'], [25, '+', '    // 続きの行は元の字下げより 2 文字深くし、行の区切りが分かるようにする'], [26, '+', '    val hanging = line.indent + 2'], [27, '+', '    Row(Modifier.background(rowColor(line.kind, selected)).clickable { onTap(line.ref) }) {'], [28, ' ', '        LineNumber(line)'], [26, '-', '        Text(line.text, softWrap = softWrap)'], [29, '+', '        Text('], [30, '+', '            text = line.highlighted,'], [31, '+', '            softWrap = display == LineDisplay.Wrap,'], [32, '+', '            style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),'], [33, '+', '        )'], [34, ' ', '    }'], [35, ' ', '}']];
 // 見出しの下のタブ。left は、未解決の会話の数
-const tabsOf = (now, left, files, to) => ['概要', 'アクティビティ', '差分'].map((label, i) => ({ label, left: i === 1 && left > 0, n: ['', left || '', files][i], c: i === 1 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
+const tabsOf = (now, left, files, to) => ['概要', '差分', 'アクティビティ'].map((label, i) => ({ label, left: i === 2 && left > 0, n: ['', files, left || ''][i], c: i === 2 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
 const PR = { mine: true, at: 'toga4/octavo #42', title: '長い行の見せ方を選べるようにする', by: 'toga4', av: AV.toga4, time: '3 時間前', branch: 'line-display', total: 24, plus: 866, minus: 88, sta: { label: 'Draft', bg: 'var(--ln)', tx: 'var(--tx)', icon: 'M6 8.250v7.500M6 8.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM6 20.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM18 20.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM18 11.500v.01M18 6v.01' } };
 class Component extends DCLogic {
   renderVals() {
     const look = { '+': ['var(--ad)', 'var(--adt)'], '-': ['var(--dl)', 'var(--dlt)'], ' ': ['transparent', 'var(--sub)'] };
     const inPull = this.props.from === 'pull';
-    return { inPull, alone: !inPull, pr: PR, tabs: tabsOf(2, 2, PR.total, (i) => ({ href: ['Overview.dc.html', 'Talk.dc.html', 'Main.dc.html'][i] })), edge: inPull ? '0' : '1px', themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...AV['hana-k'], n: 'hana-k', round: '50%' },
+    return { inPull, alone: !inPull, pr: PR, tabs: tabsOf(1, 2, PR.total, (i) => ({ href: ['Overview.dc.html', 'Main.dc.html', 'Talk.dc.html'][i] })), edge: inPull ? '0' : '1px', themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...AV['hana-k'], n: 'hana-k', round: '50%' },
       rows: ROWS.map(([no, sign, text]) => ({ no, sign: sign === ' ' ? ' ' : sign, text, bg: look[sign][0], tx: look[sign][1] })) };
   }
 }

@@ -122,7 +122,7 @@ fun PullRoute(
     )
 }
 
-/** PR の見出しと、概要・アクティビティ・差分のタブ。差分のタブの中身は [diff] で描く */
+/** PR の見出しと、概要・差分・アクティビティのタブ。差分のタブの中身は [diff] で描く */
 @Composable
 fun PullScreen(
     state: PullUiState,
@@ -163,7 +163,7 @@ fun PullScreen(
                 PullError(state, talks, onRefresh)
             } else {
                 val progress = listOf(state.progress, talks.progress, timeline.progress)
-                PullRefreshBox(view.tabs.selected, progress, onRefresh, Modifier.weight(1f)) {
+                PullRefreshBox(view.tabs.target, progress, onRefresh, Modifier.weight(1f)) {
                     PullHeader(
                         header,
                         state,

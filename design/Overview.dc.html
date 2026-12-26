@@ -179,7 +179,7 @@ const ACTS = { 0: [happened('tag', 'toga4', '5 分前', { what: 'ラベルを追
   2: [happened('commit', 'toga4', '45 分前', { what: 'force push', compare: true, from: '9ab44e1', to: '7be20d1', font: "font: 11.5px/1 'M PLUS 1 Code', monospace" }), happened('commit', 'toga4', '54 分前', { commit: '文字の大きさに下限を決める', sha: '7be20d1' }), happened('commit', 'toga4', '55 分前', { commit: '横送りの間も行番号を残し、選んだ行の色と重ならないようにする', sha: '9ab44e1' })],
   9: [happened('ask', 'toga4', '2 時間前', { what: 'レビューを依頼', people: ['hana-k', 'ren-m'].map((name) => ({ ...AV[name], name })) }), happened('commit', 'toga4', '3 時間前', { commit: '行の見せ方を設定に足す', sha: '3f1c0de' })] };
 // 見出しの下のタブ。left は、未解決の会話の数
-const tabsOf = (now, left, files, to) => ['概要', 'アクティビティ', '差分'].map((label, i) => ({ label, left: i === 1 && left > 0, n: ['', left || '', files][i], c: i === 1 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
+const tabsOf = (now, left, files, to) => ['概要', '差分', 'アクティビティ'].map((label, i) => ({ label, left: i === 2 && left > 0, n: ['', files, left || ''][i], c: i === 2 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
 // GitHub の Web と同じ計算
 function labelColor(hex, light) {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
@@ -234,13 +234,13 @@ class Component extends DCLogic {
     const go = x.can === 'yes' || (x.can === 'key' && open), clean = x.can === 'yes' && !x.bad.length && !x.run, by = x.can === 'key' && open;
     const pr = x.pr || MINE, light = this.props.theme === 'light';
     const who = st.who || x.who, tags = st.tags || x.tags || [['差分', '1D76DB'], ['設定', 'FBCA04'], ['不具合', 'B60205']];
-    const talk = this.talks(x), tab = st.tab ?? (this.props.tab === 'activity' ? 1 : 0), fold = this.props.fold || 'no';
+    const talk = this.talks(x), tab = st.tab ?? (this.props.tab === 'activity' ? 2 : 0), fold = this.props.fold || 'no';
     // 予約は、マージできるようになると GitHub が受け付けない
     const auto = st.auto ?? this.props.auto ?? 'no', booked = auto === 'on' && !go, ways = this.props.ways ?? 'one', way = st.way ?? (x.method || '').trim(), method = WAYS[way] ?? '', waysOpen = st.ways ?? ways === 'open';
     const okay = who.length > 0 && who.every((w) => w[1]);
     // 差分は、別のファイルにある
-    const tabs = tabsOf(tab, talk.left, pr.files, (i) => (i === 2 ? { href: pr.diff } : { href: '#', go: (e) => { e.preventDefault(); this.setState({ tab: i, why: false }); } }));
-    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', tabs, isOverview: tab === 0, isActivity: tab === 1, fold: { no: fold === 'no', title: fold === 'title', bar: fold !== 'tabs' }, hasButtons: tab === 0 && (now !== 'merged' || !pr.mine), grow: { merge: pr.mine ? 1 : 'none' }, whyLeft: pr.mine ? '50%' : '12px', whyMove: pr.mine ? 'translateX(-50%)' : 'none', pr: { ...pr, av: AV[pr.by] }, tags: tags.map(([name, c]) => ({ name, ...labelColor(c, light) })), pick: this.pick(who, tags, light), frozen: !!x.frozen, base: x.frozen ? N : 'var(--kw)', baseW: x.frozen ? '600' : '400', open, asking: st.asking ?? this.props.asking === 'yes', calm: !(st.asking ?? this.props.asking === 'yes'),
+    const tabs = tabsOf(tab, talk.left, pr.files, (i) => (i === 1 ? { href: pr.diff } : { href: '#', go: (e) => { e.preventDefault(); this.setState({ tab: i, why: false }); } }));
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', tabs, isOverview: tab === 0, isActivity: tab === 2, fold: { no: fold === 'no', title: fold === 'title', bar: fold !== 'tabs' }, hasButtons: tab === 0 && (now !== 'merged' || !pr.mine), grow: { merge: pr.mine ? 1 : 'none' }, whyLeft: pr.mine ? '50%' : '12px', whyMove: pr.mine ? 'translateX(-50%)' : 'none', pr: { ...pr, av: AV[pr.by] }, tags: tags.map(([name, c]) => ({ name, ...labelColor(c, light) })), pick: this.pick(who, tags, light), frozen: !!x.frozen, base: x.frozen ? N : 'var(--kw)', baseW: x.frozen ? '600' : '400', open, asking: st.asking ?? this.props.asking === 'yes', calm: !(st.asking ?? this.props.asking === 'yes'),
       why: (st.why ?? this.props.reason === 'yes') && !go, hide: () => this.setState({ why: false }), reasons: (x.why || []).map((w) => ({ c: N, ...w })), method, auto: { can: auto !== 'no' && !go, on: booked, c: booked ? G : S, track: booked ? G : 'var(--ln)', knob: booked ? '17px' : '3px', dot: booked ? 'var(--bg)' : 'var(--tx)', many: ways !== 'one' && !booked, toggle: () => this.setState({ auto: booked ? 'off' : 'on' }) },
       ways: { many: ways !== 'one', pad: ways === 'one' ? '0' : '44px', open: waysOpen, toggle: () => this.setState({ ways: !waysOpen }), all: Object.keys(WAYS).map((name) => ({ name, on: WAYS[name] === method, go: () => this.setState({ way: name, ways: false }) })) }, tail: pr.mine ? 'calc(50% - 6px)' : x.can === 'key' ? '49px' : '17px',
       ask: () => this.setState(go ? { asking: true } : { why: !(st.why ?? this.props.reason === 'yes') }), back: () => this.setState({ asking: false, open: false }), unlock: () => this.setState({ open: !open }),
