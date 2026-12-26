@@ -138,7 +138,7 @@ private fun Header(
             checks?.sha?.takeWhole(SHA_LENGTH),
             startedAt?.let { (now - it).toAgoText() },
         ).joinToString(" · ")
-    NamedBar("Checks", note, onBack) {
+    NamedBar("Checks", onBack, note = note) {
         RerunButton(
             failed = checks?.rerunnableFailures.orEmpty().size,
             all = checks?.rerunnable.orEmpty().size,

@@ -45,7 +45,11 @@ fun CommitsScreen(
 ) {
     val commits = state.commits
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("コミット", listOfNotNull(commits?.size, "#${state.ref.number}").joinToString(" · "), onBack)
+        NamedBar(
+            "コミット",
+            onBack,
+            note = listOfNotNull(commits?.size, "#${state.ref.number}").joinToString(" · "),
+        )
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {

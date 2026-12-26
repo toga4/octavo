@@ -53,7 +53,7 @@ fun RecheckScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("自分のコメント", "${state.notes.size} · #${state.ref.number}", onBack)
+        NamedBar("自分のコメント", onBack, note = "${state.notes.size} · #${state.ref.number}")
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {

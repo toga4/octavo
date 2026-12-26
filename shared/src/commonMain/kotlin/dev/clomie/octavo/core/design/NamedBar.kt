@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun NamedBar(
     name: String,
-    note: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    note: String = "",
     end: @Composable RowScope.() -> Unit = {},
 ) = Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
