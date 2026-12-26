@@ -186,6 +186,7 @@ class RunScreens {
             onRefresh = {},
             onBack = {},
             onOpen = {},
+            onShare = {},
             onCopy = {},
             clock =
                 object : Clock {

@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
@@ -68,6 +69,7 @@ fun PullRoute(
     onOpenItem: (ItemRef) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -112,6 +114,7 @@ fun PullRoute(
         onOpenChecks = onOpenChecks,
         onOpenCommits = onOpenCommits,
         onOpenInBrowser = onOpenInBrowser,
+        onShare = onShare,
         onCopy = onCopy,
         actions = markdownActions,
         modifier = modifier,
@@ -134,6 +137,7 @@ fun PullScreen(
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -153,7 +157,7 @@ fun PullScreen(
     ) {
         if (showsPull) {
             val onEdit = pull?.editableBody?.let { { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) } }
-            TitleBar(state.ref, onBack, onEdit, onOpenRepository, onOpenInBrowser)
+            TitleBar(state.ref, pull?.title, onBack, onEdit, onOpenRepository, onShare)
         }
         (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
         if (showsPull) {

@@ -40,6 +40,9 @@ interface Platform {
      */
     fun openInBrowser(url: String)
 
+    /** [link] の送り先を選ぶ、端末の共有シートを開く。ブラウザで見るときも、ここから選べる */
+    fun share(link: SharedLink)
+
     fun copyText(text: String)
 
     /** ほかのアプリで押した GitHub のリンクを、OS がこのアプリで開くかどうか */

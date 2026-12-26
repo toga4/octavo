@@ -130,6 +130,7 @@ class CommitScreenTest {
                     onBack = {},
                     onOpen = { pages += it },
                     onOpenInBrowser = { opened += it },
+                    onShare = {},
                     onCopy = { copied += it },
                     markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                 )

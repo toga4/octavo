@@ -30,6 +30,7 @@ internal fun ProfileEntry(
         onOpenSettings = if (route == null) ({ navigator.open(Route.Settings) }) else null,
         onOpenRepository = openRepository,
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
         modifier = modifier,
@@ -80,5 +81,5 @@ internal fun PeopleEntry(
     route.group,
     viewModel = { group -> viewModel(key = group.name) { PeopleViewModel(route.login, group, container.crowdApi) } },
     onBack = navigator::back,
-    onOpenInBrowser = container.platform::openInBrowser,
+    onShare = container.platform::share,
 )

@@ -192,7 +192,7 @@ class IssueScreenTest {
                     onBack = {},
                     onOpenRepository = {},
                     onOpen = { opened += it },
-                    onOpenInBrowser = {},
+                    onShare = {},
                     actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                 )
             }

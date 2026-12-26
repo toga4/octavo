@@ -149,7 +149,15 @@ class JobScreenTest {
     private fun ComposeUiTest.show() =
         setContent {
             OctavoTheme {
-                JobScreen(state, { actions += it }, onRefresh = {}, onBack = {}, onOpenRun = {}, onOpenInBrowser = {})
+                JobScreen(
+                    state,
+                    { actions += it },
+                    onRefresh = {},
+                    onBack = {},
+                    onOpenRun = {},
+                    onOpenInBrowser = {},
+                    onShare = {},
+                )
             }
         }
 

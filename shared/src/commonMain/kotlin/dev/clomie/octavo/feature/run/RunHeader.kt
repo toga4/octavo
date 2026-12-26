@@ -22,7 +22,9 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.platform.SharedLink
 
 /** 実行の番号と、何回目かの選択・取り消し・再実行 */
 @Composable
@@ -31,6 +33,7 @@ internal fun RunHeader(
     onPerform: (RunAction) -> Unit,
     onBack: () -> Unit,
     onOpen: (RunPage) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val run = state.run
@@ -67,12 +70,8 @@ internal fun RunHeader(
             }
             MoreMenu(run, onPerform, onOpen)
         }
-        GlyphButton(
-            Glyph.External,
-            "ブラウザで開く",
-            onClick = { onOpen(RunPage.Web(state.ref.url)) },
-            glyphSize = 17.dp,
-        )
+        val title = run?.let { "${it.workflow} #${it.number}" } ?: "${state.ref.repository}"
+        ShareButton(SharedLink(state.ref.url, title), onShare)
     }
 }
 

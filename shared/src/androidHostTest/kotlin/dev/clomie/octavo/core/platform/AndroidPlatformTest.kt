@@ -24,4 +24,17 @@ class AndroidPlatformTest {
         assertEquals("mailto:hana@example.com".toUri(), intent.data)
         assertNull(intent.`package`)
     }
+
+    /** 送るのは URL だけにし、題名は共有シートにだけ見せる */
+    @Test
+    fun sharesUrl() {
+        AndroidPlatform(context).share(SharedLink("https://github.com/toga4/octavo/pull/42", "行を直す #42"))
+
+        val chooser = shadowOf(context).nextStartedActivity
+        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        assertEquals(Intent.ACTION_SEND, sent?.action)
+        assertEquals("https://github.com/toga4/octavo/pull/42", sent?.getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals("行を直す #42", sent?.getStringExtra(Intent.EXTRA_TITLE))
+    }
 }

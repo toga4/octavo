@@ -88,7 +88,7 @@ private fun IssueEntry(
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Issues)) },
         onOpen = navigator::open,
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
-        onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
     )

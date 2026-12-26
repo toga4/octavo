@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
@@ -59,6 +60,7 @@ fun JobRoute(
     onBack: () -> Unit,
     onOpenRun: (RunRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,6 +79,7 @@ fun JobRoute(
         onBack,
         onOpenRun = { onOpenRun(state.ref.run) },
         onOpenInBrowser = { onOpenInBrowser(state.ref.url) },
+        onShare,
         modifier,
     )
 }
@@ -90,6 +93,7 @@ fun JobScreen(
     onBack: () -> Unit,
     onOpenRun: () -> Unit,
     onOpenInBrowser: () -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     clock: Clock = Clock.System,
 ) {
@@ -100,7 +104,7 @@ fun JobScreen(
     ShowTarget(state.target, sections, list)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         if (state.search == null) {
-            JobHeader(state, now, onPerform, onBack, onOpenRun, onOpenInBrowser)
+            JobHeader(state, now, onPerform, onBack, onOpenRun, onShare = { onShare(state.shared) })
         } else {
             SearchBar(
                 state.search.word,
@@ -267,3 +271,5 @@ private fun LogNotice(
         HorizontalDivider(color = colors.line)
     }
 }
+
+private val JobUiState.shared get() = SharedLink(ref.url, page?.job?.name ?: "${ref.run.repository}")

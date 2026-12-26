@@ -27,12 +27,14 @@ import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.release.Release
 import dev.clomie.octavo.core.release.ReleaseFileRow
@@ -48,6 +50,7 @@ fun ReleaseRoute(
     onOpenCommit: (sha: String) -> Unit,
     onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -70,6 +73,7 @@ fun ReleaseRoute(
         onOpenCommit,
         onOpenChanges,
         onOpenInBrowser,
+        onShare,
         actions,
         modifier,
     )
@@ -86,6 +90,7 @@ fun ReleaseScreen(
     onOpenCommit: (sha: String) -> Unit,
     onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
@@ -95,12 +100,7 @@ fun ReleaseScreen(
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
             Box(Modifier.weight(1f)) { RepositoryName(state.ref.repository, onOpenRepository) }
-            GlyphButton(
-                Glyph.External,
-                "ブラウザで開く",
-                onClick = { onOpenInBrowser(state.ref.url) },
-                glyphSize = 17.dp,
-            )
+            ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
         }
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {

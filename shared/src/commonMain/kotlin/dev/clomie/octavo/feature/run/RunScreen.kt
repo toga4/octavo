@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.notes.HandBar
 import dev.clomie.octavo.core.notes.Handoff
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.core.time.rememberNow
@@ -76,6 +77,7 @@ fun RunRoute(
     viewModel: RunViewModel,
     onBack: () -> Unit,
     onOpen: (RunPage) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,6 +89,7 @@ fun RunRoute(
         onRefresh = { viewModel.refresh(byUser = true) },
         onBack,
         onOpen,
+        onShare,
         onCopy,
         modifier,
     )
@@ -100,6 +103,7 @@ fun RunScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpen: (RunPage) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
     clock: Clock = Clock.System,
@@ -110,7 +114,7 @@ fun RunScreen(
     val graph = remember(run, state.plan) { run?.let { state.plan?.toGraph(it) } }
     val openLog = { job: Job -> onOpen(RunPage.JobLog(job.ref)) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        RunHeader(state, onPerform, onBack, onOpen)
+        RunHeader(state, onPerform, onBack, onOpen, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (run != null) {

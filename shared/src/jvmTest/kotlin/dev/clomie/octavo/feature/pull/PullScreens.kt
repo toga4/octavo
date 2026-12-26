@@ -406,6 +406,7 @@ class PullScreens {
             onOpenChecks = {},
             onOpenCommits = {},
             onOpenInBrowser = {},
+            onShare = {},
             onCopy = {},
             actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = now,

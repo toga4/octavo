@@ -158,6 +158,7 @@ class JobGraphViewTest {
                     onRefresh = {},
                     onBack = {},
                     onOpen = { opened += it },
+                    onShare = {},
                     onCopy = {},
                     modifier = Modifier.size(412.dp, 915.dp),
                 )

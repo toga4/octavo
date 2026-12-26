@@ -30,12 +30,14 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.listing.moreRow
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.time.toDayText
 import dev.clomie.octavo.core.time.toMinuteText
 import kotlinx.datetime.TimeZone
@@ -52,7 +54,7 @@ fun HistoryRoute(
     onOpenCommit: (sha: String) -> Unit,
     /** その時点のファイルかフォルダーを開く */
     onOpenCode: (CodePlace) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -65,7 +67,7 @@ fun HistoryRoute(
         onOpenRepository,
         onOpenCommit,
         onOpenCode,
-        onOpenInBrowser,
+        onShare,
         modifier,
     )
 }
@@ -80,13 +82,13 @@ fun HistoryScreen(
     onOpenRepository: () -> Unit,
     onOpenCommit: (sha: String) -> Unit,
     onOpenCode: (CodePlace) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        HistoryHeader(state, onPerform, onBack, onOpenRepository, onOpenInBrowser)
+        HistoryHeader(state, onPerform, onBack, onOpenRepository, onShare)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.isLoading, onRefresh, Modifier.weight(1f)) {
@@ -128,7 +130,7 @@ private fun HistoryHeader(
     onPerform: (HistoryAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
 ) {
     val place = state.place
     Column {
@@ -150,7 +152,7 @@ private fun HistoryHeader(
                     )
                 }
             }
-            GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(place.historyUrl) }, glyphSize = 17.dp)
+            ShareButton(SharedLink(place.historyUrl, "履歴: ${place.path.ifEmpty { "${place.repository}" }}"), onShare)
         }
         if (place.path.isNotEmpty()) {
             PathText(

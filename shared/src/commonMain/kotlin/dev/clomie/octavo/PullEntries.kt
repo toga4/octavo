@@ -43,6 +43,7 @@ internal fun PullEntry(
         onOpenItem = navigator::open,
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
     )
