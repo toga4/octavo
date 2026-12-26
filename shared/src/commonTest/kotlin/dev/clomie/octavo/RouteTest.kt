@@ -42,6 +42,7 @@ class RouteTest {
             Route.Recheck(pull, RecheckTab.Notes),
             Route.Commit(pull, "abc1234"),
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
+            Route.History(CodePlace(run.repository, "main", "src")),
             Route.RepositoryCommit(run.repository, "abc1234"),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
@@ -82,6 +83,7 @@ class RouteTest {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit") +
                 listOf(
+                    "History",
                     "RepositoryCommit",
                     "Issue",
                     "Settings",

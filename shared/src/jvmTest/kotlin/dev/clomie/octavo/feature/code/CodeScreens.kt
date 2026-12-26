@@ -89,6 +89,7 @@ class CodeScreens {
             onRefresh = {},
             onOpenFile = {},
             onOpenSubmodule = {},
+            onOpenHistory = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
         )
     }

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.recheck
 
+import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef

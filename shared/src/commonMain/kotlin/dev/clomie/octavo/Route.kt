@@ -124,6 +124,12 @@ sealed interface Route : NavKey {
         val lines: LineRange? = null,
     ) : InRepository
 
+    /** ファイルかフォルダーを変えたコミットの一覧 */
+    @Serializable
+    data class History(
+        val place: CodePlace,
+    ) : InRepository
+
     @Serializable
     data class Release(
         val ref: ReleaseRef,

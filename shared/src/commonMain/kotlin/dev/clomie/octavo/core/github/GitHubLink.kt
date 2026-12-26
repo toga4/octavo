@@ -30,11 +30,14 @@ sealed interface GitHubLink {
         val sha: String,
     ) : InPull
 
+    /** リポジトリの中の画面 */
+    sealed interface InRepository : GitHubLink
+
     /** リポジトリの 1 つのコミット */
     data class RepositoryCommit(
         val repository: RepositoryRef,
         val sha: String,
-    ) : GitHubLink
+    ) : InRepository
 
     data class Issue(
         val ref: IssueRef,
@@ -44,7 +47,7 @@ sealed interface GitHubLink {
     data class Listing(
         val repository: RepositoryRef,
         val kind: Kind,
-    ) : GitHubLink {
+    ) : InRepository {
         enum class Kind(
             /** URL の中の名前 */
             internal val path: String,
@@ -61,28 +64,33 @@ sealed interface GitHubLink {
         val place: CodePlace,
         /** URL が指す行 */
         val lines: LineRange? = null,
-    ) : GitHubLink
+    ) : InRepository
 
     /** リポジトリか、その中のフォルダー */
     data class Folder(
         val place: CodePlace,
-    ) : GitHubLink
+    ) : InRepository
+
+    /** ファイルかフォルダーを変えたコミットの一覧 */
+    data class History(
+        val place: CodePlace,
+    ) : InRepository
 
     data class Release(
         val ref: ReleaseRef,
-    ) : GitHubLink
+    ) : InRepository
 
     /** GitHub Actions の 1 回の実行 */
     data class Run(
         val ref: RunRef,
         /** URL が指す回。null なら最後の回 */
         val attempt: Int? = null,
-    ) : GitHubLink
+    ) : InRepository
 
     /** 実行の中の 1 つのジョブ */
     data class Job(
         val ref: JobRef,
-    ) : GitHubLink
+    ) : InRepository
 
     /** 利用者か organization のページ。URL だけでは、どちらか分からない */
     data class Profile(

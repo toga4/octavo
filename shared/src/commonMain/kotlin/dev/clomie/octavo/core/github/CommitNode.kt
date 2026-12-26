@@ -105,7 +105,7 @@ private fun nextChecksQuery(fields: String) =
 /** GraphQL の `Commit` から、そのコミットのチェックを読む形。問い合わせには [FIELDS] を使う */
 @Serializable
 class CheckedCommitNode(
-    private val id: String,
+    val id: String,
     private val statusCheckRollup: CommitNode.Rollup? = null,
 ) {
     /** すべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む */
@@ -118,6 +118,9 @@ class CheckedCommitNode(
                 }.complete()
                 .node.contexts
         }
+
+    /** 1 ページ目のチェックだけで数えた CI の結果。すべてを読むと、一覧に並べるコミットの数だけ問い合わせが増える */
+    fun firstChecks(): CheckSummary = CheckSummary.of(contexts.firstPage()).copy(isPartial = contexts.next != null)
 
     private val contexts: Nodes<CheckNode> get() = statusCheckRollup?.contexts ?: Nodes.none()
 

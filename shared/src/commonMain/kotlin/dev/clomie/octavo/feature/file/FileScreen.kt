@@ -43,6 +43,7 @@ fun FileRoute(
     onOpenRepository: () -> Unit,
     /** 開いたものがフォルダーだった */
     onOpenFolder: (CodePlace) -> Unit,
+    onOpenHistory: (CodePlace) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -64,6 +65,7 @@ fun FileRoute(
         },
         onBack,
         onOpenRepository,
+        onOpenHistory,
         onOpenInBrowser,
         onCopy,
         actions,
@@ -79,6 +81,7 @@ fun FileScreen(
     onReload: () -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenHistory: (CodePlace) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
@@ -86,7 +89,7 @@ fun FileScreen(
 ) {
     val openInBrowser = { onOpenInBrowser(state.place.url(state.selection)) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        FileHeader(state, onPerform, onBack, onOpenRepository, openInBrowser)
+        FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, openInBrowser)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -119,6 +122,7 @@ private fun FileHeader(
     onPerform: (FileAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -151,6 +155,7 @@ private fun FileHeader(
                     onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
                 )
             }
+            GlyphButton(Glyph.History, "コミットの履歴", onOpenHistory, glyphSize = 17.dp)
             GlyphButton(Glyph.External, "ブラウザで開く", onOpenInBrowser, glyphSize = 17.dp)
         }
         PathText(

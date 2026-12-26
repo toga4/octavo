@@ -9,6 +9,8 @@ import dev.clomie.octavo.feature.code.CodeRoute
 import dev.clomie.octavo.feature.code.CodeViewModel
 import dev.clomie.octavo.feature.file.FileRoute
 import dev.clomie.octavo.feature.file.FileViewModel
+import dev.clomie.octavo.feature.history.HistoryRoute
+import dev.clomie.octavo.feature.history.HistoryViewModel
 import dev.clomie.octavo.feature.issues.NewIssueViewModel
 import dev.clomie.octavo.feature.issues.RepositoryDraft
 import dev.clomie.octavo.feature.issues.RepositoryIssuesRoute
@@ -40,6 +42,7 @@ internal fun InRepositoryEntry(
     is Route.Repository -> RepositoryEntry(route, container, navigator)
     is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
     is Route.File -> FileEntry(route, container, navigator)
+    is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
     is Route.Run -> RunEntry(route, container, navigator)
     is Route.Job -> JobEntry(route, container, navigator)
@@ -116,6 +119,7 @@ private fun CodeTabEntry(
         navigator.open(Route.File(CodePlace(route.ref, revision, path), commit))
     },
     onOpenSubmodule = { navigator.open(GitHubLink.Folder(it)) },
+    onOpenHistory = { path, revision -> navigator.open(Route.History(CodePlace(route.ref, revision, path))) },
     onCopy = container.platform::copyText,
     markdownRenderers = container.markdownRenderers,
 )
@@ -141,9 +145,30 @@ private fun FileEntry(
         onBack = navigator::back,
         onOpenRepository = { navigator.openRepository(route.place.repository, RepositoryTab.Code) },
         onOpenFolder = navigator::replaceWithFolder,
+        onOpenHistory = { navigator.open(Route.History(it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
+    )
+}
+
+@Composable
+private fun HistoryEntry(
+    route: Route.History,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    val repository = route.place.repository
+    HistoryRoute(
+        viewModel = viewModel { HistoryViewModel(route.place, container.historyApi, container.refApi) },
+        onBack = navigator::back,
+        onOpenRepository = { navigator.openRepository(repository, RepositoryTab.Code) },
+        onOpenCommit = { navigator.open(Route.RepositoryCommit(repository, it)) },
+        onOpenCode = { place ->
+            // 根でなければ、ファイルかフォルダーかを、開いてから確かめる
+            navigator.open(if (place.path.isEmpty()) GitHubLink.Folder(place) else GitHubLink.File(place))
+        },
+        onOpenInBrowser = container.platform::openInBrowser,
     )
 }
 

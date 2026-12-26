@@ -81,7 +81,7 @@ internal suspend fun <T> GitHubClient.findCode(
 private fun JsonObject.present(name: String): JsonElement? = this[name]?.takeIf { it != JsonNull }
 
 /** 版の名前とパスの境目を、後ろへずらした場所。既定のブランチを指すか、パスが無ければ、ずらさない */
-private fun CodePlace.candidates(): List<CodePlace> {
+internal fun CodePlace.candidates(): List<CodePlace> {
     val revision = revision ?: return listOf(this)
     val parts = path.split('/').filter { it.isNotEmpty() }
     return (0..minOf(parts.size, MAX_SHIFT)).map { count ->

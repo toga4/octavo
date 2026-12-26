@@ -38,16 +38,22 @@ internal class Navigator(
             is GitHubLink.Pull -> open(Route.Pull(link.ref))
             is GitHubLink.InPull -> openInPull(link.page)
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
-            is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
-            is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
-            is GitHubLink.Release -> open(Route.Release(link.ref))
-            is GitHubLink.File -> open(Route.File(link.place, lines = link.lines))
-            is GitHubLink.Folder -> openFolder(link.place)
-            is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
-            is GitHubLink.Job -> openJob(link.ref)
+            is GitHubLink.InRepository -> open(link)
             is GitHubLink.Profile -> open(Route.Profile(link.login, link.page.tab))
             is GitHubLink.People -> open(Route.People(link.login, link.group))
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
+        }
+
+    private fun open(link: GitHubLink.InRepository) =
+        when (link) {
+            is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
+            is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
+            is GitHubLink.File -> open(Route.File(link.place, lines = link.lines))
+            is GitHubLink.Folder -> open(link.route)
+            is GitHubLink.History -> open(Route.History(link.place))
+            is GitHubLink.Release -> open(Route.Release(link.ref))
+            is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
+            is GitHubLink.Job -> openJob(link.ref)
         }
 
     fun open(page: RunPage) =
@@ -60,15 +66,10 @@ internal class Navigator(
             is RunPage.Web -> onOpenInBrowser(page.url)
         }
 
-    private fun openFolder(place: CodePlace) {
-        val isRoot = place == CodePlace(place.repository)
-        open(Route.Repository(place.repository, RepositoryTab.Code, place.takeUnless { isRoot }))
-    }
-
     /** ファイルとして開いた場所がフォルダーだったため、ファイルの画面の代わりに、フォルダーを開く */
     fun replaceWithFolder(place: CodePlace) {
         back()
-        openFolder(place)
+        open(GitHubLink.Folder(place).route)
     }
 
     /** ジョブを開く。戻ると、同じ実行の画面が出るようにする */
@@ -100,6 +101,12 @@ internal class Navigator(
         open(page)
     }
 }
+
+private val GitHubLink.Folder.route: Route
+    get() {
+        val isRoot = place == CodePlace(place.repository)
+        return Route.Repository(place.repository, RepositoryTab.Code, place.takeUnless { isRoot })
+    }
 
 private val GitHubLink.InPull.page: Route.InPull
     get() =
