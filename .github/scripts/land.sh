@@ -106,7 +106,7 @@ land() {
   done
   run=$(find_run "$merged")
   wait_for "$run"
-  # マージが続くと、GitHub は順番を待つ古い CI を取り消し、最新のコミットの CI だけを動かす
+  # マージが続くと、GitHub は組み立てている途中の古い CI を取り消し、最新のコミットの CI で、まとめて版を作る
   follow_cancelled main
   require_success
   gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
