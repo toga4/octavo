@@ -52,9 +52,9 @@ internal fun LazyListScope.activity(
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
     val list = state.list ?: return
-    items(list.items, key = {
-        it.month.key
-    }) { MonthSection(it, state.open, onToggle = { onPerform(ActivityAction.Toggle(it)) }) }
+    items(list.items, key = { it.month.key }) { month ->
+        MonthSection(month, state.open, onToggle = { onPerform(ActivityAction.Toggle(it)) })
+    }
     moreRow(list, onReadMore = { onPerform(ActivityAction.ReadMore) })
 }
 
@@ -88,7 +88,7 @@ private fun MonthSection(
     onToggle: (String) -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    Column(Modifier.padding(bottom = 8.dp)) {
+    Column {
         Text(
             activity.month.label,
             style = OctavoTheme.type.label,
@@ -103,7 +103,9 @@ private fun MonthSection(
             }
             for (place in group.places) {
                 val key = "${activity.month.key} ${group.kind} ${place.name}"
-                PlaceRow(place, isOpen = key in open, onToggle = { onToggle(key) })
+                val isOpen = key in open
+                PlaceRow(place, isOpen, onToggle = { onToggle(key) })
+                if (isOpen) PlaceItems(place)
             }
         }
         if (activity.hidden > 0) {
@@ -113,8 +115,8 @@ private fun MonthSection(
                 Text("${activity.hidden}", style = OctavoTheme.type.body, color = colors.subtle)
             }
         }
+        HorizontalDivider(Modifier.padding(top = 8.dp), color = colors.line)
     }
-    HorizontalDivider(color = colors.line)
 }
 
 /** リポジトリごとの数。PR と Issue は、押すと並べて見せる。ほかの活動では、リポジトリを開く */
@@ -160,31 +162,41 @@ private fun PlaceRow(
             )
         }
     }
-    if (!isOpen) return
-    for (item in place.items) {
-        ActivityRow(
-            startIndent = 34.dp,
-            Modifier.clickable(role = Role.Button) { uriHandler.openUri(item.url) },
-        ) {
-            val look = item.look(colors)
-            GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 2.4f)
-            Text(
-                item.title,
-                style = OctavoTheme.type.body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text("#${item.number}", style = OctavoTheme.type.meta, color = colors.subtle)
-        }
-    }
-    if (place.rest > 0 && place.restUrl != null) {
-        ActivityRow(startIndent = 34.dp, Modifier.clickable(role = Role.Button) { uriHandler.openUri(place.restUrl) }) {
-            GlyphIcon(Glyph.External, null, size = 13.dp, tint = colors.subtle)
-            Text("ほか ${place.rest} 件をブラウザで見る", style = OctavoTheme.type.body, color = colors.subtle)
-        }
-    }
 }
+
+/** 1 つのリポジトリの中の、PR か Issue */
+@Composable
+private fun PlaceItems(place: ActivityPlace) =
+    Column {
+        val colors = OctavoTheme.colors
+        val uriHandler = LocalUriHandler.current
+        for (item in place.items) {
+            ActivityRow(
+                startIndent = 34.dp,
+                Modifier.clickable(role = Role.Button) { uriHandler.openUri(item.url) },
+            ) {
+                val look = item.look(colors)
+                GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 2.4f)
+                Text(
+                    item.title,
+                    style = OctavoTheme.type.body,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("#${item.number}", style = OctavoTheme.type.meta, color = colors.subtle)
+            }
+        }
+        if (place.rest > 0 && place.restUrl != null) {
+            ActivityRow(
+                startIndent = 34.dp,
+                Modifier.clickable(role = Role.Button) { uriHandler.openUri(place.restUrl) },
+            ) {
+                GlyphIcon(Glyph.External, null, size = 13.dp, tint = colors.subtle)
+                Text("ほか ${place.rest} 件をブラウザで見る", style = OctavoTheme.type.body, color = colors.subtle)
+            }
+        }
+    }
 
 @Composable
 private fun ActivityRow(

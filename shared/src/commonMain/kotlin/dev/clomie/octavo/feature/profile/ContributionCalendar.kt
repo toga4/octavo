@@ -43,5 +43,9 @@ data class ActiveMonth(
     /** 同じ範囲かを見分ける値。[count] は、読み直すと増えることがある */
     val key: String get() = "$first/$last"
 
-    val label: String get() = "${first.substringBefore('-')} 年 ${first.substringAfter('-').substringBefore('-').toInt()} 月"
+    val label: String
+        get() {
+            val (year, month) = first.split('-')
+            return "$year 年 ${month.toInt()} 月"
+        }
 }

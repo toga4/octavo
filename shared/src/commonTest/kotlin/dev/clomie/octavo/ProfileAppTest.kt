@@ -1,14 +1,20 @@
 package dev.clomie.octavo
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.repository.repositorySummaryNode
 import dev.clomie.octavo.feature.profile.ORGANIZATION_RESPONSE
+import dev.clomie.octavo.feature.profile.calendarResponse
+import dev.clomie.octavo.feature.profile.monthResponse
 import dev.clomie.octavo.feature.profile.profileResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -29,6 +35,8 @@ abstract class ProfileAppTest {
                     """"login":"nagi"""" in body -> ORGANIZATION_RESPONSE
                     "repositoryOwner" in body -> profileResponse()
                     "starredRepositories(" in body -> STARS
+                    "contributionCalendar" in body -> calendarResponse("2026-12-20" to 3)
+                    "restrictedContributionsCount" in body -> monthResponse()
                     "viewerPermission" in body -> REPOSITORY
                     else -> """{"data": {"search": ${found()}}}"""
                 },
@@ -71,6 +79,23 @@ abstract class ProfileAppTest {
             waitForOne(hasText("ログアウト"))
         }
 
+    /** 概要の終わりにある活動から、リポジトリへ移る */
+    @Test
+    fun opensRepositoryFromActivity() =
+        runComposeUiTest {
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            waitForOne(hasContentDescription("自分"))
+            container.openLink("https://github.com/hana-k")
+            waitForOne(hasText("花田 花"))
+
+            onNode(hasScrollToNodeAction() and VerticalScroll).performScrollToNode(hasText("コミット"))
+            // コミットの数の行。同じリポジトリの PR の行は、押すと中身を並べる
+            onNode(hasText("hana-k/wrap") and hasText("5")).performClick()
+
+            waitForOne(hasContentDescription("一覧の上に固定する"))
+        }
+
     /** star の一覧のリンクから開き、並んだリポジトリへ移る */
     @Test
     fun opensStarredRepository() =
@@ -87,6 +112,8 @@ abstract class ProfileAppTest {
         }
 
     private companion object {
+        /** タブを横に送るページではなく、その中の一覧 */
+        val VerticalScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         val STARS =
             """{"data": {"user": {"starredRepositories": ${nodes(repositorySummaryNode("tanuki/tiles"))}}}}"""
         const val REPOSITORY = """{"data": {"repository": {"name": "wrap", "viewerPermission": "READ",
