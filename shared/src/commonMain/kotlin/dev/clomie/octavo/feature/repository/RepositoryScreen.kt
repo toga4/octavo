@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
@@ -11,11 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -90,14 +88,7 @@ fun RepositoryScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).opensPage(state.owner),
-            ) {
-                Avatar(state.owner)
-                Name(state)
-            }
+            Name(state, Modifier.weight(1f))
             if (state.head != null) {
                 GlyphButton(
                     Glyph.Star,
@@ -124,16 +115,30 @@ fun RepositoryScreen(
     }
 }
 
+/** 持ち主を押すと、そのページを開く */
 @Composable
-private fun Name(state: RepositoryUiState) {
-    val owner = SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)
+private fun Name(
+    state: RepositoryUiState,
+    modifier: Modifier = Modifier,
+) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.opensPage(state.owner).heightIn(min = 40.dp),
+    ) {
+        Avatar(state.owner)
+        Text(
+            "${state.ref.owner}/",
+            style = OctavoTheme.type.heading.copy(fontWeight = FontWeight.Normal),
+            color = OctavoTheme.colors.subtle,
+            maxLines = 1,
+        )
+    }
     Text(
-        buildAnnotatedString {
-            withStyle(owner) { append("${state.ref.owner}/") }
-            append(state.ref.name)
-        },
+        state.ref.name,
         style = OctavoTheme.type.heading,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false),
     )
 }

@@ -1,7 +1,10 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
@@ -14,28 +17,37 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class TitleBarTest {
-    /** 長い名前のリポジトリでも、番号は省かない */
+    /** 持ち主とリポジトリは、名前の別々の部分から開く。長い名前のリポジトリでも、番号は省かない */
     @Test
-    fun opensRepositoryByItsName() =
+    fun opensOwnerAndRepositoryByName() =
         runComposeUiTest {
-            var opened = 0
+            val opened = mutableListOf<String>()
+            val uriHandler =
+                object : UriHandler {
+                    override fun openUri(uri: String) {
+                        opened += uri
+                    }
+                }
             val name = "a-very-long-repository-name-that-does-not-fit-in-the-bar"
             setContent {
-                OctavoTheme {
-                    TitleBar(
-                        IssueRef("toga4", name, 42),
-                        onBack = {},
-                        onEdit = {},
-                        onOpenRepository = { opened++ },
-                        onOpenInBrowser = {},
-                        Modifier.width(360.dp),
-                    )
+                CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                    OctavoTheme {
+                        TitleBar(
+                            IssueRef("toga4", name, 42),
+                            onBack = {},
+                            onEdit = {},
+                            onOpenRepository = { opened += name },
+                            onOpenInBrowser = {},
+                            Modifier.width(360.dp),
+                        )
+                    }
                 }
             }
 
-            onNodeWithText("toga4/$name").performClick()
+            onNodeWithText("toga4").performClick()
+            onNodeWithText("/$name").performClick()
 
-            assertEquals(1, opened)
+            assertEquals(listOf("https://github.com/toga4", name), opened)
             onNodeWithText(" #42").assertIsDisplayed()
         }
 }
