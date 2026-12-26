@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.markdown
 
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.formula.Formula
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
 import dev.clomie.octavo.core.markdown.MarkdownBlock.Item
@@ -224,6 +225,52 @@ class MarkdownReaderTest {
             ),
             readMarkdown(html),
         )
+    }
+
+    /** 一覧の項目の中の参照だけを、題名に置き換える。GitHub の Web と同じ範囲である */
+    @Test
+    fun marksReferencesInItems() {
+        val html =
+            """
+            <p>文の ${reference(1)}</p>
+            <ul><li>途中の <strong>${reference(2)}</strong><ol><li>${reference(3)}</li></ol></li>
+            <li><blockquote><p>${reference(4)}</p></blockquote></li>
+            <li><a href="https://github.com/toga4/octavo/issues/5" data-hovercard-type="issue">題</a></li></ul>
+            <table><tr><td>${reference(6)}</td></tr></table>
+            """
+
+        val octavo = RepositoryRef("toga4", "octavo")
+        assertEquals(setOf(2, 3, 4).map { MarkdownReference(octavo, it) }.toSet(), readMarkdown(html).references())
+        assertEquals(emptySet(), readMarkdown(html, expandsReferences = false).references())
+    }
+
+    /** 題名を読めないときに、元の文とリンクで見せる */
+    @Test
+    fun keepsTextOfReference() =
+        assertEquals(
+            listOf(
+                MarkdownSpan("前 "),
+                MarkdownSpan(
+                    "#1",
+                    MarkdownStyle(isBold = true, url = "https://github.com/toga4/octavo/pull/1"),
+                    reference = MarkdownReference(RepositoryRef("toga4", "octavo"), 1),
+                ),
+                MarkdownSpan(" 後"),
+            ),
+            readMarkdown("<ul><li>前 <b>${reference(1)}</b> 後</li></ul>")
+                .filterIsInstance<MarkdownBlock.Items>()
+                .single()
+                .items
+                .single()
+                .content
+                .filterIsInstance<Paragraph>()
+                .single()
+                .text,
+        )
+
+    private fun reference(number: Int): String {
+        val url = "https://github.com/toga4/octavo"
+        return """<a class="issue-link" data-url="$url/issues/$number" href="$url/pull/$number">#$number</a>"""
     }
 
     private fun paragraph(

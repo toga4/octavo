@@ -45,10 +45,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 class MarkdownActions private constructor(
     val onCopy: (String) -> Unit,
     internal val diagramRenderer: DiagramRenderer?,
-    internal val images: ImageRecords,
-    /** 図の文ごとの結果。一覧の項目に戻ったときに、描き終わる前から同じ高さで場所を空ける */
-    internal val diagrams: MutableMap<String, DiagramResult>,
-    internal val formulas: FormulaRecords,
+    private val records: MarkdownRecords,
     /** チェックボックスを番号で切り替える。null なら、本文を変えられない */
     internal val onToggleTask: ((Int) -> Unit)?,
 ) {
@@ -56,24 +53,37 @@ class MarkdownActions private constructor(
         onCopy: (String) -> Unit,
         onReload: () -> Unit,
         renderers: MarkdownRenderers,
-    ) : this(
-        onCopy,
-        renderers.diagram,
-        ImageRecords(onReload),
-        mutableStateMapOf(),
-        FormulaRecords(renderers.formula),
-        onToggleTask = null,
-    )
+    ) : this(onCopy, renderers.diagram, MarkdownRecords(onReload, renderers), onToggleTask = null)
+
+    internal val images get() = records.images
+    internal val diagrams get() = records.diagrams
+    internal val formulas get() = records.formulas
+    internal val references get() = records.references
 
     /** 1 つの本文を変える操作を足す */
-    internal fun withTasks(onToggle: ((Int) -> Unit)?) =
-        MarkdownActions(onCopy, diagramRenderer, images, diagrams, formulas, onToggle)
+    internal fun withTasks(onToggle: ((Int) -> Unit)?) = MarkdownActions(onCopy, diagramRenderer, records, onToggle)
 
-    /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図と数式をもう一度読む */
+    /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図と数式と、参照した Issue と PR をもう一度読む */
+    fun retry() = records.retry()
+}
+
+/** 画面を開いている間の記録 */
+private class MarkdownRecords(
+    onReload: () -> Unit,
+    renderers: MarkdownRenderers,
+) {
+    val images = ImageRecords(onReload)
+
+    /** 図の文ごとの結果。一覧の項目に戻ったときに、描き終わる前から同じ高さで場所を空ける */
+    val diagrams = mutableStateMapOf<String, DiagramResult>()
+    val formulas = FormulaRecords(renderers.formula)
+    val references = ReferenceRecords(renderers.references)
+
     fun retry() {
         images.retry()
         val _ = diagrams.values.removeAll { it == DiagramResult.Failed }
         formulas.retry()
+        references.retry()
     }
 }
 
@@ -90,6 +100,7 @@ fun MarkdownView(
     onToggleTask: ((Int) -> Unit)? = null,
 ) {
     val bodyActions = remember(actions, onToggleTask) { actions.withTasks(onToggleTask) }
+    LoadReferences(blocks, actions.references)
     Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
 }
 

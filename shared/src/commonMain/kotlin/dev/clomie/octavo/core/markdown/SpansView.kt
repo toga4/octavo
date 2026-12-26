@@ -12,6 +12,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -49,7 +50,14 @@ internal fun Spans(
             val isFailed = span.image != null && actions.images.isFailed(span.image.urlFor(colors.isDark))
             if (isFailed) span.copy(image = null) else span
         }
-    val text = remember(shown, colors, code, results) { buildAnnotatedString { append(shown, colors, code, results) } }
+    val references =
+        shown
+            .mapNotNull { span -> span.reference?.let { at -> actions.references[at]?.let { at to it } } }
+            .toMap()
+    val text =
+        remember(shown, colors, code, results, references) {
+            buildAnnotatedString { append(shown, colors, code, results, references) }
+        }
     val images = remember(spans, actions) { spans.inlineImages(actions.images) }
     val codeBoxes = rememberInlineCodeBoxes()
     Text(
@@ -57,7 +65,7 @@ internal fun Spans(
         modifier,
         // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
         textModifier = with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
-        inlineContent = images + rememberInlineFormulas(results, style),
+        inlineContent = images + rememberInlineFormulas(results, style) + referenceIcons(references, style),
         onTextLayout = codeBoxes::update,
         style = style,
     )
@@ -69,6 +77,7 @@ internal fun AnnotatedString.Builder.append(
     colors: OctavoColors,
     code: FontFamily?,
     formulas: Map<Formula, FormulaResult?> = emptyMap(),
+    references: Map<MarkdownReference, ReferencedItem> = emptyMap(),
 ) {
     // 描けなかった数式は、元の文をコードとして見せる
     val shown = spans.map { if (formulas[it.formula] == FormulaResult.Failed) it.toCode() else it }
@@ -76,11 +85,11 @@ internal fun AnnotatedString.Builder.append(
     while (index < shown.size) {
         val codes = shown.drop(index).takeWhile { it.style.isCode }
         if (codes.isEmpty()) {
-            append(shown[index], colors, code, formulas)
+            append(shown[index], colors, code, formulas, references)
             index++
         } else {
             inlineCode(shown.getOrNull(index - 1)?.text?.lastOrNull(), code) {
-                for (span in codes) append(span, colors, code, formulas)
+                for (span in codes) append(span, colors, code, formulas, references)
             }
             index += codes.size
         }
@@ -94,9 +103,11 @@ private fun AnnotatedString.Builder.append(
     colors: OctavoColors,
     code: FontFamily?,
     formulas: Map<Formula, FormulaResult?>,
+    references: Map<MarkdownReference, ReferencedItem>,
 ) {
     val style = span.style.toSpanStyle(colors, code)
     val url = span.style.url
+    val item = span.reference?.let(references::get)
     val content: AnnotatedString.Builder.() -> Unit = {
         when {
             span.image?.isInline == true -> {
@@ -115,12 +126,17 @@ private fun AnnotatedString.Builder.append(
                 withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
             }
 
+            item != null -> {
+                appendReference(span, item, style, colors)
+            }
+
             else -> {
                 withStyle(style) { append(span.text) }
             }
         }
     }
-    if (url == null) content() else withLink(LinkAnnotation.Url(url), content)
+    // 見た目は span.style で決める。任せると、参照のアイコンにも下線を引く
+    if (url == null) content() else withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle())), content)
 }
 
 /** 絵文字などの、文字と同じ行に置く画像 */

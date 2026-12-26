@@ -11,9 +11,11 @@ import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.ReferenceStore
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.release.ReleaseApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -89,6 +91,7 @@ class AppContainer(
         MarkdownRenderers(
             platform.diagramRenderer,
             FormulaRenderer(CoroutineScope(SupervisorJob()), platform::openScriptEngine),
+            ReferenceStore(ReferenceApi(gitHub)),
         )
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 

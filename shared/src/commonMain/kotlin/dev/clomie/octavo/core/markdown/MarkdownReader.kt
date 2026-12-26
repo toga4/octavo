@@ -6,8 +6,15 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock.Alert
  * GitHub が Markdown から作った HTML (`bodyHTML`) を読む。
  *
  * GitHub が HTML の形を変えても文が消えないように、知らない要素は、中身をそのまま読む。
+ * [expandsReferences] なら、一覧の項目の中の Issue と PR への参照を、題名に置き換えて見せる。
  */
-fun readMarkdown(html: String): List<MarkdownBlock> = readBlocks(parseHtml(html)).numberTasks()
+fun readMarkdown(
+    html: String,
+    expandsReferences: Boolean = true,
+): List<MarkdownBlock> {
+    val nodes = parseHtml(html)
+    return readBlocks(if (expandsReferences) nodes.markReferences() else nodes).numberTasks()
+}
 
 /** 続いて並ぶ文を 1 つの段落にまとめながら、[nodes] を読む */
 internal fun readBlocks(

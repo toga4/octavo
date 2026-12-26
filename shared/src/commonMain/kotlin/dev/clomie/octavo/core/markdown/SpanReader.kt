@@ -30,8 +30,14 @@ private class SpanBuilder {
         element: HtmlNode.Element,
         style: MarkdownStyle,
     ) {
+        val reference = element.reference()
         when {
             element.isHidden() -> {}
+
+            reference != null -> {
+                spans += MarkdownSpan(element.text.trim(), element.styleOver(style), reference = reference)
+                endsWithSpace = false
+            }
 
             element.tag == "br" -> {
                 breakLine()

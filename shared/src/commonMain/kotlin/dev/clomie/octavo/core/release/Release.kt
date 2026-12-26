@@ -97,7 +97,8 @@ internal class ReleaseNode(
             author = author?.toActor() ?: Actor.Ghost,
             publishedAt = publishedAt ?: createdAt,
             sha = tagCommit?.oid,
-            body = readMarkdown(descriptionHTML.orEmpty()),
+            // GitHub が作る説明は、参照の前に題名を書いている。GitHub の Web も、Release では置き換えない
+            body = readMarkdown(descriptionHTML.orEmpty(), expandsReferences = false),
             // 端末にインストールできるものを、先に見せる
             files = assets.map { it.toFile(repository) }.sortedByDescending { it.name.endsWith(".apk") },
             sources = ref.sources(),
