@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.file.FileApi
+import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issue.OriginalApi
@@ -38,6 +39,7 @@ import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
+import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
 import dev.clomie.octavo.feature.pull.PullApi
@@ -97,6 +99,7 @@ class AppContainer(
     val refApi = RefApi(gitHub)
     val profileApi = ProfileApi(gitHub, documentApi)
     val activityApi = ActivityApi(gitHub)
+    val crowdApi = CrowdApi(gitHub)
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
@@ -107,11 +110,13 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
+    private val referenceApi = ReferenceApi(gitHub)
+    val inboxApi = InboxApi(gitHub, referenceApi)
     val markdownRenderers =
         MarkdownRenderers(
             platform.diagramRenderer,
             FormulaRenderer(CoroutineScope(SupervisorJob()), platform::openScriptEngine),
-            ReferenceStore(ReferenceApi(gitHub)),
+            ReferenceStore(referenceApi),
         )
     val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
 

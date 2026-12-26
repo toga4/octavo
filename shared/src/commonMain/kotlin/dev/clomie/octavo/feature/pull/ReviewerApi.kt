@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.delete
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.matches

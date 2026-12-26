@@ -158,16 +158,20 @@ class GitHubClient(
         return readingResponse { GitHubJson.decodeFromString(deserializer, reply.text) }
     }
 
-    /** REST API の DELETE で、[body] に書いたものを消す。GitHub が受け付けなければ、返した理由を添えて失敗にする */
-    suspend fun delete(
-        vararg path: String,
-        body: JsonObject,
+    /** REST API の [method] で、GitHub の状態を変える。既に変わっていれば、何もしない。GitHub が受け付けなければ、返した理由を添えて失敗にする */
+    suspend fun change(
+        method: HttpMethod,
+        path: List<String>,
+        body: JsonObject?,
     ) {
-        val _ =
-            send(HttpMethod.Delete, path.asList()) {
-                contentType(ContentType.Application.Json)
-                setBody(body.toString())
+        val reply =
+            call(http, method, path) {
+                if (body != null) {
+                    contentType(ContentType.Application.Json)
+                    setBody(body.toString())
+                }
             }
+        if (reply.status != HttpStatusCode.NotModified) failUnlessSuccess(reply.status, reply.text)
     }
 
     /**

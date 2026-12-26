@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.feature.inbox.threadNode
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.issues.issueStatusesResponse
@@ -586,6 +587,35 @@ abstract class AppTest {
             else -> PULLS
         }
     }
+
+    /** 未読の印は、ほかの一覧を見ている間も付く。通知を押すと、その PR を開いて既読にする */
+    @Test
+    fun opensNotification() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            request.url.encodedPath == "/notifications" -> "[${threadNode("42")}]"
+                            "repository0" in body -> """{"data": {"repository0": null}}"""
+                            "pullRequest(number" in body -> pullResponse()
+                            else -> homeResponse(body)
+                        },
+                    )
+                }
+            showApp(AppContainer(platform))
+            waitForOne(hasContentDescription("未読がある"))
+
+            onNodeWithContentDescription("通知").performClick()
+            waitForOne(hasText("PullRequest 42"))
+            onNodeWithText("PullRequest 42").performClick()
+            waitForOne(hasContentDescription("戻る"))
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasText("PullRequest 42"))
+            onNodeWithContentDescription("未読がある").assertDoesNotExist()
+        }
 
     @Test
     fun opensUnsupportedLinkInBrowser() =
