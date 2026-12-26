@@ -18,8 +18,9 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun readsSystemSettingAgain() {
         var opensLinks = false
-        val viewModel = SettingsViewModel(session, displaySettings) { opensLinks }
+        val viewModel = SettingsViewModel(session, displaySettings, VERSION) { opensLinks }
         assertEquals(false, viewModel.state.value.opensLinks)
+        assertEquals(VERSION, viewModel.state.value.version)
 
         opensLinks = true
         viewModel.refresh()
@@ -30,7 +31,7 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun savesDisplay() =
         runTest {
-            val viewModel = SettingsViewModel(session, displaySettings) { false }
+            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
             val display = DisplaySettings(lineDisplay = LineDisplay.Scroll, codeSize = 12)
 
             viewModel.selectLineDisplay(LineDisplay.Scroll)
@@ -43,7 +44,7 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun stepsCodeSizeForEveryPressInARow() =
         runTest {
-            val viewModel = SettingsViewModel(session, displaySettings) { false }
+            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
 
             repeat(3) { viewModel.stepCodeSize(1) }
 
@@ -55,8 +56,12 @@ class SettingsViewModelTest : ViewModelTest() {
         runTest {
             session.restore()
 
-            SettingsViewModel(session, displaySettings) { false }.signOut()
+            SettingsViewModel(session, displaySettings, VERSION) { false }.signOut()
 
             session.state.first { it is Session.State.SignedOut }
         }
+
+    private companion object {
+        const val VERSION = "0.1.202"
+    }
 }

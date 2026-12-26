@@ -11,6 +11,9 @@ import okio.Path
 
 /** OS ごとに実装が違う処理 */
 interface Platform {
+    /** アプリの版。Releases のタグから、先頭の `v` を除いたもの */
+    val version: String
+
     val httpEngine: HttpClientEngine
     val tokenStore: TokenStore
     val fileSystem: FileSystem

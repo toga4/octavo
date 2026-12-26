@@ -102,6 +102,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 - Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。Dependabot の PR が範囲を超えていたら、互換表が追いつくまで待つ
 - Compose Multiplatform を上げるときは、リリースノートで `compileSdk` の下限を確かめる
 - Mermaid と MathJax の版は、[config/npm/package.json](config/npm/package.json) に書く。Maven には新しい版が無いため、Gradle が npm の配布物から取り出し、ライセンスと一緒にアプリに入れる
+- 依存を足して `bundleLicenses` が失敗したら、その依存のリポジトリか配布物からライセンスの文を写し、[licenses](licenses) に「グループの名前.txt」で置く。配ってよいライセンスかも確かめる
 - GitHub の GraphQL のスキーマの版も、同じファイルに書く。テストだけで使い、アプリには入れない。GitHub が足したばかりの項目を使って検査に落ちたら、スキーマの版を上げる
 - actionlint・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
 - GitHub Actions の `uses:` はタグで書き、`gh actions-lock --no-interactive` で `.github/workflows/actions.lock` を更新する

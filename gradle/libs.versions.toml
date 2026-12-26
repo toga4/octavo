@@ -4,6 +4,7 @@
 kotlin = "2.5.0"
 agp = "9.4.1"
 
+about-libraries = "15.3.0"
 androidx-activity = "1.13.1"
 androidx-browser = "1.10.0"
 androidx-compose = "1.13.0"
@@ -68,6 +69,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 snakeyaml-engine-kmp = { module = "it.krzeminski:snakeyaml-engine-kmp", version.ref = "snakeyaml-engine-kmp" }
 
 [plugins]
+about-libraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "about-libraries" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

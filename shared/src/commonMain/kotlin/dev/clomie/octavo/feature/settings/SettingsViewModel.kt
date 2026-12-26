@@ -17,9 +17,11 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val session: Session,
     private val displaySettings: JsonFile<DisplaySettings>,
+    version: String,
     private val opensGitHubLinks: () -> Boolean,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SettingsUiState(displaySettings.state.value, opensGitHubLinks()))
+    private val mutableState =
+        MutableStateFlow(SettingsUiState(displaySettings.state.value, version, opensGitHubLinks()))
     val state: StateFlow<SettingsUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -46,6 +48,8 @@ class SettingsViewModel(
 
 data class SettingsUiState(
     val display: DisplaySettings = DisplaySettings(),
+    /** アプリの版 */
+    val version: String,
     /** PR と Issue のリンクを、このアプリで開くかどうか */
     val opensLinks: Boolean = false,
     val progress: Progress = Progress(),

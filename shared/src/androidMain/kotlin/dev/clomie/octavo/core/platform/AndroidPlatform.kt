@@ -28,6 +28,11 @@ import okio.Path.Companion.toOkioPath
 class AndroidPlatform(
     private val context: Context,
 ) : Platform {
+    override val version: String =
+        context.packageManager
+            .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            .versionName
+            .orEmpty()
     override val httpEngine: HttpClientEngine = OkHttp.create()
     override val tokenStore: TokenStore = EncryptedTokenStore.withKeystore(context)
     override val fileSystem = FileSystem.SYSTEM
