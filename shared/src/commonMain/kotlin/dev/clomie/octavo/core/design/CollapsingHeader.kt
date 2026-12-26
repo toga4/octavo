@@ -76,8 +76,11 @@ class CollapsingHeaderState internal constructor(
     internal val barTop: Int get() = -bar.offset.roundToInt()
     internal val headingTop: Int get() = barTop + bar.height - heading.offset.roundToInt()
 
-    /** 中身を途中から見せるときに、題名を隠す。戻るボタンの行は残す */
-    fun foldHeading() = heading.hide()
+    /** 中身を途中から見せるときに、題名を隠し、戻るボタンの行を見せる */
+    fun foldHeading() {
+        heading.hide()
+        bar.hideTo(0f)
+    }
 
     internal fun measured(
         bar: Int,
@@ -158,6 +161,8 @@ fun CollapsingHeader(
     // 見出しの上から指を動かしても、畳める
     val drag = Modifier.scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
     val opaque = Modifier.background(OctavoTheme.colors.background)
+    // 書いている間は、見えない見出しが指の動きを受け取らないようにする
+    val folding = if (isWriting) Modifier else Modifier.nestedScroll(state)
     Layout(
         contents =
             listOf(
@@ -166,7 +171,7 @@ fun CollapsingHeader(
                 { Box(opaque.then(drag)) { tabs() } },
                 { Box { content() } },
             ),
-        modifier = modifier.clipToBounds().nestedScroll(state),
+        modifier = modifier.clipToBounds().then(folding),
     ) { (headings, bars, tabRows, contents), constraints ->
         val loose = constraints.copy(minHeight = 0)
         val headingPlaced = headings.single().measure(loose)

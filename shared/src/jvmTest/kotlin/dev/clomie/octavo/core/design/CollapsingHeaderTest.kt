@@ -83,6 +83,43 @@ class CollapsingHeaderTest {
             assertEquals(BAR + HEADING, tabsTop())
         }
 
+    /** 書いている間は、隠れている見出しの分も含めて、指の動きをすべて中身に渡す */
+    @Test
+    fun scrollsContentWhileWriting() =
+        runComposeUiTest {
+            show()
+            isWriting = true
+            waitForIdle()
+
+            drag(-100)
+            assertEquals(
+                TABS - 100,
+                onNodeWithTag("row-0")
+                    .fetchSemanticsNode()
+                    .positionOnScreen.y
+                    .roundToInt(),
+            )
+
+            isWriting = false
+            waitForIdle()
+            assertEquals(BAR + HEADING, tabsTop())
+        }
+
+    /** 中身の途中へ移ったときは、下へ送っていても、戻るボタンの行を出す */
+    @Test
+    fun showsBarWhenJumping() =
+        runComposeUiTest {
+            show()
+            drag(-300)
+            assertEquals(0, tabsTop())
+
+            runOnIdle { header.foldHeading() }
+            waitForIdle()
+
+            assertEquals(BAR, tabsTop())
+            assertEquals(true, header.isHeadingHidden)
+        }
+
     /** 題名を読む前に隠しても、読んだ後に題名を出さない */
     @Test
     fun staysFoldedWhenHeadingArrives() =
@@ -112,7 +149,7 @@ class CollapsingHeaderTest {
                     isWriting,
                 ) {
                     LazyColumn(Modifier.testTag("content")) {
-                        items(List(rowCount) { it }) { Box(Modifier.fillMaxWidth().height(40.dp)) }
+                        items(List(rowCount) { it }) { Box(Modifier.fillMaxWidth().height(200.dp).testTag("row-$it")) }
                     }
                 }
             }

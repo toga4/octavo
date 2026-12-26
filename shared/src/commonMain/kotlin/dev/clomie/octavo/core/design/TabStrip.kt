@@ -20,7 +20,10 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -126,10 +129,17 @@ private fun TabButton(
                 .selectable(isSelected, role = Role.Tab, onClick = onClick),
     ) {
         val style = OctavoTheme.type.label.copy(fontSize = 13.sp)
-        Text(tab.label, style = style, color = if (isSelected) colors.text else colors.subtle)
-        if (tab.count == null) return@Row
-        val tint = tab.countTint.takeOrElse { colors.subtle }
-        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = tint, strokeWidth = 2.4f)
-        Text("${tab.count}", style = style.copy(fontWeight = FontWeight.Normal), color = tint)
+        val count = SpanStyle(tab.countTint.takeOrElse { colors.subtle }, fontWeight = FontWeight.Normal)
+        val isCountApart = tab.glyph != null
+        Text(
+            buildAnnotatedString {
+                append(tab.label)
+                if (tab.count != null && !isCountApart) withStyle(count) { append(" ${tab.count}") }
+            },
+            style = style,
+            color = if (isSelected) colors.text else colors.subtle,
+        )
+        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = count.color, strokeWidth = 2.4f)
+        if (tab.count != null && isCountApart) Text("${tab.count}", style = style.merge(count))
     }
 }

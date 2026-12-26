@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -179,7 +180,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithText("差分").performClick()
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
 
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithText("概要").performClick()
@@ -195,7 +196,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithText("差分").performClick()
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
             waitForOne(hasContentDescription("確認済み"))
             onNodeWithText("すべての変更").performClick()
             waitForOne(hasText("abc1234 の題名"))
@@ -206,7 +207,7 @@ abstract class AppTest {
 
             onNodeWithText("概要").performClick()
             waitForOne(hasText("本文の文章"))
-            onNodeWithText("差分").performClick()
+            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
             waitForOne(hasText("1/1"))
 
             onNodeWithText("abc1234 の題名").performClick()

@@ -273,11 +273,22 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             for (id in listOf(9, 12)) {
-                onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 $id"))
+                // 前後の会話まで送り、画面の端に置かない。戻ったときに、戻るボタンの行の分だけ一覧が短くなる
+                listOf(id, id - 1, id + 1).forEach { near ->
+                    onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 $near"))
+                }
                 onNodeWithText("a.kt:$id").performClick()
                 waitForIdle()
                 assertEquals(DiffPlace(DiffPosition("a.kt", DiffSide.After, id)), opened.last())
                 onNodeWithText("質問 $id").assertDoesNotExist()
+                // 途中の行を見せるため、題名は戻るボタンの行に移る
+                println(
+                    "TITLE $id " +
+                        onNodeWithText("#42 差分を読みやすくする").fetchSemanticsNode().let {
+                            "${it.boundsInRoot} ${it.positionInRoot} ${it.size}"
+                        },
+                )
+                onNodeWithText("#42 差分を読みやすくする").assertIsDisplayed()
 
                 goBack()
                 onNodeWithText("質問 $id").assertIsDisplayed()
@@ -295,7 +306,7 @@ class PullTalksTest {
             onNodeWithText("質問 0").assertIsDisplayed()
             assertEquals(0, closedCount)
 
-            onNodeWithText("差分").performClick()
+            onNodeWithText("差分 1").performClick()
             onNodeWithContentDescription("戻る").performClick()
             assertEquals(1, closedCount)
         }
