@@ -3,15 +3,19 @@ package dev.clomie.octavo.feature.file
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -26,8 +30,8 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class FileScreenTest {
-    private val place = CodePlace(RepositoryRef("toga4", "octavo"), "main", "a.txt")
-    private val code = SourceCode(SourceLine.readAll("a.txt", List(400) { "line ${it + 1}" }))
+    private val place = CodePlace(RepositoryRef("toga4", "octavo"), "main", "a.kt")
+    private val code = SourceCode(SourceLine.readAll("a.kt", List(400) { "line ${it + 1}" }), hasDefinitions = true)
     private var state by mutableStateOf(FileUiState(place).show(OpenedFile(place, "c0ffee", isTag = false, 9, code)))
     private val performed = mutableListOf<FileAction>()
     private val copied = mutableListOf<String>()
@@ -53,7 +57,7 @@ class FileScreenTest {
     fun copiesSelectedLines() =
         runComposeUiTest {
             show()
-            onNodeWithText("line 3").performClick()
+            onNodeWithText("3 ").performClick()
             assertEquals(listOf<FileAction>(FileAction.SelectLine(3)), performed)
 
             state = state.copy(selection = LineRange(3, 4))
@@ -62,11 +66,41 @@ class FileScreenTest {
             onNodeWithContentDescription("ブラウザで開く").performClick()
 
             assertEquals(
-                listOf("https://github.com/toga4/octavo/blob/c0ffee/a.txt#L3-L4", "line 3\nline 4"),
+                listOf("https://github.com/toga4/octavo/blob/c0ffee/a.kt#L3-L4", "line 3\nline 4"),
                 copied,
             )
             // ブラウザでは、見ているブランチのまま開く
-            assertEquals(listOf("https://github.com/toga4/octavo/blob/main/a.txt#L3-L4"), opened)
+            assertEquals(listOf("https://github.com/toga4/octavo/blob/main/a.kt#L3-L4"), opened)
+        }
+
+    /** 名前を押すと、定義と参照元を探す。名前でない所と、行を選んでいる間は、行を選ぶ */
+    @Test
+    fun findsNameUnderFinger() =
+        runComposeUiTest {
+            show()
+            // 行の全体ではなく、コードの文字の中の位置を押す
+            onNodeWithText("line 3", useUnmergedTree = true).performTouchInput { click(Offset(2f, center.y)) }
+            onNodeWithText("line 3", useUnmergedTree = true).performTouchInput { click(Offset(right - 1f, center.y)) }
+            state = state.copy(selection = LineRange(3))
+            onNodeWithText("line 5", useUnmergedTree = true).performTouchInput { click(Offset(2f, center.y)) }
+
+            assertEquals(
+                listOf(FileAction.FindUsages("line", 3), FileAction.SelectLine(3), FileAction.SelectLine(5)),
+                performed,
+            )
+        }
+
+    /** 下から一覧が開いても、押した行が隠れない */
+    @Test
+    fun keepsTappedLineInView() =
+        runComposeUiTest {
+            show()
+            val last = (1..400).last { onAllNodesWithText("line $it").fetchSemanticsNodes().isNotEmpty() }
+
+            state = state.copy(name = "line", usages = Usages("line", last))
+
+            waitForOne(hasText("定義"))
+            onNodeWithText("line $last").assertIsDisplayed()
         }
 
     /** 続いた行の途中まで送っても、その行を変えたコミットが分かり、押すと差分を開ける */

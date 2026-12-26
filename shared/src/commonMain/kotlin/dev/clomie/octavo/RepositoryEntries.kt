@@ -135,9 +135,10 @@ private fun FileEntry(
         viewModel =
             viewModel {
                 FileViewModel(
-                    FileStart(route.place, route.commit, route.lines, route.isBlame, route.line),
+                    FileStart(route.place, route.commit, route.lines, route.isBlame, route.line, route.name),
                     container.fileApi,
                     container.blameApi,
+                    container.usageApi,
                     container.documentApi,
                     container.displaySettings,
                 )
@@ -145,7 +146,7 @@ private fun FileEntry(
         onBack = navigator::back,
         onOpenRepository = { navigator.openRepository(route.place.repository, RepositoryTab.Code) },
         onOpenFolder = navigator::replaceWithFolder,
-        onOpenBefore = { navigator.open(Route.File(it.place, it.commit, it.lines, it.isBlame, it.line)) },
+        onOpenNext = { navigator.open(Route.File(it.place, it.commit, it.lines, it.isBlame, it.line, it.name)) },
         onOpenCommit = { repository, sha -> navigator.open(Route.RepositoryCommit(repository, sha)) },
         onOpenHistory = { navigator.open(Route.History(it)) },
         onOpenInBrowser = container.platform::openInBrowser,

@@ -286,6 +286,12 @@ class GitHubClient(
         val bytes: ByteArray,
     ) {
         val text by lazy { bytes.decodeToString() }
+
+        /** 使える回数を使い切った。GitHub は、403 か 429 で断る */
+        val isLimited: Boolean
+            get() =
+                status == HttpStatusCode.TooManyRequests ||
+                    (status == HttpStatusCode.Forbidden && headers["X-RateLimit-Remaining"] == "0")
     }
 
     /**
@@ -302,6 +308,7 @@ class GitHubClient(
         configure: HttpRequestBuilder.() -> Unit,
     ): String {
         val reply = call(http, method, path, configure)
+        if (reply.isLimited) throw GitHubException.TooManyRequests()
         failUnlessSuccess(reply.status, reply.text)
         return reply.text
     }

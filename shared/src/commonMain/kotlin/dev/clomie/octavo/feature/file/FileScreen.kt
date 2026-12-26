@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,8 +47,8 @@ fun FileRoute(
     onOpenRepository: () -> Unit,
     /** 開いたものがフォルダーだった */
     onOpenFolder: (CodePlace) -> Unit,
-    /** 前の時点のファイルを開く */
-    onOpenBefore: (FileStart) -> Unit,
+    /** 別の行か、前の時点のファイルを、今の画面に重ねて開く */
+    onOpenNext: (FileStart) -> Unit,
     onOpenCommit: (RepositoryRef, sha: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -58,11 +59,11 @@ fun FileRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
     LaunchedEffect(state.folder) { state.folder?.let { currentOnOpenFolder(it) } }
-    val currentOnOpenBefore by rememberUpdatedState(onOpenBefore)
-    LaunchedEffect(state.before) {
-        state.before?.let {
-            currentOnOpenBefore(it)
-            viewModel.perform(FileAction.BeforeOpened)
+    val currentOnOpenNext by rememberUpdatedState(onOpenNext)
+    LaunchedEffect(state.next) {
+        state.next?.let {
+            currentOnOpenNext(it)
+            viewModel.perform(FileAction.NextOpened)
         }
     }
     val actions =
@@ -129,6 +130,7 @@ fun FileScreen(
                 onClose = { onPerform(FileAction.ClearSelection) },
             )
         }
+        state.usages?.let { UsagesPanel(it, onPerform, Modifier.fillMaxHeight(PANEL_HEIGHT)) }
     }
 }
 
@@ -209,6 +211,9 @@ private fun ViewButton(
         }
     GlyphButton(glyph, label, onClick = { onPerform(FileAction.SelectView(next)) }, glyphSize = 17.dp)
 }
+
+/** 名前の定義と参照元の一覧が占める、ファイルを見せる所の割合 */
+private const val PANEL_HEIGHT = 0.45f
 
 /** 選んだ行に使う操作 */
 @Composable

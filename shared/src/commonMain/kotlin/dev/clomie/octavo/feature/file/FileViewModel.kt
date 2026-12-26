@@ -31,6 +31,8 @@ data class FileStart(
     val isBlame: Boolean = false,
     /** 選ばずに、初めに見せる行 */
     val line: Int? = null,
+    /** 印を付けて見せる名前 */
+    val name: String? = null,
 )
 
 /** 1 つのファイルの中身 */
@@ -38,6 +40,7 @@ class FileViewModel(
     private val start: FileStart,
     private val api: FileApi,
     private val blameApi: BlameApi,
+    usageApi: UsageApi,
     private val documentApi: DocumentApi,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
@@ -48,6 +51,7 @@ class FileViewModel(
                 view = if (start.isBlame) FileView.Blame else FileView.Source,
                 selection = start.lines,
                 target = start.lines?.first ?: start.line,
+                name = start.name,
                 display = settings.state.value,
             ),
         )
@@ -62,6 +66,9 @@ class FileViewModel(
             read = { ids -> blameApi.commits(state.value.place.path, ids) },
             onRead = { read -> mutableState.update { it.copy(commits = it.commits + read) } },
         )
+
+    private val usages =
+        UsageSearch(viewModelScope, usageApi) { found -> mutableState.update { it.copy(usages = found) } }
 
     /** 画面に見えている行の番号 */
     private var visible = emptyList<Int>()
@@ -78,15 +85,54 @@ class FileViewModel(
 
     fun perform(action: FileAction) {
         when (action) {
-            is FileAction.SelectLine -> mutableState.update { it.copy(selection = it.selection.with(action.number)) }
-            is FileAction.SelectView -> select(action.view)
-            is FileAction.SelectLineDisplay -> set { it.copy(fileDisplay = action.lineDisplay) }
-            is FileAction.SetCodeSize -> set { it.withCodeSize(action.size) }
-            FileAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
-            FileAction.TargetShown -> mutableState.update { it.copy(target = null) }
-            is FileAction.ShowLines -> showLines(action.numbers)
-            is FileAction.OpenBefore -> openBefore(action.range)
-            FileAction.BeforeOpened -> mutableState.update { it.copy(before = null) }
+            is FileAction.SelectLine -> {
+                closeUsages()
+                mutableState.update { it.copy(selection = it.selection.with(action.number)) }
+            }
+
+            is FileAction.SelectView -> {
+                select(action.view)
+            }
+
+            is FileAction.SelectLineDisplay -> {
+                set { it.copy(fileDisplay = action.lineDisplay) }
+            }
+
+            is FileAction.SetCodeSize -> {
+                set { it.withCodeSize(action.size) }
+            }
+
+            FileAction.ClearSelection -> {
+                mutableState.update { it.copy(selection = null) }
+            }
+
+            FileAction.TargetShown -> {
+                mutableState.update { it.copy(target = null) }
+            }
+
+            is FileAction.ShowLines -> {
+                showLines(action.numbers)
+            }
+
+            is FileAction.OpenBefore -> {
+                openBefore(action.range)
+            }
+
+            is FileAction.FindUsages -> {
+                findUsages(action.name, action.number)
+            }
+
+            FileAction.CloseUsages -> {
+                closeUsages()
+            }
+
+            is FileAction.OpenUsage -> {
+                open(action.usage)
+            }
+
+            FileAction.NextOpened -> {
+                mutableState.update { it.copy(next = null) }
+            }
         }
     }
 
@@ -126,7 +172,29 @@ class FileViewModel(
         return true
     }
 
+    private fun findUsages(
+        name: String,
+        number: Int,
+    ) {
+        val file = state.value.file ?: return
+        mutableState.update { it.copy(name = name) }
+        usages.start(file, name, number)
+    }
+
+    private fun closeUsages() {
+        usages.stop()
+        mutableState.update { it.copy(name = null, usages = null) }
+    }
+
+    /** 戻ると今の行と一覧に戻れるように、同じファイルの行も、別の画面として開く */
+    private fun open(usage: Usage) =
+        mutableState.update {
+            val place = it.place.copy(path = usage.path)
+            it.copy(next = FileStart(place, it.file?.commit, line = usage.number, name = it.name))
+        }
+
     private fun select(view: FileView) {
+        if (view == FileView.Preview) closeUsages()
         mutableState.update {
             // 整えた文書には、行が無い
             val hasLines = view != FileView.Preview && it.view != FileView.Preview
@@ -152,7 +220,7 @@ class FileViewModel(
             val place = now.file?.let { blameApi.before(now.place, it.commit, commit) }
             mutableState.update {
                 if (place != null) {
-                    it.copy(before = FileStart(place, place.revision, isBlame = true, line = range.lines.first))
+                    it.copy(next = FileStart(place, place.revision, isBlame = true, line = range.lines.first))
                 } else {
                     // もう一度押せないようにする
                     it.copy(commits = it.commits + (range.commitId to commit.copy(parent = null)))
@@ -211,8 +279,21 @@ sealed interface FileAction {
         val range: BlameRange,
     ) : FileAction
 
-    /** [FileUiState.before] を開いた */
-    data object BeforeOpened : FileAction
+    /** [number] 行目の [name] の、定義と参照元を探す */
+    data class FindUsages(
+        val name: String,
+        val number: Int,
+    ) : FileAction
+
+    data object CloseUsages : FileAction
+
+    /** 見つけた行を開く */
+    data class OpenUsage(
+        val usage: Usage,
+    ) : FileAction
+
+    /** [FileUiState.next] を開いた */
+    data object NextOpened : FileAction
 }
 
 data class FileUiState(
@@ -228,8 +309,12 @@ data class FileUiState(
     val blame: Blame? = null,
     /** [BlameRange.commitId] ごとのコミットの内容。画面に見えた行の分だけを読む */
     val commits: Map<String, BlamedCommit> = emptyMap(),
-    /** 次に開く、前の時点のファイル */
-    val before: FileStart? = null,
+    /** 印を付けて見せる名前 */
+    val name: String? = null,
+    /** [name] の定義と参照元。一覧を閉じていれば null */
+    val usages: Usages? = null,
+    /** 次に開く、別の行か、前の時点のファイル */
+    val next: FileStart? = null,
     val selection: LineRange? = null,
     /** 画面に入るまで送って見せる行 */
     val target: Int? = null,

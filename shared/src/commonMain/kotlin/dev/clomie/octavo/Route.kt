@@ -126,6 +126,8 @@ sealed interface Route : NavKey {
         val isBlame: Boolean = false,
         /** 選ばずに、初めに見せる行 */
         val line: Int? = null,
+        /** 印を付けて見せる、コードの名前 */
+        val name: String? = null,
     ) : InRepository
 
     /** ファイルかフォルダーを変えたコミットの一覧 */

@@ -801,6 +801,14 @@
    "h": 915,
    "title": "コードの配色を選ぶ",
    "is_interactive": true
+  },
+  "FileUsages.dc.html": {
+   "x": 11808,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "定義と参照元",
+   "is_interactive": true
   }
  },
  "order": [
@@ -895,7 +903,8 @@
   "LoginScopes.dc.html",
   "SettingsThemes.dc.html",
   "History.dc.html",
-  "FileBlame.dc.html"
+  "FileBlame.dc.html",
+  "FileUsages.dc.html"
  ],
  "notes": {
   "row1": {

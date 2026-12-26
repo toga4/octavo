@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.node.Ref
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,6 +77,8 @@ fun NumberedLine(
     modifier: Modifier = Modifier,
     numberColor: Color = OctavoTheme.colors.subtle,
     background: Color = OctavoTheme.colors.background,
+    /** コードの名前を押したとき。名前を押せなければ null */
+    onClickName: ((String) -> Unit)? = null,
     /** コードの右に置く印 */
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -100,11 +105,21 @@ fun NumberedLine(
             )
         }
         val offset = layout.offset
+        val lastLayout = remember { Ref<TextLayoutResult>() }
+        val tap = onClickName?.let { Modifier.tapName(lastLayout::value, layout.isSelectingText, it) } ?: Modifier
         if (offset == null) {
-            Text(text, Modifier.weight(1f), style = style, color = colors.text)
+            Text(text, Modifier.weight(1f), tap, style, colors.text, onTextLayout = { lastLayout.value = it })
         } else {
             SidewaysBox(offset, Modifier.weight(1f), layout.contentWidth) {
-                Text(text, style = style, color = colors.text, softWrap = false, maxLines = 1)
+                Text(
+                    text,
+                    textModifier = tap,
+                    style = style,
+                    color = colors.text,
+                    softWrap = false,
+                    maxLines = 1,
+                    onTextLayout = { lastLayout.value = it },
+                )
             }
         }
         trailing()

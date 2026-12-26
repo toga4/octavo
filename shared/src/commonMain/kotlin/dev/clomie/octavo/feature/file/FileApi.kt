@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.code.columns
 import dev.clomie.octavo.core.code.findCode
 import dev.clomie.octavo.core.code.isImagePath
+import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -36,6 +37,8 @@ class OpenedFile(
 
 class SourceCode(
     val lines: List<SourceLine>,
+    /** 名前を押して、定義と参照元を探せる */
+    val hasDefinitions: Boolean = false,
 ) {
     /** いちばん長い行の、半角の文字数 */
     val maxColumns: Int = lines.maxOfOrNull { it.shownText().columns() } ?: 0
@@ -45,6 +48,9 @@ class FileApi(
     private val gitHub: GitHubClient,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    /** 最後に開いたファイル。同じファイルの別の行へ移るときに、読み直さない */
+    private var last: OpenedFile? = null
+
     /**
      * [place] のファイルを開く。[commit] があれば、その時点のものを読む。
      *
@@ -54,6 +60,7 @@ class FileApi(
         place: CodePlace,
         commit: String?,
     ): Opened {
+        last?.takeIf { it.place == place && it.commit == commit }?.let { return Opened.File(it) }
         val found =
             gitHub.findCode<BlobNode>(place, BLOB, commit)
                 ?: throw GitHubException.Refused("コミットがまだ無い")
@@ -61,10 +68,17 @@ class FileApi(
         val text = textOf(found)
         val code =
             text?.let {
-                withContext(computation) { SourceCode(SourceLine.readAll(found.place.path, it.toLines())) }
+                withContext(computation) { readCode(found.place.path, it) }
             }
-        return Opened.File(OpenedFile(found.place, found.commit, found.isTag, bytes, code))
+        val file = OpenedFile(found.place, found.commit, found.isTag, bytes, code)
+        last = file
+        return Opened.File(file)
     }
+
+    private fun readCode(
+        path: String,
+        text: String,
+    ) = SourceCode(SourceLine.readAll(path, text.toLines()), Syntax.of(path)?.hasDefinitions == true)
 
     /** ファイルの文。文でないか、画面に並べるには大きすぎれば null を返す */
     private suspend fun textOf(found: FoundCode<BlobNode>): String? {

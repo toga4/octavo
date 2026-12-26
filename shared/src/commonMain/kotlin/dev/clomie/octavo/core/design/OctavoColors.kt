@@ -38,7 +38,14 @@ data class OctavoColors(
     val accent: Color,
     val done: Color,
     val syntax: SyntaxColors,
-)
+) {
+    /** 押したコードの名前と同じ名前の、背景の色。黄色は [mark] だけに使うため、リンクの色を薄く塗る */
+    val nameBackground: Color get() = accent.copy(alpha = NAME_ALPHA)
+
+    private companion object {
+        const val NAME_ALPHA = 0.23f
+    }
+}
 
 internal val DarkOctavoColors =
     OctavoColors(

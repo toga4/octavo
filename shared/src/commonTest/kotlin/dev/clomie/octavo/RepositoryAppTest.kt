@@ -1,7 +1,9 @@
 package dev.clomie.octavo
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.jobsResponse
@@ -23,6 +26,8 @@ import dev.clomie.octavo.feature.diff.commitResponse
 import dev.clomie.octavo.feature.file.BlameSample
 import dev.clomie.octavo.feature.file.blameResponse
 import dev.clomie.octavo.feature.file.blamedCommitNode
+import dev.clomie.octavo.feature.file.usageFilesResponse
+import dev.clomie.octavo.feature.file.usageSearchResponse
 import dev.clomie.octavo.feature.history.historyNode
 import dev.clomie.octavo.feature.history.historyResponse
 import dev.clomie.octavo.feature.issue.issueResponse
@@ -193,6 +198,38 @@ abstract class RepositoryAppTest {
             onNodeWithContentDescription("戻る").performClick()
 
             waitForOne(hasText("abc1234 の題名"))
+        }
+
+    /** 名前を押して見つけた定義へ移り、戻ると、一覧を開いたままの元の画面に戻る */
+    @Test
+    fun opensDefinitionInOtherFile() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            request.url.encodedPath == "/search/code" -> usageSearchResponse("src/App.kt", "src/Row.kt")
+                            "file0" in body -> usageFilesResponse(""""// 幅\nfun width() = 1"""")
+                            "src/Row.kt" in body -> code(FILE.replace("a()", "// 幅\\nfun width() = 1"))
+                            "on Blob" in body -> code(FILE.replace("a()", "width()"))
+                            else -> REPOSITORY
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/blob/main/src/App.kt")
+
+            waitForOne(hasText("width()"))
+            onNodeWithText("width()", useUnmergedTree = true).performTouchInput { click(Offset(2f, center.y)) }
+            waitForOne(hasText("fun width() = 1"))
+            onNodeWithText("fun width() = 1").performClick()
+            waitForOne(hasText("Row.kt", substring = true) and hasText("src/", substring = true).not())
+            onNodeWithContentDescription("閉じる").assertDoesNotExist()
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasContentDescription("閉じる"))
         }
 
     /** 開いたフォルダーの履歴から、コミットの時点のフォルダーを開く */

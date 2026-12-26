@@ -8,6 +8,17 @@ private val CComment = "/*" to "*/"
 
 private fun words(vararg lines: String) = lines.flatMap { it.split(' ') }.toSet()
 
+/** [words] のどれかの直後に、名前を書いて定義する */
+private fun after(words: String) = DefinitionRule("""\b(?:${words.replace(' ', '|')})\s+""")
+
+/** `型 名前(` と `型 名前 =` のように、型の直後に名前を書いて定義する */
+private val AfterType =
+    DefinitionRule(
+        before = """([\w>\]]+)[*&?\s]*[*&?\s](?:\w+::)*""",
+        after = """\s*(?:\(|=[^=]|;)""",
+        notTypes = words("await case delete else goto in new not return throw typeof yield"),
+    )
+
 private val Kotlin =
     Syntax(
         keywords =
@@ -21,6 +32,14 @@ private val Kotlin =
         lineComments = listOf("//"),
         blockComment = CComment,
         multilineQuotes = listOf("\"\"\""),
+        definitions =
+            listOf(
+                DefinitionRule(
+                    """\b(?:class|fun|interface|object|typealias|val|var)\s+(?:<.*>\s*)?(?:(?:[\w.?]|<[^()=]*>)+\.)?""",
+                    // 拡張関数の対象の型は、定義ではない
+                    after = """(?!(?:<[^()=]*>)?\??\.)""",
+                ),
+            ),
     )
 
 private val Java =
@@ -35,6 +54,11 @@ private val Java =
         lineComments = listOf("//"),
         blockComment = CComment,
         multilineQuotes = listOf("\"\"\""),
+        definitions =
+            listOf(
+                after("class enum interface record"),
+                AfterType,
+            ),
     )
 
 private val Go =
@@ -48,6 +72,15 @@ private val Go =
         lineComments = listOf("//"),
         blockComment = CComment,
         multilineQuotes = listOf("`"),
+        definitions =
+            listOf(
+                after("const type var"),
+                DefinitionRule("""\bfunc\s+(?:\([^)]*\)\s*)?"""),
+                // `名前 := 値`
+                DefinitionRule("", after = """(?:\s*,\s*\w+)*\s*:="""),
+                // 構造体の項目のように、行の初めに名前と型だけを書く
+                DefinitionRule("""^\s+""", after = """\s+[\w*\[\].]+(?:\s+`.*)?\s*(?://.*)?$"""),
+            ),
     )
 
 private val TypeScript =
@@ -63,6 +96,15 @@ private val TypeScript =
         lineComments = listOf("//"),
         blockComment = CComment,
         multilineQuotes = listOf("`"),
+        definitions =
+            listOf(
+                after("class const enum function interface let namespace type var"),
+                // クラスのメソッド
+                DefinitionRule(
+                    """^\s*(?:(?:async|get|override|private|protected|public|readonly|set|static)\s+)*""",
+                    after = """\s*(?:<.*>)?\(.*\)\s*(?::[^=]*)?\{\s*$""",
+                ),
+            ),
     )
 
 private val Rust =
@@ -77,6 +119,12 @@ private val Rust =
         blockComment = CComment,
         // ライフタイム ('a) を文字列として読まない
         quotes = listOf("\""),
+        definitions =
+            listOf(
+                after("const enum fn mod mut static struct trait type union"),
+                DefinitionRule("""\blet\s+"""),
+                DefinitionRule("""\bmacro_rules!\s+"""),
+            ),
     )
 
 private val Swift =
@@ -91,6 +139,10 @@ private val Swift =
         lineComments = listOf("//"),
         blockComment = CComment,
         multilineQuotes = listOf("\"\"\""),
+        definitions =
+            listOf(
+                after("actor associatedtype case class enum func let protocol struct typealias var"),
+            ),
     )
 
 private val CFamily =
@@ -105,6 +157,12 @@ private val CFamily =
             ),
         lineComments = listOf("//"),
         blockComment = CComment,
+        definitions =
+            listOf(
+                after("class enum function interface namespace struct union"),
+                DefinitionRule("""^\s*#\s*define\s+"""),
+                AfterType,
+            ),
     )
 
 private val Python =
@@ -116,6 +174,12 @@ private val Python =
             ),
         lineComments = listOf("#"),
         multilineQuotes = listOf("\"\"\"", "'''"),
+        definitions =
+            listOf(
+                after("class def"),
+                // モジュールの変数
+                DefinitionRule("^", after = """\s*(?::[^=]+)?=[^=]"""),
+            ),
     )
 
 private val Ruby =
@@ -126,6 +190,11 @@ private val Ruby =
                 "private raise redo rescue retry return self super then true unless until when while yield",
             ),
         lineComments = listOf("#"),
+        definitions =
+            listOf(
+                after("class module"),
+                DefinitionRule("""\bdef\s+(?:self\.)?"""),
+            ),
     )
 
 private val Shell =
@@ -137,6 +206,12 @@ private val Shell =
             ),
         lineComments = listOf("#"),
         plain = setOf(Type),
+        definitions =
+            listOf(
+                after("function"),
+                DefinitionRule("""^\s*""", after = """\s*\(\)"""),
+                DefinitionRule("""^\s*(?:(?:export|local|readonly)\s+)?""", after = "="),
+            ),
     )
 
 private val Yaml =
@@ -168,6 +243,14 @@ private val Sql =
         blockComment = CComment,
         plain = setOf(Type),
         ignoresCase = true,
+        definitions =
+            listOf(
+                DefinitionRule(
+                    """\bcreate\b.*\b(?:function|index|procedure|table|type|view)\s+(?:if\s+not\s+exists\s+)?(?:\w+\.)*""",
+                    after = """(?!\.)""",
+                    option = setOf(RegexOption.IGNORE_CASE),
+                ),
+            ),
     )
 
 private val GraphQl =
@@ -179,6 +262,10 @@ private val GraphQl =
             ),
         lineComments = listOf("#"),
         multilineQuotes = listOf("\"\"\""),
+        definitions =
+            listOf(
+                after("enum fragment input interface mutation query scalar subscription type union"),
+            ),
     )
 
 private val Protobuf =
@@ -190,6 +277,10 @@ private val Protobuf =
             ),
         lineComments = listOf("//"),
         blockComment = CComment,
+        definitions =
+            listOf(
+                after("enum message rpc service"),
+            ),
     )
 
 private val Css =

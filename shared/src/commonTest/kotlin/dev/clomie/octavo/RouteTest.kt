@@ -57,7 +57,7 @@ class RouteTest {
             Route.Job(JobRef(run, 7)),
             Route.File(CodePlace(run.repository, "main", "src/a.kt")),
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), "c0ffee", LineRange(1, 3)),
-            Route.File(CodePlace(run.repository, "main", "src/a.kt"), isBlame = true, line = 3),
+            Route.File(CodePlace(run.repository, "main", "src/a.kt"), isBlame = true, line = 3, name = "load"),
             Route.Profile("hana-k"),
             Route.Profile("hana-k", ProfileTab.Stars),
             Route.People("hana-k", PeopleGroup.Followers),
