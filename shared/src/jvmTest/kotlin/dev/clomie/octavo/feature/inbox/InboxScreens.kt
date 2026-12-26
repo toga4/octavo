@@ -9,11 +9,15 @@ import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.timeline.ActivityKind
+import dev.clomie.octavo.core.timeline.Change
+import dev.clomie.octavo.core.timeline.LatestEvent
 import dev.clomie.octavo.renderScreen
 import kotlin.math.sign
 import kotlin.test.Test
@@ -114,6 +118,9 @@ class InboxScreens {
             repository: RepositoryRef = RepositoryRef("nagi", "web"),
         ) = InboxItem("$id", InboxSubject(repository, kind, title, id.toLong(), ""), reason, isUnread, NOW - age)
 
+        val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
+        val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
+
         fun pull(state: PullState) = SubjectDetail({ StateLook(state.name, state.glyph, state.color(it)) })
 
         val state =
@@ -142,6 +149,7 @@ class InboxScreens {
                             RepositoryRef("nagi", "a-very-long-repository-name-that-does-not-fit-in-the-row"),
                         ),
                         item(6, SubjectKind.Pull, "測り直す回数を減らす", "author", 3.days),
+                        item(7, SubjectKind.Pull, "文字の幅を覚えておく", "subscribed", 4.days),
                     ),
                 ),
                 details =
@@ -150,6 +158,17 @@ class InboxScreens {
                         "2" to pull(PullState.Draft),
                         "3" to SubjectDetail(IssueStatus.of("CLOSED", "COMPLETED")::look),
                         "6" to pull(PullState.Merged),
+                        "7" to pull(PullState.Open),
+                    ),
+                latest =
+                    mapOf(
+                        "1" to
+                            LatestEvent(ren, Change(ActivityKind.ReviewRequested, people = listOf(hana)), text = null),
+                        "2" to
+                            LatestEvent(hana, null, "区切りの無い長い単語は、途中で折り返しますか? 画面の幅を超えると、右端が見えなくなります。"),
+                        "3" to LatestEvent(ren, Change(ActivityKind.Completed), text = null),
+                        "6" to LatestEvent(ren, Change(ActivityKind.Approved), "良さそうです"),
+                        "7" to LatestEvent(ren, Change(ActivityKind.Commit, value = "幅が変わったときだけ測り直す"), text = null),
                     ),
             )
     }

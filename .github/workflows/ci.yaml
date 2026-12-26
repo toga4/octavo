@@ -30,6 +30,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      # PR のラベルを読む
+      pull-requests: read
     outputs:
       needs-smoke: ${{ steps.changes.outputs.needs-smoke }}
     steps:
@@ -38,14 +42,18 @@ jobs:
           persist-credentials: false
           # PR で変えたファイルを、マージ先と比べて調べる
           fetch-depth: 2
-      # 端末でしか分からない誤りを、マージした後に見つけると、版を作れなくなる
+      # 端末でしか分からない誤りを、マージした後に見つけると、版を作れなくなる。
+      # ラベルを付けて PR を作ると、GitHub はラベルの無い時点の CI だけを残すことがあるため、ラベルは今のものを読む
       - id: changes
         if: github.event_name == 'pull_request'
         run: |
-          if git diff --name-only HEAD^1 | grep -E "$NEEDS_SMOKE"; then
+          labels=$(gh pr view "$PULL" --json labels --jq '.labels[].name')
+          if grep --line-regexp smoke <<<"$labels" || git diff --name-only HEAD^1 | grep -E "$NEEDS_SMOKE"; then
             echo "needs-smoke=true" >> "$GITHUB_OUTPUT"
           fi
         env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
           NEEDS_SMOKE: AndroidManifest\.xml$|/androidDeviceTest/|^\.github/(scripts/smoke\.sh|workflows/ci\.yaml)$|^gradle/libs\.versions\.toml$|^config/npm/
       - uses: actions/setup-java@v6.3.0
         with:
@@ -166,8 +174,7 @@ jobs:
   smoke:
     if: >-
       github.event_name == 'push' ||
-      needs.build.outputs.needs-smoke == 'true' ||
-      contains(github.event.pull_request.labels.*.name, 'smoke')
+      needs.build.outputs.needs-smoke == 'true'
     needs:
       - build
     runs-on: ubuntu-latest

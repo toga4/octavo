@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.timeline
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -63,6 +64,10 @@ internal class ActivityNode(
     val beforeFieldValue: String? = null,
     val deployment: DeploymentNode? = null,
     val comment: PostNode? = null,
+    /** コメントかレビューの文。[LatestApi] だけが読む */
+    val text: String? = null,
+    /** レビューに含むコードへのコメント。[LatestApi] だけが読む */
+    val remarks: Nodes<RemarkNode>? = null,
 ) {
     val at: Instant? get() = createdAt ?: commit?.committedDate
 
@@ -70,6 +75,11 @@ internal class ActivityNode(
 
     /** 出来事が指す、別の PR と Issue。つながりでは、開いている PR や Issue 自身も含む */
     val items: List<ItemNode> get() = listOfNotNull(item, source, subject, duplicateOf, closer)
+
+    @Serializable
+    class RemarkNode(
+        val text: String,
+    )
 
     @Serializable
     class CommitNode(
