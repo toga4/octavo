@@ -7,9 +7,9 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownBlock.Paragraph
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.test.runTest
@@ -92,7 +92,7 @@ class CommitApiTest {
     private fun textOf(blocks: List<MarkdownBlock>) = (blocks.single() as Paragraph).text.joinToString("") { it.text }
 
     private suspend fun detail(response: String): CommitDetail? {
-        val session = Session(FakeTokenStore("token-1")).apply { restore() }
+        val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
         return CommitApi(GitHubClient(testEngine { respond(response) }, session)).detail(octavo, "abc1234")
     }
 }

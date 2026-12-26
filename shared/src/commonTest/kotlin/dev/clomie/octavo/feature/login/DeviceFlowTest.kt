@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.login
 
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.OAuthClient
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import io.ktor.client.engine.mock.respond
@@ -25,7 +26,7 @@ class DeviceFlowTest {
         runTest {
             val engine = testEngine { respond(CODE) }
 
-            val code = DeviceFlow(engine, "client-1").requestCode()
+            val code = DeviceFlow(OAuthClient(engine, "client-1")).requestCode()
 
             val request = engine.requestHistory.single()
             val form = assertIs<FormDataContent>(request.body).formData
@@ -42,10 +43,12 @@ class DeviceFlowTest {
                 await(
                     { respond("""{"error":"authorization_pending"}""") },
                     { respond("""{"error":"slow_down","interval":10}""") },
-                    { respond("""{"access_token":"token-1","token_type":"bearer","scope":"repo"}""") },
+                    { respond("""{"access_token":"token-1","expires_in":28800,"refresh_token":"refresh-1"}""") },
                 )
 
-            assertEquals("token-1", assertIs<DeviceFlow.Answer.Approved>(answer).token)
+            val credentials = assertIs<DeviceFlow.Answer.Approved>(answer).credentials
+            assertEquals("token-1", credentials.token)
+            assertEquals("refresh-1", credentials.refreshToken)
             assertEquals((5 + 5 + 10) * 1000L, currentTime)
         }
 
@@ -94,7 +97,7 @@ class DeviceFlowTest {
                 if (request.url.encodedPath == "/login/device/code") respond(CODE) else handlers.removeFirst()(request)
             }
         engine.config.dispatcher = StandardTestDispatcher(testScheduler)
-        val flow = DeviceFlow(engine, "client-1")
+        val flow = DeviceFlow(OAuthClient(engine, "client-1"))
         return flow.awaitAnswer(flow.requestCode())
     }
 

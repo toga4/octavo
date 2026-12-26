@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.github
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.status
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.MockEngine
@@ -14,6 +15,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runCurrent
@@ -34,7 +37,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class GitHubClientTest {
     private val store = FakeTokenStore("token-1")
-    private val session = Session(store)
+    private val session = fakeSession(store)
 
     @Test
     fun sendsQueryAsSignedInUser() =
@@ -111,6 +114,40 @@ class GitHubClientTest {
             }
         }
 
+    /** 権限が足りないと、GitHub は `data` を返さない。許可を足してもらってから、同じ変更を送り直す */
+    @Test
+    fun sendsMutationAgainAfterAddingScopes() =
+        runTest {
+            val engine =
+                engine { request ->
+                    val sent = request.headers[HttpHeaders.Authorization]
+                    respond(if (sent == "Bearer token-2") """{"data": {"followUser": {}}}""" else MISSING_SCOPE)
+                }
+            val client = client(engine)
+
+            val change = async { client.mutate("followUser") { put("userId", "U_1") } }
+            session.state.first { it is Session.State.SignedIn && it.needsScopes }
+            session.signIn(Credentials("token-2"))
+            change.await()
+
+            assertEquals(2, engine.requestHistory.size)
+        }
+
+    /** 許可を足さなければ、送り直さずに失敗にする */
+    @Test
+    fun failsMutationWithoutNewScopes() =
+        runTest {
+            val engine = engine { respond(MISSING_SCOPE) }
+            val client = client(engine)
+
+            val change = async { runCatching { client.mutate("followUser") { put("userId", "U_1") } } }
+            session.state.first { it is Session.State.SignedIn && it.needsScopes }
+            session.keepScopes()
+
+            assertIs<GitHubException.MissingScope>(change.await().exceptionOrNull())
+            assertEquals(1, engine.requestHistory.size)
+        }
+
     @Test
     fun signsOutWhenTokenIsRevoked() =
         runTest {
@@ -169,21 +206,81 @@ class GitHubClientTest {
             assertIs<Session.State.SignedIn>(session.state.value)
         }
 
+    /** 送っている間に別のトークンでログインしていたら、そのトークンで送り直す */
     @Test
-    fun keepsNewTokenWhenOldOneIsRevoked() =
+    fun usesNewTokenWhenOldOneIsRevoked() =
         runTest {
             val client =
                 client(
-                    engine {
-                        session.signIn("token-2")
-                        respond("""{"message":"Bad credentials"}""", HttpStatusCode.Unauthorized)
+                    engine { request ->
+                        val sent = request.headers[HttpHeaders.Authorization]
+                        if (sent == "Bearer token-2") return@engine respond(VIEWER)
+                        session.signIn(Credentials("token-2"))
+                        status(HttpStatusCode.Unauthorized, "Bad credentials")
                     },
                 )
 
-            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>(VIEWER_QUERY) }
+            assertEquals(
+                "toga4",
+                client
+                    .graphql<ViewerData>(VIEWER_QUERY)
+                    .complete()
+                    .viewer
+                    ?.login,
+            )
 
             assertEquals("token-2", assertIs<Session.State.SignedIn>(session.state.value).token)
-            assertEquals("token-2", store.token)
+            assertEquals("token-2", store.credentials?.token)
+        }
+
+    /** 期限が切れた後に開くと、いくつもの要求が同時に拒まれる。更新用のトークンは 1 回しか使えない */
+    @Test
+    fun renewsExpiredTokenOnce() =
+        runTest {
+            val refreshed = mutableListOf<String>()
+            val session =
+                Session(FakeTokenStore("""{"token":"token-1","refreshToken":"refresh-1"}""")) {
+                    refreshed += it
+                    delay(100)
+                    Credentials("token-2", "refresh-2")
+                }
+            session.restore()
+            val engine =
+                engine { request ->
+                    when (request.headers[HttpHeaders.Authorization]) {
+                        "Bearer token-2" -> respond(VIEWER)
+                        else -> status(HttpStatusCode.Unauthorized, "Bad credentials")
+                    }
+                }
+            val client = GitHubClient(engine, session)
+
+            val viewers =
+                List(3) {
+                    async {
+                        client
+                            .graphql<ViewerData>(VIEWER_QUERY)
+                            .complete()
+                            .viewer
+                            ?.login
+                    }
+                }
+
+            assertEquals(List(3) { "toga4" }, viewers.awaitAll())
+            assertEquals(listOf("refresh-1"), refreshed)
+            assertEquals(6, engine.requestHistory.size)
+        }
+
+    /** 更新用のトークンも使えなくなっていたら、ログインし直してもらう */
+    @Test
+    fun signsOutWhenTokenCannotBeRenewed() =
+        runTest {
+            val session = Session(FakeTokenStore("""{"token":"token-1","refreshToken":"refresh-1"}""")) { null }
+            session.restore()
+            val client = GitHubClient(engine { status(HttpStatusCode.Unauthorized, "Bad credentials") }, session)
+
+            assertFailsWith<GitHubException.SignedOut> { client.graphql<ViewerData>(VIEWER_QUERY) }
+
+            assertEquals(Session.State.SignedOut(SignOutCause.Rejected), session.state.value)
         }
 
     @Test
@@ -262,6 +359,9 @@ class GitHubClientTest {
 
     private companion object {
         const val VIEWER_QUERY = "{ viewer { login } }"
+        const val MISSING_SCOPE =
+            """{"errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
+        const val VIEWER = """{"data": {"viewer": {"login": "toga4"}}}"""
         const val REQUESTS = 12
         const val MAX_CONCURRENT = 5
     }

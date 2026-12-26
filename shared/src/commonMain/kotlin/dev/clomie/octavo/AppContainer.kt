@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
+import dev.clomie.octavo.core.github.OAuthClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.label.LabelApi
@@ -76,7 +77,8 @@ class AppContainer(
     /** 画面を止めないように、ファイルの読み書きを動かすスレッド */
     private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
-    val session = Session(platform.tokenStore)
+    private val oauth = OAuthClient(platform.httpEngine, OAUTH_CLIENT_ID)
+    val session = Session(platform.tokenStore, oauth::refresh)
     private val gitHub = GitHubClient(platform.httpEngine, session)
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
@@ -123,7 +125,7 @@ class AppContainer(
             FormulaRenderer(CoroutineScope(SupervisorJob()), platform::openScriptEngine),
             ReferenceStore(referenceApi),
         )
-    val deviceFlow = DeviceFlow(platform.httpEngine, OAUTH_CLIENT_ID)
+    val deviceFlow = DeviceFlow(oauth)
 
     val displaySettings = savedFile("display.json", DisplaySettings())
     val notes = savedFile("notes.json", Notes())

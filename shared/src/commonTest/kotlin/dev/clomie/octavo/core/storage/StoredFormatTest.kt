@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.storage
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.github.Credentials
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.RepositoryFilter
@@ -75,6 +76,15 @@ class StoredFormatTest {
                 notes,
             )
         }
+
+    /** トークンは、暗号化して保存する前の文字列を固定する。初めの版は、トークンだけを書いていた */
+    @Test
+    fun readsCredentialsWrittenByPreviousVersion() {
+        val expiring = Credentials.decode("""{"token":"gho_1","refreshToken":"ghr_1"}""")
+        assertEquals("gho_1" to "ghr_1", expiring.token to expiring.refreshToken)
+        val first = Credentials.decode("gho_1")
+        assertEquals("gho_1" to null, first.token to first.refreshToken)
+    }
 
     @Test
     fun readsDisplaySettingsWrittenByPreviousVersion() =

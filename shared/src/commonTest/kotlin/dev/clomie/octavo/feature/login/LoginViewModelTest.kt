@@ -2,7 +2,9 @@ package dev.clomie.octavo.feature.login
 
 import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.github.OAuthClient
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -16,7 +18,7 @@ import kotlin.test.assertNull
 
 class LoginViewModelTest : ViewModelTest() {
     private val store = FakeTokenStore()
-    private val session = Session(store)
+    private val session = fakeSession(store)
     private var codeStatus = HttpStatusCode.OK
     private var answer = """{"access_token":"token-1"}"""
 
@@ -27,7 +29,7 @@ class LoginViewModelTest : ViewModelTest() {
 
             assertEquals("ABCD-1234", viewModel.first<LoginUiState.Waiting>().userCode)
             session.state.first { it is Session.State.SignedIn }
-            assertEquals("token-1", store.token)
+            assertEquals("token-1", store.credentials?.token)
         }
 
     @Test
@@ -83,6 +85,6 @@ class LoginViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        return LoginViewModel(DeviceFlow(engine, "client-1"), session)
+        return LoginViewModel(DeviceFlow(OAuthClient(engine, "client-1")), session)
     }
 }

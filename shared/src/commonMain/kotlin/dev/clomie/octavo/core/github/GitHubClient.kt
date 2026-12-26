@@ -315,27 +315,29 @@ class GitHubClient(
     ): Reply {
         val signedIn = session.state.value as? Session.State.SignedIn ?: throw GitHubException.SignedOut()
 
-        suspend fun request(): Reply =
+        suspend fun request(token: String): Reply =
             permits.withPermit {
                 val response =
                     client.request {
                         this.method = method
                         url { appendPathSegments(path) }
                         header(HttpHeaders.Accept, JSON)
-                        bearerAuth(signedIn.token)
+                        bearerAuth(token)
                         configure()
                     }
                 Reply(response.status, response.headers, response.bodyAsBytes())
             }
         try {
-            val reply = request()
+            val token = signedIn.token
+            val reply = request(token)
             if (reply.status != HttpStatusCode.Unauthorized) return reply
-            if (http.rejects(signedIn.token)) {
-                session.expire(signedIn.token)
+            // GitHub は拒んだ要求を実行していないため、送り直しても、変更が二重にならない
+            session.renew(token)?.let { return request(it) }
+            if (http.rejects(token)) {
+                session.expire(token)
                 throw GitHubException.SignedOut()
             }
-            // GitHub は拒んだ要求を実行していないため、送り直しても、変更が二重にならない
-            return request()
+            return request(token)
         } catch (e: IOException) {
             throw GitHubException.Offline(e)
         }

@@ -3,8 +3,8 @@ package dev.clomie.octavo.core.download
 import dev.clomie.octavo.FakePlatform
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
-import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.status
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -104,7 +104,7 @@ class FileDownloaderTest {
         runTest {
             location = BLOB
             platform.downloadService.isBroken = true
-            val session = Session(platform.tokenStore)
+            val session = fakeSession(platform.tokenStore)
             session.restore()
             val downloader = FileDownloader(GitHubClient(platform.httpEngine, session), platform.downloadService, this)
 
@@ -133,7 +133,7 @@ class FileDownloaderTest {
         }
 
     private suspend fun TestScope.download(accept: String = GitHubClient.JSON): FileDownloader {
-        val session = Session(platform.tokenStore)
+        val session = fakeSession(platform.tokenStore)
         session.restore()
         val downloader = FileDownloader(GitHubClient(platform.httpEngine, session), platform.downloadService, this)
         downloader.download(FILE.copy(accept = accept))
