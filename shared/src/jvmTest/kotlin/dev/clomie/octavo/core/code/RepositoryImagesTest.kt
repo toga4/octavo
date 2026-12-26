@@ -72,6 +72,7 @@ class RepositoryImagesTest {
         )
         assertNull(RepositoryImages.placeOf("https://github.com/toga4/octavo/blob/main/a.png"))
         assertNull(RepositoryImages.placeOf("https://github.com/toga4/octavo/assets/1/a.png"))
+        assertNull(RepositoryImages.placeOf("https://github.com/toga4/octavo/raw/main/100%.png"))
     }
 
     private suspend fun load(

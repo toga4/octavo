@@ -90,6 +90,19 @@ class ArchitectureTest {
         assertTrue(CoilImage.containsMatchIn("import coil3.compose.rememberAsyncImagePainter"))
     }
 
+    /** Ktor の関数は、途中で切れた URL で例外を投げ、リンクを開いたときにアプリが落ちる。`decodeUrl` を使う */
+    @Test
+    fun decodesUrlsInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "UrlText.kt" }
+                .filter { "decodeURL" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =
@@ -149,6 +162,18 @@ class ArchitectureTest {
         assertTrue(DirectWait.containsMatchIn("wait" + "Until(timeoutMillis = 30_000) { isOpen }"))
         assertTrue(ShortWait.containsMatchIn("wait" + "UntilExactlyOneExists(hasText(\"a\"))"))
         assertTrue(ShortWait.containsMatchIn("wait" + "Until { isOpen }"))
+    }
+
+    /** アプリ全体を動かすテストでは、応答ごとに画面が変わる。待たずに確かめると、別の応答が先に届いたときに落ちる */
+    @Test
+    fun waitsForEveryAnswerInAppTests() {
+        val outside =
+            File("src/commonTest")
+                .walk()
+                .filter { it.name.endsWith("AppTest.kt") && ".assertExists()" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
     }
 
     /** `MockEngine` をそのまま作ると、別のスレッドで応答し、テストが残す記録が消えることがある。`testEngine` を使う */

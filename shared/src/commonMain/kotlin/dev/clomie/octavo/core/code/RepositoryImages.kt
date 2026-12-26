@@ -11,9 +11,9 @@ import coil3.request.Options
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.decodeUrl
 import dev.clomie.octavo.core.github.fileBytes
 import dev.clomie.octavo.core.github.optional
-import io.ktor.http.decodeURLPart
 import okio.Buffer
 import okio.ByteString.Companion.encodeUtf8
 import okio.ByteString.Companion.toByteString
@@ -62,7 +62,7 @@ class RepositoryImages(
         /** [url] がリポジトリの中のファイルを指していれば、その場所 */
         internal fun placeOf(url: String): CodePlace? {
             val (owner, name, raw, blob) = ImageUrl.matchEntire(url)?.destructured ?: return null
-            val place = (raw + blob).decodeURLPart()
+            val place = (raw + blob).decodeUrl() ?: return null
             val path = place.substringAfter('/', "").ifEmpty { return null }
             return CodePlace(RepositoryRef(owner, name), place.substringBefore('/'), path)
         }

@@ -6,17 +6,20 @@ import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.StateLook
 
 /** GitHub Actions の実行・ジョブ・ステップの状態 */
-enum class RunState {
+enum class RunState(
+    /** GitHub が実行の一覧を絞るときの名前 */
+    internal val key: String,
+) {
     /** 動かすマシンか、前のジョブを待っている */
-    Queued,
-    Running,
+    Queued("queued"),
+    Running("in_progress"),
 
     /** 人の承認を待っている */
-    Waiting,
-    Passed,
-    Failed,
-    Cancelled,
-    Skipped,
+    Waiting("waiting"),
+    Passed("success"),
+    Failed("failure"),
+    Cancelled("cancelled"),
+    Skipped("skipped"),
     ;
 
     /** 時間が経つか、人が承認すると変わる */

@@ -277,7 +277,7 @@ abstract class AppTest {
             waitForOne(hasText("コピー 2"))
             onNodeWithText("コピー 2").performClick()
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
-            onNodeWithContentDescription("コピーした").assertExists()
+            waitForOne(hasContentDescription("コピーした"))
 
             onNodeWithContentDescription("Checks の失敗も含める").performClick()
             onNodeWithContentDescription("コピーした").assertDoesNotExist()
@@ -286,7 +286,7 @@ abstract class AppTest {
             onNodeWithContentDescription("閉じて差分に戻る").performClick()
             // コピーしたコメントは数えないが、差分には残す
             waitForOne(hasText("コメント"))
-            onNodeWithText("名前で保存して。").assertExists()
+            waitForOne(hasText("名前で保存して。"))
         }
 
     @Test
@@ -615,7 +615,7 @@ abstract class AppTest {
             onNodeWithContentDescription("題名").performTextInput("色が遅れる")
             onNodeWithContentDescription("Issue を作る").performClick()
             waitForOne(hasText("In progress"))
-            onNodeWithText("色が遅れる").assertExists()
+            waitForOne(hasText("色が遅れる"))
 
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasContentDescription("PR"))

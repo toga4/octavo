@@ -503,7 +503,7 @@ abstract class RepositoryAppTest {
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/releases")
             waitForOne(hasText("v0.1.200"))
-            onNodeWithText("octavo.apk").assertExists()
+            waitForOne(hasText("octavo.apk"))
 
             onNodeWithText("v0.1.200").performClick()
             waitForOne(hasText("ファイル"))

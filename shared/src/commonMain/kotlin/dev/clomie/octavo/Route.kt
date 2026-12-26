@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -150,6 +151,8 @@ sealed interface Route : NavKey {
         val tab: RepositoryTab = RepositoryTab.Code,
         /** コードのタブで初めに見せる場所。null なら、既定のブランチの根 */
         val target: CodePlace? = null,
+        /** Actions のタブの一覧を、初めに絞る条件 */
+        val runs: RunQuery = RunQuery(),
     ) : InRepository
 
     /** リポジトリの中の 1 つのファイル */

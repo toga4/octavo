@@ -55,7 +55,7 @@ class RunsApi(
         filter: RunFilter,
         page: Int,
     ): ListPage<RunItem> {
-        val place = filter.workflow?.let { listOf("workflows", "${it.id}") }.orEmpty() + "runs"
+        val place = filter.workflow?.let { listOf("workflows", it.id?.toString() ?: it.file) }.orEmpty() + "runs"
         val paging =
             mapOf(
                 "per_page" to "${PagedReader.PAGE_SIZE}",
