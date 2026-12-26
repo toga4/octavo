@@ -133,33 +133,11 @@ class DiffScreens {
         renderScreen("diff-new-commit") {
             Screen(
                 state.copy(headCommit = "head-1"),
-                TalkUiState(state.ref)
+                TalkUiState(DiffSamples.ref)
                     .show(TalkList("head-1", TalkSamples.inDiff.filterNot { it.id == "gap" }))
                     .show(TalkList("head-2", TalkSamples.inDiff.filterNot { it.id == "outdated" })),
             )
         }
-
-    /** 1 つのコミットの差分。確認済みの印とコメントを付けない */
-    @Test
-    fun commit() = render("diff-commit", commitState())
-
-    @Test
-    fun commitFiles() =
-        renderScreen("diff-commit-files") {
-            DiffFilesPanel(
-                state = DiffSamples.state(DiffSamples.tree).copy(commit = SHA),
-                treeState = rememberFileTreeState(),
-                onSelect = {},
-                onToggleView = {},
-                onClose = {},
-            )
-        }
-
-    /** 変えたファイルの無い、マージのコミット */
-    @Test
-    fun emptyCommit() = render("diff-commit-empty", commitState().copy(files = emptyList(), headCommit = SHA))
-
-    private fun commitState() = state.copy(commit = SHA, title = "行の色とタップの処理を切り出す", isMine = null)
 
     /** ほかの人の PR では、コピーの代わりにレビューを出す */
     @Test
@@ -281,8 +259,6 @@ class DiffScreens {
             )
 
     private companion object {
-        const val SHA = "7be20d1c93f5a81d0e6b47be20d1c93f5a81d0e6"
-
         /** 長押しと見なす時間 (400 ms) より長い */
         const val LONG_PRESS_MILLIS = 640L
 
@@ -309,12 +285,12 @@ class DiffScreens {
         darkTheme: Boolean = true,
         talks: List<Talk> = emptyList(),
         interact: Stage.() -> Unit = {},
-    ) = renderScreen(name, darkTheme, interact) { Screen(state, TalkUiState(state.ref, talks)) }
+    ) = renderScreen(name, darkTheme, interact) { Screen(state, TalkUiState(DiffSamples.ref, talks)) }
 
     @Composable
     private fun Screen(
         state: DiffUiState,
-        talks: TalkUiState = TalkUiState(state.ref, emptyList()),
+        talks: TalkUiState = TalkUiState(DiffSamples.ref, emptyList()),
     ) = DiffScreen(
         state,
         talks,

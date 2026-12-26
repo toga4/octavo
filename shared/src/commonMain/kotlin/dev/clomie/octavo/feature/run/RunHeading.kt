@@ -65,10 +65,7 @@ internal fun RunHeading(
             colors.subtle,
             run.sha.shortCommit(),
             run.branch.orEmpty(),
-            onClick = {
-                val url = "https://github.com/${run.ref.repository}/commit/${run.sha}"
-                onOpen(pull?.let { RunPage.Commit(it.ref, run.sha) } ?: RunPage.Web(url))
-            },
+            onClick = { onOpen(RunPage.Commit(run.ref.repository, run.sha)) },
             style = type.code(12.sp),
         )
     }

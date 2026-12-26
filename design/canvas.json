@@ -745,6 +745,14 @@
    "h": 915,
    "title": "通知の一覧",
    "is_interactive": true
+  },
+  "Commit.dc.html": {
+   "x": 10332,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "1 つのコミット",
+   "is_interactive": true
   }
  },
  "order": [
@@ -826,6 +834,7 @@
   "RepoRefs.dc.html",
   "File.dc.html",
   "FileDocument.dc.html",
+  "Commit.dc.html",
   "Profile.dc.html",
   "ProfileOwn.dc.html",
   "ProfileOrganization.dc.html",
@@ -889,7 +898,7 @@
    "y": 10940,
    "text": "リポジトリ",
    "kind": "title1",
-   "maxW": 10252
+   "maxW": 10744
   },
   "row10": {
    "x": 0,

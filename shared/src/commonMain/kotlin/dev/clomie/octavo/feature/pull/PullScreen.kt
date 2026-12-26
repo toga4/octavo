@@ -198,7 +198,7 @@ private fun Content(
             PullStateBadge(pull, state.progress.isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
         }
         BranchLine(pull, onCopy)
-        ChecksLine(pull, onClick = onOpenChecks)
+        PullChecksLine(pull, onClick = onOpenChecks)
         HorizontalDivider(color = OctavoTheme.colors.line)
         PeopleLine(
             pull = pull,

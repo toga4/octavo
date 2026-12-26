@@ -8,6 +8,7 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.actions.jobResponse
@@ -17,6 +18,8 @@ import dev.clomie.octavo.core.release.ASSETS
 import dev.clomie.octavo.core.release.releaseNode
 import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.core.release.releasesResponse
+import dev.clomie.octavo.feature.diff.commitFilesResponse
+import dev.clomie.octavo.feature.diff.commitResponse
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.issues.issueStatusesResponse
@@ -156,6 +159,37 @@ abstract class RepositoryAppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("App.kt"))
+        }
+
+    /** リンクからコミットを開き、親のコミットへ移って戻る */
+    @Test
+    fun opensCommitLink() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            path.endsWith("/commits/0123456789") -> commitFilesResponse("0123456789", "前の変更")
+                            path.endsWith("/commits/abc1234") -> commitFilesResponse("abc1234", "行の色を切り出す")
+                            "messageBodyHTML" in body -> commitResponse(message = "色を決める所を分ける。")
+                            else -> """{"data": {"repository": {"object": null}}}"""
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/commit/abc1234")
+            waitForOne(hasText("色を決める所を分ける。"))
+
+            onNodeWithText("前の変更").performScrollTo().performClick()
+            waitForOne(hasText("0123456"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("行の色を切り出す"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
+
+            assertEquals(listOf("https://github.com/toga4/octavo/commit/abc1234"), platform.opened)
         }
 
     @Test

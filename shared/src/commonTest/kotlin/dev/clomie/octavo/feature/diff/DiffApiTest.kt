@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
@@ -157,16 +158,24 @@ class DiffApiTest {
                 testEngine { request ->
                     val body = request.body.toByteArray().decodeToString()
                     requests += request.url.encodedPathAndQuery + body
-                    if ("isGenerated" in body) {
-                        respond(
-                            """{"data": {"repository": {"object": {"f0": {"isGenerated": ${"parent" in body}}}}}}""",
-                        )
-                    } else {
-                        respond(commitPage(PATCHES.slice(listOf(0, 2))))
-                    }
+                    respond(
+                        when {
+                            "isGenerated" in body -> {
+                                """{"data": {"repository": {"object": {"f0": {"isGenerated": ${"parent" in body}}}}}}"""
+                            }
+
+                            "messageBodyHTML" in body -> {
+                                commitResponse()
+                            }
+
+                            else -> {
+                                commitPage(PATCHES.slice(listOf(0, 2)))
+                            }
+                        },
+                    )
                 }
 
-            val diff = DiffApi(GitHubClient(engine, session())).load(ref, "abc1234")
+            val diff = DiffApi(GitHubClient(engine, session())).load(ref.repository, "abc1234")
 
             assertEquals("行の色を切り出す", diff.title)
             assertEquals("abc1234567", diff.headCommit)
@@ -175,7 +184,26 @@ class DiffApiTest {
                 listOf("src/Line.kt" to FileKind.Source, "api/Client.kt" to FileKind.Generated),
                 diff.files.map { it.path to it.kind },
             )
-            assertEquals("/repos/toga4/octavo/commits/abc1234?per_page=100&page=1", requests.first())
+            assertEquals("hana-k", diff.commit?.author?.name)
+            assertContains(requests, "/repos/toga4/octavo/commits/abc1234?per_page=100&page=1")
+        }
+
+    /** 見出しに見せることを GitHub が返せなくても、差分は見せる */
+    @Test
+    fun readsCommitWithoutDetail() =
+        runTest {
+            val engine =
+                testEngine { request ->
+                    when {
+                        "/commits/" in request.url.encodedPath -> respond(commitPage(PATCHES.take(1)))
+                        else -> respond("""{"data": {"repository": null}, "errors": [{"message": "読めない"}]}""")
+                    }
+                }
+
+            val diff = DiffApi(GitHubClient(engine, session())).load(ref.repository, "abc1234")
+
+            assertNull(diff.commit)
+            assertEquals(listOf("src/Line.kt"), diff.files.map { it.path })
         }
 
     @Test
@@ -191,21 +219,20 @@ class DiffApiTest {
                     }
                 }
 
-            val diff = DiffApi(GitHubClient(engine, session())).load(ref, "abc1234")
+            val diff = DiffApi(GitHubClient(engine, session())).load(ref.repository, "abc1234")
 
             assertEquals(paths, diff.files.map { it.path })
         }
 
     private fun commitPage(files: List<String>) =
-        """{"sha": "abc1234567", "node_id": "commit-1", "commit": {"message": "行の色を切り出す\n\n理由"},
-            "parents": [{"sha": "parent"}], "files": [${files.joinToString()}]}"""
+        commitFilesResponse("abc1234567", "行の色を切り出す\\n\\n理由", *files.toTypedArray())
 
     @Test
     fun readsLinesOfFile() =
         runTest {
             val engine = testEngine { respond("a\r\nb\n\n") }
 
-            val lines = DiffApi(GitHubClient(engine, session())).lines(ref, "abc", "src/a file.kt")
+            val lines = DiffApi(GitHubClient(engine, session())).lines(ref.repository, "abc", "src/a file.kt")
 
             assertEquals(listOf("a", "b", ""), lines)
             assertEquals(

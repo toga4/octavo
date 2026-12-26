@@ -1,0 +1,71 @@
+package dev.clomie.octavo
+
+import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.feature.diff.CommitPage
+import dev.clomie.octavo.feature.diff.CommitRoute
+import dev.clomie.octavo.feature.diff.DiffSubject
+import dev.clomie.octavo.feature.diff.DiffViewModel
+import dev.clomie.octavo.feature.diff.NoteTools
+import dev.clomie.octavo.feature.repository.RepositoryTab
+
+/** PR のコミットの一覧から開く、1 つのコミットの画面 */
+@Composable
+internal fun CommitEntry(
+    route: Route.Commit,
+    container: AppContainer,
+    navigator: Navigator,
+) = CommitEntry(
+    DiffSubject.Commit(route.ref.repository, route.sha, route.ref),
+    route.target,
+    container,
+    navigator,
+)
+
+/** リポジトリの 1 つのコミットの画面 */
+@Composable
+internal fun CommitEntry(
+    route: Route.RepositoryCommit,
+    container: AppContainer,
+    navigator: Navigator,
+) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), target = null, container, navigator)
+
+@Composable
+private fun CommitEntry(
+    subject: DiffSubject.Commit,
+    target: DiffPosition?,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    CommitRoute(
+        viewModel = diffViewModel(subject, target, container),
+        onBack = navigator::back,
+        onOpen = { page ->
+            when (page) {
+                CommitPage.Repository -> navigator.openRepository(subject.repository, RepositoryTab.Code)
+                is CommitPage.Pull -> navigator.open(page.ref)
+                is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(subject.repository, page.sha))
+            }
+        },
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
+    )
+}
+
+/** [target] は、差分を初めて読んだときに移る場所 */
+@Composable
+internal fun diffViewModel(
+    subject: DiffSubject,
+    target: DiffPosition?,
+    container: AppContainer,
+) = viewModel {
+    DiffViewModel(
+        subject,
+        container.diffApi,
+        container.displaySettings,
+        NoteTools(container.notes, container.checksApi, container.peopleApi),
+        initialTarget = target,
+    )
+}

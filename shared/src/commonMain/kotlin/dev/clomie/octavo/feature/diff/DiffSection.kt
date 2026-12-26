@@ -13,6 +13,12 @@ internal sealed interface DiffSection {
     val itemCount: Int
     val isOpen: Boolean
 
+    /** コミットの題名などの見出し */
+    data object Commit : DiffSection {
+        override val itemCount get() = 1
+        override val isOpen get() = true
+    }
+
     /** テストや生成ファイルを分ける見出し */
     data class Kind(
         val kind: FileKind,
@@ -71,6 +77,7 @@ internal fun DiffUiState.sections(talks: List<Talk>?): List<DiffSection> =
         val shownNotes = if (isMine == false && talks != null) notes.unhanded() else notes
         val notesByPath = shownNotes.groupBy { it.path }
         val talksByPath = talks.orEmpty().groupBy { it.place?.position?.path }
+        if (subject is DiffSubject.Commit && headCommit.isNotEmpty()) add(DiffSection.Commit)
         for (kind in FileKind.entries) {
             val found = files.filter { it.file.kind == kind }
             if (found.isEmpty()) continue

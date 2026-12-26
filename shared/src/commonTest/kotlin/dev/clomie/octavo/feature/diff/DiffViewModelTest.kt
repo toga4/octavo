@@ -68,7 +68,7 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals(setOf(FileKind.Source), state.openKinds)
         }
 
-    /** 途中のコミットの差分には、行番号の違う PR 全体へのコメントを見せない */
+    /** 途中のコミットの差分には、行番号の違う PR 全体へのコメントを見せず、行を押しても選ばない */
     @Test
     fun showsCommitWithoutNotes() =
         runTest {
@@ -76,13 +76,22 @@ class DiffViewModelTest : ViewModelTest() {
                 it.add(ref, "head", "src/Line.kt", NoteAnchor(DiffSide.After, 50, 50, listOf("line 50")), "直して")
             }
 
-            val state = viewModel(listOf("src/Line.kt"), commit = "abc1234").loaded()
+            val viewModel =
+                viewModel(listOf("src/Line.kt"), DiffSubject.Commit(ref.repository, sha = "abc1234", pull = ref))
+            val state = viewModel.loaded()
+            val row =
+                state.files
+                    .single()
+                    .content.rows
+                    .firstNotNullOf { it as? DiffRow.Line }
+            viewModel.perform(NoteAction.SelectLine("src/Line.kt", row))
 
             assertEquals("行の色を切り出す", state.title)
-            assertEquals(emptyList(), state.notes)
+            assertEquals(emptyList(), viewModel.state.value.notes)
+            assertNull(viewModel.state.value.selection)
             assertFalse(state.canMark)
             assertEquals("1", state.viewedCount)
-            assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.url)
+            assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.subject.url)
         }
 
     @Test
@@ -461,7 +470,7 @@ class DiffViewModelTest : ViewModelTest() {
 
     private suspend fun TestScope.viewModel(
         paths: List<String>,
-        commit: String? = null,
+        subject: DiffSubject = DiffSubject.Pull(ref),
     ): DiffViewModel {
         val engine =
             testEngine { request ->
@@ -484,7 +493,7 @@ class DiffViewModelTest : ViewModelTest() {
 
                     "/commits/" in request.url.encodedPath -> {
                         respond(
-                            """{"sha": "$commit", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
+                            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
                                 "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}""",
                         )
                     }
@@ -515,13 +524,14 @@ class DiffViewModelTest : ViewModelTest() {
         val session = Session(FakeTokenStore("token-1")).apply { restore() }
         val gitHub = GitHubClient(engine, session)
         return DiffViewModel(
-            ref,
+            subject,
             DiffApi(gitHub),
-            ChecksApi(gitHub, CauseApi(gitHub, UnconfinedTestDispatcher(testScheduler))),
             settings,
-            notes,
-            PeopleApi(gitHub),
-            commit = commit,
+            NoteTools(
+                notes,
+                ChecksApi(gitHub, CauseApi(gitHub, UnconfinedTestDispatcher(testScheduler))),
+                PeopleApi(gitHub),
+            ),
             initialTarget = initialTarget,
             computation = UnconfinedTestDispatcher(testScheduler),
         )

@@ -50,8 +50,7 @@ internal fun DiffToolbar(
     Toolbar(modifier) {
         FilesButton(state.viewedCount, onClick = { onOpenPanel(DiffPanel.Files) })
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
-        // 会話の行は PR 全体の差分で決まるため、途中のコミットの差分には見せない
-        if (state.canMark) TalksButton(unresolvedCount, state.display.showsTalks, onShowTalks)
+        TalksButton(unresolvedCount, state.display.showsTalks, onShowTalks)
         // 自分の PR へのコメントはコピーして使い、ほかの人の PR へのコメントはレビューとして送る
         when (state.isMine) {
             true -> {
@@ -64,6 +63,20 @@ internal fun DiffToolbar(
 
             null -> {}
         }
+    }
+}
+
+/** 1 つのコミットの差分の右下に浮かせる操作 */
+@Composable
+internal fun CommitToolbar(
+    state: DiffUiState,
+    listState: DiffListState,
+    onOpenFiles: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Toolbar(modifier) {
+        FilesButton(state.viewedCount, onClick = onOpenFiles)
+        LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
     }
 }
 

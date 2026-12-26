@@ -53,7 +53,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
-import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.notes.NoteAnchor
@@ -83,7 +82,7 @@ fun DiffRoute(
     // 画面に戻ったときに、差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
     val state by viewModel.state.collectAsStateWithLifecycle()
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (state.canMark) talkViewModel.refresh(byUser = false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { talkViewModel.refresh(byUser = false) }
     val markdownActions =
         remember(talkViewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = { talkViewModel.refresh(byUser = false) }, markdownRenderers)
@@ -169,7 +168,15 @@ fun DiffScreen(
             }
 
             is DiffLayer.Panel -> {
-                PanelContent(layer.panel, state, treeState, onPerform, onCopy, onClose = { panel = null })
+                PanelContent(
+                    layer.panel,
+                    talks.ref.number,
+                    state,
+                    treeState,
+                    onPerform,
+                    onCopy,
+                    onClose = { panel = null },
+                )
             }
         }
     }
@@ -178,6 +185,7 @@ fun DiffScreen(
 @Composable
 private fun PanelContent(
     panel: DiffPanel,
+    pullNumber: Int,
     state: DiffUiState,
     treeState: FileTreeState,
     onPerform: (DiffAction) -> Unit,
@@ -198,7 +206,7 @@ private fun PanelContent(
     }
 
     DiffPanel.Notes -> {
-        NotesPanel(state.ref.number, state.orderedNotes, state.failures, onPerform, onCopy, onClose)
+        NotesPanel(pullNumber, state.orderedNotes, state.failures, onPerform, onCopy, onClose)
     }
 }
 
@@ -239,7 +247,7 @@ private fun DiffBody(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         if (showsDiff) {
-            TitleBar(state, onBack, onOpenRecheck)
+            TitleBar(talks.ref.number, state, onBack, onOpenRecheck)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
         state.progress.error?.let { ErrorRow(it, onReload) }
@@ -331,12 +339,13 @@ private sealed interface DiffLayer {
 internal enum class DiffPanel { Files, Notes }
 
 @Composable
-private fun LoadingIcon(modifier: Modifier = Modifier) {
+internal fun LoadingIcon(modifier: Modifier = Modifier) {
     GlyphIcon(Glyph.Running, "読み込み中", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
 }
 
 @Composable
 private fun TitleBar(
+    pullNumber: Int,
     state: DiffUiState,
     onBack: () -> Unit,
     onOpenRecheck: () -> Unit,
@@ -348,7 +357,7 @@ private fun TitleBar(
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {
-                    append(state.commit?.let { "${it.shortCommit()} " } ?: "#${state.ref.number} ")
+                    append("#$pullNumber ")
                 }
                 append(state.title)
             },

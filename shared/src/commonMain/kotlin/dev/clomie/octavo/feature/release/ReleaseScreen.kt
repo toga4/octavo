@@ -44,6 +44,7 @@ fun ReleaseRoute(
     viewModel: ReleaseViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenCommit: (sha: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -64,6 +65,7 @@ fun ReleaseRoute(
         },
         onBack,
         onOpenRepository,
+        onOpenCommit,
         onOpenInBrowser,
         actions,
         modifier,
@@ -78,6 +80,7 @@ fun ReleaseScreen(
     onRefresh: () -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenCommit: (sha: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -99,7 +102,7 @@ fun ReleaseScreen(
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (release != null) {
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "heading") { Heading(release, state.changes, onOpenInBrowser, now) }
+                    item(key = "heading") { Heading(release, state.changes, onOpenCommit, onOpenInBrowser, now) }
                     item(key = "body") {
                         Column(Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)) {
                             if (release.body.isNotEmpty()) {
@@ -135,6 +138,7 @@ fun ReleaseScreen(
 private fun Heading(
     release: Release,
     changes: ReleaseChanges?,
+    onOpenCommit: (sha: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     now: Instant,
 ) {
@@ -149,8 +153,8 @@ private fun Heading(
             release.ref.tag,
             release.sha?.shortCommit().orEmpty(),
             onClick = {
-                val commit = release.sha?.let { "https://github.com/${release.ref.repository}/commit/$it" }
-                onOpenInBrowser(commit ?: release.ref.url)
+                val sha = release.sha
+                if (sha == null) onOpenInBrowser(release.ref.url) else onOpenCommit(sha)
             },
         )
         if (changes != null) {

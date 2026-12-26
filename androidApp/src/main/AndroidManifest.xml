@@ -50,6 +50,7 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/changes" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits/[0-9a-f]+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues" />

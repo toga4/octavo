@@ -52,13 +52,11 @@ internal fun FileList(
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     talkSlot: TalkSlot,
+    commitHeading: @Composable () -> Unit = {},
 ) {
     val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
-    val sections =
-        remember(state.files, state.openKinds, state.notes, state.isMine, talks, state.display.showsTalks) {
-            state.sections(talks)
-        }
+    val sections = rememberSections(state, talks)
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
     KeepSelectionVisible(state.selection, sections, listState)
     KeepItemVisible(listState.lazy, sections.indexOfTalk { it.isTargetOf(writingTo) } ?: -1)
@@ -84,6 +82,10 @@ internal fun FileList(
                         onPerform(action)
                     }
                     when (section) {
+                        is DiffSection.Commit -> {
+                            item(key = "commit", contentType = "commit") { DisableSelection { commitHeading() } }
+                        }
+
                         is DiffSection.Kind -> {
                             kindHeader(section, onFold)
                         }
@@ -106,6 +108,17 @@ internal fun FileList(
     }
 }
 
+@Composable
+private fun rememberSections(
+    state: DiffUiState,
+    talks: List<Talk>?,
+): List<DiffSection> {
+    val showsTalks = state.display.showsTalks
+    return remember(state.headCommit, state.files, state.openKinds, state.notes, state.isMine, talks, showsTalks) {
+        state.sections(talks)
+    }
+}
+
 /** 並べるファイルが無いときと、並べきれないときの行 */
 private fun LazyListScope.endOfFiles(
     state: DiffUiState,
@@ -118,7 +131,7 @@ private fun LazyListScope.endOfFiles(
     if (state.omittedFiles > 0) {
         item(key = "omitted", contentType = "omitted") {
             DisableSelection {
-                BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.url) }
+                BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.subject.url) }
             }
         }
     }
@@ -231,7 +244,7 @@ private fun LazyListScope.fileContent(
     }
     if (file.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            DisableSelection { BrowserRow("大きいファイルかバイナリ") { actions.onOpenInBrowser(state.url) } }
+            DisableSelection { BrowserRow("大きいファイルかバイナリ") { actions.onOpenInBrowser(state.subject.url) } }
         }
         return
     }

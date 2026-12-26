@@ -172,6 +172,7 @@ internal fun ReleaseEntry(
             },
         onBack = navigator::back,
         onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Releases) },
+        onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,

@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.fileLines
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -24,6 +25,8 @@ data class Diff(
     val headCommit: String,
     /** 自分が作った PR。1 つのコミットの差分では null */
     val isMine: Boolean?,
+    /** 1 つのコミットの差分で、見出しに見せること。PR の差分と、GitHub が返せなかったときは null */
+    val commit: CommitDetail? = null,
     val files: List<DiffFile>,
     /** 確認済みにした後に変わっていないファイル */
     val viewedPaths: Set<String>,
@@ -55,6 +58,8 @@ data class DiffFile(
 class DiffApi(
     private val gitHub: GitHubClient,
 ) {
+    private val commits = CommitApi(gitHub)
+
     suspend fun load(ref: PullRequestRef): Diff =
         coroutineScope {
             val firstPage = async { patches(ref, page = 1) }
@@ -66,7 +71,7 @@ class DiffApi(
             // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
             val readable = entries.take(MAX_PAGES * PAGE_SIZE)
             val changed = readable.map { ChangedPath(it.path, isRemoved = it.changeType == "DELETED") }
-            val generated = async { generatedPaths(ref, pull.headRefOid, pull.baseRefOid, changed) }
+            val generated = async { generatedPaths(ref.repository, pull.headRefOid, pull.baseRefOid, changed) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
@@ -86,27 +91,32 @@ class DiffApi(
      * GitHub は 3000 ファイルまでしか返さず、それを超えたことも伝えない。
      */
     suspend fun load(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         commit: String,
-    ): Diff {
-        val first = commitPage(ref, commit, page = 1)
-        val patches = first.files.toMutableList()
-        var page = 1
-        while (patches.size == page * PAGE_SIZE && page < MAX_PAGES) patches += commitPage(ref, commit, ++page).files
-        val files = patches.map { ChangedPath(it.filename, isRemoved = it.status == "removed") }
-        val generated = generatedPaths(ref, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
-        return Diff(
-            id = first.nodeId,
-            title =
-                first.commit.message
-                    .lineSequence()
-                    .first(),
-            headCommit = first.sha,
-            isMine = null,
-            files = patches.map { it.toFile(isGenerated = it.filename in generated) },
-            viewedPaths = emptySet(),
-        )
-    }
+    ): Diff =
+        coroutineScope {
+            val detail = async { commits.detail(repository, commit) }
+            val first = commitPage(repository, commit, page = 1)
+            val patches = first.files.toMutableList()
+            var page = 1
+            while (patches.size == page * PAGE_SIZE && page < MAX_PAGES) {
+                patches += commitPage(repository, commit, ++page).files
+            }
+            val files = patches.map { ChangedPath(it.filename, isRemoved = it.status == "removed") }
+            val generated = generatedPaths(repository, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
+            Diff(
+                id = first.nodeId,
+                title =
+                    first.commit.message
+                        .lineSequence()
+                        .first(),
+                headCommit = first.sha,
+                isMine = null,
+                commit = detail.await(),
+                files = patches.map { it.toFile(isGenerated = it.filename in generated) },
+                viewedPaths = emptySet(),
+            )
+        }
 
     /** GitHub の「Viewed」を付け外しする */
     suspend fun setViewed(
@@ -120,10 +130,10 @@ class DiffApi(
 
     /** 変更後のファイルの行を返す */
     suspend fun lines(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         commit: String,
         path: String,
-    ): List<String> = gitHub.fileLines(ref, commit, path)
+    ): List<String> = gitHub.fileLines(repository, commit, path)
 
     private suspend fun patches(
         ref: PullRequestRef,
@@ -140,14 +150,14 @@ class DiffApi(
         )
 
     private suspend fun commitPage(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         commit: String,
         page: Int,
     ): CommitPageNode =
         gitHub.get(
             "repos",
-            ref.owner,
-            ref.repo,
+            repository.owner,
+            repository.name,
             "commits",
             commit,
             query = mapOf("per_page" to "$PAGE_SIZE", "page" to "$page"),
@@ -179,7 +189,7 @@ class DiffApi(
      * 10 MB を超えるファイルは、GitHub が判定を断る。人が書く大きさではないため、生成ファイルとみなす。
      */
     private suspend fun generatedPaths(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         head: String,
         base: String,
         changed: List<ChangedPath>,
@@ -189,7 +199,7 @@ class DiffApi(
                 changed
                     .groupBy { if (it.isRemoved) base else head }
                     .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
-                    .map { (commit, paths) -> async { generatedPaths(ref, commit, paths) } }
+                    .map { (commit, paths) -> async { generatedPaths(repository, commit, paths) } }
                     .awaitAll()
                     .flatten()
                     .toSet()
@@ -202,7 +212,7 @@ class DiffApi(
         }
 
     private suspend fun generatedPaths(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         commit: String,
         paths: List<String>,
     ): List<String> {
@@ -215,8 +225,8 @@ class DiffApi(
                         "repository(owner: \$owner, name: \$repo) { " +
                         "object(oid: \$commit) { ... on Commit { $fields } } } }",
                 ) {
-                    put("owner", ref.owner)
-                    put("repo", ref.repo)
+                    put("owner", repository.owner)
+                    put("repo", repository.name)
                     put("commit", commit)
                     paths.forEachIndexed { index, path -> put("p$index", path) }
                 }

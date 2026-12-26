@@ -38,6 +38,7 @@ internal class Navigator(
             is GitHubLink.Pull -> open(Route.Pull(link.ref))
             is GitHubLink.InPull -> openInPull(link.page)
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
+            is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.Release -> open(Route.Release(link.ref))
             is GitHubLink.File -> open(Route.File(link.place, lines = link.lines))
@@ -53,7 +54,7 @@ internal class Navigator(
         when (page) {
             is RunPage.JobLog -> open(Route.Job(page.ref))
             is RunPage.Pull -> open(page.ref)
-            is RunPage.Commit -> openInPull(Route.Commit(page.pull, page.sha))
+            is RunPage.Commit -> open(Route.RepositoryCommit(page.repository, page.sha))
             is RunPage.Diff -> openInPull(Route.Diff(page.pull, page.position))
             is RunPage.File -> open(Route.File(page.place, page.place.revision, page.lines))
             is RunPage.Web -> onOpenInBrowser(page.url)

@@ -63,6 +63,15 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsRepositoryCommit() {
+        listOf(
+            "https://github.com/toga4/octavo.app/commit/abc1234",
+            "https://github.com/toga4/octavo.app/commit/abc1234/",
+            "https://github.com/toga4/octavo.app/commit/abc1234?w=1#diff-0123abc",
+        ).forEach { assertEquals(GitHubLink.RepositoryCommit(pull.ref.repository, "abc1234"), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun findsIssue() {
         listOf(
             "https://github.com/toga4/octavo.app/issues/7",
@@ -148,6 +157,8 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/releases/latest",
             "https://github.com/toga4/octavo/releases/download/v0.1.202/octavo-0.1.202.apk",
             "https://github.com/toga4/octavo/pull/42/commits/main",
+            "https://github.com/toga4/octavo/commit/main",
+            "https://github.com/toga4/octavo/commit/abc1234.patch",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",
             "https://github.com/toga4/octavo/milestones",

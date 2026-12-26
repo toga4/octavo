@@ -43,7 +43,7 @@ class LargeDiffTest {
                         OctavoTheme {
                             DiffScreen(
                                 state,
-                                TalkUiState(state.ref),
+                                TalkUiState(DiffSamples.ref),
                                 onPerform = {},
                                 onPerformTalk = {},
                                 onReloadTalks = {},
