@@ -15,8 +15,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.core.design.color
+import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.formula.MathJaxTest
+import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.installEmbeddedImages
 import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
@@ -45,6 +51,13 @@ class MarkdownScreens {
 
     @Test
     fun suggestion() = render("suggestion")
+
+    /** 一覧の項目の中の参照。状態の印・折り返す題名・読めない参照・文の途中の参照・入れ子の項目 */
+    @Test
+    fun references() = renderReferences("markdown-references", darkTheme = true)
+
+    @Test
+    fun referencesLight() = renderReferences("markdown-references-light", darkTheme = false)
 
     /** 縦に長い画面の画像・大きさを指定した画像・表の中の画像・文と並ぶ絵文字・読めない画像 */
     @Test
@@ -179,6 +192,33 @@ class MarkdownScreens {
         // 見本の画像は、通信をしないので読めない
         installImages { false }
         renderScreen(name, darkTheme) { View(blocks, scroll) }
+    }
+
+    private fun renderReferences(
+        name: String,
+        darkTheme: Boolean,
+    ) {
+        val blocks = readMarkdown(Samples.resolve("references.html").readText())
+        val store =
+            ReferenceStore { it.associateWith { at -> sampleItem(at.number) }.filterKeys { at -> at.number != 114 } }
+        runBlocking { store.load(blocks.references()) }
+        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(references = store))
+        renderScreen(name, darkTheme) { View(blocks, actions = actions) }
+    }
+
+    /** 番号ごとに、違う状態と長さの題名を返す */
+    private fun sampleItem(number: Int): ReferencedItem {
+        val title = listOf("検索を速くする", "検索の結果を、開いたファイルごとにまとめて、見出しで区切る", "索引を作る")[number % 3]
+        val states = PullState.entries
+        val statuses = IssueStatus.Stage.entries
+        return ReferencedItem(title) { colors ->
+            if (number % 2 == 0) {
+                val state = states[number / 2 % states.size]
+                StateLook(state.name, state.glyph, state.color(colors))
+            } else {
+                IssueStatus(id = null, "状態", statuses[number / 2 % statuses.size]).look(colors)
+            }
+        }
     }
 
     private fun renderFormulas(

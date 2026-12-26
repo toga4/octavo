@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.markdown
 
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.formula.Formula
+import dev.clomie.octavo.core.github.RepositoryRef
 
 /** GitHub が HTML にした Markdown の、1 つのまとまり */
 sealed interface MarkdownBlock {
@@ -126,9 +127,17 @@ data class MarkdownSpan(
     val image: MarkdownImage? = null,
     /** 文の中に置く数式。[text] は、描けないときに見せる元の文 */
     val formula: Formula? = null,
+    /** 題名に置き換えて見せる、Issue か PR への参照。[text] は、`#番号` などの元の文 */
+    val reference: MarkdownReference? = null,
 ) {
-    val isText: Boolean get() = image == null && formula == null
+    val isText: Boolean get() = image == null && formula == null && reference == null
 }
+
+/** 本文が参照する Issue か PR。どちらであるかは、読むまで分からない */
+data class MarkdownReference(
+    val repository: RepositoryRef,
+    val number: Int,
+)
 
 data class MarkdownImage(
     val url: String,
