@@ -79,6 +79,29 @@ class RunScreens {
     fun graphFullScreen() =
         renderScreen("run-graph-full", interact = { press(x = 354f, y = 199f) }) { Screen(manyState.copy(pull = PULL)) }
 
+    /** ジョブと依存が多くても、線をたどれる */
+    @Test
+    fun graphOfTangledJobs() = render("run-graph-tangled", tangledState, darkTheme = false)
+
+    @Test
+    fun graphPicked() =
+        renderScreen("run-graph-picked", interact = {
+            press(x = 354f, y = 163f)
+            down(x = 160f, y = 440f)
+            advance(1000)
+        }) { Screen(tangledState) }
+
+    private val tangledState: RunUiState
+        get() {
+            val names = TANGLED_JOBS.lines().map { it.substringBefore(':') }
+            return RunUiState(
+                REF,
+                run = run(RunState.Passed, names.map { job(it, 0, 30 + it.length) }),
+                plan = TANGLED_PLAN,
+                showsGraph = true,
+            )
+        }
+
     /** 長い行列と、列を飛ばす依存 */
     private val manyState: RunUiState
         get() {
@@ -329,6 +352,51 @@ class RunScreens {
                     name: all required jobs
                     needs: [plan, lint, test, check, a-job-with-a-very-long-name-that-does-not-fit, package]
                 """.trimIndent(),
+            )
+
+        /** 名前と、終わるのを待つジョブ */
+        val TANGLED_JOBS =
+            """
+            db-core:
+            db-shop:
+            db-stock:
+            db-mail:
+            db-search:
+            db-media:
+            notify-start:
+            infra-apply:
+            route-images:
+            report-core: db-core
+            move-tasks: db-core, db-shop, db-stock, db-mail, db-search, db-media
+            deploy-shop: db-core, infra-apply, db-shop
+            deploy-stock: db-core, infra-apply, db-stock
+            deploy-mail: db-core, infra-apply, db-mail
+            deploy-search: db-core, infra-apply, db-search
+            deploy-media: db-core, infra-apply, db-media
+            deploy-core: db-core, infra-apply
+            prepare-api: db-core, infra-apply
+            report-shop: db-shop, infra-apply
+            report-mail: db-mail, infra-apply
+            report-search: db-search, infra-apply
+            warm-up: infra-apply
+            route-shop: deploy-shop, deploy-core, prepare-api
+            route-stock: deploy-stock, deploy-core, prepare-api
+            route-mail: deploy-mail, deploy-core, prepare-api
+            route-search: deploy-search, deploy-core, prepare-api
+            route-media: deploy-media, deploy-core, prepare-api
+            route-api: deploy-core, prepare-api
+            cool-down: warm-up, db-core
+            share-report: report-core, report-shop, report-mail, report-search, db-core
+            cleanup: route-shop, route-stock, route-mail, route-search, route-media, route-api
+            route-web: route-api
+            promote-web: route-api
+            """.trimIndent()
+        val TANGLED_PLAN =
+            readJobPlan(
+                TANGLED_JOBS.lines().joinToString("\n", prefix = "jobs:\n") {
+                    val (name, needs) = it.split(":")
+                    "  $name: { needs: [${needs.trim()}] }"
+                },
             )
         val PULL =
             RunPull(
