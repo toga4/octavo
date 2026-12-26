@@ -1,7 +1,5 @@
 package dev.clomie.octavo.core.github
 
-import io.ktor.http.decodeURLPart
-
 /** [url] の開き先。アプリに対応する画面が無ければ null */
 internal fun parseGitHubLink(url: String): GitHubLink? =
     parsePull(url) ?: parseIssue(url) ?: parseCommit(url) ?: parseComparison(url) ?: parseRun(url)
@@ -37,8 +35,8 @@ private fun parseComparison(url: String): GitHubLink? {
     if (NewPullQuery.containsMatchIn(url) || after.endsWith(".diff") || after.endsWith(".patch")) return null
     return GitHubLink.Comparison(
         RepositoryRef(owner, repo),
-        before.decodeURLPart(),
-        after.decodeURLPart(),
+        before.decodeUrl() ?: return null,
+        after.decodeUrl() ?: return null,
         isDirect = dots == "..",
     )
 }
@@ -60,7 +58,7 @@ private fun parseListing(url: String): GitHubLink? {
 
 private fun parseRelease(url: String): GitHubLink? {
     val (owner, repo, tag) = ReleaseUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeURLPart()))
+    return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeUrl() ?: return null))
 }
 
 private fun parseProfile(url: String): GitHubLink? {

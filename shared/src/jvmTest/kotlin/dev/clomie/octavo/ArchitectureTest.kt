@@ -90,6 +90,19 @@ class ArchitectureTest {
         assertTrue(CoilImage.containsMatchIn("import coil3.compose.rememberAsyncImagePainter"))
     }
 
+    /** Ktor の関数は、途中で切れた URL で例外を投げ、リンクを開いたときにアプリが落ちる。`decodeUrl` を使う */
+    @Test
+    fun decodesUrlsInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "UrlText.kt" }
+                .filter { "decodeURL" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =

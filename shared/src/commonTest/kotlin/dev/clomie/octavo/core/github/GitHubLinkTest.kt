@@ -164,6 +164,14 @@ class GitHubLinkTest {
         }
     }
 
+    /** 本文には、途中で切れた URL も書ける */
+    @Test
+    fun leavesBrokenUrlsToBrowser() {
+        listOf("releases/tag/100%", "compare/a%...b", "blob/main/%zz", "commits/main/%")
+            .map { "https://github.com/toga4/octavo/$it" }
+            .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it), it) }
+    }
+
     @Test
     fun findsReleases() {
         val repository = RepositoryRef("toga4", "octavo.app")

@@ -1,7 +1,5 @@
 package dev.clomie.octavo.core.github
 
-import io.ktor.http.decodeURLPart
-
 /**
  * ファイルとフォルダーの URL は、ブランチの名前とパスの境目が分からない。
  * ここでは最初の `/` で分け、読むときに確かめる。
@@ -13,7 +11,7 @@ internal fun parseCode(url: String): GitHubLink? {
         return GitHubLink.Folder(CodePlace(RepositoryRef(owner, repo.removeSuffix(".git"))))
     }
     val (owner, repo, kind, rest, fragment) = CodeUrl.matchEntire(url)?.destructured ?: return null
-    val place = placeOf(RepositoryRef(owner, repo), rest)
+    val place = placeOf(RepositoryRef(owner, repo), rest) ?: return null
     return when (kind.lowercase()) {
         "tree" -> GitHubLink.Folder(place)
         else -> GitHubLink.File(place, linesOf(fragment), isBlame = kind.lowercase() == "blame")
@@ -22,15 +20,15 @@ internal fun parseCode(url: String): GitHubLink? {
 
 internal fun parseHistory(url: String): GitHubLink? {
     val (owner, repo, rest) = HistoryUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.History(placeOf(RepositoryRef(owner, repo), rest))
+    return placeOf(RepositoryRef(owner, repo), rest)?.let(GitHubLink::History)
 }
 
 /** URL の後ろの、版の名前とパスを続けて書いた [rest] を読む。空なら、既定のブランチの根を指す */
 private fun placeOf(
     repository: RepositoryRef,
     rest: String,
-): CodePlace {
-    val decoded = rest.decodeURLPart()
+): CodePlace? {
+    val decoded = rest.decodeUrl() ?: return null
     return CodePlace(
         repository,
         revision = decoded.substringBefore('/').takeIf { it.isNotEmpty() && it != "HEAD" },
