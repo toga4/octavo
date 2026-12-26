@@ -2,28 +2,73 @@ package dev.clomie.octavo.core.editor
 
 import androidx.compose.ui.text.TextRange
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 
-/** 書式のボタン。GitHub の Web と同じ順に並べる */
+/** 書式のボタン。GitHub の Web にあるボタンを同じ順に並べ、Web に無いものを、近い書式の隣に足す */
 enum class MarkdownFormat(
     val label: String,
     val glyph: Glyph,
-    private val change: (EditorText) -> EditorText,
+    /** 押した後に選ぶもの。1 つだけなら、選ばせずに変える */
+    val options: List<FormatOption>,
 ) {
     Heading("見出し", Glyph.Heading, { it.toggleLines(HeadingMark) { "### " } }),
     Bold("太字", Glyph.Bold, { it.toggleWrap("**") }),
     Italic("斜体", Glyph.Italic, { it.toggleWrap("_") }),
     Quote("引用", Glyph.Quote, { it.toggleLines(QuoteMark) { "> " } }),
+    Alert(
+        "囲み",
+        Glyph.Info,
+        MarkdownBlock.Alert.Kind.entries
+            .map { kind -> FormatOption(kind.name, kind) { it.alert(kind) } },
+    ),
     Code("コード", Glyph.Code, { if ('\n' in it.selected) it.fence() else it.toggleWrap("`") }),
+    CodeBlock(
+        "コードブロック",
+        Glyph.CodeBlock,
+        Languages.map { language -> FormatOption(language ?: "指定なし") { it.fence(language) } },
+    ),
     Link("リンク", Glyph.Link, EditorText::link),
     Numbers("番号の一覧", Glyph.Numbers, { it.toggleLines(NumberMark, ItemMark) { index -> "${index + 1}. " } }),
     Bullets("箇条書き", Glyph.Bullets, { it.toggleLines(BulletMark, ItemMark) { "- " } }),
     Tasks("チェックリスト", Glyph.Tasks, { it.toggleLines(TaskMark, ItemMark) { "- [ ] " } }),
+    Outdent("字下げを浅くする", Glyph.Outdent, EditorText::outdent),
+    Indent("字下げを深くする", Glyph.Indent, EditorText::indent),
+    Table("表", Glyph.Table, EditorText::table),
+    Details("折りたたみ", Glyph.Details, EditorText::details),
     Mention("メンション", Glyph.Mention, EditorText::startMention),
     ;
 
+    constructor(
+        label: String,
+        glyph: Glyph,
+        change: (EditorText) -> EditorText,
+    ) : this(label, glyph, listOf(FormatOption(label, change = change)))
+
+    /** [text] に使える。字下げは、変えられる行があるときだけ使える */
+    fun canChange(text: EditorText): Boolean =
+        when (this) {
+            Outdent, Indent -> applyTo(text) != text
+            else -> true
+        }
+
     /** 書式を付ける。既に付いていれば外す */
-    fun applyTo(text: EditorText): EditorText = change(text)
+    fun applyTo(
+        text: EditorText,
+        option: FormatOption = options.first(),
+    ): EditorText = option.change(text)
 }
+
+/** 書式の種類 */
+class FormatOption(
+    val label: String,
+    /** 囲みの種類。囲みでなければ null */
+    val alert: MarkdownBlock.Alert.Kind? = null,
+    internal val change: (EditorText) -> EditorText,
+)
+
+/** コードブロックで選べる言語。null は、言語を書かない */
+private val Languages =
+    listOf(null, "kotlin", "go", "ts", "python", "sh", "yaml", "json", "sql", "hcl", "diff", "mermaid")
 
 /** 選んだ文字を [mark] で挟む。前後の空白を挟むと書式にならないため、空白は外に出す */
 private fun EditorText.toggleWrap(mark: String): EditorText {
@@ -47,15 +92,6 @@ private fun EditorText.toggleWrap(mark: String): EditorText {
     }
 }
 
-/** 複数の行を、コードの囲みに入れる */
-private fun EditorText.fence(): EditorText {
-    val code = selected.trim('\n')
-    val before = if (selection.min == 0 || text[selection.min - 1] == '\n') "" else "\n"
-    val after = if (selection.max == text.length || text[selection.max] == '\n') "" else "\n"
-    val start = before.length + FENCE.length + 1
-    return replace(selection, "$before$FENCE\n$code\n$FENCE$after", TextRange(start, start + code.length))
-}
-
 /** 選んだ文字をリンクにして、次に書く所を選ぶ。URL を選んでいれば、リンクの文字を書く所に移る */
 private fun EditorText.link(): EditorText {
     if (Url.matches(selected)) return replace(selection, "[]($selected)", TextRange(1))
@@ -69,52 +105,8 @@ private fun EditorText.startMention(): EditorText {
     return replace(TextRange(selection.min), if (needsSpace) " @" else "@")
 }
 
-/**
- * 選んだ範囲を含む行の頭に、[markOf] の印を付ける。どの行にも [mark] があれば外す。
- *
- * [replaced] に合う印は、付ける前に外す。箇条書きを番号の一覧に変えるときに、印を重ねない。
- */
-private fun EditorText.toggleLines(
-    mark: Regex,
-    replaced: Regex = mark,
-    markOf: (Int) -> String,
-): EditorText {
-    val start = text.lastIndexOf('\n', selection.min - 1) + 1
-    val end = text.indexOf('\n', selection.max).let { if (it < 0) text.length else it }
-    val lines = text.substring(start, end).lines()
-    val isMarked = lines.all { it.isBlank() || mark.matchesAt(it, it.indent()) } && lines.any { it.isNotBlank() }
-    var index = 0
-    val changed =
-        lines.map { line ->
-            // 選んだ範囲の中の空の行には付けない。1 行だけなら、これから書く行である
-            if (line.isBlank() && lines.size > 1) return@map line
-            val indent = line.indent()
-            val bare = line.drop(indent).replaceFirst(if (isMarked) mark else replaced, "")
-            line.substring(0, indent) + (if (isMarked) "" else markOf(index++)) + bare
-        }
-    val result = changed.joinToString("\n")
-    // カーソルだけなら、同じ文字の横に残す
-    val cursor = (selection.max - start + changed.first().length - lines.first().length).coerceIn(0, result.length)
-    return replace(
-        TextRange(start, end),
-        result,
-        if (selection.collapsed) TextRange(cursor) else TextRange(0, result.length),
-    )
-}
-
-private fun String.indent() = length - trimStart().length
-
 /** 英数字と「_」の直後では、「@」をメンションとして扱わない。日本語の直後では扱う */
 internal fun Char.isMentionBoundary() = this !in 'a'..'z' && this !in 'A'..'Z' && this !in '0'..'9' && this !in "_@"
 
-private const val FENCE = "```"
 private const val URL = "url"
 private val Url = Regex("""https?://\S+""")
-private val HeadingMark = Regex("""^#{1,6} """)
-private val QuoteMark = Regex("""^> ?""")
-private val NumberMark = Regex("""^\d+[.)] """)
-private val TaskMark = Regex("""^[-*+] \[[ xX]] """)
-private val BulletMark = Regex("""^[-*+] (?!\[[ xX]] )""")
-
-/** どの種類でも、一覧の項目の印 */
-private val ItemMark = Regex("""^(?:[-*+] (?:\[[ xX]] )?|\d+[.)] )""")

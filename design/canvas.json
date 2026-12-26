@@ -809,6 +809,14 @@
    "h": 915,
    "title": "定義と参照元",
    "is_interactive": true
+  },
+  "WriteAlert.dc.html": {
+   "x": 3936,
+   "y": 7000,
+   "w": 412,
+   "h": 915,
+   "title": "囲みの種類を選ぶ",
+   "is_interactive": true
   }
  },
  "order": [
@@ -857,6 +865,7 @@
   "WriteNoteFull.dc.html",
   "Write.dc.html",
   "WriteMention.dc.html",
+  "WriteAlert.dc.html",
   "WriteReplyFull.dc.html",
   "WriteLight.dc.html",
   "WriteEditPull.dc.html",

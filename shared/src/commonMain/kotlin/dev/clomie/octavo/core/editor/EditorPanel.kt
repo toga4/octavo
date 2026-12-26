@@ -80,6 +80,7 @@ fun EditorField(
     val colors = OctavoTheme.colors
     BasicTextField(
         state = draft,
+        inputTransformation = rememberLineContinuation(draft),
         textStyle = OctavoTheme.type.body.copy(color = colors.text),
         cursorBrush = SolidColor(colors.mark),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
