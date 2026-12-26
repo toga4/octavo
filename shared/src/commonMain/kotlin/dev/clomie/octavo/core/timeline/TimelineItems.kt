@@ -1,10 +1,14 @@
 package dev.clomie.octavo.core.timeline
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.ItemRef
@@ -71,12 +75,19 @@ fun <T> LazyListScope.timelineItems(
     ) { index, entry ->
         when (entry) {
             is TimelineEntry.Happened -> {
-                Column {
-                    ActivityRow(entry.activity, current, now, actions.onOpenItem, actions.onOpenCode)
-                    // 続く出来事は、線で区切らずに 1 つのまとまりに見せる
-                    if (entries.getOrNull(index + 1) !is TimelineEntry.Happened) {
-                        HorizontalDivider(color = OctavoTheme.colors.line)
-                    }
+                // 続く出来事は、線で区切らずに 1 つの帯にまとめる
+                val isFirst = entries.getOrNull(index - 1) !is TimelineEntry.Happened
+                val isLast = entries.getOrNull(index + 1) !is TimelineEntry.Happened
+                Column(Modifier.background(OctavoTheme.colors.surface)) {
+                    ActivityRow(
+                        entry.activity,
+                        current,
+                        now,
+                        actions.onOpenItem,
+                        actions.onOpenCode,
+                        Modifier.padding(top = if (isFirst) 3.dp else 0.dp, bottom = if (isLast) 3.dp else 0.dp),
+                    )
+                    if (isLast) HorizontalDivider(color = OctavoTheme.colors.line)
                 }
             }
 

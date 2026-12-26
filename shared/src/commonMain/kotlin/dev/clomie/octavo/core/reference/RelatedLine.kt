@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +30,7 @@ fun RelatedLine(
     modifier: Modifier = Modifier,
     minHeight: Dp = 35.dp,
     gap: Dp = 11.dp,
+    style: TextStyle = OctavoTheme.type.body,
     titleColor: Color = OctavoTheme.colors.text,
     icon: @Composable () -> Unit,
 ) {
@@ -45,7 +47,7 @@ fun RelatedLine(
         icon()
         Text(
             title,
-            style = OctavoTheme.type.body,
+            style = style,
             color = titleColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -53,7 +55,7 @@ fun RelatedLine(
         )
         Text(
             ref.shortNameFrom(current),
-            style = OctavoTheme.type.body.copy(fontSize = 12.sp),
+            style = style.copy(fontSize = minOf(style.fontSize.value, NUMBER_SIZE).sp),
             color = OctavoTheme.colors.subtle,
             maxLines = 1,
         )
@@ -66,3 +68,6 @@ private fun ItemRef.shortNameFrom(current: ItemRef): String =
         !repo.equals(current.repo, ignoreCase = true) -> "$repo#$number"
         else -> "#$number"
     }
+
+/** 番号の文字の大きさの上限 (sp) */
+private const val NUMBER_SIZE = 12f
