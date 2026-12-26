@@ -310,7 +310,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithContentDescription("CI").performClick()
+            onNodeWithText("CI").performClick()
             waitForOne(hasText("長すぎる"))
             onNodeWithContentDescription("コピーに含める").performClick()
             onNodeWithText("コピー 1").performClick()

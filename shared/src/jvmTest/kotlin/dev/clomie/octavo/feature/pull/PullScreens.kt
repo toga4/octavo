@@ -75,6 +75,19 @@ class PullScreens {
     @Test
     fun draft() = render("pull-draft", draft)
 
+    /** 値が無くても、何の行かが分かるようにする */
+    @Test
+    fun withoutPeople() =
+        render(
+            "pull-without-people",
+            draft.copy(
+                checks = CheckSummary(emptyList(), running = 0, passed = 5),
+                reviewers = emptyList(),
+                unresolvedThreads = PartialCount(0),
+                labels = emptyList(),
+            ),
+        )
+
     /** 題名と本文を直す画面 */
     @Test
     fun editing() =

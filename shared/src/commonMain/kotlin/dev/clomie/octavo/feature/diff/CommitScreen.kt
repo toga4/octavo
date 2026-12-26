@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.checks.ChecksLine
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -228,19 +228,35 @@ private fun CommitHeading(
     markdownActions: MarkdownActions,
     now: Instant,
 ) {
-    val colors = OctavoTheme.colors
     val commit = state.commit
-    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (commit == null) 8.dp else 0.dp)) {
-        Text(state.title, style = OctavoTheme.type.title)
-        if (commit == null) return@Column
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}
-            ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
+    Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            Text(state.title, style = OctavoTheme.type.title)
+            if (commit == null) return@Column
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}
+                ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
+            }
+            if (commit.message.isNotEmpty()) {
+                MarkdownView(commit.message, markdownActions, Modifier.padding(top = 2.dp, bottom = 8.dp))
+            }
         }
-        if (commit.message.isNotEmpty()) {
-            MarkdownView(commit.message, markdownActions, Modifier.padding(top = 2.dp, bottom = 8.dp))
-        }
-        HorizontalDivider(color = colors.line)
+        if (commit != null) CommitFacts(commit, (state.subject as? DiffSubject.Commit)?.pull, onOpen)
+    }
+}
+
+/** CI の結果と、このコミットを含む PR・親のコミット */
+@Composable
+private fun CommitFacts(
+    commit: CommitDetail,
+    openedFrom: PullRequestRef?,
+    onOpen: (CommitPage) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    // PR の中から開いたときは、戻るとその PR が出る
+    val pulls = commit.pulls.filterNot { openedFrom?.isSameAs(it.ref) == true }
+    if (commit.checks.isEmpty && pulls.isEmpty() && commit.parents.isEmpty()) return
+    FactPanel {
         if (!commit.checks.isEmpty) {
             val tint =
                 when {
@@ -249,36 +265,24 @@ private fun CommitHeading(
                     else -> colors.subtle
                 }
             ChecksLine(commit.checks, tint, failure = colors.removed)
-            HorizontalDivider(color = colors.line)
         }
-        CommitLinks(commit, (state.subject as? DiffSubject.Commit)?.pull, onOpen)
-    }
-}
-
-@Composable
-private fun ColumnScope.CommitLinks(
-    commit: CommitDetail,
-    openedFrom: PullRequestRef?,
-    onOpen: (CommitPage) -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    // PR の中から開いたときは、戻るとその PR が出る
-    commit.pulls.filterNot { openedFrom?.isSameAs(it.ref) == true }.forEach { pull ->
-        FactRow(
-            pull.state.glyph,
-            pull.state.color(colors),
-            pull.title,
-            "#${pull.ref.number}",
-            onClick = { onOpen(CommitPage.Pull(pull.ref)) },
-        )
-    }
-    commit.parents.forEach { parent ->
-        FactRow(
-            Glyph.Commit,
-            colors.subtle,
-            parent.title,
-            "親 ${parent.sha.shortCommit()}",
-            onClick = { onOpen(CommitPage.Commit(parent.sha)) },
-        )
+        pulls.forEach { pull ->
+            FactRow(
+                pull.state.glyph,
+                pull.state.color(colors),
+                pull.title,
+                "#${pull.ref.number}",
+                onClick = { onOpen(CommitPage.Pull(pull.ref)) },
+            )
+        }
+        commit.parents.forEach { parent ->
+            FactRow(
+                Glyph.Commit,
+                colors.subtle,
+                parent.title,
+                "親 ${parent.sha.shortCommit()}",
+                onClick = { onOpen(CommitPage.Commit(parent.sha)) },
+            )
+        }
     }
 }

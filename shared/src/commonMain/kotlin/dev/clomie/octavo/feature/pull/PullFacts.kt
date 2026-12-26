@@ -19,20 +19,51 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.ChecksLine
+import dev.clomie.octavo.core.design.FactLabel
+import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.label.LabelsLine
+import dev.clomie.octavo.core.label.labelPick
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickLine
 import dev.clomie.octavo.core.pick.PickState
 
+/** CI の結果・レビュアーと会話とコミット・ラベル */
+@Composable
+internal fun PullFacts(
+    pull: Pull,
+    state: PullUiState,
+    onPerform: (PullAction) -> Unit,
+    onShowTalks: () -> Unit,
+    onOpenChecks: () -> Unit,
+    onOpenCommits: () -> Unit,
+) = FactPanel {
+    PullChecksLine(pull, onClick = onOpenChecks)
+    PeopleLine(
+        pull = pull,
+        pick = reviewerPick(pull, state.reviewerChoices, onPerform),
+        onOpenTalk = onShowTalks,
+        onOpenCommits = onOpenCommits,
+    )
+    val labelPick =
+        labelPick(
+            pull.labels,
+            state.labelChoices,
+            onFind = { onPerform(PullAction.FindLabels) },
+            onSet = { label, isOn -> onPerform(PullAction.SetLabel(label, isOn)) },
+        ).takeIf { pull.canSetLabels }
+    if (pull.labels.isNotEmpty() || labelPick != null) LabelsLine(pull.labels, labelPick)
+}
+
 /** レビュアーを選ぶ一覧。レビューを終えた人を押すと、もう一度頼む */
-internal fun reviewerPick(
+private fun reviewerPick(
     pull: Pull,
     choices: Choices<Candidate>,
     onPerform: (PullAction) -> Unit,
@@ -72,7 +103,7 @@ private fun RowScope.ReviewerChoice(
 
 /** 左のアイコンの色は、赤がマージを止めているもの、緑が満たしたもの、灰色がマージに関係しないもの */
 @Composable
-internal fun PullChecksLine(
+private fun PullChecksLine(
     pull: Pull,
     onClick: () -> Unit,
 ) {
@@ -89,7 +120,7 @@ internal fun PullChecksLine(
 
 /** レビュアー・未解決の会話・コミット。レビュアーが多ければ、右の 2 つを残して折り返す。[pick] があれば、レビュアーを選べる */
 @Composable
-internal fun PeopleLine(
+private fun PeopleLine(
     pull: Pull,
     pick: Pick<Candidate>?,
     onOpenTalk: () -> Unit,
@@ -111,7 +142,7 @@ internal fun PeopleLine(
                         false -> colors.removed
                         null -> colors.subtle
                     }
-                GlyphIcon(Glyph.Person, "レビュアー", tint = reviewTint)
+                FactLabel(Glyph.Person, "レビュアー", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
                 pull.reviewers.forEach { ReviewerName(it) }
                 // 押せる範囲を広げたまま、行の高さを抑える
                 Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
@@ -138,7 +169,7 @@ private fun ReviewerName(reviewer: Reviewer) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ReviewerAvatar(reviewer, size = 20.dp)
+        ReviewerAvatar(reviewer, size = 20.dp, background = OctavoTheme.colors.surface)
         Text(
             reviewer.actor.name,
             style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
