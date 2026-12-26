@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>1 つのコミット</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+
+<header style="display: flex; align-items: center; padding: 2px 4px 2px 0; flex-shrink: 0">
+<a href="Run.dc.html" aria-label="戻る" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<h1 style="margin: 0; font-size: 13.5px; font-weight: 400; color: var(--sub)">toga4/octavo</h1>
+<button aria-label="コミットの番号をコピー" style="min-height: 40px; padding: 0 8px; display: flex; align-items: center; gap: 5px; font-family: 'M PLUS 1 Code', monospace; font-size: 12px; color: var(--kw)">7be20d1<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button>
+<span style="flex: 1"></span><button aria-label="ブラウザで開く" style="width: 38px; height: 40px; display: grid; place-items: center; color: currentColor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"></path></svg></button>
+</header>
+<div style="flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--ln)">
+<div style="padding: 8px 14px 0">
+<div style="font-size: 17px; line-height: 1.4; font-weight: 600">行の色とタップの処理を切り出す</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: {{by.round}}; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">hana-k</span><span style="color: var(--sub)">3 時間前</span><span style="flex: 1"></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px"><span style="color: var(--adt)">+11</span> <span style="color: var(--dlt)">−3</span></span></div>
+<div style="padding: 2px 0 8px; font-size: 14px; line-height: 1.6; white-space: pre-wrap">行ごとに色を決めていたため、横送りのときだけ、選択の色が 1 行遅れていた。
+
+- 色は <code style="padding: 1px 5px; border-radius: 5px; background: var(--rs); font-family: 'M PLUS 1 Code', monospace; font-size: 12.5px">rowColor</code> に集める
+- 押した行の番号は、行の外で決める
+
+Closes <a href="Issue.dc.html" style="color: var(--kw); text-decoration: underline">#31</a></div>
+<div aria-label="CI" style="display: flex; align-items: center; gap: 11px; min-height: 35px; border-top: 1px solid var(--ln); border-bottom: 1px solid var(--ln)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM8.500 12l2.500 2.500 4.500-5"></path></svg><span style="flex: 1; display: flex; align-items: center; gap: 4px; font-weight: 600; color: var(--dlt)"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg>lint</span><span style="display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--sub)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--adt)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg>8</span></div>
+<a href="Overview.dc.html" style="display: flex; align-items: center; gap: 11px; min-height: 35px; border-bottom: 1px solid var(--ln)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ty)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M7 8.500v7M7 3.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 15.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM7 8.500c0 2.500 3 3.500 7.500 3.500"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">長い行の見せ方を選べるようにする</span><span style="font-size: 12px; color: var(--sub)">#42</span></a><a href="#" style="display: flex; align-items: center; gap: 11px; min-height: 35px; border-bottom: 1px solid var(--ln)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 12h5.500M15.500 12H21M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">差分の行の高さをそろえる</span><span style="font-size: 12px; color: var(--sub)">親 93f5a81</span></a>
+</div>
+<div style="position: sticky; top: 0; display: flex; align-items: center; min-height: 34px; padding: 0 10px; background: var(--sf); font-size: 12.5px"><span style="flex: 1"><span style="font-weight: 600">DiffLine.kt</span> <span style="color: var(--sub)">app/src/ui/diff</span></span><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px"><span style="color: var(--adt)">+11</span> <span style="color: var(--dlt)">−3</span></span></div>
+<div style="padding: 2px 0 72px; font-family: 'M PLUS 1 Code', monospace; font-size: 11px; line-height: 16px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><div style="display: flex; background: {{r.bg}}"><span style="flex-shrink: 0; width: 38px; box-sizing: border-box; padding-right: 4px; text-align: right; color: {{r.tx}}">{{r.no}}{{r.sign}}</span><span style="flex: 1; min-width: 0; padding: 0 6px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere">{{r.text}}</span></div></sc-for>
+</div>
+</div>
+<nav aria-label="差分の操作" style="position: absolute; right: 8px; bottom: 12px; display: flex; align-items: center; font-size: 12.5px; padding: 3px; border-radius: 23px; background: var(--rs); box-shadow: 0 8px 24px rgba(0,0,0,.35)">
+<a href="Files.dc.html" aria-label="ファイル" style="min-height: 40px; padding: 0 10px 0 13px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 4v14h5M5 9h5M10 6.500h9v5h-9zM10 15.500h9v5h-9z"></path></svg>6</a>
+<button aria-label="長い行の見せ方: 折り返し" style="min-height: 40px; padding: 0 12px 0 10px; display: flex; align-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M15 15.500L12.500 18l2.500 2.500M4 18h5"></path></svg></button>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":412,"height":915}}'>
+const AV = {"hana-k": {"d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 2h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM5 5h1v1h-1z", "c": "#C4561F"}, "ren-m": {"d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM3 4h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z", "c": "#2F6FDB"}, "toga4": {"d": "M1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1z", "c": "#0F8A6B"}};
+// 1 つのコミットが加えた変更。確認済みの印とコメントは付けない
+const ROWS = [[18, ' ', '@Composable'], [19, ' ', 'internal fun DiffLine('], [20, ' ', '    line: DiffLine,'], [21, '-', '    softWrap: Boolean = true,'], [21, '+', '    display: LineDisplay,'], [22, '+', '    selected: Boolean,'], [23, ' ', '    onTap: (LineRef) -> Unit,'], [24, ' ', ') {'], [24, '-', '    Row(Modifier.clickable { onTap(line.ref) }) {'], [25, '+', '    // 続きの行は元の字下げより 2 文字深くし、行の区切りが分かるようにする'], [26, '+', '    val hanging = line.indent + 2'], [27, '+', '    Row(Modifier.background(rowColor(line.kind, selected)).clickable { onTap(line.ref) }) {'], [28, ' ', '        LineNumber(line)'], [26, '-', '        Text(line.text, softWrap = softWrap)'], [29, '+', '        Text('], [30, '+', '            text = line.highlighted,'], [31, '+', '            softWrap = display == LineDisplay.Wrap,'], [32, '+', '            style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),'], [33, '+', '        )'], [34, ' ', '    }'], [35, ' ', '}']];
+class Component extends DCLogic {
+  renderVals() {
+    const look = { '+': ['var(--ad)', 'var(--adt)'], '-': ['var(--dl)', 'var(--dlt)'], ' ': ['transparent', 'var(--sub)'] };
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...AV['hana-k'], n: 'hana-k', round: '50%' },
+      rows: ROWS.map(([no, sign, text]) => ({ no, sign: sign === ' ' ? ' ' : sign, text, bg: look[sign][0], tx: look[sign][1] })) };
+  }
+}
+</script>
+</body>
+</html>

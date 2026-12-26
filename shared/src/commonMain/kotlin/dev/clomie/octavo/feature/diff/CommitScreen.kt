@@ -1,0 +1,284 @@
+package dev.clomie.octavo.feature.diff
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.selection.SelectionState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.checks.ChecksLine
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FactRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ScreenNavDisplay
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.color
+import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.diff.ChangeCount
+import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.MarkdownView
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/** [viewModel] は、[DiffSubject.Commit] の差分を読む */
+@Composable
+fun CommitRoute(
+    viewModel: DiffViewModel,
+    onBack: () -> Unit,
+    onOpen: (CommitPage) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    markdownRenderers: MarkdownRenderers,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val markdownActions =
+        remember(viewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
+        }
+    CommitScreen(state, viewModel::perform, onBack, onOpen, onOpenInBrowser, onCopy, markdownActions, modifier)
+}
+
+/** コミットの画面から移る先 */
+sealed interface CommitPage {
+    data object Repository : CommitPage
+
+    data class Pull(
+        val ref: PullRequestRef,
+    ) : CommitPage
+
+    /** 同じリポジトリの、別のコミット */
+    data class Commit(
+        val sha: String,
+    ) : CommitPage
+}
+
+/** 1 つのコミットの題名などと、加えた変更。確認済みの印とコメントは付けない */
+@Composable
+fun CommitScreen(
+    state: DiffUiState,
+    onPerform: (DiffAction) -> Unit,
+    onBack: () -> Unit,
+    onOpen: (CommitPage) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    markdownActions: MarkdownActions,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+) {
+    var showsFiles by rememberSaveable { mutableStateOf(false) }
+    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
+    val listState = rememberDiffListState(state.display.lineDisplay)
+    val treeState = rememberFileTreeState()
+    val layers = remember(showsFiles) { if (showsFiles) CommitLayer.entries else listOf(CommitLayer.Lines) }
+    ScreenNavDisplay(layers, onBack = { showsFiles = false }, modifier) { layer ->
+        when (layer) {
+            CommitLayer.Lines -> {
+                CommitBody(
+                    state,
+                    listState,
+                    onPerform,
+                    onBack,
+                    onOpen,
+                    onOpenInBrowser,
+                    onCopy,
+                    onOpenFiles = { showsFiles = true },
+                ) { CommitHeading(state, onOpen, markdownActions, now) }
+            }
+
+            CommitLayer.Files -> {
+                DiffFilesPanel(
+                    state = state,
+                    treeState = treeState,
+                    onSelect = {
+                        onPerform(DiffAction.Show(DiffPosition(it)))
+                        showsFiles = false
+                    },
+                    onToggleView = {},
+                    onClose = { showsFiles = false },
+                )
+            }
+        }
+    }
+}
+
+/** 差分と、その上に重ねるファイルの一覧 */
+private enum class CommitLayer { Lines, Files }
+
+@Composable
+private fun CommitBody(
+    state: DiffUiState,
+    listState: DiffListState,
+    onPerform: (DiffAction) -> Unit,
+    onBack: () -> Unit,
+    onOpen: (CommitPage) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    onOpenFiles: () -> Unit,
+    heading: @Composable () -> Unit,
+) {
+    val textSelection = remember { SelectionState() }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        CommitBar(state, onBack, onOpen, onOpenInBrowser, onCopy)
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
+        Box(Modifier.weight(1f)) {
+            FileList(
+                state,
+                talks = null,
+                writingTo = null,
+                listState,
+                textSelection,
+                onPerform,
+                onOpenInBrowser,
+                onCopy,
+                talkSlot = { _, _, _ -> },
+                commitHeading = heading,
+            )
+            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+            CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+        }
+    }
+}
+
+@Composable
+private fun CommitBar(
+    state: DiffUiState,
+    onBack: () -> Unit,
+    onOpen: (CommitPage) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+) {
+    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            RepositoryName(
+                state.subject.repository,
+                onOpen = { onOpen(CommitPage.Repository) },
+                Modifier.weight(1f, fill = false),
+            )
+            CommitNumber(state.headCommit, onCopy)
+        }
+        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.subject.url) }, glyphSize = 17.dp)
+    }
+}
+
+/** コミットの番号。押すと、省かない番号をコピーする */
+@Composable
+private fun CommitNumber(
+    sha: String,
+    onCopy: (String) -> Unit,
+) {
+    if (sha.isEmpty()) return
+    val colors = OctavoTheme.colors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .clickable(onClickLabel = "コミットの番号をコピー", role = Role.Button) { onCopy(sha) }
+                .heightIn(min = 40.dp)
+                .padding(horizontal = 8.dp),
+    ) {
+        Text(sha.shortCommit(), style = OctavoTheme.type.code(12.sp), color = colors.keyword, maxLines = 1)
+        GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.keyword)
+    }
+}
+
+/** コミットの題名と文・書いた人・CI の結果と、このコミットを含む PR・親のコミット */
+@Composable
+private fun CommitHeading(
+    state: DiffUiState,
+    onOpen: (CommitPage) -> Unit,
+    markdownActions: MarkdownActions,
+    now: Instant,
+) {
+    val colors = OctavoTheme.colors
+    val commit = state.commit
+    Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = if (commit == null) 8.dp else 0.dp)) {
+        Text(state.title, style = OctavoTheme.type.title)
+        if (commit == null) return@Column
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}
+            ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
+        }
+        if (commit.message.isNotEmpty()) {
+            MarkdownView(commit.message, markdownActions, Modifier.padding(top = 2.dp, bottom = 8.dp))
+        }
+        HorizontalDivider(color = colors.line)
+        if (!commit.checks.isEmpty) {
+            val tint =
+                when {
+                    commit.checks.failed.isNotEmpty() -> colors.removed
+                    commit.checks.isPassed -> colors.added
+                    else -> colors.subtle
+                }
+            ChecksLine(commit.checks, tint, failure = colors.removed)
+            HorizontalDivider(color = colors.line)
+        }
+        CommitLinks(commit, (state.subject as? DiffSubject.Commit)?.pull, onOpen)
+    }
+}
+
+@Composable
+private fun ColumnScope.CommitLinks(
+    commit: CommitDetail,
+    openedFrom: PullRequestRef?,
+    onOpen: (CommitPage) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    // PR の中から開いたときは、戻るとその PR が出る
+    commit.pulls.filterNot { openedFrom?.isSameAs(it.ref) == true }.forEach { pull ->
+        FactRow(
+            pull.state.glyph,
+            pull.state.color(colors),
+            pull.title,
+            "#${pull.ref.number}",
+            onClick = { onOpen(CommitPage.Pull(pull.ref)) },
+        )
+    }
+    commit.parents.forEach { parent ->
+        FactRow(
+            Glyph.Commit,
+            colors.subtle,
+            parent.title,
+            "親 ${parent.sha.shortCommit()}",
+            onClick = { onOpen(CommitPage.Commit(parent.sha)) },
+        )
+    }
+}

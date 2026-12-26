@@ -191,7 +191,7 @@ object DiffSamples {
 
     fun state(files: List<DiffFile>) =
         DiffUiState(
-            ref = ref,
+            subject = DiffSubject.Pull(ref),
             title = "長い行の見せ方を選べるようにする",
             isMine = true,
             files = files.map { DiffFileState(it, DiffRows(it).build()) },

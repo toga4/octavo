@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
-import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.notes.Note
@@ -11,9 +10,9 @@ import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.Progress
 
 data class DiffUiState(
-    val ref: PullRequestRef,
-    /** 1 つのコミットの差分を見せているときの、そのコミット。PR 全体の差分では null */
-    val commit: String? = null,
+    val subject: DiffSubject,
+    /** 1 つのコミットの差分で、見出しに見せること。GitHub が返せなかったときは null */
+    val commit: CommitDetail? = null,
     val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
     /** 自分が作った PR か。差分を読むまでは null */
@@ -44,10 +43,7 @@ data class DiffUiState(
      * GitHub の確認済みの印は、PR 全体の差分にしか無い。
      * コメントは PR 全体の差分での行に付けるため、行番号の違う、途中のコミットの差分では書かせない。
      */
-    val canMark: Boolean get() = commit == null
-
-    /** GitHub の Web で、同じ差分を見せる URL */
-    val url: String get() = if (commit == null) "${ref.url}/files" else "${ref.url}/commits/$commit"
+    val canMark: Boolean get() = subject is DiffSubject.Pull
 
     /** 確認済みのファイルの数と、全体の数。印を付けられなければ、全体の数だけ */
     val viewedCount: String get() = if (canMark) "${files.count { it.isViewed }}/${files.size}" else "${files.size}"

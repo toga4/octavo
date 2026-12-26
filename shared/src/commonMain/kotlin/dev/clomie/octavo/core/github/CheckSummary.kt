@@ -17,6 +17,11 @@ data class CheckSummary(
     /** マージに必須のチェックが失敗している */
     val isBlocking: Boolean = false,
 ) {
+    /** 終わったチェックがあり、失敗したものも、動いているものも無い */
+    val isPassed: Boolean get() = failed.isEmpty() && running == 0 && passed > 0
+
+    val isEmpty: Boolean get() = failed.isEmpty() && running == 0 && passed == 0
+
     companion object {
         fun of(checks: List<CheckNode>): CheckSummary {
             val results = CheckResults.of(checks).latest.groupBy { it.result }

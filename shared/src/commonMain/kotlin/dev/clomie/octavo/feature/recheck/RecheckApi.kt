@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.recheck
 
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.GitActorNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
@@ -60,7 +60,7 @@ class RecheckApi(
         path: String,
     ): List<String>? =
         try {
-            gitHub.fileLines(ref, commit, path)
+            gitHub.fileLines(ref.repository, commit, path)
         } catch (e: GitHubException.BadStatus) {
             if (e.status == NOT_FOUND) null else throw e
         }
@@ -122,7 +122,7 @@ class RecheckApi(
                     nodes {
                       commit {
                         oid messageHeadline committedDate additions deletions
-                        author { name avatarUrl(size: 64) user { ${ActorNode.FIELDS} } }
+                        author { ${GitActorNode.FIELDS} }
                       }
                     }
                   }
@@ -165,16 +165,6 @@ private class CommitDetailNode(
     private val author: GitActorNode? = null,
 ) {
     fun toCommit() = Commit(oid, messageHeadline, author?.toActor() ?: Actor.Ghost, committedDate, additions, deletions)
-}
-
-/** コミットに書かれた作者。メールアドレスが GitHub の利用者のものでなければ、[user] は null になる */
-@Serializable
-private class GitActorNode(
-    private val name: String? = null,
-    private val avatarUrl: String? = null,
-    private val user: ActorNode? = null,
-) {
-    fun toActor() = user?.toActor() ?: name?.let { Actor(it, avatarUrl, isPerson = true) }
 }
 
 @Serializable

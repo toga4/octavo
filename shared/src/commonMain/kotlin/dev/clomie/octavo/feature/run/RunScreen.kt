@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.notes.HandBar
 import dev.clomie.octavo.core.notes.Handoff
@@ -48,9 +49,8 @@ sealed interface RunPage {
         val ref: PullRequestRef,
     ) : RunPage
 
-    /** [pull] の中の 1 つのコミット */
     data class Commit(
-        val pull: PullRequestRef,
+        val repository: RepositoryRef,
         val sha: String,
     ) : RunPage
 

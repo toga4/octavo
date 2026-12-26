@@ -183,7 +183,7 @@ class PlacementTest {
     fun findsShownTalk() {
         val state =
             DiffUiState(
-                PullRequestRef("toga4", "octavo", 42),
+                DiffSubject.Pull(PullRequestRef("toga4", "octavo", 42)),
                 files = listOf(DiffFileState(file, DiffRows(file).build())),
                 openKinds = setOf(FileKind.Source),
             )
@@ -205,7 +205,7 @@ class PlacementTest {
         val draft = note(21, listOf("l21")).copy(id = 2)
         val others =
             DiffUiState(
-                PullRequestRef("toga4", "octavo", 42),
+                DiffSubject.Pull(PullRequestRef("toga4", "octavo", 42)),
                 isMine = false,
                 files = listOf(DiffFileState(file, DiffRows(file).build())),
                 openKinds = setOf(FileKind.Source),
@@ -242,7 +242,7 @@ class PlacementTest {
         val note = note(20, listOf("l20"))
         val state =
             DiffUiState(
-                PullRequestRef("toga4", "octavo", 42),
+                DiffSubject.Pull(PullRequestRef("toga4", "octavo", 42)),
                 files = listOf(DiffFileState(file, DiffRows(file).build())),
                 openKinds = setOf(FileKind.Source),
                 notes = listOf(note),

@@ -77,7 +77,7 @@ sealed interface Route : NavKey {
         val tab: RecheckTab = RecheckTab.Commits,
     ) : InPull
 
-    /** 1 つのコミットの差分 */
+    /** PR のコミットの一覧から開く、1 つのコミットの差分 */
     @Serializable
     data class Commit(
         override val ref: PullRequestRef,
@@ -91,6 +91,13 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
+    ) : Route
+
+    /** リポジトリの 1 つのコミットの差分 */
+    @Serializable
+    data class RepositoryCommit(
+        val repository: RepositoryRef,
+        val sha: String,
     ) : Route
 
     /** リポジトリの中のタブ */

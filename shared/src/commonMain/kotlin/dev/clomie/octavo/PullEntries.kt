@@ -6,7 +6,7 @@ import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.feature.checks.ChecksRoute
 import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
-import dev.clomie.octavo.feature.diff.DiffViewModel
+import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
@@ -68,18 +68,7 @@ private fun DiffEntry(
     navigator: Navigator,
 ) {
     DiffRoute(
-        viewModel =
-            viewModel {
-                DiffViewModel(
-                    ref = route.ref,
-                    api = container.diffApi,
-                    checksApi = container.checksApi,
-                    settings = container.displaySettings,
-                    notes = container.notes,
-                    peopleApi = container.peopleApi,
-                    initialTarget = route.target,
-                )
-            },
+        viewModel = diffViewModel(DiffSubject.Pull(route.ref), route.target, container),
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
@@ -103,36 +92,6 @@ private fun RecheckEntry(
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onCopy = container.platform::copyText,
         initialTab = route.tab,
-    )
-}
-
-@Composable
-private fun CommitEntry(
-    route: Route.Commit,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    DiffRoute(
-        viewModel =
-            viewModel {
-                DiffViewModel(
-                    ref = route.ref,
-                    api = container.diffApi,
-                    checksApi = container.checksApi,
-                    settings = container.displaySettings,
-                    notes = container.notes,
-                    peopleApi = container.peopleApi,
-                    commit = route.sha,
-                    initialTarget = route.target,
-                )
-            },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        onBack = navigator::back,
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
     )
 }
 

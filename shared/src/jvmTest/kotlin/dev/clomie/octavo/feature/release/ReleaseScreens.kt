@@ -56,6 +56,7 @@ class ReleaseScreens {
             onRefresh = {},
             onBack = {},
             onOpenRepository = {},
+            onOpenCommit = {},
             onOpenInBrowser = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = TestRelease.publishedAt + 2.hours,

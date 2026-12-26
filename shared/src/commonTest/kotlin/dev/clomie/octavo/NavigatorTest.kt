@@ -5,7 +5,9 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.repository.RepositoryTab
+import dev.clomie.octavo.feature.run.RunPage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -55,6 +57,17 @@ class NavigatorTest {
         navigator.replaceWithFolder(folder)
 
         assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Code, folder)), backStack)
+    }
+
+    /** 実行の画面から PR のコミットを開いても、戻ると実行の画面が出る */
+    @Test
+    fun opensCommitOfRun() {
+        val run = Route.Run(RunRef(octavo, 5000))
+        navigator.open(run)
+
+        navigator.open(RunPage.Commit(octavo, "abc1234"))
+
+        assertEquals(listOf<NavKey>(run, Route.RepositoryCommit(octavo, "abc1234")), backStack)
     }
 
     /** 同じ人のページの中で自分の名前を押しても、同じ画面を重ねない */
