@@ -94,6 +94,20 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.subject.url)
         }
 
+    /** 2 つの版の比較では、比べたコミットと、ファイルが欠けていることも見せる */
+    @Test
+    fun showsComparison() =
+        runTest {
+            val paths = List(300) { "src/File$it.kt" }
+
+            val state = viewModel(paths, DiffSubject.Comparison(ref.repository, "v1", "v2")).loaded()
+
+            assertEquals(listOf(ComparedCommit("abc1234", "行の色を切り出す")), state.comparison?.commits)
+            assertEquals("abc1234", state.headCommit)
+            assertTrue(state.isCut)
+            assertFalse(state.canMark)
+        }
+
     @Test
     fun opensFirstKindWhenThereIsNoSourceFile() =
         runTest {
@@ -507,6 +521,14 @@ class DiffViewModelTest : ViewModelTest() {
                         } else {
                             respondError(contentStatus)
                         }
+                    }
+
+                    "/compare/" in request.url.encodedPath -> {
+                        val commit = """{"sha": "abc1234", "commit": {"message": "行の色を切り出す"}}"""
+                        respond(
+                            """{"merge_base_commit": $commit, "total_commits": 1, "commits": [$commit],
+                                "files": [${paths.joinToString(transform = ::patch)}]}""",
+                        )
                     }
 
                     "/commits/" in request.url.encodedPath -> {

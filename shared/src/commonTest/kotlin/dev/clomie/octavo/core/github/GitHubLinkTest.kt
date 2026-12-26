@@ -95,12 +95,12 @@ class GitHubLinkTest {
         }
     }
 
-    /** 1 つの名前だけの URL は、PR を作る画面を開く */
+    /** 1 つの名前だけの URL と `expand` の付いた URL は PR を作る画面を、`.diff` と `.patch` は文を開く */
     @Test
-    fun leavesNewPullToBrowser() {
-        val url = "https://github.com/toga4/octavo/compare/topic"
-
-        assertEquals(GitHubLink.Unsupported(url), GitHubLink.of(url))
+    fun leavesOtherComparisonsToBrowser() {
+        listOf("topic", "main...topic?expand=1", "main...topic?w=1&quick_pull=1", "v1...v2.diff", "v1...v2.patch")
+            .map { "https://github.com/toga4/octavo/compare/$it" }
+            .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it)) }
     }
 
     @Test

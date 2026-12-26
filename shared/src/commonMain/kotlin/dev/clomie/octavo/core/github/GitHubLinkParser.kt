@@ -34,6 +34,7 @@ private fun parseCommit(url: String): GitHubLink? {
 
 private fun parseComparison(url: String): GitHubLink? {
     val (owner, repo, before, dots, after) = ComparisonUrl.matchEntire(url)?.destructured ?: return null
+    if (NewPullQuery.containsMatchIn(url) || after.endsWith(".diff") || after.endsWith(".patch")) return null
     return GitHubLink.Comparison(
         RepositoryRef(owner, repo),
         before.decodeURLPart(),
@@ -114,6 +115,9 @@ private val ComparisonUrl =
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/compare/([^?#]+?)(\.{2,3})([^?#]+?)/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
+
+/** 比較の URL に付けると、PR を作る画面が開く */
+private val NewPullQuery = Regex("""\?(?:[^#]*&)?(?:expand|quick_pull)=1""")
 
 /** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない */
 private val ListingUrl =

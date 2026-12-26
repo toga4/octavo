@@ -36,18 +36,23 @@ class ComparisonApiTest {
             assertEquals(ComparisonDetail(listOf(commit("c2"), commit("c1"))), diff.comparison)
         }
 
-    /** コミットが多いと、GitHub は分けて返す。新しいコミットは最後のページにある */
+    /** コミットが多いと、GitHub は分けて返す。新しいコミットは後ろのページにある */
     @Test
     fun readsNewestCommits() =
         runTest {
             val gitHub = FakeComparison()
-            gitHub.sides["v1...v2"] = side("a.kt", commits = listOf("c1"), total = 101)
-            gitHub.lastPage = side("a.kt", commits = listOf("c101"), total = 101)
+            gitHub.sides["v1...v2"] = side("a.kt", commits = listOf("c1"), total = 201)
+            gitHub.pages[2] = side(commits = listOf("c199", "c200"), total = 201)
+            gitHub.pages[3] = side(commits = listOf("c201"), total = 201)
 
             val diff = gitHub.load(since)
 
-            assertEquals("c101", diff.headCommit)
-            assertEquals(ComparisonDetail(listOf(commit("c101")), omittedCommits = 100), diff.comparison)
+            assertEquals("c201", diff.headCommit)
+            assertEquals(
+                ComparisonDetail(listOf(commit("c201"), commit("c200"), commit("c199")), omittedCommits = 198),
+                diff.comparison,
+            )
+            assertEquals(listOf("a.kt"), diff.files.map { it.path })
         }
 
     /** GitHub は 300 ファイルまでしか返さず、残りの数も伝えない */
@@ -236,7 +241,7 @@ class ComparisonApiTest {
         val sides = mutableMapOf<String, String>()
 
         /** 2 ページ目からの応答 */
-        var lastPage = ""
+        val pages = mutableMapOf<Int, String>()
 
         /** コミットの番号ごとの、ファイルの場所と中身の番号 */
         val trees = mutableMapOf<String, List<Pair<String, String>>>()
@@ -256,7 +261,8 @@ class ComparisonApiTest {
                     val answer =
                         when {
                             "/compare/" in request.url.encodedPath -> {
-                                if (request.url.parameters["page"] == "1") sides.getValue(name) else lastPage
+                                val page = request.url.parameters["page"]?.toInt()
+                                pages[page] ?: sides.getValue(name)
                             }
 
                             "/git/trees/" in request.url.encodedPath -> {

@@ -40,11 +40,7 @@ internal class ComparisonApi(
     private suspend fun loadSinceFork(subject: DiffSubject.Comparison): Diff {
         val repository = subject.repository
         val first = gitHub.compare(repository, subject.before, subject.after)
-        // GitHub は古い順に返すため、新しいコミットは最後のページにある
-        val lastPage = (first.totalCommits + PAGE_SIZE - 1) / PAGE_SIZE
-        val last =
-            if (lastPage > 1) gitHub.compare(repository, subject.before, subject.after, lastPage) else first
-        val commits = last.commits.asReversed().map { it.toCompared() }
+        val commits = newestCommits(subject, first).asReversed().map { it.toCompared() }
         val head = commits.firstOrNull()?.sha ?: subject.after
         val changed = first.files.map { ChangedPath(it.filename, isRemoved = it.isRemoved) }
         val generated = generatedFiles.find(repository, head, first.mergeBase.sha, changed)
@@ -59,6 +55,21 @@ internal class ComparisonApi(
             isCut = first.isCut,
         )
     }
+
+    /** 新しいコミット。GitHub は古い順に返すため、後ろのページから読む。最後のページは短いことがあるため、その前も合わせる */
+    private suspend fun newestCommits(
+        subject: DiffSubject.Comparison,
+        first: ComparisonNode,
+    ): List<ComparedCommitNode> =
+        coroutineScope {
+            val lastPage = (first.totalCommits + PAGE_SIZE - 1) / PAGE_SIZE
+            (lastPage - 1..lastPage)
+                .filter { it > 1 }
+                .map { page -> async { gitHub.compare(subject.repository, subject.before, subject.after, page) } }
+                .awaitAll()
+                .let { if (lastPage <= 2) listOf(first) + it else it }
+                .flatMap { it.commits }
+        }
 
     /** 2 つの版を直接比べた変更 */
     private suspend fun loadDirect(subject: DiffSubject.Comparison): Diff =
