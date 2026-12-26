@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.code.RefChoice
+import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.CursorPages
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
+import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.task.Progress
@@ -42,19 +44,33 @@ class HistoryViewModel(
     private val reader =
         PagedReader(
             tasks,
-            key = { it.commit.sha },
+            key = { it.id },
             load = { number -> pages.page(number) },
             onShow = { list -> mutableState.update { it.copy(list = list) } },
         )
 
+    private val checks =
+        VisibleReader(
+            tasks,
+            chunkSize = 5,
+            read = api::checks,
+            onRead = { read -> mutableState.update { it.copy(checks = it.checks + read) } },
+        )
+
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser) { reader.reload() }
+    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser) { reload() }
+
+    private suspend fun reload() {
+        reader.reload()
+        checks.reload()
+    }
 
     fun perform(action: HistoryAction) {
         when (action) {
             is HistoryAction.FindRefs -> refs.find(action.word)
             is HistoryAction.SelectRef -> select(action.ref)
             HistoryAction.ReadMore -> reader.readMore()
+            is HistoryAction.Show -> show(action.ids)
         }
     }
 
@@ -66,7 +82,15 @@ class HistoryViewModel(
         pages = pagesOf(next)
         reader.clear()
         mutableState.update { it.copy(place = next, isTag = ref.isTag) }
-        tasks.reload { reader.reload() }
+        tasks.reload { reload() }
+    }
+
+    private fun show(ids: List<String>) {
+        val items =
+            state.value.list
+                ?.items
+                .orEmpty()
+        checks.show(ids.filter { id -> items.any { it.id == id } })
     }
 
     private fun pagesOf(place: CodePlace): CursorPages<HistoryItem> {
@@ -74,7 +98,7 @@ class HistoryViewModel(
         return CursorPages { after ->
             val page = api.page(found, after)
             found = page.place
-            mutableState.update { if (it.place == place) it.copy(place = page.place) else it }
+            mutableState.update { if (it.place == place) it.copy(place = page.place, isTag = page.isTag) else it }
             page.items
         }
     }
@@ -91,6 +115,11 @@ sealed interface HistoryAction {
         val ref: RefChoice,
     ) : HistoryAction
 
+    /** [ids] の行が画面に見えた */
+    data class Show(
+        val ids: List<String>,
+    ) : HistoryAction
+
     /** 一覧の最後が画面に入った */
     data object ReadMore : HistoryAction
 }
@@ -101,6 +130,8 @@ data class HistoryUiState(
     val isTag: Boolean = false,
     /** まだ読んでいなければ null */
     val list: PagedList<HistoryItem>? = null,
+    /** [HistoryItem.id] ごとの CI の結果。画面に見えた行の分だけを読む */
+    val checks: Map<String, CheckSummary> = emptyMap(),
     val refs: Choices<RefChoice> = Choices(),
     val progress: Progress = Progress(),
 ) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.code.RefPicker
 import dev.clomie.octavo.core.code.Revision
+import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.commit.CommitRow
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
@@ -28,9 +30,11 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.listing.Notice
+import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.time.toDayText
 import dev.clomie.octavo.core.time.toMinuteText
@@ -89,14 +93,17 @@ fun HistoryScreen(
             val list = state.list
             val days = remember(list?.items, zone) { list?.items.orEmpty().byDay(zone) }
             val today = now.toLocalDateTime(zone).date
-            LazyColumn(Modifier.fillMaxSize()) {
+            val rows = rememberLazyListState()
+            ShownEffect(rows) { onPerform(HistoryAction.Show(it)) }
+            LazyColumn(Modifier.fillMaxSize(), rows) {
                 for (day in days) {
-                    stickyHeader(key = "day:${day.items.first().commit.sha}", contentType = "day") {
+                    stickyHeader(key = "day:${day.items.first().id}", contentType = "day") {
                         ListHeading(day.date.toDayText(today), count = null)
                     }
-                    items(day.items, key = { it.commit.sha }, contentType = { "commit" }) { item ->
+                    items(day.items, key = { it.id }, contentType = { "commit" }) { item ->
                         HistoryRow(
-                            item,
+                            item.commit,
+                            state.checks[item.id],
                             zone,
                             onOpen = { onOpenCommit(item.commit.sha) },
                             onOpenCode = { onOpenCode(state.place.copy(revision = item.commit.sha)) },
@@ -157,19 +164,20 @@ private fun HistoryHeader(
 
 @Composable
 private fun HistoryRow(
-    item: HistoryItem,
+    commit: Commit,
+    checks: CheckSummary?,
     zone: TimeZone,
     onOpen: () -> Unit,
     onOpenCode: () -> Unit,
 ) = Column {
     CommitRow(
-        item.commit,
-        item.commit.committedAt
+        commit,
+        commit.committedAt
             .toLocalDateTime(zone)
             .time
             .toMinuteText(),
         onClick = onOpen,
-        checks = item.checks,
+        checks = checks,
     ) {
         GlyphButton(
             Glyph.Code,

@@ -29,7 +29,7 @@ fun CommitRow(
     time: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    /** CI の結果を読んでいなければ null */
+    /** CI の結果。まだ読んでいないか、見せない一覧では null */
     checks: CheckSummary? = null,
     /** 右の端に置くボタン */
     action: @Composable () -> Unit = {},
@@ -49,9 +49,10 @@ fun CommitRow(
                     modifier = Modifier.weight(1f),
                 ) {
                     Author(commit.author, Modifier.weight(1f, fill = false))
-                    if (checks != null && !checks.isEmpty) ChecksIcon(checks)
                     Text(commit.sha.shortCommit(), style = type.metaCode, color = colors.subtle, maxLines = 1)
                     ChangeCount(commit.additions, commit.deletions, isMuted = true)
+                    // 後から読むため、ほかの項目を動かさないように、最後に置く
+                    if (checks != null && !checks.isEmpty) ChecksIcon(checks)
                 }
                 Text(time, style = type.meta, color = colors.subtle, maxLines = 1)
             }

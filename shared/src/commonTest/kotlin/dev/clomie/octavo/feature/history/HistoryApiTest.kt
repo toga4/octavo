@@ -40,6 +40,16 @@ class HistoryApiTest {
             assertContains(bodies.single(), """"after":"c0ffee 49"""")
         }
 
+    /** URL から開いた版は、ブランチかタグかが分からない */
+    @Test
+    fun knowsTag() =
+        runTest {
+            val page = api { historyResponse(isTag = true) }.page(CodePlace(octavo, "v1"), after = null)
+
+            assertEquals(true, page.isTag)
+            assertContains(bodies.single(), """"tag":"refs/tags/v1"""")
+        }
+
     @Test
     fun allowsEmptyRepository() =
         runTest {
@@ -66,19 +76,11 @@ class HistoryApiTest {
             val passed = """{"__typename": "StatusContext", "context": "lint", "state": "SUCCESS"}"""
             val failed = """{"__typename": "StatusContext", "context": "test", "state": "FAILURE"}"""
             val response =
-                historyResponse(
-                    historyNode("a1", checks = nodes(passed, failed)),
-                    historyNode("b2", checks = nodes(passed, next = "100")),
-                    historyNode("c3"),
-                )
+                historyChecksResponse("a1" to nodes(passed, failed), "b2" to nodes(passed, next = "100"), "c3" to null)
 
-            val checks =
-                api { response }
-                    .page(CodePlace(octavo), after = null)
-                    .items
-                    .firstPage()
-                    .map { it.checks }
+            val read = api { response }.checks(listOf("id-a1", "id-b2", "id-c3"))
 
+            val checks = listOf("id-a1", "id-b2", "id-c3").map(read::getValue)
             assertEquals(listOf(listOf("test"), emptyList(), emptyList()), checks.map { it.failed })
             assertEquals(listOf(false, true, false), checks.map { it.isPartial })
             assertEquals(listOf(false, false, true), checks.map { it.isEmpty })

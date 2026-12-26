@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.code.candidates
 import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.commit.CommitItemNode
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.CheckedCommitNode
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -12,18 +13,22 @@ import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.listing.PagedReader
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
-/** 履歴に並べるコミットと、その CI の結果 */
+/** 履歴に並べるコミット */
 data class HistoryItem(
+    val id: String,
     val commit: Commit,
-    val checks: CheckSummary,
 )
 
 /** 履歴の 1 ページ */
 class HistoryPage(
     /** 見つけた場所。版の名前とパスの境目を、確かめて直したもの */
     val place: CodePlace,
+    /** 版がタグだった */
+    val isTag: Boolean,
     /** 新しい順 */
     val items: Nodes<HistoryItem>,
 )
@@ -48,14 +53,24 @@ class HistoryApi(
             if (found.commit != null) {
                 return HistoryPage(
                     candidate.copy(revision = candidate.revision ?: branch),
-                    found.commit.history.map { HistoryItem(it.toCommit(), it.checks()) },
+                    isTag = found.tag != null,
+                    found.commit.history.map { HistoryItem(it.id, it.toCommit()) },
                 )
             }
             // コミットがまだ無い
-            if (branch == null) return HistoryPage(place, Nodes.none())
+            if (branch == null) return HistoryPage(place, isTag = false, Nodes.none())
         }
         throw GitHubException.Refused("${place.revision} が無い")
     }
+
+    /** [ids] のコミットの CI の結果。チェックが多いと GitHub が数秒かけるため、履歴と分けて読む */
+    suspend fun checks(ids: List<String>): Map<String, CheckSummary> =
+        gitHub
+            .graphql<ChecksData>(CHECKS_QUERY) { putJsonArray("ids") { ids.forEach(::add) } }
+            .readable
+            .nodes
+            .filterNotNull()
+            .associate { it.id to it.firstChecks() }
 
     private suspend fun read(
         place: CodePlace,
@@ -66,6 +81,7 @@ class HistoryApi(
                 put("owner", place.repository.owner)
                 put("repo", place.repository.name)
                 put("commit", "${place.revision ?: "HEAD"}^{commit}")
+                put("tag", "refs/tags/${place.revision.orEmpty()}")
                 put("path", place.path.ifEmpty { null })
                 put("after", after)
             }.complete()
@@ -74,20 +90,25 @@ class HistoryApi(
     private companion object {
         const val HISTORY_QUERY = """
             query(
-              ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!, ${'$'}path: String, ${'$'}after: String
+              ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!, ${'$'}tag: String!,
+              ${'$'}path: String, ${'$'}after: String
             ) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 defaultBranchRef { name }
+                tag: ref(qualifiedName: ${'$'}tag) { name }
                 object(expression: ${'$'}commit) {
                   ... on Commit {
                     history(first: ${PagedReader.PAGE_SIZE}, path: ${'$'}path, after: ${'$'}after) {
                       ${Nodes.PAGE_INFO}
-                      nodes { ${CommitItemNode.FIELDS_WITH_CHECKS} }
+                      nodes { ${CommitItemNode.FIELDS} }
                     }
                   }
                 }
               }
             }
+        """
+        const val CHECKS_QUERY = """
+            query(${'$'}ids: [ID!]!) { nodes(ids: ${'$'}ids) { ... on Commit { ${CheckedCommitNode.FIELDS} } } }
         """
     }
 }
@@ -99,16 +120,22 @@ private class HistoryData(
 
 @Serializable
 private class HistoryRepository(
-    val defaultBranchRef: BranchNode? = null,
+    val defaultBranchRef: RefNode? = null,
+    val tag: RefNode? = null,
     @SerialName("object") val commit: HistoryNode? = null,
 )
 
 @Serializable
-private class BranchNode(
+private class RefNode(
     val name: String,
 )
 
 @Serializable
 private class HistoryNode(
     val history: Nodes<CommitItemNode>,
+)
+
+@Serializable
+private class ChecksData(
+    val nodes: List<CheckedCommitNode?>,
 )

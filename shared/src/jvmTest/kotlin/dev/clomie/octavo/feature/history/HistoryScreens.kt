@@ -73,12 +73,11 @@ class HistoryScreens {
             sha: String,
             title: String,
             time: String,
-            checks: CheckSummary = CheckSummary(emptyList(), running = 0, passed = 0),
             author: String = "toga4",
             additions: Int = 24,
         ) = HistoryItem(
+            sha,
             Commit(sha, title, Actor(author, null, isPerson = true), Instant.parse(time), additions, additions / 3),
-            checks,
         )
 
         val state =
@@ -87,8 +86,8 @@ class HistoryScreens {
                 list =
                     PagedList(
                         listOf(
-                            item("7be20d1", "行の色とタップの処理を切り出す", "2026-12-26T11:52:00Z", passed.copy(running = 2)),
-                            item("c93f5a8", "長い行の見せ方を設定で選べるようにする", "2026-12-26T09:05:00Z", passed),
+                            item("7be20d1", "行の色とタップの処理を切り出す", "2026-12-26T11:52:00Z"),
+                            item("c93f5a8", "長い行の見せ方を設定で選べるようにする", "2026-12-26T09:05:00Z"),
                             item(
                                 "5d1e0aa",
                                 "Merge branch 'main' into line-display",
@@ -99,14 +98,21 @@ class HistoryScreens {
                                 "1d0e6b4",
                                 "1 行に収まらないほど長い題名と、長い名前の作者と、大きな変更を並べる",
                                 "2026-12-25T08:00:00Z",
-                                passed.copy(failed = listOf("lint")),
                                 "an-author-with-a-very-long-name",
                                 additions = 12866,
                             ),
-                            item("90aa13c", "チェックが多いコミット", "2026-12-20T18:21:00Z", passed.copy(isPartial = true)),
-                            item("0badc0d", "折り返した行の字下げをそろえる", "2025-11-03T02:45:00Z", passed, "hana-k"),
+                            item("90aa13c", "チェックが多いコミット", "2026-12-20T18:21:00Z"),
+                            item("0badc0d", "折り返した行の字下げをそろえる", "2025-11-03T02:45:00Z", "hana-k"),
                         ),
                         nextPage = 2,
+                    ),
+                checks =
+                    mapOf(
+                        "7be20d1" to passed.copy(running = 2),
+                        "c93f5a8" to passed,
+                        "1d0e6b4" to passed.copy(failed = listOf("lint")),
+                        "90aa13c" to passed.copy(isPartial = true),
+                        "0badc0d" to passed,
                     ),
             )
     }
