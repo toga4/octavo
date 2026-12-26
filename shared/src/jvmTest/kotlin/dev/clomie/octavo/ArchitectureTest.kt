@@ -164,6 +164,18 @@ class ArchitectureTest {
         assertTrue(ShortWait.containsMatchIn("wait" + "Until { isOpen }"))
     }
 
+    /** アプリ全体を動かすテストでは、応答ごとに画面が変わる。待たずに確かめると、別の応答が先に届いたときに落ちる */
+    @Test
+    fun waitsForEveryAnswerInAppTests() {
+        val outside =
+            File("src/commonTest")
+                .walk()
+                .filter { it.name.endsWith("AppTest.kt") && ".assertExists()" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     /** `MockEngine` をそのまま作ると、別のスレッドで応答し、テストが残す記録が消えることがある。`testEngine` を使う */
     @Test
     fun answersOnTestClock() {

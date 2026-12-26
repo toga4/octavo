@@ -121,7 +121,7 @@ abstract class ProfileAppTest {
 
             waitForOne(hasText("GitHub での許可が足りない"))
             onNodeWithText("ABCD-1234").assertDoesNotExist()
-            onNodeWithText("フォロー").assertExists()
+            waitForOne(hasText("フォロー"))
             assertEquals("token-1", platform.tokenStore.token)
         }
 
