@@ -1,10 +1,8 @@
 package dev.clomie.octavo.feature.checks
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.Check
@@ -82,33 +75,6 @@ private fun ProgressBar(
     }
 }
 
-/** 折りたたんだ、結果ごとのまとまりの見出し */
-@Composable
-internal fun GroupHeader(
-    label: String,
-    count: Int,
-    isOpen: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(colors.surface)
-                .clickable(onClickLabel = if (isOpen) "たたむ" else "開く", role = Role.Button, onClick = onToggle)
-                .heightIn(min = 34.dp)
-                .padding(horizontal = 12.dp),
-    ) {
-        Text(label, style = OctavoTheme.type.label)
-        Text("$count", style = OctavoTheme.type.meta, color = colors.subtle, modifier = Modifier.weight(1f))
-        GlyphIcon(if (isOpen) Glyph.Down else Glyph.Next, null, size = 14.dp, tint = colors.subtle, strokeWidth = 2.4f)
-    }
-}
-
 /** まとまりの中の、終わったチェック 1 つ */
 @Composable
 internal fun FinishedItem(
@@ -151,55 +117,6 @@ internal fun FinishedItem(
                 else -> check.duration?.toClockText()
             }
         Text(time.orEmpty(), style = OctavoTheme.type.meta, color = colors.subtle)
-    }
-}
-
-/** 失敗・実行中・成功の割合を示す帯 */
-@Composable
-internal fun StatusBand(
-    failed: Int,
-    running: Int,
-    passed: Int,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "失敗 $failed、実行中 $running、成功 $passed" },
-        ) {
-            listOf(failed to colors.removed, running to colors.line, passed to colors.added)
-                .filter { (count, _) -> count > 0 }
-                .forEach { (count, color) -> Box(Modifier.weight(count.toFloat()).height(5.dp).background(color)) }
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
-        ) {
-            Count(Glyph.Close, failed, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
-            Count(Glyph.Running, running, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
-            Count(Glyph.Check, passed, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
-        }
-    }
-}
-
-@Composable
-private fun Count(
-    glyph: Glyph,
-    count: Int,
-    color: Color,
-    weight: FontWeight,
-    strokeWidth: Float,
-) {
-    // 数えたものが無ければ、色で目立たせない
-    val tint = if (count == 0) OctavoTheme.colors.subtle else color
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphIcon(glyph, null, size = 11.dp, tint = tint, strokeWidth = strokeWidth)
-        Text("$count", style = OctavoTheme.type.meta.copy(fontWeight = weight), color = tint)
     }
 }
 
