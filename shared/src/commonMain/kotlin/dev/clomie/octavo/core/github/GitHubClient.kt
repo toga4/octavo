@@ -357,23 +357,11 @@ private fun failUnlessSuccess(
     status: HttpStatusCode,
     body: String,
 ) {
-    if (!status.isSuccess()) throw GitHubException.BadStatus(status.value, errorMessage(body) ?: status.toString())
-}
-
-private fun errorMessage(body: String): String? =
-    try {
-        val error = GitHubJson.decodeFromString<ErrorBody>(body)
-        error.message ?: error.details?.message
-    } catch (_: IllegalArgumentException) {
-        null
+    if (!status.isSuccess()) {
+        throw GitHubException
+            .BadStatus(status.value, ErrorBody.reasonIn(body) ?: status.toString())
     }
-
-/** 失敗の応答。非同期のマージの API だけは、理由を [details] に入れる */
-@Serializable
-private class ErrorBody(
-    val message: String? = null,
-    val details: ErrorBody? = null,
-)
+}
 
 private suspend fun ByteReadChannel.readTail(maxBytes: Int): TailBuffer {
     val tail = TailBuffer(maxBytes)
