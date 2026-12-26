@@ -93,12 +93,16 @@ sealed interface Route : NavKey {
         val ref: IssueRef,
     ) : Route
 
+    /** リポジトリの中の画面 */
+    @Serializable
+    sealed interface InRepository : Route
+
     /** リポジトリの 1 つのコミットの差分 */
     @Serializable
     data class RepositoryCommit(
         val repository: RepositoryRef,
         val sha: String,
-    ) : Route
+    ) : InRepository
 
     /** リポジトリの中のタブ */
     @Serializable
@@ -108,7 +112,7 @@ sealed interface Route : NavKey {
         val tab: RepositoryTab = RepositoryTab.Code,
         /** コードのタブで初めに見せる場所。null なら、既定のブランチの根 */
         val target: CodePlace? = null,
-    ) : Route
+    ) : InRepository
 
     /** リポジトリの中の 1 つのファイル */
     @Serializable
@@ -118,12 +122,12 @@ sealed interface Route : NavKey {
         val commit: String? = null,
         /** 初めに選んで見せる行 */
         val lines: LineRange? = null,
-    ) : Route
+    ) : InRepository
 
     @Serializable
     data class Release(
         val ref: ReleaseRef,
-    ) : Route
+    ) : InRepository
 
     /** GitHub Actions の 1 回の実行 */
     @Serializable
@@ -131,13 +135,13 @@ sealed interface Route : NavKey {
         val ref: RunRef,
         /** 初めに見せる回。null なら最後の回 */
         val attempt: Int? = null,
-    ) : Route
+    ) : InRepository
 
     /** 実行の中の 1 つのジョブと、そのログ */
     @Serializable
     data class Job(
         val ref: JobRef,
-    ) : Route
+    ) : InRepository
 
     /** 利用者か organization のページ */
     @Serializable
@@ -157,6 +161,10 @@ sealed interface Route : NavKey {
 
     @Serializable
     data object Settings : Route
+
+    /** アプリに入っているソフトウェアの、ライセンスの一覧 */
+    @Serializable
+    data object Licenses : Route
 }
 
 /** iOS では、NavKey を実装した型をリフレクションで探せないため、型を登録する */

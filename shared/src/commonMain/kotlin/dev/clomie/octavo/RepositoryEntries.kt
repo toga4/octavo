@@ -30,8 +30,23 @@ import dev.clomie.octavo.feature.runs.DispatchViewModel
 import dev.clomie.octavo.feature.runs.RunsRoute
 import dev.clomie.octavo.feature.runs.RunsViewModel
 
+/** リポジトリの中の画面 */
 @Composable
-internal fun RepositoryEntry(
+internal fun InRepositoryEntry(
+    route: Route.InRepository,
+    container: AppContainer,
+    navigator: Navigator,
+) = when (route) {
+    is Route.Repository -> RepositoryEntry(route, container, navigator)
+    is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
+    is Route.File -> FileEntry(route, container, navigator)
+    is Route.Release -> ReleaseEntry(route, container, navigator)
+    is Route.Run -> RunEntry(route, container, navigator)
+    is Route.Job -> JobEntry(route, container, navigator)
+}
+
+@Composable
+private fun RepositoryEntry(
     route: Route.Repository,
     container: AppContainer,
     navigator: Navigator,
@@ -106,7 +121,7 @@ private fun CodeTabEntry(
 )
 
 @Composable
-internal fun FileEntry(
+private fun FileEntry(
     route: Route.File,
     container: AppContainer,
     navigator: Navigator,
@@ -160,7 +175,7 @@ private fun PullsTabEntry(
 )
 
 @Composable
-internal fun ReleaseEntry(
+private fun ReleaseEntry(
     route: Route.Release,
     container: AppContainer,
     navigator: Navigator,
@@ -180,7 +195,7 @@ internal fun ReleaseEntry(
 }
 
 @Composable
-internal fun RunEntry(
+private fun RunEntry(
     route: Route.Run,
     container: AppContainer,
     navigator: Navigator,
@@ -205,7 +220,7 @@ internal fun RunEntry(
 }
 
 @Composable
-internal fun JobEntry(
+private fun JobEntry(
     route: Route.Job,
     container: AppContainer,
     navigator: Navigator,

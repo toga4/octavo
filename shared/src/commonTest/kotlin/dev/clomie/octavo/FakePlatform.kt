@@ -17,6 +17,7 @@ class FakePlatform(
     token: String? = null,
     handler: MockRequestHandler,
 ) : Platform {
+    override val version = "0.1.202"
     override val httpEngine = MockEngine(handler)
     override val tokenStore = FakeTokenStore(token)
     override val fileSystem = FakeFileSystem()

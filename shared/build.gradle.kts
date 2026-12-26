@@ -1,3 +1,5 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -5,6 +7,7 @@ import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import javax.inject.Inject
 
 plugins {
+    alias(libs.plugins.about.libraries)
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -81,6 +84,8 @@ kotlin {
             implementation(libs.okio.fakefilesystem)
         }
         androidMain.dependencies {
+            // androidApp が使う。ライセンスの一覧はこのモジュールの依存から作るため、androidApp の依存もここに書く
+            api(libs.androidx.activity.compose)
             implementation(libs.androidx.browser)
             implementation(libs.androidx.concurrent.futures.ktx)
             implementation(libs.androidx.javascriptengine)
@@ -119,7 +124,11 @@ tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat =
 tasks.named("jvmTest") {
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
-        .files(fileTree("src"), rootProject.file("androidApp/src/main/AndroidManifest.xml"))
+        .files(
+            fileTree("src"),
+            rootProject.file("androidApp/src/main/AndroidManifest.xml"),
+            rootProject.file("config/npm/package.json"),
+        )
         .withPropertyName("inspectedSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     // 宣言しないと、テストの結果をキャッシュから戻したときに、前に描いた古い画像が残る
@@ -214,17 +223,143 @@ interface Archives {
     val operations: ArchiveOperations
 }
 
+aboutLibraries {
+    // ライセンスの文は、licenses に置いたものを使う
+    offlineMode = true
+    // アプリに入るのは、Android の依存だけである
+    collect { filterVariants.add("android") }
+    // POM にライセンスの書いていない依存があれば、ビルドを失敗させる
+    library {
+        requireLicense = true
+        // 版の衝突を避けるためだけにあり、中身が無い
+        exclusionPatterns.add("com.google.guava:listenablefuture".toPattern())
+    }
+}
+
+/** ほかの人が作り、アプリに入れるもの。[texts] は、ライセンスの文のあるリソース */
+data class Software(
+    val name: String,
+    val version: String?,
+    val license: String,
+    val texts: List<String>,
+) : java.io.Serializable
+
+/**
+ * アプリに入れるソフトウェアの一覧を、ライセンスの文と一緒に作る。
+ *
+ * Apache License 2.0 のほかのライセンスは、文に著作者の名前を含む。
+ * そのため、文を licenses の「グループの名前.txt」に置いていない依存があれば、ビルドを失敗させる。
+ */
+abstract class BundleLicenses : DefaultTask() {
+    /** AboutLibraries が依存の POM から集めた一覧 */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val libraries: RegularFileProperty
+
+    /** 依存に無い、同梱するもの */
+    @get:Input
+    abstract val bundled: ListProperty<Software>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val texts: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val directory: DirectoryProperty
+
+    @TaskAction
+    fun bundle() {
+        val software = (readLibraries() + bundled.get()).sortedBy { it.name.lowercase() }
+        val output = directory.get().asFile
+        output.deleteRecursively()
+        texts.files
+            .filter { file -> software.any { "$FOLDER/${file.name}" in it.texts } }
+            .forEach { it.copyTo(output.resolve(it.name)) }
+        output.resolve("software.json").writeText(JsonOutput.toJson(software.map { it.toMap() }))
+    }
+
+    /** 同じグループの同じ版のライブラリを、1 つにまとめる */
+    private fun readLibraries(): List<Software> {
+        val all = (JsonSlurper().parse(libraries.get().asFile) as Map<*, *>)["libraries"] as List<*>
+        val groups = all.map { it as Map<*, *> }.groupBy { "${it["uniqueId"]}".substringBefore(':') }
+        return groups.flatMap { (group, members) ->
+            val versions = members.groupBy { "${it["artifactVersion"]}" }
+            versions.map { (version, same) ->
+                val name = if (versions.size == 1) group else same.map { "${it["uniqueId"]}" }.filterNot { it.endsWith("-bom") }.minBy { it.length }
+                val license = same.flatMap { it["licenses"] as List<*> }.distinct().joinToString()
+                Software(name, version, license, listOf(textOf(group, license)))
+            }
+        }
+    }
+
+    private fun textOf(
+        group: String,
+        license: String,
+    ): String {
+        val name = if (license == "Apache-2.0") license else group
+        return "$FOLDER/$name.txt".takeIf { texts.files.any { it.name == "$name.txt" } }
+            ?: error("$group ($license) のライセンスの文が、licenses/$name.txt に無い")
+    }
+
+    private fun Software.toMap() =
+        mapOf("name" to name, "version" to version, "license" to license, "texts" to texts).filterValues { it != null }
+
+    private companion object {
+        const val FOLDER = "files/licenses"
+    }
+}
+
+val bundleLicenses =
+    tasks.register<BundleLicenses>("bundleLicenses") {
+        description = "アプリに入れるソフトウェアの一覧を、ライセンスの文と一緒に作る"
+        libraries.fileProvider(tasks.exportLibraryDefinitions.map { it.outputs.files.singleFile })
+        texts.from(rootProject.fileTree("licenses"))
+        directory = layout.buildDirectory.dir("licenses")
+
+        fun bundle(
+            name: String,
+            version: Provider<String>,
+            license: String,
+            vararg texts: String,
+        ) = bundled.add(version.map { Software(name, it, license, texts.toList()) })
+        bundle(
+            "mermaid",
+            npmVersion("mermaid"),
+            "MIT",
+            "files/diagram/mermaid-LICENSE.txt",
+            "files/diagram/mermaid-NOTICES.txt",
+        )
+        bundle("mathjax", npmVersion("mathjax"), "Apache-2.0", "files/formula/mathjax-LICENSE.txt")
+        // 配布物に文が無く、package.json にライセンスの名前だけがある
+        bundle(
+            "@mathjax/mathjax-newcm-font",
+            npmVersion("@mathjax/mathjax-newcm-font"),
+            "Apache-2.0",
+            "files/licenses/Apache-2.0.txt",
+        )
+        // コードの書体。Hack と源柔ゴシックを合わせて作ってある
+        bundled.add(Software("HackGen", null, "OFL-1.1", listOf("files/licenses/HackGen-LICENSE.txt")))
+        bundled.add(Software("Hack", null, "MIT, Bitstream Vera", listOf("files/licenses/Hack-LICENSE.txt")))
+        bundled.add(Software("源柔ゴシック", null, "OFL-1.1", listOf("files/licenses/GenJyuuGothic-OFL.txt")))
+    }
+
+// androidApp が、APK に入る依存と照らす
+configurations.create("licenses") { isCanBeResolved = false }
+artifacts.add("licenses", bundleLicenses.flatMap { it.directory.file("software.json") })
+
 val commonResources =
     tasks.register<Sync>("prepareCommonResources") {
-        description = "共通のリソースに、Mermaid と MathJax と、そのライセンスを足す"
+        description = "共通のリソースに、Mermaid と MathJax と、ライセンスを足す"
         val archives = objects.newInstance<Archives>().operations
         from("src/commonMain/composeResources")
         from(mermaid.elements.map { files -> files.map { archives.tarTree(it) } }) {
-            include("package/dist/mermaid.min.js", "package/LICENSE")
-            eachFile { path = "files/diagram/${if (name == "LICENSE") "mermaid-LICENSE.txt" else name}" }
+            include("package/dist/mermaid.min.js", "package/LICENSE", "package/THIRD_PARTY_NOTICES")
+            val names = mapOf("LICENSE" to "mermaid-LICENSE.txt", "THIRD_PARTY_NOTICES" to "mermaid-NOTICES.txt")
+            eachFile { path = "files/diagram/${names[name] ?: name}" }
             includeEmptyDirs = false
         }
         from(bundleMathJax) { into("files/formula") }
+        from(bundleLicenses) { into("files/licenses") }
         into(layout.buildDirectory.dir("commonResources"))
     }
 

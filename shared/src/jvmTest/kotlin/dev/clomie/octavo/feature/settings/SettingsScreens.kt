@@ -8,12 +8,14 @@ class SettingsScreens {
     fun settings() =
         renderScreen("settings") {
             SettingsScreen(
-                state = SettingsUiState(opensLinks = true),
+                state = SettingsUiState(version = "0.1.202", opensLinks = true),
                 onSelectLineDisplay = {},
                 onStepCodeSize = {},
                 onBack = {},
                 onOpenLinkSettings = {},
                 onOpenOrganizationAccess = {},
+                onOpenLicenses = {},
+                onOpenRelease = {},
                 onSignOut = {},
             )
         }

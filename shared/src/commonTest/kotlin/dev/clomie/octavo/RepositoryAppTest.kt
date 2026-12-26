@@ -161,6 +161,32 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("App.kt"))
         }
 
+    /** 設定から、今の版の変更点を開く */
+    @Test
+    fun opensReleaseOfVersion() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            request.url.encodedPath.endsWith("/assets") -> ASSETS
+                            "descriptionHTML" in body && "v0.1.202" in body -> releaseResponse()
+                            else -> "{}"
+                        },
+                    )
+                }
+            showApp(AppContainer(platform))
+            waitForOne(hasContentDescription("設定"))
+            onNodeWithContentDescription("設定").performClick()
+
+            onNodeWithText("バージョン").performScrollTo().performClick()
+
+            waitForOne(hasText("ファイル"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/releases/tag/v0.1.202"), platform.opened)
+        }
+
     /** リンクからコミットを開き、親のコミットへ移って戻る */
     @Test
     fun opensCommitLink() =

@@ -3,6 +3,7 @@ import dev.detekt.gradle.extensions.DetektExtension
 import org.jmailen.gradle.kotlinter.tasks.ConfigurableKtLintTask
 
 plugins {
+    alias(libs.plugins.about.libraries) apply false
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
     alias(libs.plugins.compose.compiler) apply false
@@ -62,6 +63,7 @@ val verifyWithoutAndroidSdk =
         description = "Android SDK の無い環境でもできる検査をすべて実行する"
         dependsOn(
             scriptLints,
+            ":androidApp:checkLicenses",
             ":androidApp:lintKotlin",
             ":shared:lintKotlin",
             ":shared:detektMainJvm",

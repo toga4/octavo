@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubLink
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemFilterApi
@@ -181,6 +182,9 @@ class AppContainer(
     fun starredRepositories(login: String): SummarySource = StarredRepositories(login, gitHub)
 
     companion object {
+        /** このアプリのリポジトリ */
+        val OwnRepository = RepositoryRef("toga4", "octavo")
+
         /** 公開してよい値で、Secret ではない */
         private const val OAUTH_CLIENT_ID = "Ov23li92V3bhhscU7IxR"
 

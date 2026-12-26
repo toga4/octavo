@@ -753,6 +753,22 @@
    "h": 915,
    "title": "1 つのコミット",
    "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "設定",
+   "is_interactive": true
+  },
+  "Licenses.dc.html": {
+   "x": 492,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "ライセンスの一覧",
+   "is_interactive": true
   }
  },
  "order": [
@@ -841,7 +857,9 @@
   "ProfileRepositories.dc.html",
   "ProfileStars.dc.html",
   "ProfilePeople.dc.html",
-  "Inbox.dc.html"
+  "Inbox.dc.html",
+  "Settings.dc.html",
+  "Licenses.dc.html"
  ],
  "notes": {
   "row1": {
@@ -906,6 +924,13 @@
    "text": "利用者",
    "kind": "title1",
    "maxW": 2380
+  },
+  "row11": {
+   "x": 0,
+   "y": 13740,
+   "text": "設定",
+   "kind": "title1",
+   "maxW": 904
   }
  },
  "designSystems": []

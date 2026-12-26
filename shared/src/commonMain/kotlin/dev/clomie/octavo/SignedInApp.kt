@@ -10,8 +10,11 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
+import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
+import dev.clomie.octavo.feature.licenses.LicensesRoute
+import dev.clomie.octavo.feature.licenses.LicensesViewModel
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
@@ -38,15 +41,11 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Pull -> PullEntry(route, container, navigator)
             is Route.InPull -> InPullEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
-            is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
-            is Route.Repository -> RepositoryEntry(route, container, navigator)
-            is Route.Release -> ReleaseEntry(route, container, navigator)
-            is Route.Run -> RunEntry(route, container, navigator)
-            is Route.Job -> JobEntry(route, container, navigator)
-            is Route.File -> FileEntry(route, container, navigator)
+            is Route.InRepository -> InRepositoryEntry(route, container, navigator)
             is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
             is Route.People -> PeopleEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
+            Route.Licenses -> LicensesRoute(viewModel { LicensesViewModel() }, navigator::back)
         }
     }
 }
@@ -100,10 +99,17 @@ private fun SettingsEntry(
     SettingsRoute(
         viewModel =
             viewModel {
-                SettingsViewModel(container.session, container.displaySettings, container.platform::opensGitHubLinks)
+                SettingsViewModel(
+                    container.session,
+                    container.displaySettings,
+                    container.platform.version,
+                    container.platform::opensGitHubLinks,
+                )
             },
         onBack = navigator::back,
         onOpenLinkSettings = container.platform::openLinkSettings,
         onOpenOrganizationAccess = { container.platform.openInBrowser(AppContainer.ORGANIZATION_ACCESS_URL) },
+        onOpenLicenses = { navigator.open(Route.Licenses) },
+        onOpenRelease = { navigator.open(Route.Release(ReleaseRef(AppContainer.OwnRepository, "v$it"))) },
     )
 }
