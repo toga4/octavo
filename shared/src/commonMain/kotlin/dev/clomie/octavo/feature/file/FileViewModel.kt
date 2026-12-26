@@ -133,12 +133,14 @@ class FileViewModel(
             it.copy(view = view, selection = it.selection.takeIf { hasLines })
         }
         if (view != FileView.Source) load()
+        showLines(visible)
     }
 
     /** 見えている行を最後に変えたコミットだけを読む */
     private fun showLines(numbers: List<Int>) {
         visible = numbers
-        val blame = state.value.blame ?: return
+        val now = state.value
+        val blame = now.blame?.takeIf { now.view == FileView.Blame } ?: return
         commits.show(numbers.mapNotNull { blame.at(it)?.commitId }.distinct())
     }
 

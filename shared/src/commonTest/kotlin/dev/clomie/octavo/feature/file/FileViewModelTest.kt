@@ -213,6 +213,25 @@ class FileViewModelTest : ViewModelTest() {
             assertEquals(listOf("C_a1", "C_b2"), askedCommits)
         }
 
+    /** 元の文を見ている間は、送ってもコミットを読まない。blame に戻したら、見えている行の分を読む */
+    @Test
+    fun readsCommitsOnlyForBlame() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.ShowLines(listOf(1)))
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            advanceUntilIdle()
+
+            viewModel.perform(FileAction.SelectView(FileView.Source))
+            viewModel.perform(FileAction.ShowLines(listOf(3)))
+            advanceUntilIdle()
+            assertEquals(listOf("C_a1"), askedCommits)
+
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            advanceUntilIdle()
+            assertEquals(listOf("C_a1", "C_b2"), askedCommits)
+        }
+
     /** 前の時点は別のファイルとして開き、戻ると今の行に戻れるようにする */
     @Test
     fun opensFileBeforeCommit() =
