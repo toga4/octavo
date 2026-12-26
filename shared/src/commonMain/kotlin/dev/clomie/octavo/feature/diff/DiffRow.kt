@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.code.SourceLine
+import dev.clomie.octavo.core.code.columns
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.Hunk
 import dev.clomie.octavo.core.diff.Syntax
@@ -8,35 +10,19 @@ import dev.clomie.octavo.core.diff.emphasize
 import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.talk.Talk
-import dev.clomie.octavo.core.text.takeWhole
 
 /** ファイルの差分の中で、画面に並べる 1 行 */
 sealed interface DiffRow {
     /** 同じファイルの中で重ならない名前 */
     val key: String
 
-    /**
-     * コードの行。
-     *
-     * [text] は [line] の文字のタブを空白に直したもので、[syntax] と [emphasis] は [text] の位置を指す。
-     */
+    /** コードの行。[emphasis] は、[SourceLine.text] の中で変わった範囲を指す */
     data class Line(
         val line: DiffLine,
-        val text: String,
-        val syntax: List<SyntaxSpan>,
+        val code: SourceLine,
         val emphasis: List<IntRange>,
     ) : DiffRow {
         override val key get() = "${line.oldNumber}-${line.newNumber}"
-
-        /**
-         * 画面に見せる文字。
-         *
-         * 1 行に全部を書いた生成物などで描画が止まらないように、長い行は [MAX_SHOWN] 文字で切って「…」を付ける。
-         */
-        fun shownText(): String = if (isTruncated) text.takeWhole(MAX_SHOWN) + "…" else text
-
-        /** [shownText] が、長い行を切って「…」を付けている */
-        val isTruncated get() = text.length > MAX_SHOWN
     }
 
     /** 差分に含まれない行を省いた所。[hidden] は省いた行数で、ファイルの長さが分からない間は null */
@@ -58,7 +44,7 @@ class DiffRowList(
     init {
         val lines = rows.filterIsInstance<DiffRow.Line>()
         maxNumber = lines.maxOfOrNull { maxOf(it.line.newNumber ?: 0, it.line.oldNumber ?: 0) } ?: 0
-        maxColumns = lines.maxOfOrNull { it.shownText().columns() } ?: 0
+        maxColumns = lines.maxOfOrNull { it.code.shownText().columns() } ?: 0
     }
 
     private val notes = LastPlacement<Note> { placeNotes(rows, it) }
@@ -80,8 +66,6 @@ private class LastPlacement<T>(
     fun of(items: List<T>): Placement<T> =
         last?.takeIf { it.first == items }?.second ?: place(items).also { last = items to it }
 }
-
-private const val MAX_SHOWN = 3000
 
 /** 省いた所の、上端と下端から開いた行数 */
 data class Revealed(
@@ -174,7 +158,12 @@ class DiffRows(
             }
         }
         return lines.mapIndexed { index, line ->
-            DiffRow.Line(hunk.lines[index], line.text, spans[index].orEmpty(), emphasis[index].orEmpty())
+            val source = hunk.lines[index]
+            DiffRow.Line(
+                source,
+                SourceLine(source.text, line.text, spans[index].orEmpty()),
+                emphasis[index].orEmpty(),
+            )
         }
     }
 
@@ -191,15 +180,14 @@ class DiffContent(
     path: String,
     val lines: List<String>,
 ) {
-    private val texts = lines.map { it.expandTabs() }
-    private val syntax = Syntax.of(path)?.highlight(texts)
+    private val code = SourceLine.readAll(path, lines)
 
     internal fun row(
         number: Int,
         offset: Int,
     ): DiffRow.Line? {
-        val text = texts.getOrNull(number - 1) ?: return null
-        val line = DiffLine(DiffLine.Kind.Context, number + offset, number, lines[number - 1])
-        return DiffRow.Line(line, text, syntax?.get(number - 1).orEmpty(), emptyList())
+        val source = code.getOrNull(number - 1) ?: return null
+        val line = DiffLine(DiffLine.Kind.Context, number + offset, number, source.source)
+        return DiffRow.Line(line, source, emptyList())
     }
 }

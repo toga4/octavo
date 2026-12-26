@@ -143,7 +143,7 @@ abstract class DiffScreenFixture {
         val selection = checkNotNull(state.selection)
         val file = checkNotNull(state.find(selection.path))
         return checkNotNull(file.content.indicesOf(selection)).map {
-            Regex("""val item(\d+) """).find((file.content.rows[it] as DiffRow.Line).text)!!.groupValues[1].toInt()
+            Regex("""val item(\d+) """).find((file.content.rows[it] as DiffRow.Line).code.text)!!.groupValues[1].toInt()
         }
     }
 

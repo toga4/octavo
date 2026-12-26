@@ -80,8 +80,8 @@ class LineSelectionTest {
     fun findsRowBesideEdge() {
         val selection = file.select(file.line("B"), current = null)
 
-        assertEquals("c", (file.rowBeside(selection, SelectionEdge.First, -1) as DiffRow.Line).text)
-        assertEquals("C", (file.rowBeside(selection, SelectionEdge.Last, 1) as DiffRow.Line).text)
+        assertEquals("c", (file.rowBeside(selection, SelectionEdge.First, -1) as DiffRow.Line).code.text)
+        assertEquals("C", (file.rowBeside(selection, SelectionEdge.Last, 1) as DiffRow.Line).code.text)
         assertNull(file.rowBeside(file.select(file.line("z"), null), SelectionEdge.Last, 1))
     }
 
@@ -139,10 +139,10 @@ class LineSelectionTest {
     ) = Note(1, PullRequestRef("toga4", "octavo", 42), "a.kt", side, start, start + code.size - 1, code, "直して")
 
     private fun DiffFileState.line(text: String) =
-        content.rows.filterIsInstance<DiffRow.Line>().first { it.text == text }
+        content.rows.filterIsInstance<DiffRow.Line>().first { it.code.text == text }
 
     private fun DiffFileState.textsOf(selection: LineSelection) =
-        checkNotNull(content.indicesOf(selection)).map { (content.rows[it] as DiffRow.Line).text }
+        checkNotNull(content.indicesOf(selection)).map { (content.rows[it] as DiffRow.Line).code.text }
 
     private fun fileOf(
         patch: String,

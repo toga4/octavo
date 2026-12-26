@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.diff
+package dev.clomie.octavo.core.code
 
 import kotlin.random.Random
 import kotlin.test.Test

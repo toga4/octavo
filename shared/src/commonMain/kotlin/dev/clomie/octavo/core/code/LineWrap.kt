@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.diff
+package dev.clomie.octavo.core.code
 
 import dev.clomie.octavo.core.text.charCount
 import dev.clomie.octavo.core.text.codePointAtIndex

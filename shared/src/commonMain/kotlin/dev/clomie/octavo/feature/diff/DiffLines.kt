@@ -9,55 +9,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.code.CodeLayout
+import dev.clomie.octavo.core.code.NumberedLine
+import dev.clomie.octavo.core.code.columns
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.SidewaysBox
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.color
-import dev.clomie.octavo.core.diff.tabRuns
 
 /** 1 つのファイルの行に共通する見せ方 */
 class FileLayout(
-    val metrics: CodeMetrics,
-    val gutterWidth: Dp,
-    /** いちばん長い行の幅 (px) */
-    val contentWidth: Float,
-    /** 折り返す文字数。横に送るときは null */
-    val columns: Int?,
-    /** 横に送った量。折り返すときは null */
-    val offset: HorizontalOffset?,
-    /** 一覧の状態を、行に伝える */
-    val hooks: LineHooks,
-)
-
-/** 行が一覧の状態に頼る 2 つの操作 */
-class LineHooks(
+    val code: CodeLayout,
     /** 選んだ範囲の最後の行 (名前) の高さを、範囲のつまみの位置のために伝える */
     val onMeasured: (key: String, height: Int) -> Unit,
-    /** 行の文字を選んでいる */
-    val isSelectingText: () -> Boolean,
-)
+) {
+    val style get() = code.metrics.style
+    val gutterWidth get() = code.gutterWidth
+}
 
 @Composable
 fun CodeLine(
@@ -70,33 +48,26 @@ fun CodeLine(
 ) {
     val colors = OctavoTheme.colors
     val kind = row.line.kind
+    val limit = layout.code.columns
     val text =
-        remember(row, layout.columns, isSelected, colors) {
-            val columns = if (row.line.hasNewline) layout.columns else layout.columns?.minus(NO_NEWLINE_COLUMNS)
-            row.toAnnotatedString(columns, showsEmphasis = !isSelected, colors)
-        }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(if (isSelected) colors.markBackground else kind.background(colors))
-            .drawBehind {
-                if (isSelected) drawRect(colors.mark, size = Size(layout.gutterWidth.toPx(), size.height))
-            }.then(
-                onClick?.let { Modifier.tapLine("行を選ぶ", layout.hooks.isSelectingText, it) } ?: Modifier,
-            ).semantics { selected = isSelected },
-    ) {
-        DisableSelection {
-            Text(
-                text = "${row.line.newNumber ?: row.line.oldNumber}${kind.sign}",
-                style = layout.metrics.style,
-                color = if (isSelected) colors.onMark else kind.gutterColor(colors),
-                textAlign = TextAlign.End,
-                softWrap = false,
-                maxLines = 1,
-                modifier = Modifier.width(layout.gutterWidth).padding(end = 4.dp),
+        remember(row, limit, isSelected, colors) {
+            row.code.toAnnotatedString(
+                if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
+                colors,
+                row.emphasis.takeUnless { isSelected }.orEmpty(),
+                if (kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis,
             )
         }
-        CodeText(text, layout, Modifier.weight(1f))
+    NumberedLine(
+        "${row.line.newNumber ?: row.line.oldNumber}${kind.sign}",
+        text,
+        layout.code,
+        isSelected,
+        onClick,
+        modifier,
+        kind.gutterColor(colors),
+        kind.background(colors),
+    ) {
         if (!row.line.hasNewline) {
             GlyphIcon(
                 Glyph.NoNewline,
@@ -106,22 +77,6 @@ fun CodeLine(
                 tint = colors.subtle,
             )
         }
-    }
-}
-
-@Composable
-private fun CodeText(
-    text: AnnotatedString,
-    layout: FileLayout,
-    modifier: Modifier = Modifier,
-) {
-    val offset = layout.offset
-    if (offset == null) {
-        Text(text, modifier, style = layout.metrics.style, color = OctavoTheme.colors.text)
-        return
-    }
-    SidewaysBox(offset, modifier, layout.contentWidth) {
-        Text(text, style = layout.metrics.style, color = OctavoTheme.colors.text, softWrap = false, maxLines = 1)
     }
 }
 
@@ -154,7 +109,7 @@ fun GapLine(
                 strokeWidth = 2.4f,
             )
         }
-        Text(gap.hidden?.toString().orEmpty(), style = layout.metrics.style, color = colors.subtle)
+        Text(gap.hidden?.toString().orEmpty(), style = layout.style, color = colors.subtle)
     }
 }
 
@@ -179,39 +134,6 @@ private fun DiffLine.Kind.gutterColor(colors: OctavoColors): Color =
         DiffLine.Kind.Added -> colors.added
         DiffLine.Kind.Removed -> colors.removed
     }
-
-/** 行の画面に見せる文字。元のコードの文字に戻すための印 ([toSourceText]) を付ける */
-internal fun DiffRow.Line.toAnnotatedString(
-    columns: Int?,
-    showsEmphasis: Boolean,
-    colors: OctavoColors,
-): AnnotatedString {
-    val shown = shownText()
-    val wrapped = if (columns == null) WrappedText(shown, emptyList(), 0) else wrapLine(shown, columns)
-    val emphasisColor = if (line.kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis
-    return buildAnnotatedString {
-        append(wrapped.text)
-        wrapped.inserted.forEach(::markSkipped)
-        // 切った行の「…」は、元のコードに無い
-        if (isTruncated) wrapped.ranges(shown.length - 1, shown.length).forEach(::markSkipped)
-        val body = if (isTruncated) shown.length - 1 else shown.length
-        line.text.tabRuns().forEachIndexed { index, run ->
-            wrapped.ranges(run.first, minOf(run.last + 1, body)).filterNot { it.isEmpty() }.forEach {
-                markTab(it, index)
-            }
-        }
-        emphasis.takeIf { showsEmphasis }.orEmpty().forEach { range ->
-            wrapped.ranges(range.first, range.last + 1).forEach {
-                addStyle(SpanStyle(background = emphasisColor), it.first, it.last + 1)
-            }
-        }
-        syntax.forEach { span ->
-            wrapped.ranges(span.start, span.end).forEach {
-                addStyle(SpanStyle(color = span.kind.color(colors)), it.first, it.last + 1)
-            }
-        }
-    }
-}
 
 /** [Glyph.NoNewline] を置くために空ける文字数 */
 private const val NO_NEWLINE_COLUMNS = 3

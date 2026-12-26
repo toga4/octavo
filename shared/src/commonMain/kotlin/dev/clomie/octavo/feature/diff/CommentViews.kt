@@ -73,7 +73,7 @@ internal fun NoteWithCode(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        CodeSnippet(note.code, note.side, layout.metrics.style)
+        CodeSnippet(note.code, note.side, layout.style)
         NoteBubble(note, onRemove, showsRange = true)
     }
 }
