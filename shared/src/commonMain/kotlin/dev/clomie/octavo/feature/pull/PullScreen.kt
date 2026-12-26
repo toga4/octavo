@@ -33,13 +33,13 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.post.SourceAction
-import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionRow
@@ -47,6 +47,10 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.TalkViewModel
+import dev.clomie.octavo.core.timeline.RelatedCommit
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.TimelineViewModel
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -54,12 +58,15 @@ import kotlin.time.Instant
 fun PullRoute(
     viewModel: PullViewModel,
     talkViewModel: TalkViewModel,
+    timelineViewModel: TimelineViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenDiff: (DiffPosition?) -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
+    onOpenItem: (ItemRef) -> Unit,
+    onOpenCommit: (RelatedCommit) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -67,14 +74,20 @@ fun PullRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
+    val timeline by timelineViewModel.state.collectAsStateWithLifecycle()
     val refresh = { byUser: Boolean ->
         viewModel.refresh(byUser)
         talkViewModel.refresh(byUser)
+        timelineViewModel.refresh(byUser)
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh(false) }
     // 会話を解決するとマージできるかが変わり、題名と本文も会話と同じ入力欄で直す
     LaunchedEffect(viewModel, talks.changeCount) {
         if (talks.changeCount > 0) viewModel.perform(PullAction.TalksChanged)
+    }
+    // ラベルやレビュアーのほか、会話と同じ入力欄で直す題名も、変えると出来事になる
+    LaunchedEffect(timelineViewModel, state.changeCount, talks.changeCount) {
+        if (state.changeCount + talks.changeCount > 0) timelineViewModel.reload()
     }
     val markdownActions =
         remember(viewModel, talkViewModel, onCopy, markdownRenderers) {
@@ -83,6 +96,9 @@ fun PullRoute(
     PullScreen(
         state = state,
         talks = talks,
+        timeline = timeline,
+        timelineActions =
+            TimelineActions(onRetry = { refresh(true) }, onOpenItem, onOpenCommit),
         onRefresh = {
             markdownActions.retry()
             refresh(true)
@@ -106,6 +122,8 @@ fun PullRoute(
 fun PullScreen(
     state: PullUiState,
     talks: TalkUiState,
+    timeline: TimelineUiState,
+    timelineActions: TimelineActions,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
@@ -125,8 +143,7 @@ fun PullScreen(
     val list = rememberPullListState()
     val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
     val editorSize = writing.rememberSize()
-    // 新しい文を書いた会話は、いちばん上に来る
-    val onSend = rememberArrival(talks.talks.orEmpty().sumOf { it.posts.size }) { list.showTalks() }
+    val onSend = list.rememberSending(talks, writing)
     // 入力欄を広げている間は、概要を隠す。見ていた位置は list に残る
     val showsPull = editorSize?.isExpanded != true
     Column(
@@ -141,20 +158,25 @@ fun PullScreen(
         (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
         if (showsPull) {
             Box(Modifier.weight(1f)) {
-                RefreshBox(state.progress.isLoading || talks.progress.isLoading, onRefresh) {
-                    PullList(list, pull, talks, writing, onOpenDiff, onPerformTalk, actions, now) {
-                        Content(
-                            it,
-                            state,
-                            onPerform,
-                            list::showAllTalks,
-                            onOpenChecks,
-                            onOpenCommits,
-                            onCopy,
-                            actions,
-                            now,
-                        )
+                val isLoading = listOf(state.progress, talks.progress, timeline.progress).any { it.isLoading }
+                RefreshBox(isLoading, onRefresh) {
+                    val top: @Composable (Pull) -> Unit = {
+                        val onShowTalks = list::showComments
+                        Content(it, state, onPerform, onShowTalks, onOpenChecks, onOpenCommits, onCopy, actions, now)
                     }
+                    PullList(
+                        list,
+                        pull,
+                        talks,
+                        timeline,
+                        timelineActions,
+                        writing,
+                        onOpenDiff,
+                        onPerformTalk,
+                        actions,
+                        now,
+                        top,
+                    )
                 }
                 if (pull != null && state.merging.step == Merging.Step.Explaining) {
                     MergeReasons(

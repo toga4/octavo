@@ -1,9 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,14 +10,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -27,9 +28,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.editor.EditorSize
@@ -50,31 +52,50 @@ import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionRow
+import dev.clomie.octavo.core.timeline.RelatedCommit
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineRows
+import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.TimelineViewModel
+import dev.clomie.octavo.core.timeline.rowsWith
+import dev.clomie.octavo.core.timeline.timelineItems
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
 fun IssueRoute(
     viewModel: IssueViewModel,
+    timelineViewModel: TimelineViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenCommit: (RelatedCommit) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val timeline by timelineViewModel.state.collectAsStateWithLifecycle()
+    val refresh = { byUser: Boolean ->
+        viewModel.refresh(byUser)
+        timelineViewModel.refresh(byUser)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh(false) }
+    LaunchedEffect(timelineViewModel, state.changeCount) {
+        if (state.changeCount > 0) timelineViewModel.reload()
+    }
     val actions =
-        remember(viewModel, onCopy, markdownRenderers) {
-            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
+        remember(viewModel, timelineViewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { refresh(false) }, markdownRenderers)
         }
     IssueScreen(
         state = state,
+        timeline = timeline,
+        timelineActions = TimelineActions(onRetry = { refresh(true) }, onOpen, onOpenCommit),
         onRefresh = {
             actions.retry()
-            viewModel.refresh(byUser = true)
+            refresh(true)
         },
         onPerform = viewModel::perform,
         onBack = onBack,
@@ -89,6 +110,8 @@ fun IssueRoute(
 @Composable
 fun IssueScreen(
     state: IssueUiState,
+    timeline: TimelineUiState,
+    timelineActions: TimelineActions,
     onRefresh: () -> Unit,
     onPerform: (IssueAction) -> Unit,
     onBack: () -> Unit,
@@ -101,6 +124,7 @@ fun IssueScreen(
 ) {
     val issue = state.issue
     val list = rememberLazyListState()
+    var tab by rememberSaveable { mutableStateOf(IssueTab.All) }
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
     val editorSize = writing.rememberSize()
     val onEdit = { body: EditableBody -> onPerform(IssueAction.Edit(SourceAction.Open(body))) }
@@ -120,7 +144,7 @@ fun IssueScreen(
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {
-            RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            RefreshBox(state.progress.isLoading || timeline.progress.isLoading, onRefresh, Modifier.weight(1f)) {
                 LazyColumn(
                     state = list,
                     contentPadding = PaddingValues(bottom = 12.dp),
@@ -134,10 +158,18 @@ fun IssueScreen(
                             item { SubIssues(issue, onOpen, Modifier.padding(start = 14.dp, top = 9.dp, end = 14.dp)) }
                         }
                         stickyHeader(key = "comments") {
-                            CommentsHeader(onWrite = { writing.start(Recipient.Whole) }) { CommentCount(issue) }
+                            CommentsHeader(onWrite = { writing.start(Recipient.Whole) }) {
+                                IssueTabs(issue, tab) {
+                                    tab = it
+                                    list.keepTop(issue)
+                                }
+                            }
                         }
-                        items(issue.comments, key = { it.reactions.subjectId }) {
-                            Comment(it, onPerform, onEdit, actions, now)
+                        val comment: @Composable (Post) -> Unit = { Comment(it, onPerform, onEdit, actions, now) }
+                        if (tab == IssueTab.All) {
+                            timelineItems(timeline.rowsWith(issue), state.ref, now, timelineActions, comment)
+                        } else {
+                            items(issue.comments, key = { it.reactions.subjectId }) { comment(it) }
                         }
                     }
                 }
@@ -194,17 +226,34 @@ private fun Editor(
     }
 }
 
+private fun TimelineUiState.rowsWith(issue: Issue): TimelineRows<Post> =
+    rowsWith(issue.comments, idOf = { it.reactions.subjectId }, startOf = { it.createdAt })
+
+/** コメントの途中まで送っていれば、切り替えた一覧の先頭を見せる */
+private fun LazyListState.keepTop(issue: Issue) {
+    if (firstVisibleItemIndex >= issue.commentsHeader) requestScrollToItem(issue.commentsHeader)
+}
+
 /** 一覧の中での、コメントの見出しの番号 */
 private val Issue.commentsHeader: Int get() = if (subIssues.isEmpty()) 1 else 2
 
+/** 本文の下に見せるもの。[All] は、コメントのほかに、ラベルの付け外しなどの出来事も含む */
+private enum class IssueTab { All, Comments }
+
 @Composable
-private fun CommentCount(issue: Issue) {
-    val subtle = OctavoTheme.colors.subtle
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphIcon(Glyph.Talk, null, size = 14.dp, tint = subtle, strokeWidth = 2.4f)
-        Text("${issue.comments.size}", style = OctavoTheme.type.label, color = subtle)
-    }
-}
+private fun IssueTabs(
+    issue: Issue,
+    selected: IssueTab,
+    onSelect: (IssueTab) -> Unit,
+) = TabStrip(
+    tabs =
+        listOf(
+            TabItem(IssueTab.All, "すべて", count = null),
+            TabItem(IssueTab.Comments, "コメント", issue.comments.size, Glyph.Talk, OctavoTheme.colors.subtle),
+        ),
+    selected = selected,
+    onSelect = onSelect,
+)
 
 /** 題名から、本文のリアクションまで */
 @Composable

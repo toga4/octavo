@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -36,9 +37,12 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -53,6 +57,13 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkPlace
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.timeline.Activity
+import dev.clomie.octavo.core.timeline.ActivityKind
+import dev.clomie.octavo.core.timeline.Change
+import dev.clomie.octavo.core.timeline.RelatedCommit
+import dev.clomie.octavo.core.timeline.RelatedItem
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.saveFrames
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
@@ -65,6 +76,9 @@ class PullTalksTest {
     private var state by mutableStateOf(TalkUiState(ref, List(20, ::talk)))
     private val performed = mutableListOf<TalkAction>()
     private val opened = mutableListOf<DiffPosition?>()
+    private var timeline by mutableStateOf(TimelineUiState(emptyList()))
+    private val openedItems = mutableListOf<ItemRef>()
+    private val openedCommits = mutableListOf<RelatedCommit>()
     private val back = DirectNavigationEventInput()
 
     @Test
@@ -90,6 +104,69 @@ class PullTalksTest {
             onNodeWithText("返信", index = 1).performClick()
             assertEquals("", fieldText())
         }
+
+    /** 出来事を読み終えるまでは、会話も見せない。読めなくても、会話は見せる */
+    @Test
+    fun showsTalksEvenWithoutActivities() =
+        runComposeUiTest {
+            timeline = TimelineUiState()
+            showTalks()
+            onAllNodes(hasText("質問", substring = true))[0].assertDoesNotExist()
+
+            timeline = TimelineUiState(progress = Progress(error = "読めない"))
+            onNodeWithText("読めない").assertIsDisplayed()
+            onAllNodes(hasText("質問", substring = true))[0].assertIsDisplayed()
+        }
+
+    @Test
+    fun opensWhatHappened() =
+        runComposeUiTest {
+            val commit = RelatedCommit("7be20d1", repository = null)
+            val item = RelatedItem.Issue(IssueRef("toga4", "octavo", 7), "元の Issue", IssueStatus.of("OPEN", null))
+            state = state.copy(talks = emptyList())
+            timeline =
+                TimelineUiState(
+                    listOf(
+                        happened("a", Change(ActivityKind.Commit, value = "行を直す", commit = commit)),
+                        happened("b", Change(ActivityKind.Referenced, items = listOf(item))),
+                    ),
+                )
+            showTalks()
+
+            onNodeWithText("行を直す").performClick()
+            onNodeWithText("元の Issue").performClick()
+
+            assertEquals(listOf(commit), openedCommits)
+            assertEquals(listOf<ItemRef>(item.ref), openedItems)
+        }
+
+    /** 「すべて」の会話は、返信しても元の所に残るため、先頭へ送らない */
+    @Test
+    fun staysAtTalkAfterReplying() =
+        runComposeUiTest {
+            showTalks()
+            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 9"))
+            onNodeWithText("返信", index = 1).performClick()
+            waitForIdle()
+            onField().performTextInput("直しました")
+            onSend().performClick()
+            val to = (performed.last() as TalkAction.Send).to as Recipient.Thread
+            runOnIdle {
+                val talks =
+                    state.talks.orEmpty().map {
+                        if (it.id == to.id) it.copy(posts = it.posts + it.posts.last()) else it
+                    }
+                state = state.copy(talks = talks, sentTo = to)
+            }
+            waitForIdle()
+
+            onNodeWithText("質問 ${to.id}", index = 0).assertIsDisplayed()
+        }
+
+    private fun happened(
+        id: String,
+        change: Change,
+    ) = Activity(id, Now, Actor("hana-k", avatarUrl = null, isPerson = true), listOf(change))
 
     /** 送り先ごとに、書きかけの文を分けて残す */
     @Test
@@ -320,6 +397,13 @@ class PullTalksTest {
                 PullScreen(
                     state = PullUiState(ref, pull(body)),
                     talks = state,
+                    timeline = timeline,
+                    timelineActions =
+                        TimelineActions(
+                            onRetry = {},
+                            onOpenItem = { openedItems += it },
+                            onOpenCommit = { openedCommits += it },
+                        ),
                     onRefresh = {},
                     onPerform = {},
                     onPerformTalk = {

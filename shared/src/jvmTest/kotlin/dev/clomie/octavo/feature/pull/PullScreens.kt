@@ -20,6 +20,9 @@ import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineSamples
+import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
@@ -103,6 +106,27 @@ class PullScreens {
 
     @Test
     fun talksLight() = render("pull-talks-light", draft, darkTheme = false, interact = { press(TALKS_X, TALKS_Y) })
+
+    /** 出来事の間に会話を挟む。会話の見出しまで送ってから、タブを切り替える */
+    @Test
+    fun timeline() = renderTimeline("pull-timeline")
+
+    @Test
+    fun timelineLight() = renderTimeline("pull-timeline-light", darkTheme = false)
+
+    private fun renderTimeline(
+        name: String,
+        darkTheme: Boolean = true,
+    ) = render(
+        name,
+        draft,
+        darkTheme,
+        timeline = TimelineUiState(TimelineSamples.inPull),
+        interact = {
+            press(TALKS_X, TALKS_Y)
+            press(ALL_X, ALL_Y)
+        },
+    )
 
     /** 自分のコメントを直す入力欄 */
     @Test
@@ -356,6 +380,7 @@ class PullScreens {
         noteCount: Int = 0,
         merging: Merging = Merging(),
         opened: OpenedSource? = null,
+        timeline: TimelineUiState = TimelineUiState(emptyList()),
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
@@ -369,6 +394,8 @@ class PullScreens {
                     Choices(LABELS, isSearching = false),
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
+            timeline = timeline,
+            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
             onRefresh = {},
             onPerform = {},
             onPerformTalk = {},
@@ -395,6 +422,10 @@ class PullScreens {
         const val TALKS_X = 350f
         const val TALKS_Y = 188f
         const val REACTION_X = 48f
+
+        /** 会話の見出しまで送った後の、「すべて」のタブの位置 */
+        const val ALL_X = 30f
+        const val ALL_Y = 90f
         const val REACTION_Y = 178f
         const val LABELS_Y = 240f
 

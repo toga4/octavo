@@ -20,13 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Avatar
@@ -46,6 +43,7 @@ import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickLine
+import dev.clomie.octavo.core.reference.RelatedLine
 
 /** 元の Issue・担当者・ラベル・親の Issue・つながっている PR。あるものだけを並べる。担当者とラベルは、選べるときにも並べる */
 @Composable
@@ -148,54 +146,6 @@ private fun AssigneesLine(
         }
     }
 }
-
-/** 別の Issue か PR の題名と番号。[current] と違うリポジトリなら、その名前も見せる */
-@Composable
-private fun RelatedLine(
-    title: String,
-    ref: ItemRef,
-    current: ItemRef,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    minHeight: Dp = LineHeight,
-    gap: Dp = 11.dp,
-    titleColor: Color = OctavoTheme.colors.text,
-    icon: @Composable () -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = minHeight)
-                .then(modifier),
-    ) {
-        icon()
-        Text(
-            title,
-            style = OctavoTheme.type.body,
-            color = titleColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            ref.shortNameFrom(current),
-            style = OctavoTheme.type.body.copy(fontSize = 12.sp),
-            color = OctavoTheme.colors.subtle,
-            maxLines = 1,
-        )
-    }
-}
-
-private fun ItemRef.shortNameFrom(current: ItemRef): String =
-    when {
-        !owner.equals(current.owner, ignoreCase = true) -> "$owner/$repo#$number"
-        !repo.equals(current.repo, ignoreCase = true) -> "$repo#$number"
-        else -> "#$number"
-    }
 
 /** sub-issue の進み具合と一覧。進み具合の行を押すと、一覧を畳む */
 @Composable

@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.github.Credentials
+import dev.clomie.octavo.core.timeline.timelineResponse
 import dev.clomie.octavo.feature.inbox.threadNode
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
@@ -277,7 +278,7 @@ abstract class AppTest {
             // 差分でも、行の下に同じ会話を見せる
             waitForOne(hasText("定数にしませんか?"))
             onNodeWithContentDescription("戻る").performClick()
-            waitForOne(hasText("すべて 1"))
+            waitForOne(hasText("コメント 1"))
             waitForOne(hasText("定数にしませんか?"))
         }
 
@@ -292,6 +293,10 @@ abstract class AppTest {
                     if ("resolveReviewThread(" in body) isResolved = true
                     respond(
                         when {
+                            "timelineItems(" in body -> {
+                                timelineResponse()
+                            }
+
                             "list: reviewThreads" in body -> {
                                 talks(THREAD.replace("\"isResolved\": false", "\"isResolved\": $isResolved"))
                             }
@@ -459,6 +464,7 @@ abstract class AppTest {
                 "isGenerated" in body -> respond(GENERATED)
                 "changeType" in body -> respond(ENTRIES)
                 "files(first: 100, after" in body -> respond(CHANGED_FILES)
+                "timelineItems(" in body -> respond(timelineResponse())
                 "list: reviewThreads" in body -> respond(talks(THREAD))
                 "list: " in body -> respond(talks())
                 else -> respond(PULL)

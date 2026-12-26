@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.talk.TalkViewModel
+import dev.clomie.octavo.core.timeline.TimelineViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.pull.PullRoute
@@ -32,12 +33,19 @@ internal fun PullEntry(
                 )
             },
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
+        timelineViewModel = viewModel { TimelineViewModel(route.ref, container.timelineApi) },
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
+        onOpenItem = navigator::open,
+        onOpenCommit = { (sha, repository) ->
+            navigator.open(
+                if (repository == null) Route.Commit(route.ref, sha) else Route.RepositoryCommit(repository, sha),
+            )
+        },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
