@@ -24,6 +24,7 @@ import dev.clomie.octavo.nodes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
@@ -32,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class IssueViewModelTest : ViewModelTest() {
@@ -48,8 +50,12 @@ class IssueViewModelTest : ViewModelTest() {
 
     /** コメントと出来事の一覧の応答を、完了するまで待たせる */
     private var gate: CompletableDeferred<Unit>? = null
+
+    /** 本文の応答を、完了するまで待たせる */
+    private var bodyGate: CompletableDeferred<Unit>? = null
     private var isOffline = false
     private var error: String? = null
+    private var timelineError: String? = null
     private val sent = mutableListOf<String>()
 
     @Test
@@ -208,6 +214,23 @@ class IssueViewModelTest : ViewModelTest() {
                     .first { it.timeline.list != null }
                     .timeline.comments.size,
             )
+        }
+
+    /** コメントを読めなくても、後から届いた本文は見せる */
+    @Test
+    fun showsBodyEvenWhenCommentsFail() =
+        runTest {
+            timelineError = "rate limited"
+            val slow = CompletableDeferred<Unit>().also { bodyGate = it }
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            // 通信を待つ上限より短い間だけ進める
+            advanceTimeBy(1.seconds)
+
+            slow.complete(Unit)
+            val failed = viewModel.state.first { it.progress.error != null }
+
+            assertEquals("rate limited" to "issue", failed.progress.error to failed.issue?.id)
         }
 
     /** 下まで送るたびに続きを読む。画面に戻ったときは、先頭だけを読み直して、読んだ続きを残す */
@@ -423,9 +446,7 @@ class IssueViewModelTest : ViewModelTest() {
                     }
 
                     "timelineItems(" in request -> {
-                        reads += request
-                        gate?.await()
-                        timelinePage(request)
+                        answerTimeline(request)
                     }
 
                     "planningStatuses" in request -> {
@@ -437,6 +458,7 @@ class IssueViewModelTest : ViewModelTest() {
                     }
 
                     else -> {
+                        bodyGate?.await()
                         issueResponse(bodyHtml = taskHtml(body))
                     }
                 }
@@ -465,6 +487,12 @@ class IssueViewModelTest : ViewModelTest() {
     private fun addComments(count: Int) {
         pageSize = 2
         repeat(count - 1) { comments += "コメント" }
+    }
+
+    private suspend fun answerTimeline(request: String): String {
+        reads += request
+        gate?.await()
+        return timelineError?.let { """{"errors": [{"message": "$it"}]}""" } ?: timelinePage(request)
     }
 
     /** 続きの位置は、前のページとの境になる番号である */

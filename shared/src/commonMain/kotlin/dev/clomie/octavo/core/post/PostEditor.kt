@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -156,6 +157,8 @@ fun rememberArrival(
     LaunchedEffect(newest) {
         if (!isSending || newest == null) return@LaunchedEffect
         isSending = false
+        // Android では、加わった文を一覧に並べる前に、ここへ来ることがある。一覧の長さを使えるように、次に描くときまで待つ
+        withFrameNanos {}
         currentOnArrive()
     }
     return { isSending = true }

@@ -122,7 +122,8 @@ class IssueScreenTest {
     fun sendsCommentAndShowsItAtEnd() =
         runComposeUiTest {
             val oldest = IssueTimeline(ActivityOrder.OldestFirst)
-            val said = comments.map { TimelineEntry.Said(it) }
+            // 送ると残りをすべて読むため、一覧が 1 度に長くなる
+            val said = List(60) { TimelineEntry.Said(post(it + 1)) }
             state = state.copy(timeline = oldest.copy(list = PagedList(said.take(10), nextPage = 2), totalCount = 20))
             showIssue()
             onNode(hasScrollToIndexAction()).performScrollToIndex(5)
@@ -130,14 +131,14 @@ class IssueScreenTest {
             onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
             onNodeWithContentDescription("送信").performClick()
-            state = state.copy(timeline = oldest.copy(list = PagedList(said, nextPage = 3)))
+            state = state.copy(timeline = oldest.copy(list = PagedList(said.take(12), nextPage = 3)))
             waitForIdle()
-            onNodeWithText("本文 20").assertDoesNotExist()
-            val sent = said + TimelineEntry.Said(post(21))
+            onNodeWithText("本文 12").assertDoesNotExist()
+            val sent = said + TimelineEntry.Said(post(61))
             state = state.copy(timeline = oldest.copy(list = PagedList(sent, nextPage = null)))
 
-            waitForOne(hasText("本文 21"))
-            onNodeWithText("本文 21").assertIsDisplayed()
+            waitForOne(hasText("本文 61"))
+            onNodeWithText("本文 61").assertIsDisplayed()
         }
 
     /** 一覧の最後が画面に入ると、続きを読む。並び順は、押すたびに逆にする */

@@ -50,6 +50,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkPlace
@@ -320,6 +321,24 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+            onNodeWithText("コメントを書く").performClick()
+            onField().performTextInput("直しました")
+            onSend().performClick()
+
+            val sent = talk(20).copy(place = null)
+            runOnIdle { state = state.copy(talks = listOf(sent) + state.talks.orEmpty(), sentTo = Recipient.Whole) }
+            waitForIdle()
+
+            onNodeWithText("質問 20").assertIsDisplayed()
+        }
+
+    /** 古い順では、送った文がある会話は、いちばん下に来る */
+    @Test
+    fun showsSentPostAtEnd() =
+        runComposeUiTest {
+            timeline = timeline.copy(order = ActivityOrder.OldestFirst)
+            showTalks()
+            onNodeWithText("コメント 20").performClick()
             onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
