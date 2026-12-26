@@ -48,7 +48,7 @@ internal fun RunFilterBar(
             listOf(MenuChoice<RunState?>(null, "すべて")) +
                 RunState.entries.map { value ->
                     val look = value.look(OctavoTheme.colors)
-                    MenuChoice<RunState?>(value, look.label) {
+                    MenuChoice<RunState?>(value, look.label, startsGroup = value.ordinal == 0) {
                         GlyphIcon(look.glyph, null, tint = look.color, strokeWidth = 2.6f)
                     }
                 },
@@ -66,7 +66,8 @@ internal fun RunFilterBar(
         MenuFilter(
             filter.event,
             default = null,
-            listOf(MenuChoice<RunEvent?>(null, "すべて")) + RunEvent.entries.map { MenuChoice<RunEvent?>(it, it.label) },
+            listOf(MenuChoice<RunEvent?>(null, "すべて")) +
+                RunEvent.entries.map { MenuChoice<RunEvent?>(it, it.label, startsGroup = it.ordinal == 0) },
             name = "イベント",
             onChange = { change(filter.copy(event = it)) },
         )

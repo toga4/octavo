@@ -71,7 +71,7 @@ private val PullStates =
         choice(ItemState.Draft, PullState.Draft),
         choice(ItemState.Merged, PullState.Merged),
         choice(ItemState.Closed, PullState.Closed),
-        MenuChoice(ItemState.All, "すべて"),
+        MenuChoice(ItemState.All, "すべて", startsGroup = true),
     )
 
 private fun choice(

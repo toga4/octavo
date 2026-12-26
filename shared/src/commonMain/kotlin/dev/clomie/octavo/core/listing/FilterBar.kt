@@ -76,13 +76,12 @@ fun <T> MenuFilter(
         MenuChip(label, "${name}で絞る", onClick = { isOpen = true }, isChosen = value != default)
         ChoiceMenu(
             isOpen,
-            choices.mapIndexed { index, choice ->
+            choices.map { choice ->
                 MenuChoice(
                     choice.value,
                     choice.label,
                     isCurrent = choice.value == value,
-                    // 絞らない値を、ほかの値と分ける
-                    startsGroup = index > 0 && choices[index - 1].value == default,
+                    startsGroup = choice.startsGroup,
                     icon = choice.icon,
                 )
             },

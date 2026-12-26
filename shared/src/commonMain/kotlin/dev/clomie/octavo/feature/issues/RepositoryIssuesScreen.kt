@@ -81,7 +81,7 @@ private val IssueStates =
     listOf(
         choice(ItemState.Open, "Open", IssueStatus.of("OPEN", reason = null)),
         choice(ItemState.Closed, "Closed", IssueStatus.of("CLOSED", reason = null)),
-        MenuChoice(ItemState.All, "すべて"),
+        MenuChoice(ItemState.All, "すべて", startsGroup = true),
     )
 
 private fun choice(
