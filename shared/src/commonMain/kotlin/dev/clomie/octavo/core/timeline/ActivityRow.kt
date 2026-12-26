@@ -23,9 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
@@ -40,7 +41,12 @@ import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
-/** 1 つの出来事。コメントの列とそろえて、種類のアイコン・起こした人・起きたこと・日時を並べる。[current] は、開いている PR か Issue */
+/**
+ * 1 つの出来事。コメントの列とそろえて、種類のアイコン・起こした人・起きたこと・日時を並べる。
+ *
+ * コメントを見分けやすいように、コメントより小さく、控えめな色にする。
+ * [current] は、開いている PR か Issue
+ */
 @Composable
 internal fun ActivityRow(
     activity: Activity,
@@ -61,15 +67,15 @@ internal fun ActivityRow(
     Column(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().then(open).padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().then(open).padding(horizontal = 14.dp, vertical = 5.dp),
         ) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(LineHeight)) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp, LineHeight)) {
                 val tint = main.kind.tone.color(OctavoTheme.colors)
                 val label = if (main.kind == ActivityKind.Commit) main.kind.text else null
-                GlyphIcon(main.kind.glyph, label, size = 14.dp, tint = tint, strokeWidth = 2.4f)
+                GlyphIcon(main.kind.glyph, label, size = 12.dp, tint = tint, strokeWidth = 2.4f)
             }
             if (main.kind == ActivityKind.Commit) {
-                CommitLine(activity.actor, main, Modifier.weight(1f))
+                CommitLine(main, Modifier.weight(1f))
             } else {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -81,21 +87,15 @@ internal fun ActivityRow(
                     activity.changes.forEach { ChangeText(it) }
                 }
             }
-            Text(
-                (now - activity.at).toAgoText(),
-                style = OctavoTheme.type.meta,
-                color = OctavoTheme.colors.subtle,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            QuietText((now - activity.at).toAgoText(), Modifier.padding(top = 1.dp))
         }
         RelatedItems(activity.changes.flatMap { it.items }, current, onOpenItem)
     }
 }
 
-/** 数が多くなるコミットは 1 行に収め、作者は絵だけで示す */
+/** 数が多くなるコミットは、1 行に収める */
 @Composable
 private fun CommitLine(
-    author: Actor?,
     change: Change,
     modifier: Modifier = Modifier,
 ) = Row(
@@ -103,14 +103,7 @@ private fun CommitLine(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier.heightIn(min = LineHeight),
 ) {
-    author?.let { Avatar(it, Modifier.opensPage(it), size = 16.dp) }
-    Text(
-        change.value.orEmpty(),
-        style = OctavoTheme.type.body,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
+    QuietText(change.value.orEmpty(), Modifier.weight(1f), maxLines = 1)
     change.commit?.let { ShaText(it.sha) }
 }
 
@@ -118,14 +111,13 @@ private fun CommitLine(
 @Composable
 private fun FlowRowScope.ChangeText(change: Change) {
     val type = OctavoTheme.type
-    val colors = OctavoTheme.colors
-    val valueStyle = if (change.kind.isCommit) type.metaCode else type.body
-    Text(change.kind.text, style = type.body, color = colors.subtle)
+    val valueStyle = if (change.kind.isCommit) type.metaCode else type.meta
+    QuietText(change.kind.text)
     if (change.before != null) {
-        Text(change.before, style = valueStyle, color = colors.subtle)
-        GlyphIcon(Glyph.Forward, "から", size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
+        QuietText(change.before, style = valueStyle)
+        GlyphIcon(Glyph.Forward, "から", size = 11.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
     }
-    if (!change.value.isNullOrEmpty()) Text(change.value, style = valueStyle)
+    if (!change.value.isNullOrEmpty()) QuietText(change.value, style = valueStyle)
     change.labels.forEach { SmallLabelChip(it) }
     change.people.forEach { Person(it) }
     change.commit?.let { ShaText(it.sha) }
@@ -141,10 +133,10 @@ private fun CompareMark() =
         modifier =
             Modifier
                 .background(OctavoTheme.colors.raised, RoundedCornerShape(10.dp))
-                .padding(horizontal = 8.dp, vertical = 2.dp),
+                .padding(horizontal = 8.dp, vertical = 1.dp),
     ) {
-        GlyphIcon(Glyph.File, null, size = 11.dp, strokeWidth = 2.4f)
-        Text("比較", style = OctavoTheme.type.label)
+        GlyphIcon(Glyph.File, null, size = 10.dp, strokeWidth = 2.4f)
+        Text("比較", style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold))
     }
 
 private fun Modifier.opens(
@@ -153,19 +145,31 @@ private fun Modifier.opens(
 ) = clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
 
 @Composable
-private fun ShaText(sha: String) =
-    Text(sha.shortCommit(), style = OctavoTheme.type.metaCode, color = OctavoTheme.colors.subtle, maxLines = 1)
+private fun ShaText(sha: String) = QuietText(sha.shortCommit(), style = OctavoTheme.type.metaCode, maxLines = 1)
 
 @Composable
 private fun Person(actor: Actor) =
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.opensPage(actor),
-    ) {
-        Avatar(actor, size = 16.dp)
-        Text(actor.name, style = OctavoTheme.type.label)
-    }
+    QuietText(
+        actor.name,
+        Modifier.opensPage(actor),
+        style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.Medium),
+    )
+
+/** コメントの文より小さく、控えめな色の文字 */
+@Composable
+private fun QuietText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = OctavoTheme.type.meta,
+    maxLines: Int = Int.MAX_VALUE,
+) = Text(
+    text,
+    style = style,
+    color = OctavoTheme.colors.subtle,
+    maxLines = maxLines,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier,
+)
 
 /** 出来事が指す PR と Issue。続けて足した sub-issue のように多いときは、初めの数件だけを見せる */
 @Composable
@@ -185,25 +189,25 @@ private fun ColumnScope.RelatedItems(
             current = current,
             onClick = { onOpen(item.ref) },
             modifier = inset,
-            minHeight = 32.dp,
+            minHeight = 28.dp,
             gap = 8.dp,
+            style = OctavoTheme.type.meta,
+            titleColor = OctavoTheme.colors.subtle,
         ) {
             val look = item.look(OctavoTheme.colors)
-            GlyphIcon(look.glyph, look.label, size = 15.dp, tint = look.color, strokeWidth = 2.2f)
+            GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 2.2f)
         }
     }
     val rest = items.size - shown.size
     if (rest > 0) {
-        Text(
+        QuietText(
             "ほか $rest 件",
-            style = OctavoTheme.type.label,
-            color = OctavoTheme.colors.subtle,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { isOpen = true }
-                    .then(inset)
-                    .padding(vertical = 7.dp),
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { isOpen = true }
+                .then(inset)
+                .padding(vertical = 6.dp),
+            style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
         )
     }
 }
@@ -216,5 +220,5 @@ private fun ActivityKind.Tone.color(colors: OctavoColors): Color =
         ActivityKind.Tone.Done -> colors.done
     }
 
-private val LineHeight = 20.dp
+private val LineHeight = 18.dp
 private const val MAX_ITEMS = 5
