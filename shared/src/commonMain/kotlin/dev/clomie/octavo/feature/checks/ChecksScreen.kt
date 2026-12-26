@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.checks
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.actions.RerunButton
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
@@ -147,16 +147,13 @@ private fun Header(
             color = colors.subtle,
             modifier = Modifier.padding(start = 6.dp).weight(1f),
         )
-        val canRerun = checks?.rerunnableRuns?.isNotEmpty() == true && !state.progress.isChanging
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(40.dp)
-                    .clickable(enabled = canRerun, role = Role.Button) { onPerform(ChecksAction.RerunFailed) },
-        ) {
-            GlyphIcon(Glyph.Reload, "失敗だけ再実行", tint = if (canRerun) colors.text else colors.line)
-        }
+        RerunButton(
+            failed = checks?.rerunnableFailures.orEmpty().size,
+            all = checks?.rerunnable.orEmpty().size,
+            onRerunFailures = { onPerform(ChecksAction.RerunFailed(it)) },
+            onRerunAll = { onPerform(ChecksAction.RerunAll(it)) },
+            enabled = checks?.rerunnable?.isNotEmpty() == true && !state.progress.isChanging,
+        )
     }
 }
 

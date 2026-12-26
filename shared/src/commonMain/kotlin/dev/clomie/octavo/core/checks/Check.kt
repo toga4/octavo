@@ -79,21 +79,24 @@ data class Checks(
     val superseded: List<Check>,
 ) {
     /** ジョブを動かしている途中のワークフローの実行は、ジョブを再実行できない */
-    private val runningRuns: Set<Long> =
-        running.mapNotNullTo(mutableSetOf()) { (it.source as? CheckSource.ActionsJob)?.runId }
+    private val runningRuns: Set<Long> = running.runs().toSet()
 
     fun canRerun(check: Check): Boolean {
         val source = check.source as? CheckSource.ActionsJob ?: return false
         return source.runId !in runningRuns
     }
 
-    /** 失敗したジョブを再実行できるワークフローの実行 */
-    val rerunnableRuns: List<Long>
-        get() =
-            failed
-                .filter(::canRerun)
-                .mapNotNull { (it.source as? CheckSource.ActionsJob)?.runId }
-                .distinct()
+    /** 失敗した中で、再実行できるもの */
+    val rerunnableFailures: List<Check> get() = failed.filter(::canRerun)
+
+    /** 最新の結果の中で、再実行できるもの */
+    val rerunnable: List<Check> get() = (failed + passed + skipped).filter(::canRerun)
+
+    /** 失敗したジョブを再実行できる、ワークフローの実行 */
+    val rerunnableFailedRuns: List<Long> get() = rerunnableFailures.runs()
+
+    /** すべてのジョブを再実行できる、ワークフローの実行 */
+    val rerunnableRuns: List<Long> get() = rerunnable.runs()
 
     companion object {
         internal fun of(
@@ -120,6 +123,9 @@ data class Checks(
         }
     }
 }
+
+/** チェックを動かした、ワークフローの実行 */
+private fun List<Check>.runs(): List<Long> = mapNotNull { (it.source as? CheckSource.ActionsJob)?.runId }.distinct()
 
 private fun CheckNode.toCheck(): Check {
     val job = jobId
