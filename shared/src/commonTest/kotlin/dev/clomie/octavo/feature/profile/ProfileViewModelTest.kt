@@ -42,7 +42,7 @@ class ProfileViewModelTest : ViewModelTest() {
                 listOf(null, 44, 168),
             )
             assertEquals(Crowd.Follows(followers = 1200, following = 8), profile.crowd)
-            assertEquals(listOf("https://github.com/nagi"), profile.organizations.map { it.url })
+            assertEquals(listOf("nagi" to true), profile.organizations.map { it.name to it.hasPage })
             assertEquals(true, profile.about.status?.isBusy)
             assertEquals(
                 listOf(

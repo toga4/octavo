@@ -45,7 +45,7 @@ abstract class ProfileAppTest {
             container.openLink("https://github.com/hana-k/wrap")
 
             waitForOne(hasContentDescription("一覧の上に固定する"))
-            onNodeWithText("hana-k/wrap").performClick()
+            onNodeWithText("hana-k/").performClick()
             waitForOne(hasText("花田 花"))
             onNodeWithContentDescription("nagi").performClick()
             waitForOne(hasText("静かな道具"))

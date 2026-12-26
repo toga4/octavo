@@ -19,7 +19,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 /**
  * PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・ブラウザで開くボタン。
  *
- * リポジトリの名前を押すと、その画面を開く。題名と本文を直せなければ [onEdit] は null。
+ * 題名と本文を直せなければ [onEdit] は null。
  */
 @Composable
 fun TitleBar(
@@ -41,23 +41,33 @@ fun TitleBar(
     }
 }
 
-/** 画面の上に出す、リポジトリの名前。押すと、その画面を開く */
+/** 画面の上に出す、リポジトリの名前。持ち主を押すとそのページを、リポジトリを押すとその画面を開く */
 @Composable
 fun RepositoryName(
     ref: RepositoryRef,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    NamePart(ref.owner, Modifier.opensPage(ref.owner))
+    NamePart(
+        "/${ref.name}",
+        Modifier
+            .weight(1f, fill = false)
+            .clickable(onClickLabel = "リポジトリを開く", role = Role.Button, onClick = onOpen),
+    )
+}
+
+@Composable
+private fun NamePart(
+    text: String,
+    modifier: Modifier = Modifier,
 ) = Text(
-    "$ref",
+    text,
     style = PlaceStyle,
     color = OctavoTheme.colors.subtle,
     maxLines = 1,
     overflow = TextOverflow.Ellipsis,
-    modifier =
-        modifier
-            .clickable(onClickLabel = "リポジトリを開く", role = Role.Button, onClick = onOpen)
-            .heightIn(min = 40.dp)
-            .wrapContentHeight(),
+    modifier = modifier.heightIn(min = 40.dp).wrapContentHeight(),
 )
 
 private val PlaceStyle: TextStyle
