@@ -88,7 +88,7 @@ class TimelineApi(
             statuses: Map<String, IssueStatus>,
         ): Activity? {
             val change = types[node.type]?.read(node) ?: return null
-            val items = node.items.mapNotNull { it.toItem(statuses) }.filterNot { it.ref == ref }
+            val items = node.items.mapNotNull { it.toItem(statuses) }.filterNot { it.ref.isSameAs(ref) }
             return Activity(node.id, node.at ?: return null, node.author, listOf(change.copy(items = items)))
         }
 

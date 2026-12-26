@@ -18,6 +18,11 @@ sealed interface ItemRef {
     val number: Int
     val url: String
     val repository: RepositoryRef get() = RepositoryRef(owner, repo)
+
+    /** リンクから開いた PR と Issue は、GitHub が返す名前と大文字・小文字が違うことがある。番号は、PR と Issue で重ならない */
+    fun isSameAs(other: ItemRef): Boolean =
+        number == other.number && owner.equals(other.owner, ignoreCase = true) &&
+            repo.equals(other.repo, ignoreCase = true)
 }
 
 /** PR の場所 */
@@ -28,11 +33,6 @@ data class PullRequestRef(
     override val number: Int,
 ) : ItemRef {
     override val url: String get() = "https://github.com/$owner/$repo/pull/$number"
-
-    /** リンクから開いた PR は、GitHub が返す名前と大文字・小文字が違うことがある */
-    fun isSameAs(other: PullRequestRef): Boolean =
-        number == other.number && owner.equals(other.owner, ignoreCase = true) &&
-            repo.equals(other.repo, ignoreCase = true)
 }
 
 /** Issue の場所 */

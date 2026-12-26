@@ -82,7 +82,7 @@ class TimelineApiTest {
                 api(
                     happenedNode("SubIssueAddedEvent", fields = """"item": ${issueNode("child", 13)}"""),
                     happenedNode("CrossReferencedEvent", fields = """"willCloseTarget": true, "source": $PULL"""),
-                    // つながりは、開いている Issue 自身も指す
+                    // つながりは、開いている Issue 自身も指す。リンクから開くと、持ち主の大文字・小文字が違うことがある
                     happenedNode("ConnectedEvent", fields = """"source": $PULL, "subject": ${issueNode("self", 12)}"""),
                     happenedNode("ClosedEvent", "by-pull", """"closedAs": "COMPLETED", "closer": $PULL"""),
                     happenedNode(
@@ -90,7 +90,7 @@ class TimelineApiTest {
                         "by-commit",
                         """"closedAs": "NOT_PLANNED", "closer": {"oid": "d00dfee", $REPOSITORY}""",
                     ),
-                ).load(issue).activities.map { it.changes.single() }
+                ).load(issue.copy(owner = "Toga4")).activities.map { it.changes.single() }
 
             val pull = RelatedItem.Pull(pull, "見せ方を選ぶ", PullState.Merged)
             val child =
