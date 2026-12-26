@@ -13,7 +13,7 @@ import kotlinx.io.IOException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** アクセストークンを、アプリを閉じても残る場所に保存する */
+/** ログインのトークンを、アプリを閉じても残る場所に保存する */
 interface TokenStore {
     /** 保存したトークンが無ければ null を返す。あるのに読めなければ [IOException] を投げる */
     suspend fun read(): String?
@@ -36,6 +36,8 @@ enum class SignOutCause {
 /** GitHub にログインしているかどうか */
 class Session(
     private val store: TokenStore,
+    /** 更新用のトークンを、新しい組に替える。GitHub が受け付けなければ null を返す */
+    private val refresh: suspend (refreshToken: String) -> Credentials?,
 ) {
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<State>(State.Restoring)
@@ -44,7 +46,7 @@ class Session(
     suspend fun restore() =
         change {
             try {
-                readToken()?.let(State::SignedIn) ?: State.SignedOut()
+                readToken()?.let { saved -> State.SignedIn(Credentials.decode(saved)) } ?: State.SignedOut()
             } catch (_: IOException) {
                 State.SignedOut(SignOutCause.Unreadable)
             }
@@ -62,10 +64,31 @@ class Session(
         return store.read()
     }
 
-    suspend fun signIn(token: String) =
+    suspend fun signIn(credentials: Credentials) =
         change {
-            store.write(token)
-            State.SignedIn(token)
+            store.write(credentials.encode())
+            State.SignedIn(credentials)
+        }
+
+    /**
+     * GitHub が [token] を拒んだときに、代わりに使うトークンを返す。無ければ null を返す。
+     *
+     * トークンは数時間で期限が切れる。更新用のトークンは 1 回だけ使えるため、同時に拒まれた要求があっても、更新は 1 回にする。
+     */
+    suspend fun renew(token: String): String? =
+        withContext(NonCancellable) {
+            mutex.withLock {
+                val current = mutableState.value as? State.SignedIn ?: return@withLock null
+                if (current.token != token) return@withLock current.token
+                val renewed = current.credentials.refreshToken?.let { refresh(it) } ?: return@withLock null
+                mutableState.value = State.SignedIn(renewed, current.needsScopes)
+                try {
+                    store.write(renewed.encode())
+                } catch (_: IOException) {
+                    // 前の組はもう使えないため、アプリを開いている間だけでも、新しい組を使う
+                }
+                renewed.token
+            }
         }
 
     suspend fun signOut() =
@@ -77,13 +100,13 @@ class Session(
     /** 権限を足すためにログインし直すように、利用者に頼む。終わるまで待ち、ログインし直さなければ false を返す */
     suspend fun addScopes(): Boolean {
         val before = state.value as? State.SignedIn ?: return false
-        change { if (it === before) State.SignedIn(before.token, needsScopes = true) else it }
+        change { if (it === before) State.SignedIn(before.credentials, needsScopes = true) else it }
         val after = state.first { it !is State.SignedIn || !it.needsScopes }
         return after is State.SignedIn && after.token != before.token
     }
 
     /** 権限を足さずに、今のログインを続ける */
-    suspend fun keepScopes() = change { if (it is State.SignedIn) State.SignedIn(it.token) else it }
+    suspend fun keepScopes() = change { if (it is State.SignedIn) State.SignedIn(it.credentials) else it }
 
     /** GitHub が [token] を無効にしたときにログアウトする。その間に別のトークンでログインしていれば、何もしない */
     suspend fun expire(token: String) =
@@ -112,10 +135,12 @@ class Session(
 
         // data class にすると toString がトークンを含み、ログに出るおそれがある
         class SignedIn(
-            internal val token: String,
+            internal val credentials: Credentials,
             /** 権限を足すために、ログインし直すのを待っている */
             val needsScopes: Boolean = false,
-        ) : State
+        ) : State {
+            internal val token get() = credentials.token
+        }
     }
 
     private companion object {

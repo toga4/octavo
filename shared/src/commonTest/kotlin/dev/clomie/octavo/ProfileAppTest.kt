@@ -109,7 +109,7 @@ abstract class ProfileAppTest {
 
             waitForOne(hasText("フォロー中"))
             onNodeWithText("ABCD-1234").assertDoesNotExist()
-            assertEquals("token-2", platform.tokenStore.token)
+            assertEquals("token-2", platform.tokenStore.credentials?.token)
         }
 
     /** 許可を足さずに閉じたら、今のログインを残して、見ていた画面に戻る */

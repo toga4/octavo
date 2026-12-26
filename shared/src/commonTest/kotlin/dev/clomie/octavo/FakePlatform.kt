@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import coil3.ImageLoader
 import coil3.PlatformContext
 import dev.clomie.octavo.core.formula.ScriptException
+import dev.clomie.octavo.core.github.Credentials
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.platform.DownloadService
 import dev.clomie.octavo.core.platform.DownloadState
@@ -73,6 +74,9 @@ class FakeDownloadService : DownloadService {
 class FakeTokenStore(
     var token: String? = null,
 ) : TokenStore {
+    /** 保存したトークンの組 */
+    val credentials get() = token?.let(Credentials::decode)
+
     /** 保存を失敗させる */
     var isBroken = false
 

@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.github.TokenStore
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -10,9 +11,12 @@ import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 
+/** トークンの期限が切れないログイン */
+fun fakeSession(store: TokenStore = FakeTokenStore("token-1")) = Session(store, refresh = { null })
+
 /** 問い合わせの本文から [answer] が決めた応答を返す GitHub */
 suspend fun fakeGitHub(answer: suspend (body: String) -> String): GitHubClient {
-    val session = Session(FakeTokenStore("token-1")).apply { restore() }
+    val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
     return GitHubClient(testEngine { respond(answer(it.body.toByteArray().decodeToString())) }, session)
 }
 
@@ -21,7 +25,7 @@ suspend fun fakeRestGitHub(
     handler: suspend MockRequestHandleScope.(request: HttpRequestData, body: String) -> HttpResponseData,
 ): Pair<GitHubClient, MockEngine> {
     val engine = testEngine { handler(it, it.body.toByteArray().decodeToString()) }
-    val session = Session(FakeTokenStore("token-1")).apply { restore() }
+    val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
     return GitHubClient(engine, session) to engine
 }
 

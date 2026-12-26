@@ -12,11 +12,11 @@ import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
@@ -521,7 +521,7 @@ class DiffViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        val session = Session(FakeTokenStore("token-1")).apply { restore() }
+        val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
         val gitHub = GitHubClient(engine, session)
         return DiffViewModel(
             subject,

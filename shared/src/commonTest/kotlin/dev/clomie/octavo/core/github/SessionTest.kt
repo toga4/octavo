@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.github
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.fakeSession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -8,8 +9,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -19,7 +22,7 @@ class SessionTest {
     fun finishesSigningOutWhenCancelled() =
         runTest {
             val store = SlowTokenStore("token-1")
-            val session = Session(store)
+            val session = fakeSession(store)
             session.restore()
 
             val job = launch(start = CoroutineStart.UNDISPATCHED) { session.signOut() }
@@ -35,7 +38,7 @@ class SessionTest {
     fun readsAgainWhenStoreIsTemporarilyUnavailable() =
         runTest {
             val store = FakeTokenStore("token-1").apply { readFailures = 2 }
-            val session = Session(store)
+            val session = fakeSession(store)
 
             session.restore()
 
@@ -47,7 +50,7 @@ class SessionTest {
     fun keepsTokenThatCannotBeRead() =
         runTest {
             val store = FakeTokenStore("token-1").apply { readFailures = 3 }
-            val session = Session(store)
+            val session = fakeSession(store)
 
             session.restore()
             assertEquals(Session.State.SignedOut(SignOutCause.Unreadable), session.state.value)
@@ -60,25 +63,67 @@ class SessionTest {
     @Test
     fun hasNoCauseWhenUserSignsOut() =
         runTest {
-            val session = Session(FakeTokenStore())
+            val session = fakeSession(FakeTokenStore())
             session.restore()
             assertEquals(Session.State.SignedOut(cause = null), session.state.value)
 
-            session.signIn("token-1")
+            session.signIn(Credentials("token-1"))
             session.signOut()
 
             assertEquals(Session.State.SignedOut(cause = null), session.state.value)
         }
 
+    /** アプリを開き直した後も、更新したトークンの組を使う */
+    @Test
+    fun savesRenewedCredentials() =
+        runTest {
+            val store = FakeTokenStore()
+            val session = Session(store) { Credentials("token-2", "refresh-2") }.apply { restore() }
+            session.signIn(Credentials("token-1", "refresh-1"))
+
+            assertEquals("token-2", session.renew("token-1"))
+
+            assertEquals("token-2", store.credentials?.token)
+            assertEquals("refresh-2", store.credentials?.refreshToken)
+        }
+
+    /** 前の組は更新に使ったため、保存できなくても、新しい組に替える */
+    @Test
+    fun usesRenewedCredentialsThatCannotBeSaved() =
+        runTest {
+            val store = FakeTokenStore()
+            val session = Session(store) { Credentials("token-2", "refresh-2") }.apply { restore() }
+            session.signIn(Credentials("token-1", "refresh-1"))
+            store.isBroken = true
+
+            assertEquals("token-2", session.renew("token-1"))
+
+            assertEquals("token-2", assertIs<Session.State.SignedIn>(session.state.value).token)
+        }
+
+    /** 通信に失敗しただけなら、更新用のトークンを捨てない */
+    @Test
+    fun keepsCredentialsWhenOffline() =
+        runTest {
+            val store = FakeTokenStore()
+            val session = Session(store) { throw GitHubException.Offline(IOException("unreachable")) }
+            session.signIn(Credentials("token-1", "refresh-1"))
+
+            assertFailsWith<GitHubException.Offline> { session.renew("token-1") }
+
+            assertEquals("refresh-1", store.credentials?.refreshToken)
+            assertEquals("token-1", assertIs<Session.State.SignedIn>(session.state.value).token)
+        }
+
     @Test
     fun waitsForNewScopes() =
         runTest {
-            val session = Session(FakeTokenStore("token-1")).apply { restore() }
+            val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
 
             val isAdded = async { session.addScopes() }
             runCurrent()
             assertEquals(true, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
-            session.signIn("token-2")
+            session.signIn(Credentials("token-2"))
 
             assertEquals(true, isAdded.await())
             assertEquals(false, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
@@ -88,7 +133,7 @@ class SessionTest {
     fun keepsTokenWithoutNewScopes() =
         runTest {
             val store = FakeTokenStore("token-1")
-            val session = Session(store).apply { restore() }
+            val session = fakeSession(store).apply { restore() }
 
             val isAdded = async { session.addScopes() }
             runCurrent()
