@@ -89,7 +89,7 @@ abstract class RepositoryAppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("リポジトリ"))
 
             onNodeWithContentDescription("リポジトリ").performClick()
@@ -141,7 +141,7 @@ abstract class RepositoryAppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo")
 
             waitForOne(hasText("自分用のアプリ"))
@@ -167,7 +167,7 @@ abstract class RepositoryAppTest {
                     respond(if (isRest) """{"workflow_runs": [${runResponse()}]}""" else REPOSITORY)
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
 
             container.openLink("https://github.com/toga4/octavo/actions")
 
@@ -197,7 +197,7 @@ abstract class RepositoryAppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/issues")
             waitForOne(hasText("一覧を足す"))
 
@@ -227,7 +227,7 @@ abstract class RepositoryAppTest {
                     respond(if ("search(" in body) PULLS else REPOSITORY)
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pulls")
             waitForOne(hasText("差分を読みやすくする"))
 
@@ -281,7 +281,7 @@ abstract class RepositoryAppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/releases")
             waitForOne(hasText("v0.1.200"))
             onNodeWithText("octavo.apk").assertExists()
@@ -321,7 +321,7 @@ abstract class RepositoryAppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/actions")
             waitForOne(hasContentDescription("手動で実行"))
 

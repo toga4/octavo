@@ -44,6 +44,8 @@ import kotlin.time.Instant
 @Composable
 fun ProfileRoute(
     viewModel: ProfileViewModel,
+    /** 利用者の活動を持つ ViewModel。organization のページでは作らない */
+    activityViewModel: @Composable (login: String) -> ActivityViewModel,
     onBack: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
     onOpenRepository: (RepositoryRef) -> Unit,
@@ -56,7 +58,15 @@ fun ProfileRoute(
     content: @Composable (ProfileTab, Profile) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val activityOwner =
+        state.profile
+            ?.takeIf { !it.isOrganization }
+            ?.actor
+            ?.name
+    val activity = activityOwner?.let { activityViewModel(it) }
+    val activityState = activity?.state?.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    if (activity != null) LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { activity.refresh() }
     val actions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
@@ -66,6 +76,7 @@ fun ProfileRoute(
         onRefresh = {
             actions.retry()
             viewModel.refresh(byUser = true)
+            activity?.refresh()
         },
         onBack,
         onOpenSettings,
@@ -73,6 +84,8 @@ fun ProfileRoute(
         onOpenInBrowser,
         actions,
         modifier,
+        activityState?.value,
+        onActivity = { activity?.perform(it) },
         tab,
         content = content,
     )
@@ -89,13 +102,20 @@ fun ProfileScreen(
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    /** 概要の終わりに続ける活動。organization では null */
+    activity: ActivityUiState? = null,
+    onActivity: (ActivityAction) -> Unit = {},
     /** 初めに見せるタブ */
     initialTab: ProfileTab = ProfileTab.Overview,
     now: Instant = Clock.System.now(),
     content: @Composable (ProfileTab, Profile) -> Unit,
 ) {
     val profile = state.profile
-    val overview = @Composable { Overview(state, onRefresh, onOpenRepository, onOpenInBrowser, actions, now) }
+    val overview = @Composable {
+        Overview(state, onRefresh, onOpenRepository, onOpenInBrowser, actions, now) {
+            if (activity != null) activity(activity, onActivity, onRetry = onRefresh)
+        }
+    }
     Column(modifier.fillMaxSize()) {
         if (profile == null) {
             // どのタブがあるかは、利用者か organization かが分かるまで決まらない
@@ -127,6 +147,8 @@ private fun Overview(
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     now: Instant,
+    /** 固定したものの下に続ける */
+    rest: LazyListScope.() -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     Column(Modifier.fillMaxSize()) {
@@ -155,6 +177,7 @@ private fun Overview(
                         }
                     }
                     showcase(profile, onOpenRepository, onOpenInBrowser, now)
+                    rest()
                 }
             }
         }

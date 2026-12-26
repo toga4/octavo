@@ -13,6 +13,7 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -60,7 +61,7 @@ abstract class AppTest {
                         }
                     }
                 }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("ABCD-1234"))
 
             onNodeWithText("コピーして GitHub へ").performClick()
@@ -96,7 +97,7 @@ abstract class AppTest {
                         }
                     }
                 }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("自分の PR", substring = true))
             onNodeWithContentDescription("設定").performClick()
 
@@ -109,7 +110,7 @@ abstract class AppTest {
     fun signsOut() =
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("自分の PR", substring = true))
             onNodeWithContentDescription("設定").performClick()
 
@@ -127,7 +128,7 @@ abstract class AppTest {
                     val body = request.body.toByteArray().decodeToString()
                     respond(if ("pullRequest(number" in body) PULL else PULLS)
                 }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("差分を読みやすくする"))
 
             onNodeWithText("差分を読みやすくする").performClick()
@@ -142,7 +143,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = platformWithDiff()
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
@@ -158,7 +159,7 @@ abstract class AppTest {
     fun opensCommitFromPull() =
         runComposeUiTest {
             val container = AppContainer(platformWithDiff())
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
@@ -176,7 +177,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = platformWithDiff()
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithText("    val hanging = 2").performClick()
@@ -201,7 +202,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = platformWithDiff()
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
             waitForOne(hasText("    val hanging = 2"))
 
@@ -230,7 +231,7 @@ abstract class AppTest {
     fun opensDiffFromTalk() =
         runComposeUiTest {
             val container = AppContainer(platformWithDiff())
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
@@ -273,7 +274,7 @@ abstract class AppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             val count = SemanticsMatcher("未解決の数") { it.opens("未解決の会話") }
             waitForOne(count and hasText("1"))
@@ -283,7 +284,7 @@ abstract class AppTest {
             // 小さい画面では、会話の数と会話が同時に入らない
             val list = onNode(hasScrollToNodeAction())
             list.performScrollToNode(hasText("定数にしませんか?"))
-            onNodeWithText("解決").performClick()
+            onNodeWithText("解決").performScrollTo().performClick()
             waitForOne(hasText("未解決 0"))
             list.performScrollToIndex(0)
 
@@ -304,7 +305,7 @@ abstract class AppTest {
                     }
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
@@ -326,7 +327,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = platformWithDiff()
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithText("    val hanging = 2").performClick()
@@ -346,7 +347,7 @@ abstract class AppTest {
     fun opensDiffFromChecks() =
         runComposeUiTest {
             val container = AppContainer(platformWithDiff())
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
 
@@ -391,7 +392,7 @@ abstract class AppTest {
                     }
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasContentDescription("マージ"))
 
@@ -452,7 +453,7 @@ abstract class AppTest {
                     }
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
 
@@ -477,7 +478,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform { respond(PULL) }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
 
             container.openLink("https://github.com/toga4/octavo/pull/42")
             container.session.signIn("token-1")
@@ -502,7 +503,7 @@ abstract class AppTest {
                     )
                 }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             container.openLink("https://github.com/toga4/octavo/issues/12#issuecomment-1")
             waitForOne(hasText("In progress"))
 
@@ -527,7 +528,7 @@ abstract class AppTest {
                     val isWriting = "createIssue" in body || "issueTemplates" in body || "repositories(" in body
                     respond(if (isWriting) newIssueResponse(body) else homeResponse(body, issueTitle = "色が遅れる"))
                 }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithContentDescription("Issue").performClick()
 
@@ -555,7 +556,7 @@ abstract class AppTest {
                     val body = request.body.toByteArray().decodeToString()
                     respond(homeResponse(body))
                 }
-            setContent { App(AppContainer(platform)) }
+            showApp(AppContainer(platform))
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("レビュー依頼", substring = true).performClick()
 
@@ -591,7 +592,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
 
             container.openLink("https://github.com/toga4/octavo/discussions/1")
 

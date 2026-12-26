@@ -38,6 +38,7 @@ import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
+import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.ReviewerApi
@@ -95,6 +96,7 @@ class AppContainer(
     val documentApi = DocumentApi(gitHub)
     val refApi = RefApi(gitHub)
     val profileApi = ProfileApi(gitHub, documentApi)
+    val activityApi = ActivityApi(gitHub)
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)

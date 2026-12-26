@@ -21,7 +21,8 @@ import dev.clomie.octavo.core.design.Text
 @Composable
 fun ListHeading(
     label: String,
-    count: Int,
+    /** まだ数えていないときは null */
+    count: Int?,
     modifier: Modifier = Modifier,
     /** 右の端に置くボタン */
     actions: @Composable RowScope.() -> Unit = {},
@@ -39,7 +40,7 @@ fun ListHeading(
                     .padding(start = 12.dp, end = 4.dp),
         ) {
             Text(label, style = OctavoTheme.type.label)
-            Text("$count", Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
+            Text(count?.toString().orEmpty(), Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
             actions()
         }
         HorizontalDivider(color = colors.line)
