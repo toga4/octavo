@@ -13,7 +13,6 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.profile.ProfileTab
-import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -69,12 +68,16 @@ sealed interface Route : NavKey {
         val commit: String,
     ) : InPull
 
-    /** コピーしたコメントがどう直ったかと、コミットの一覧 */
+    /** コピーしたコメントがどう直ったか */
     @Serializable
     data class Recheck(
         override val ref: PullRequestRef,
-        /** 初めに見せるタブ */
-        val tab: RecheckTab = RecheckTab.Commits,
+    ) : InPull
+
+    /** PR のコミットの一覧 */
+    @Serializable
+    data class Commits(
+        override val ref: PullRequestRef,
     ) : InPull
 
     /** PR のコミットの一覧から開く、1 つのコミットの差分 */

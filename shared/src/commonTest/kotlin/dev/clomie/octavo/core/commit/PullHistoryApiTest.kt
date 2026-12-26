@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.recheck
+package dev.clomie.octavo.core.commit
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -7,7 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class RecheckApiTest {
+class PullHistoryApiTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
 
     @Test
@@ -22,7 +22,7 @@ class RecheckApiTest {
                     }
                 }
 
-            val commits = RecheckApi(gitHub).load(ref).commits
+            val commits = PullHistoryApi(gitHub).load(ref).commits
 
             assertEquals(listOf("c", "b", "a"), commits.map { it.sha })
             assertEquals("c の題名", commits.first().title)
@@ -43,7 +43,7 @@ class RecheckApiTest {
 
             assertEquals(
                 listOf(Actor.Ghost.name, "Hana", "hana-k"),
-                RecheckApi(gitHub).load(ref).commits.map { it.author.name },
+                PullHistoryApi(gitHub).load(ref).commits.map { it.author.name },
             )
         }
 }

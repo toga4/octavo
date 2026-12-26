@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.checks
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -31,8 +30,8 @@ import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.Text
@@ -128,25 +127,18 @@ private fun Header(
     onPerform: (ChecksAction) -> Unit,
     onBack: () -> Unit,
 ) {
-    val colors = OctavoTheme.colors
     val checks = state.checks
     val startedAt =
         checks?.let { all ->
             (all.failed + all.running + all.passed).mapNotNull { it.startedAt }.minOrNull()
         }
-    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-        Text("Checks", style = OctavoTheme.type.heading)
-        Text(
-            listOfNotNull(
-                (state.subject as? ChecksSubject.Pull)?.let { "#${it.ref.number}" },
-                checks?.sha?.takeWhole(SHA_LENGTH),
-                startedAt?.let { (now - it).toAgoText() },
-            ).joinToString(" · "),
-            style = OctavoTheme.type.meta,
-            color = colors.subtle,
-            modifier = Modifier.padding(start = 6.dp).weight(1f),
-        )
+    val note =
+        listOfNotNull(
+            (state.subject as? ChecksSubject.Pull)?.let { "#${it.ref.number}" },
+            checks?.sha?.takeWhole(SHA_LENGTH),
+            startedAt?.let { (now - it).toAgoText() },
+        ).joinToString(" · ")
+    NamedBar("Checks", note, onBack) {
         RerunButton(
             failed = checks?.rerunnableFailures.orEmpty().size,
             all = checks?.rerunnable.orEmpty().size,
