@@ -30,6 +30,9 @@ internal class OwnerNode(
     private val membersWithRole: CountNode? = null,
     private val organizations: Nodes<ActorNode> = Nodes.none(),
     private val itemShowcase: ShowcaseNode? = null,
+    private val repositories: CountNode? = null,
+    private val starredRepositories: CountNode? = null,
+    private val isViewer: Boolean = false,
 ) {
     fun toProfile(): Profile {
         val isPerson = type == "User"
@@ -59,6 +62,8 @@ internal class OwnerNode(
                     .orEmpty()
                     .map { it.item },
             ),
+            Counts(repositories?.totalCount ?: 0, starredRepositories?.totalCount ?: 0),
+            isViewer,
         )
     }
 
@@ -77,15 +82,16 @@ internal class OwnerNode(
     companion object {
         private const val SHOWCASE =
             "itemShowcase { hasPinnedItems items(first: 6) { ${Nodes.PAGE_INFO} nodes { ${ItemNode.FIELDS} } } }"
+        private const val REPOSITORIES = "repositories(ownerAffiliations: [OWNER]) { totalCount }"
         const val USER_FIELDS =
-            "login avatarUrl(size: 256) name pronouns bioHTML companyHTML location websiteUrl " +
+            "login avatarUrl(size: 256) isViewer name pronouns bioHTML companyHTML location websiteUrl " +
                 "status { emojiHTML message indicatesLimitedAvailability } " +
                 "socialAccounts(first: 10) { ${Nodes.PAGE_INFO} nodes { provider displayName url } } " +
-                "followers { totalCount } following { totalCount } " +
+                "followers { totalCount } following { totalCount } $REPOSITORIES starredRepositories { totalCount } " +
                 "organizations(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.FIELDS} } } $SHOWCASE"
         const val ORGANIZATION_FIELDS =
             "login avatarUrl(size: 256) name descriptionHTML location websiteUrl twitterUsername isVerified " +
-                "email membersWithRole { totalCount } $SHOWCASE"
+                "email membersWithRole { totalCount } $REPOSITORIES $SHOWCASE"
     }
 }
 

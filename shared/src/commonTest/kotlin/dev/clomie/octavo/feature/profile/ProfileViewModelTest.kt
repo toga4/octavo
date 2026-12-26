@@ -32,9 +32,17 @@ class ProfileViewModelTest : ViewModelTest() {
             val profile = assertNotNull(state.profile)
             assertEquals("花田 花", profile.name)
             // リンクから開いたときは、GitHub に登録された綴りに直す
-            assertEquals("https://github.com/hana-k", state.url)
+            assertEquals("https://github.com/hana-k", state.url(ProfileTab.Overview))
+            assertEquals("https://github.com/hana-k?tab=stars", state.url(ProfileTab.Stars))
+            assertEquals(
+                ProfileTab.entries
+                    .associateWith { profile.count(it) }
+                    .values
+                    .toList(),
+                listOf(null, 44, 168),
+            )
             assertEquals(Crowd.Follows(followers = 1200, following = 8), profile.crowd)
-            assertEquals(listOf("https://github.com/nagi"), profile.organizations.map { it.url })
+            assertEquals(listOf("nagi" to true), profile.organizations.map { it.name to it.hasPage })
             assertEquals(true, profile.about.status?.isBusy)
             assertEquals(
                 listOf(
@@ -89,6 +97,9 @@ class ProfileViewModelTest : ViewModelTest() {
 
             val profile = assertNotNull(state.profile)
             assertEquals(Crowd.Members(0), profile.crowd)
+            // Web と同じく、organization には star の一覧が無い
+            assertEquals(listOf(ProfileTab.Overview, ProfileTab.Repositories), profile.tabs)
+            assertEquals("https://github.com/orgs/nagi/repositories", state.url(ProfileTab.Repositories))
             assertEquals(listOf("hello@example.com", "X @nagi"), profile.about.links.map { it.text })
             assertTrue(profile.showcase.items.isEmpty())
             assertEquals(".github/profile/README.md", state.readme?.label)
@@ -111,7 +122,7 @@ class ProfileViewModelTest : ViewModelTest() {
             val state = shown("no-such-name") { """{"data": {"repositoryOwner": null}}""" }
 
             assertTrue(state.isMissing)
-            assertEquals("https://github.com/no-such-name", state.url)
+            assertEquals("https://github.com/no-such-name", state.url(ProfileTab.Overview))
         }
 
     /** 読み直しに失敗しても、見せていた内容を消さない */

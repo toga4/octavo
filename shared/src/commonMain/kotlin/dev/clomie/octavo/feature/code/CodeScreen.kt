@@ -46,6 +46,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.pick.Pick
@@ -326,12 +327,3 @@ private fun HitRow(
         )
     }
 }
-
-@Composable
-private fun Notice(text: String) =
-    Text(
-        text,
-        style = OctavoTheme.type.body,
-        color = OctavoTheme.colors.subtle,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-    )

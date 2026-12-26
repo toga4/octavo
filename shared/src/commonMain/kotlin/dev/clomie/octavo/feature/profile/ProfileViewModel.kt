@@ -46,5 +46,6 @@ data class ProfileUiState(
     /** 自分のページを読み終えるまでは null */
     val login: String? get() = profile?.actor?.name ?: opened
 
-    val url: String? get() = login?.let { "https://github.com/$it" }
+    /** [tab] と同じ内容の、GitHub の Web の URL */
+    internal fun url(tab: ProfileTab): String? = login?.let { tab.urlOf(it, profile?.isOrganization == true) }
 }

@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.SharedRead

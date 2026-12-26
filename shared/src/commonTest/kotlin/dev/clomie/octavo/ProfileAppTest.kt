@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.repository.repositorySummaryNode
 import dev.clomie.octavo.feature.profile.ORGANIZATION_RESPONSE
 import dev.clomie.octavo.feature.profile.profileResponse
 import io.ktor.client.engine.mock.respond
@@ -27,6 +28,7 @@ abstract class ProfileAppTest {
                     "viewer { __typename" in body -> profileResponse("toga4", root = "viewer")
                     """"login":"nagi"""" in body -> ORGANIZATION_RESPONSE
                     "repositoryOwner" in body -> profileResponse()
+                    "starredRepositories(" in body -> STARS
                     "viewerPermission" in body -> REPOSITORY
                     else -> """{"data": {"search": ${found()}}}"""
                 },
@@ -43,7 +45,7 @@ abstract class ProfileAppTest {
             container.openLink("https://github.com/hana-k/wrap")
 
             waitForOne(hasContentDescription("一覧の上に固定する"))
-            onNodeWithText("hana-k/wrap").performClick()
+            onNodeWithText("hana-k/").performClick()
             waitForOne(hasText("花田 花"))
             onNodeWithContentDescription("nagi").performClick()
             waitForOne(hasText("静かな道具"))
@@ -69,7 +71,24 @@ abstract class ProfileAppTest {
             waitForOne(hasText("ログアウト"))
         }
 
+    /** star の一覧のリンクから開き、並んだリポジトリへ移る */
+    @Test
+    fun opensStarredRepository() =
+        runComposeUiTest {
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            waitForOne(hasContentDescription("自分"))
+            container.openLink("https://github.com/hana-k?tab=stars")
+
+            waitForOne(hasText("tanuki/tiles"))
+            onNodeWithText("tanuki/tiles").performClick()
+
+            waitForOne(hasContentDescription("一覧の上に固定する"))
+        }
+
     private companion object {
+        val STARS =
+            """{"data": {"user": {"starredRepositories": ${nodes(repositorySummaryNode("tanuki/tiles"))}}}}"""
         const val REPOSITORY = """{"data": {"repository": {"name": "wrap", "viewerPermission": "READ",
             "isArchived": false, "owner": {"__typename": "User", "login": "hana-k", "avatarUrl": "https://a/h"}}}}"""
     }

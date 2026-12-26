@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.runs
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
+import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.core.pick.matches
 
 /** Actions の一覧を絞る条件。選んでいない項目は null にし、どれも選ばなければ、すべてを見せる */
@@ -34,15 +35,6 @@ data class Workflow(
     val isActive: Boolean,
 ) : Choice {
     override val key get() = "$id"
-
-    override fun matches(word: String) = name.contains(word, ignoreCase = true)
-}
-
-/** 名前だけで選ぶもの。ブランチと、手動実行の入力欄の値に使う */
-data class NameChoice(
-    val name: String,
-) : Choice {
-    override val key get() = name
 
     override fun matches(word: String) = name.contains(word, ignoreCase = true)
 }

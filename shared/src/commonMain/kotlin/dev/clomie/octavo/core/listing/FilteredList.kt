@@ -3,7 +3,6 @@ package dev.clomie.octavo.core.listing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -24,7 +23,6 @@ import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.SEARCH_LIMIT
 import dev.clomie.octavo.core.label.LabelFilter
 import dev.clomie.octavo.core.pick.PersonLabel
@@ -161,13 +159,3 @@ private fun ItemFilterBar(
         )
     }
 }
-
-/** 一覧の行の代わりに見せる文 */
-@Composable
-private fun Notice(text: String) =
-    Text(
-        text,
-        style = OctavoTheme.type.body,
-        color = OctavoTheme.colors.subtle,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-    )

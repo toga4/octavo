@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Clock

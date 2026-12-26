@@ -19,9 +19,6 @@ data class Actor(
     /** ログイン名には `/` を使えない */
     val isTeam: Boolean get() = '/' in name
 
-    /** GitHub の Web でのページ */
-    val url: String? get() = if (hasPage) "https://github.com/$name" else null
-
     companion object {
         /** 退会した利用者。GitHub の画面と同じ名前で示す */
         val Ghost = Actor("ghost", avatarUrl = null, isPerson = true, hasPage = false)
