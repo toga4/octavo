@@ -14,12 +14,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.ChoiceMenu
+import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
@@ -57,10 +59,9 @@ internal fun RunFilterBar(
             onFind = { onPerform(RunsAction.FindWorkflows(it)) },
             onChange = { change(filter.copy(workflow = it)) },
         ) {
-            ChoiceLabel(it.name)
-            if (!it.isActive) {
-                Text("止めている", style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
-            }
+            val subtle = OctavoTheme.colors.subtle
+            ChoiceLabel(it.name, if (it.isActive) Color.Unspecified else subtle)
+            if (!it.isActive) GlyphIcon(Glyph.SlashedCircle, "止めている", size = 14.dp, tint = subtle)
         }
         MenuFilter(
             filter.state,
@@ -100,14 +101,17 @@ internal fun RunFilterBar(
 }
 
 @Composable
-internal fun RowScope.ChoiceLabel(name: String) =
-    Text(
-        name,
-        style = OctavoTheme.type.label,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
+internal fun RowScope.ChoiceLabel(
+    name: String,
+    color: Color = Color.Unspecified,
+) = Text(
+    name,
+    color = color,
+    style = OctavoTheme.type.label,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = Modifier.weight(1f),
+)
 
 /** 数が決まっている条件を、メニューから選ぶ。一番上の項目で、絞るのをやめる */
 @Composable

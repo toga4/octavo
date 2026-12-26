@@ -155,6 +155,7 @@ class IssueScreenTest {
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},
+                    onOpenRepository = {},
                     onOpen = { opened += it },
                     onOpenInBrowser = {},
                     actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

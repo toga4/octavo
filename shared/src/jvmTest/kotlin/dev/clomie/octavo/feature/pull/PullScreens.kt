@@ -360,6 +360,7 @@ class PullScreens {
             onPerform = {},
             onPerformTalk = {},
             onBack = {},
+            onOpenRepository = {},
             onOpenDiff = {},
             onOpenReview = {},
             onOpenChecks = {},

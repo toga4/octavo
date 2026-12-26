@@ -8,30 +8,45 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.SidewaysBox
 import dev.clomie.octavo.core.design.Text
 
-/** ログの 1 行。左に、ステップの中での行番号を付ける。探している [word] に色を付ける */
+/**
+ * ログの 1 行。左に、ステップの中での行番号を付ける。探している [word] に色を付ける。
+ *
+ * [sideways] があれば、折り返さずに横に送る。
+ */
 @Composable
 internal fun LogLineView(
     row: LogRow.Line,
     word: String,
-    /** 今、見せるように移ってきた行 */
-    isTarget: Boolean,
+    /** 今、見せるように移ってきた行なら、その移り先 */
+    target: LogTarget?,
+    sideways: SidewaysLog?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -44,7 +59,7 @@ internal fun LogLineView(
     val background =
         when {
             isError -> colors.removedBackground
-            isTarget -> colors.raised
+            target != null -> colors.raised
             else -> Color.Transparent
         }
     val toggle =
@@ -63,15 +78,74 @@ internal fun LogLineView(
             Text(
                 "${row.position.index + 1}",
                 style = style,
-                color = if (isTarget) colors.text else colors.subtle,
+                color = if (target != null) colors.text else colors.subtle,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 modifier = Modifier.width(38.dp).padding(end = 9.dp).clearAndSetSemantics {},
             )
         }
-        Text(text, style = style, color = line.color(colors), modifier = Modifier.weight(1f).padding(end = 10.dp))
+        val color = line.color(colors)
+        if (sideways == null) {
+            Text(text, style = style, color = color, modifier = Modifier.weight(1f).padding(end = 10.dp))
+        } else {
+            SidewaysLine(text, style, color, sideways, { sideways.show(target, word, it) }, Modifier.weight(1f))
+        }
     }
 }
+
+@Composable
+private fun SidewaysLine(
+    text: AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    sideways: SidewaysLog,
+    /** 行を描いた後に、その中の文の位置を伝える */
+    onShow: (TextLayoutResult) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(layout, onShow) { layout?.let(currentOnShow) }
+    SidewaysBox(sideways.offset, modifier) {
+        Text(
+            if (text.length > MAX_LENGTH) text.subSequence(0, MAX_LENGTH) + AnnotatedString("…") else text,
+            Modifier.padding(end = 10.dp),
+            style = style,
+            color = color,
+            softWrap = false,
+            maxLines = 1,
+            onTextLayout = { layout = it },
+        )
+    }
+}
+
+/** 横に送って見せるログ */
+@Stable
+internal class SidewaysLog {
+    val offset = HorizontalOffset()
+
+    /** 最後に見せた移り先。縦に送って同じ行が画面に戻ったときに、横に送った量を戻さない */
+    private var shown: LogTarget? = null
+
+    /** 移ってきた行の [word] か、[word] が無ければ行の始まりが見えるように、横に送る */
+    fun show(
+        target: LogTarget?,
+        word: String,
+        layout: TextLayoutResult,
+    ) {
+        if (target == null || target == shown) return
+        shown = target
+        val text = layout.layoutInput.text.text
+        val start = text.indexOf(word, ignoreCase = true).coerceAtLeast(0)
+        offset.reveal(
+            layout.getHorizontalPosition(start, usePrimaryDirection = true),
+            layout.getHorizontalPosition((start + word.length).coerceAtMost(text.length), usePrimaryDirection = true),
+        )
+    }
+}
+
+/** 横に送る行で見せる文字数。これより長い行は 1 行で描けないことがある。折り返すと、最後まで読める */
+private const val MAX_LENGTH = 3000
 
 private fun LogLine.color(colors: OctavoColors): Color =
     when (kind) {

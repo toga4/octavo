@@ -58,6 +58,7 @@ fun PullRoute(
     viewModel: PullViewModel,
     talkViewModel: TalkViewModel,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpenDiff: (DiffPosition?) -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
@@ -92,6 +93,7 @@ fun PullRoute(
         onPerform = viewModel::perform,
         onPerformTalk = talkViewModel::perform,
         onBack = onBack,
+        onOpenRepository = onOpenRepository,
         onOpenDiff = onOpenDiff,
         onOpenReview = onOpenReview,
         onOpenChecks = onOpenChecks,
@@ -111,6 +113,7 @@ fun PullScreen(
     onPerform: (PullAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpenDiff: (DiffPosition?) -> Unit,
     onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
@@ -136,7 +139,7 @@ fun PullScreen(
     ) {
         if (showsPull) {
             val onEdit = pull?.editableBody?.let { { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) } }
-            TitleBar(state.ref, onBack, onEdit, onOpenInBrowser)
+            TitleBar(state.ref, onBack, onEdit, onOpenRepository, onOpenInBrowser)
         }
         (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
         if (showsPull) {

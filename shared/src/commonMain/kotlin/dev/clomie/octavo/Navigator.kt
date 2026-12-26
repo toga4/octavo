@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
@@ -65,6 +66,15 @@ internal class Navigator(
     fun openRunOfJob(ref: RunRef) {
         val before = backStack.getOrNull(backStack.lastIndex - 1)
         if (before is Route.Run && before.ref == ref) back() else open(Route.Run(ref))
+    }
+
+    /** リポジトリの画面を開く。その画面から来ていたら、そこへ戻る */
+    fun openRepository(
+        ref: RepositoryRef,
+        tab: RepositoryTab = RepositoryTab.Actions,
+    ) {
+        val before = backStack.getOrNull(backStack.lastIndex - 1)
+        if (before is Route.Repository && before.ref == ref) back() else open(Route.Repository(ref, tab))
     }
 
     /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */

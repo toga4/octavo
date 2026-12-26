@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -42,10 +43,12 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.core.time.rememberNow
 import dev.clomie.octavo.core.time.toClockText
+import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -92,6 +95,7 @@ fun JobScreen(
     val now by rememberNow(clock, isTicking = state.page?.job?.state == RunState.Running)
     val sections = remember(state.page, state.log, state.openSteps, state.openGroups) { sectionsOf(state) }
     val list = rememberLazyListState()
+    val sideways = remember(state.lineDisplay) { if (state.lineDisplay == LineDisplay.Scroll) SidewaysLog() else null }
     ShowTarget(state.target, sections, list)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         if (state.search == null) {
@@ -122,7 +126,7 @@ fun JobScreen(
                                 val top = if (index == 0) 5.dp else 0.dp
                                 val bottom = if (index == section.rows.lastIndex) 7.dp else 0.dp
                                 Box(Modifier.padding(top = top, bottom = bottom)) {
-                                    LogRowView(row, state, onPerform, onOpenInBrowser)
+                                    LogRowView(row, state, sideways, onPerform, onOpenInBrowser)
                                 }
                             }
                         }
@@ -146,7 +150,9 @@ private fun ShowTarget(
     val currentSections by rememberUpdatedState(sections)
     LaunchedEffect(target) {
         val index = target?.let { currentSections.indexOf(it.position) } ?: return@LaunchedEffect
-        list.scrollToItem(index, -list.layoutInfo.viewportSize.height / 3)
+        // 画面を作り直した直後は、まだ高さが決まっていない。そのまま送ると、行がステップの見出しの裏に隠れる
+        val height = snapshotFlow { list.layoutInfo.viewportSize.height }.first { it > 0 }
+        list.scrollToItem(index, -height / 3)
     }
 }
 
@@ -154,6 +160,7 @@ private fun ShowTarget(
 private fun LogRowView(
     row: LogRow,
     state: JobUiState,
+    sideways: SidewaysLog?,
     onPerform: (JobAction) -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
@@ -166,7 +173,8 @@ private fun LogRowView(
             LogLineView(
                 row,
                 word = state.search?.word.orEmpty(),
-                isTarget = state.marks.getOrNull(state.marked) == row.position,
+                target = state.target.takeIf { state.marks.getOrNull(state.marked) == row.position },
+                sideways = sideways,
                 onToggle = { onPerform(JobAction.ToggleGroup(row.position)) },
             )
         }

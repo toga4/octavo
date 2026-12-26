@@ -6,6 +6,9 @@ import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.Step
 import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.TaskRunner
@@ -24,14 +27,21 @@ class JobViewModel(
     private val ref: JobRef,
     private val api: JobApi,
     private val actionsApi: ActionsApi,
+    private val settings: JsonFile<DisplaySettings>,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(JobUiState(ref))
+    private val mutableState = MutableStateFlow(JobUiState(ref, lineDisplay = settings.state.value.logDisplay))
     val state: StateFlow<JobUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
     private var searching: Task? = null
+
+    init {
+        viewModelScope.launch {
+            settings.state.collect { display -> mutableState.update { it.copy(lineDisplay = display.logDisplay) } }
+        }
+    }
 
     override val isChangingItself: Boolean
         get() = state.value.run { page?.isRunActive == true && progress.error == null }
@@ -44,6 +54,7 @@ class JobViewModel(
             is JobAction.ToggleGroup -> mutableState.update { it.toggleGroup(action.heading) }
             is JobAction.Move -> mutableState.update { it.move(action.distance) }
             is JobAction.Search -> search(action.word)
+            is JobAction.SelectLineDisplay -> selectLineDisplay(action.lineDisplay)
             JobAction.CloseSearch -> closeSearch()
             JobAction.Rerun -> rerun()
             JobAction.RunOpened -> mutableState.update { it.copy(isRerun = false) }
@@ -69,6 +80,9 @@ class JobViewModel(
                 mutableState.update { it.copy(search = LogSearch(word, hits), marked = -1).move(1) }
             }
     }
+
+    private fun selectLineDisplay(lineDisplay: LineDisplay) =
+        tasks.runAlongside { settings.update { it.copy(logDisplay = lineDisplay) } }
 
     private fun closeSearch() {
         searching?.cancel()
@@ -113,6 +127,11 @@ sealed interface JobAction {
 
     data object CloseSearch : JobAction
 
+    /** 長い行を、折り返すか横に送る */
+    data class SelectLineDisplay(
+        val lineDisplay: LineDisplay,
+    ) : JobAction
+
     data object Rerun : JobAction
 
     /** 動かし直した後の、新しい結果のある実行の画面を開いた */
@@ -150,6 +169,7 @@ data class JobUiState(
     val ref: JobRef,
     val page: JobPage? = null,
     val log: LogState = LogState.Loading,
+    val lineDisplay: LineDisplay = LineDisplay.Wrap,
     val openSteps: Set<Int> = emptySet(),
     /** 開いているまとまりの見出し */
     val openGroups: Set<LogPosition> = emptySet(),

@@ -2,8 +2,6 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,18 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -34,8 +28,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.SidewaysBox
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.color
@@ -124,23 +120,8 @@ private fun CodeText(
         Text(text, modifier, style = layout.metrics.style, color = OctavoTheme.colors.text)
         return
     }
-    Box(
-        modifier
-            .clipToBounds()
-            .onSizeChanged { offset.updateBounds(layout.contentWidth, it.width.toFloat()) }
-            .scrollable(offset.scrollable, Orientation.Horizontal),
-    ) {
-        Text(
-            text = text,
-            style = layout.metrics.style,
-            color = OctavoTheme.colors.text,
-            softWrap = false,
-            maxLines = 1,
-            modifier =
-                Modifier
-                    .wrapContentWidth(Alignment.Start, unbounded = true)
-                    .graphicsLayer { translationX = -offset.value },
-        )
+    SidewaysBox(offset, modifier, layout.contentWidth) {
+        Text(text, style = layout.metrics.style, color = OctavoTheme.colors.text, softWrap = false, maxLines = 1)
     }
 }
 

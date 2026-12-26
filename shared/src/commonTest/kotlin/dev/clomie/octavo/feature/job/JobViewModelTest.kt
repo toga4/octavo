@@ -8,6 +8,8 @@ import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.redirectToBlob
 import dev.clomie.octavo.serveFile
@@ -20,6 +22,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +36,7 @@ class JobViewModelTest : ViewModelTest() {
     private var run = runResponse(conclusion = "failure")
     private var log: String? = LOG
     private val requests = mutableListOf<String>()
+    private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
 
     /** 失敗したジョブを開くと、すぐに最初のエラーを見せる */
     @Test
@@ -69,6 +73,20 @@ class JobViewModelTest : ViewModelTest() {
             assertFalse(3 in viewModel.state.value.openSteps)
             viewModel.perform(JobAction.Move(-1))
             assertTrue(3 in viewModel.state.value.openSteps)
+        }
+
+    /** 選んだ見せ方は、次に開いたログでも使う */
+    @Test
+    fun keepsLineDisplayForNextJob() =
+        runTest {
+            val viewModel = loaded()
+            assertEquals(LineDisplay.Wrap, viewModel.state.value.lineDisplay)
+
+            viewModel.perform(JobAction.SelectLineDisplay(LineDisplay.Scroll))
+            advanceUntilIdle()
+
+            assertEquals(LineDisplay.Scroll, viewModel.state.value.lineDisplay)
+            assertEquals(LineDisplay.Scroll, loaded().state.value.lineDisplay)
         }
 
     /** 閉じたまとまりの中で見つけたら、まとまりも開く。探し終えると、エラーの行に戻る */
@@ -212,7 +230,13 @@ class JobViewModelTest : ViewModelTest() {
                 }
             }.first
         val viewModel =
-            JobViewModel(JobRef(TestRun, 7), JobApi(gitHub, testDispatcher()), ActionsApi(gitHub), testDispatcher())
+            JobViewModel(
+                JobRef(TestRun, 7),
+                JobApi(gitHub, testDispatcher()),
+                ActionsApi(gitHub),
+                settings,
+                testDispatcher(),
+            )
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel

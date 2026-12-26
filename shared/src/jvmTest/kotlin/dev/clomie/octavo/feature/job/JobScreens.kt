@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.FileTail
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Clock
@@ -19,6 +20,9 @@ class JobScreens {
 
     @Test
     fun failedLight() = render("job-failed-light", failedState, darkTheme = false)
+
+    @Test
+    fun scrolled() = render("job-scroll", failedState.copy(lineDisplay = LineDisplay.Scroll))
 
     /** 開いたステップの見出しは、ログを送っても上に残る */
     @Test
