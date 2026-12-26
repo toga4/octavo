@@ -119,14 +119,15 @@ class CommitScreens {
             onOpen = {},
             onOpenInBrowser = {},
             onCopy = {},
+            onOpenFiles = {},
             markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
             now = TalkSamples.now,
             picker = picker,
-            frame = { isWriting, content ->
+            frame = { shape, content ->
                 if (picker == null) {
                     CommitFrame(state, onBack = {}, onOpen = {}, onShare = {}, onCopy = {}, content)
                 } else {
-                    PlainFrame(isWriting, content)
+                    PlainFrame(shape, content)
                 }
             },
         )

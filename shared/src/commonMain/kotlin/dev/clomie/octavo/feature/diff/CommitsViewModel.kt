@@ -22,6 +22,12 @@ class CommitsViewModel(
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
+    /** 差分のタブを見せるときに呼ぶ。まだ読んでいないか、PR の最新のコミット [head] が一覧に無ければ読む。[head] が分からなければ空にする */
+    fun show(head: String) {
+        val commits = state.value.commits
+        if (commits == null || (head.isNotEmpty() && commits.none { it.sha == head })) refresh(byUser = false)
+    }
+
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.commits == null) {

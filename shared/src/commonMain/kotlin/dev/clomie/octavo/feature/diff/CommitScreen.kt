@@ -17,10 +17,7 @@ import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -35,16 +32,15 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderFrame
+import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
-import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.diff.ChangeCount
-import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -71,16 +67,22 @@ fun CommitRoute(
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
         }
-    CommitScreen(
-        state,
-        viewModel::perform,
-        onOpen,
-        onOpenInBrowser,
-        onCopy,
-        frame = { _, content -> CommitFrame(state, onBack, onOpen, onShare, onCopy, content) },
-        markdownActions,
-        modifier,
-    )
+    val panels = rememberDiffPanelState()
+    DiffLayers(panels, panel = { panels.Files(it.range, state, viewModel::perform) }, modifier) {
+        CommitScreen(
+            state,
+            viewModel::perform,
+            onOpen,
+            onOpenInBrowser,
+            onCopy,
+            onOpenFiles = { panels.open(DiffPanel.Files) },
+            frame = { _, content -> CommitFrame(state, onBack, onOpen, onShare, onCopy, content) },
+            markdownActions,
+            Modifier.windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            ),
+        )
+    }
 }
 
 /** コミットの画面から移る先 */
@@ -110,6 +112,7 @@ fun CommitScreen(
     onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    onOpenFiles: () -> Unit,
     /** 差分の上に置く見出し */
     frame: HeaderFrame,
     markdownActions: MarkdownActions,
@@ -118,79 +121,10 @@ fun CommitScreen(
     /** PR の中で開いたときに、見るコミットを、差分の上の行で選ぶ */
     picker: CommitPicker? = null,
 ) {
-    var showsFiles by rememberSaveable { mutableStateOf(false) }
-    // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
     val listState = rememberDiffListState(state.display.lineDisplay)
-    val treeState = rememberFileTreeState()
-    val layers = remember(showsFiles) { if (showsFiles) CommitLayer.entries else listOf(CommitLayer.Lines) }
-    ScreenNavDisplay(layers, onBack = { showsFiles = false }, modifier) { layer ->
-        when (layer) {
-            CommitLayer.Lines -> {
-                CommitBody(
-                    state,
-                    listState,
-                    onPerform,
-                    onOpenInBrowser,
-                    onCopy,
-                    onOpenFiles = { showsFiles = true },
-                    picker,
-                    frame,
-                ) {
-                    when (state.subject) {
-                        is DiffSubject.Comparison -> {
-                            ComparisonHeading(state, state.subject, onOpen, onOpenInBrowser)
-                        }
-
-                        is DiffSubject.Range -> {
-                            if (picker != null) RangeHeading(state, picker)
-                        }
-
-                        is DiffSubject.Commit, is DiffSubject.Pull -> {
-                            CommitHeading(state, isInPull = picker != null, onOpen, onCopy, markdownActions, now)
-                        }
-                    }
-                }
-            }
-
-            CommitLayer.Files -> {
-                DiffFilesPanel(
-                    state = state,
-                    treeState = treeState,
-                    onSelect = {
-                        onPerform(DiffAction.Show(DiffPosition(it)))
-                        showsFiles = false
-                    },
-                    onToggleView = {},
-                    onShowTree = { onPerform(DiffAction.ShowFileTree(it)) },
-                    onClose = { showsFiles = false },
-                )
-            }
-        }
-    }
-}
-
-/** 差分と、その上に重ねるファイルの一覧 */
-private enum class CommitLayer { Lines, Files }
-
-@Composable
-private fun CommitBody(
-    state: DiffUiState,
-    listState: DiffListState,
-    onPerform: (DiffAction) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
-    onCopy: (String) -> Unit,
-    onOpenFiles: () -> Unit,
-    picker: CommitPicker?,
-    frame: HeaderFrame,
-    heading: @Composable () -> Unit,
-) {
     val textSelection = remember { SelectionState() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-    ) {
-        frame(false) {
+    Box(modifier.fillMaxSize()) {
+        frame(HeaderShape.Whole) {
             Column {
                 picker?.let { CommitRangeBar(it) }
                 state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
@@ -205,8 +139,21 @@ private fun CommitBody(
                         onOpenInBrowser,
                         onCopy,
                         talkSlot = { _, _, _ -> },
-                        heading = heading,
-                    )
+                    ) {
+                        when (state.subject) {
+                            is DiffSubject.Comparison -> {
+                                ComparisonHeading(state, state.subject, onOpen, onOpenInBrowser)
+                            }
+
+                            is DiffSubject.Range -> {
+                                if (picker != null) RangeHeading(state, picker)
+                            }
+
+                            is DiffSubject.Commit, is DiffSubject.Pull -> {
+                                CommitHeading(state, isInPull = picker != null, onOpen, onCopy, markdownActions, now)
+                            }
+                        }
+                    }
                     if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
                     CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
                 }

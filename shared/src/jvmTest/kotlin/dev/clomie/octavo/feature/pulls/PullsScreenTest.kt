@@ -5,11 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -31,6 +28,7 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.listing.RepositoryScope
+import dev.clomie.octavo.isVerticalList
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -84,15 +82,15 @@ class PullsScreenTest {
 
             waitForIdle()
             onNodeWithText("レビュー依頼", substring = true).assertIsSelected()
-            assertTrue(isShown("案件 101"))
-            assertFalse(isShown("案件 2"))
+            assertTrue(exists("案件 101"))
+            assertFalse(exists("案件 2"))
         }
 
     @Test
     fun keepsPositionOfEachList() =
         runComposeUiTest {
             showPulls()
-            onAllLists().performScrollToIndex(40)
+            onNode(isVerticalList()).performScrollToIndex(40)
             waitForIdle()
 
             onRoot().performTouchInput { swipeLeft() }
@@ -100,8 +98,8 @@ class PullsScreenTest {
             onRoot().performTouchInput { swipeRight() }
             waitForIdle()
 
-            assertTrue(isShown("案件 41"))
-            assertFalse(isShown("案件 2"))
+            assertTrue(exists("案件 41"))
+            assertFalse(exists("案件 2"))
         }
 
     /** 一覧の先頭から引き下げると更新する。横のスライドでは更新しない */
@@ -115,7 +113,7 @@ class PullsScreenTest {
             assertEquals(0, refreshed)
             onRoot().performTouchInput { swipeRight() }
             waitForIdle()
-            onAllLists().performTouchInput { swipeDown() }
+            onNode(isVerticalList()).performTouchInput { swipeDown() }
 
             waitForIdle()
             assertEquals(1, refreshed)
@@ -145,18 +143,5 @@ class PullsScreenTest {
             assertFalse(exists("案件 201"))
         }
 
-    /** 絞って消えた PR は、隣のページにも残らない。メニューを開いている間は画面が 2 枚あり、[isShown] を使えない */
     private fun ComposeUiTest.exists(text: String) = onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
-
-    /** 隣のページは、画面の外に組み立てたままのことがあるため、画面の中にあるかを調べる */
-    private fun ComposeUiTest.isShown(text: String): Boolean {
-        val screen = onRoot().fetchSemanticsNode().boundsInRoot
-        return onAllNodesWithText(text).fetchSemanticsNodes().any { it.boundsInRoot.overlaps(screen) }
-    }
-
-    private fun ComposeUiTest.onAllLists() =
-        onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
-                SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex),
-        )
 }

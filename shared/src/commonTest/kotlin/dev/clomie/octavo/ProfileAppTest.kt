@@ -1,11 +1,8 @@
 package dev.clomie.octavo
 
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -208,7 +205,7 @@ abstract class ProfileAppTest {
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
-            onNode(hasScrollToNodeAction() and VerticalScroll).performScrollToNode(hasText("コミット"))
+            onNode(isVerticalList()).performScrollToNode(hasText("コミット"))
             // コミットの数の行。同じリポジトリの PR の行は、押すと中身を並べる
             onNode(hasText("hana-k/wrap") and hasText("5")).performScrollTo().performClick()
 
@@ -231,8 +228,6 @@ abstract class ProfileAppTest {
         }
 
     private companion object {
-        /** タブを横に送るページではなく、その中の一覧 */
-        val VerticalScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
         val STARS =
             """{"data": {"user": {"starredRepositories": ${nodes(repositorySummaryNode("tanuki/tiles"))}}}}"""
         const val CODE = """{"device_code": "d", "user_code": "ABCD-1234",

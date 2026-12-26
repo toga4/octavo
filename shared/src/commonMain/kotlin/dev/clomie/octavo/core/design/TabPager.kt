@@ -1,15 +1,28 @@
 package dev.clomie.octavo.core.design
 
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * 見出しの [TabStrip] と、本文の [TabPager] が共有する、選んだタブ。
@@ -20,15 +33,28 @@ import kotlinx.coroutines.launch
 class TabPagerState<T> internal constructor(
     internal val tabs: List<T>,
     internal val pager: PagerState,
+    /** 見えていないタブの、見ていた位置など。[TabPager] を隠している間も残す */
+    internal val pages: SaveableStateHolder,
     private val scope: CoroutineScope,
 ) {
     val selected: T get() = tabs[pager.currentPage]
 
+    /** 移る先のタブ。動きが終われば [selected] と同じになる */
+    val target: T get() = tabs[pager.targetPage]
+
+    /** 最後に動きが止まったタブ */
+    val settled: T get() = tabs[pager.settledPage]
+
     /** 指で動かしている途中も含めた、ページの位置。隣へ動くと 1 増える */
     internal val position: Float get() = pager.currentPage + pager.currentPageOffsetFraction
 
+    /** [TabPager] が画面にある */
+    internal var isShown = false
+
     fun select(tab: T) {
-        scope.launch { pager.animateScrollToPage(tabs.indexOf(tab)) }
+        val page = tabs.indexOf(tab)
+        // 本文を隠している間は、動かすページが無く、動きが始まらない
+        if (isShown) scope.launch { pager.animateScrollToPage(page) } else pager.requestScrollToPage(page)
     }
 }
 
@@ -39,8 +65,9 @@ fun <T> rememberTabPagerState(
     initial: T = tabs.first(),
 ): TabPagerState<T> {
     val pager = rememberPagerState(initialPage = tabs.indexOf(initial)) { tabs.size }
+    val pages = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
-    return remember(tabs, pager, scope) { TabPagerState(tabs, pager, scope) }
+    return remember(tabs, pager, pages, scope) { TabPagerState(tabs, pager, pages, scope) }
 }
 
 /** タブごとの本文を、左右のスライドで切り替える。見えているタブだけを組み立てる */
@@ -48,7 +75,61 @@ fun <T> rememberTabPagerState(
 fun <T> TabPager(
     state: TabPagerState<T>,
     modifier: Modifier = Modifier,
+    /** false なら、タブを押したときにだけ切り替える */
+    isSwipeable: Boolean = true,
     content: @Composable (T) -> Unit,
 ) {
-    HorizontalPager(state.pager, modifier) { page -> content(state.tabs[page]) }
+    DisposableEffect(state) {
+        state.isShown = true
+        onDispose { state.isShown = false }
+    }
+    val fling = PagerDefaults.flingBehavior(state.pager)
+    val default = PagerDefaults.pageNestedScrollConnection(state.pager, Orientation.Horizontal)
+    HorizontalPager(
+        state.pager,
+        modifier,
+        flingBehavior = fling,
+        userScrollEnabled = isSwipeable,
+        pageNestedScrollConnection =
+            remember(state.pager, fling, default) { SidewaysHandoff(state.pager, fling, default) },
+    ) { page ->
+        // Pager は、隣のタブも先に組み立てることがある。見る前に、読み込みや「戻る」の受け取りを始めないようにする
+        val isVisible by remember(state, page) { derivedStateOf { abs(state.position - page) < 1f } }
+        if (isVisible) state.pages.SaveableStateProvider(page) { content(state.tabs[page]) }
+    }
+}
+
+/**
+ * 中身を横に送る動きと、ページの動きを分ける。
+ *
+ * 指を置いてから離すまでに中身を横に送ったら、端まで送った後も、その指ではページを動かさない。
+ * 中身がその向きの端にあれば、初めからページを動かす。
+ */
+private class SidewaysHandoff(
+    private val pager: PagerState,
+    private val fling: FlingBehavior,
+    private val default: NestedScrollConnection,
+) : NestedScrollConnection by default {
+    /** 今の指で、中身を横に送った */
+    private var isContentMoved = false
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        if (source == NestedScrollSource.UserInput) {
+            if (consumed.x != 0f) isContentMoved = true
+            if (isContentMoved) return available.copy(y = 0f)
+        }
+        return default.onPostScroll(consumed, available, source)
+    }
+
+    /** 横に送れる中身は、端にあっても指の動きを先に受け取る。標準の動きは、その指を離したときの勢いを捨てるため、ここで使う */
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        isContentMoved = false
+        if (pager.isScrollInProgress || pager.currentPageOffsetFraction == 0f) return Velocity.Zero
+        pager.scroll { with(fling) { val _ = performFling(-available.x) } }
+        return available.copy(y = 0f)
+    }
 }

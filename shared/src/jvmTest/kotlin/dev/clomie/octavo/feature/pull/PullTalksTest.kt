@@ -15,7 +15,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -65,6 +65,7 @@ import dev.clomie.octavo.core.timeline.RelatedItem
 import dev.clomie.octavo.core.timeline.RelatedPush
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.isVerticalList
 import dev.clomie.octavo.saveFrames
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
@@ -191,7 +192,7 @@ class PullTalksTest {
     fun staysAtTalkAfterReplying() =
         runComposeUiTest {
             showTalks()
-            onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 9"))
+            onNode(isVerticalList()).performScrollToNode(hasText("質問 9"))
             onNodeWithText("返信", index = 1).performClick()
             waitForIdle()
             onField().performTextInput("直しました")
@@ -275,19 +276,13 @@ class PullTalksTest {
             for (id in listOf(9, 12)) {
                 // 前後の会話まで送り、画面の端に置かない。戻ったときに、戻るボタンの行の分だけ一覧が短くなる
                 listOf(id, id - 1, id + 1).forEach { near ->
-                    onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 $near"))
+                    onNode(isVerticalList()).performScrollToNode(hasText("質問 $near"))
                 }
                 onNodeWithText("a.kt:$id").performClick()
                 waitForIdle()
                 assertEquals(DiffPlace(DiffPosition("a.kt", DiffSide.After, id)), opened.last())
                 onNodeWithText("質問 $id").assertDoesNotExist()
                 // 途中の行を見せるため、題名は戻るボタンの行に移る
-                println(
-                    "TITLE $id " +
-                        onNodeWithText("#42 差分を読みやすくする").fetchSemanticsNode().let {
-                            "${it.boundsInRoot} ${it.positionInRoot} ${it.size}"
-                        },
-                )
                 onNodeWithText("#42 差分を読みやすくする").assertIsDisplayed()
 
                 goBack()
@@ -331,7 +326,7 @@ class PullTalksTest {
     fun showsSentPost() =
         runComposeUiTest {
             showTalks()
-            onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+            onNode(isVerticalList()).performScrollToIndex(15)
             onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
@@ -531,7 +526,7 @@ class PullTalksTest {
                     onShowView = { requested = null },
                     now = Now,
                 ) { tab ->
-                    tab.frame(false) {
+                    tab.frame(HeaderShape.Whole) {
                         LaunchedEffect(tab.place) {
                             if (tab.place == null) return@LaunchedEffect
                             opened += tab.place

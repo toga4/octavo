@@ -24,13 +24,20 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 
-/**
- * 見出しの下に、タブの中身を置く枠。
- *
- * 中身に重ねる画面で枠ごと覆えるように、枠を中身の側へ渡して、中身の側で描く。
- * [isWriting] なら、入力欄に場所を譲るため、タブだけを残して畳む。
- */
-typealias HeaderFrame = @Composable (isWriting: Boolean, content: @Composable () -> Unit) -> Unit
+/** 見出しの形 */
+enum class HeaderShape {
+    /** すべて見せ、中身を下へ送ると畳む */
+    Whole,
+
+    /** 文を書いている間に、入力欄に場所を譲るため、タブだけを残す */
+    Tabs,
+
+    /** 入力欄を広げた間に、中身だけを見せる */
+    Hidden,
+}
+
+/** 見出しの下に、中身を置く枠。中身の側が、今の操作に合う見出しの形を渡す */
+typealias HeaderFrame = @Composable (shape: HeaderShape, content: @Composable () -> Unit) -> Unit
 
 /** 上へ隠せる 1 段 */
 @Stable
@@ -154,15 +161,15 @@ fun CollapsingHeader(
     heading: @Composable () -> Unit,
     tabs: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    /** 入力欄に場所を譲るため、[tabs] だけを残す。書き終えたら、元の形に戻す */
-    isWriting: Boolean = false,
+    /** 今の形。[HeaderShape.Whole] に戻すと、畳む前の位置に戻る */
+    shape: () -> HeaderShape = { HeaderShape.Whole },
     content: @Composable () -> Unit,
 ) {
     // 見出しの上から指を動かしても、畳める
     val drag = Modifier.scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
     val opaque = Modifier.background(OctavoTheme.colors.background)
-    // 書いている間は、見えない見出しが指の動きを受け取らないようにする
-    val folding = if (isWriting) Modifier else Modifier.nestedScroll(state)
+    // 隠している間は、見えない見出しが指の動きを受け取らないようにする
+    val folding = if (shape() == HeaderShape.Whole) Modifier.nestedScroll(state) else Modifier
     Layout(
         contents =
             listOf(
@@ -178,17 +185,19 @@ fun CollapsingHeader(
         val barPlaced = bars.single().measure(loose)
         val tabsPlaced = tabRows.single().measure(loose)
         state.measured(barPlaced.height, headingPlaced.height)
-        val tabsTop = if (isWriting) 0 else state.headingTop + headingPlaced.height
-        val contentTop = tabsTop + tabsPlaced.height
+        // 中身が形を変えたコマで見出しも動くように、組み立てるときではなく、置くときに読む
+        val current = shape()
+        val tabsTop = if (current == HeaderShape.Whole) state.headingTop + headingPlaced.height else 0
+        val contentTop = if (current == HeaderShape.Hidden) 0 else tabsTop + tabsPlaced.height
         val height = (constraints.maxHeight - contentTop).coerceAtLeast(0)
         val contentPlaced = contents.single().measure(constraints.copy(minHeight = height, maxHeight = height))
         layout(constraints.maxWidth, constraints.maxHeight) {
             contentPlaced.place(0, contentTop)
-            if (!isWriting) {
+            if (current == HeaderShape.Whole) {
                 headingPlaced.place(0, state.headingTop)
                 barPlaced.place(0, state.barTop)
             }
-            tabsPlaced.place(0, tabsTop)
+            if (current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
         }
     }
 }

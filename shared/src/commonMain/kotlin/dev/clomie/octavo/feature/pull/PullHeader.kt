@@ -17,12 +17,15 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.CollapsingHeader
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Instant
 
@@ -31,23 +34,23 @@ import kotlin.time.Instant
 internal fun PullHeader(
     header: CollapsingHeaderState,
     state: PullUiState,
-    tab: PullTab,
+    tabs: TabPagerState<PullTab>,
     /** 未解決の会話の数。まだ読んでいなければ null */
     unresolved: Int?,
-    isWriting: Boolean,
+    shape: () -> HeaderShape,
     onBack: () -> Unit,
-    /** 題名と本文を直せなければ null */
-    onEdit: (() -> Unit)?,
+    /** 題名と本文を直す */
+    onEdit: (EditableBody) -> Unit,
     onOpenRepository: () -> Unit,
     onOpenRecheck: () -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
-    onSelect: (PullTab) -> Unit,
     onPerform: (PullAction) -> Unit,
     now: Instant,
     content: @Composable () -> Unit,
 ) {
     val pull = state.pull
+    val tab = tabs.selected
     CollapsingHeader(
         header,
         bar = {
@@ -57,7 +60,7 @@ internal fun PullHeader(
                 state.ref,
                 pull?.title,
                 onBack,
-                onEdit.takeIf { tab != PullTab.Diff },
+                pull?.editableBody?.takeIf { tab != PullTab.Diff }?.let { { onEdit(it) } },
                 onOpenRepository,
                 onShare,
                 showsTitle = header.isHeadingHidden,
@@ -80,14 +83,13 @@ internal fun PullHeader(
                         ),
                         TabItem(PullTab.Diff, PullTab.Diff.label, pull?.changedFiles),
                     ),
-                    selected = tab,
-                    onSelect = onSelect,
+                    state = tabs,
                     modifier = Modifier.padding(horizontal = 14.dp),
                 )
                 HorizontalDivider(color = colors.line)
             }
         },
-        isWriting = isWriting,
+        shape = shape,
         content = content,
     )
 }

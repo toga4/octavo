@@ -12,8 +12,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.design.HeaderFrame
@@ -33,10 +31,14 @@ fun DiffRoute(
     /** 対象ごとに別の ViewModel を渡す。範囲を変えて戻したときに、読んでいた位置と付けた印を残すためである */
     viewModelOf: @Composable (DiffSubject) -> DiffViewModel,
     frame: HeaderFrame,
+    /** 開いたパネルを見せる [DiffPanels] と、同じものを渡す */
+    panels: DiffPanelState,
     /** 移る場所。移ったら [onShowPlace] を呼ぶ */
     place: DiffPlace?,
     onShowPlace: () -> Unit,
     writing: Writing,
+    /** 会話の文でできる操作。ほかのタブと共有する */
+    talkActions: MarkdownActions,
     onOpenReview: (commit: String) -> Unit,
     onOpenPage: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -47,21 +49,14 @@ fun DiffRoute(
     val commits by commitsViewModel.state.collectAsStateWithLifecycle()
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
     // 差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { commitsViewModel.refresh(byUser = false) }
+    LaunchedEffect(commitsViewModel, talks.headCommit) { commitsViewModel.show(talks.headCommit) }
     val picking = rememberRangeState(place)
     LaunchedEffect(place) { place?.let(picking::show) }
     val picker = picking.pickerOf(commits.commits)
     val shown = picking.range
-    val viewModel = viewModelOf(shown?.subjectIn(pull) ?: DiffSubject.Pull(pull))
+    val viewModel = viewModelOf(shown.subjectIn(pull))
     ShowPlace(place, isReady = place?.range == shown, viewModel::perform, onShowPlace)
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val markdownActions =
-        remember(viewModel, talkViewModel, onCopy, markdownRenderers) {
-            val onReload = {
-                if (shown == null) talkViewModel.refresh(byUser = false) else viewModel.perform(DiffAction.Load)
-            }
-            MarkdownActions(onCopy, onReload, markdownRenderers)
-        }
     // 範囲を変えて戻したときに、見ていた位置を保つ
     rememberSaveableStateHolder().SaveableStateProvider("$shown") {
         if (shown == null) {
@@ -77,24 +72,30 @@ fun DiffRoute(
                 },
                 talkViewModel::perform,
                 onReloadTalks = {
-                    markdownActions.retry()
+                    talkActions.retry()
                     talkViewModel.refresh(byUser = true)
                 },
+                onOpenPanel = { panels.open(it, shown) },
                 onOpenReview,
                 onOpenInBrowser,
                 onCopy,
-                markdownActions,
+                talkActions,
                 modifier,
             )
         } else {
+            val commitActions =
+                remember(viewModel, onCopy, markdownRenderers) {
+                    MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
+                }
             CommitScreen(
                 state,
                 viewModel::perform,
                 onOpenPage,
                 onOpenInBrowser,
                 onCopy,
+                onOpenFiles = { panels.open(DiffPanel.Files, shown) },
                 frame,
-                markdownActions,
+                commitActions,
                 modifier,
                 picker = picker,
             )

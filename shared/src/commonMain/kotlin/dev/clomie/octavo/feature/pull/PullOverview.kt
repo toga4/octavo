@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.pull
 
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +12,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -30,11 +31,29 @@ import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlinx.coroutines.launch
 
-/** 概要のタブ。CI の結果・レビュアー・ラベルと、本文。マージできない理由は、その上に重ねる */
+/** 概要のタブ。CI の結果・レビュアー・ラベルと、本文。その下に、マージなどのボタンを置く */
 @Composable
 internal fun PullOverview(
     state: PullUiState,
-    scroll: ScrollState,
+    /** 会話への入力欄を開いている。ボタンを隠して、場所を譲る */
+    isWriting: Boolean,
+    onPerform: (PullAction) -> Unit,
+    onOpenReview: (commit: String) -> Unit,
+    onOpenChecks: () -> Unit,
+    onOpenTalk: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    actions: MarkdownActions,
+) = Column(Modifier.fillMaxSize()) {
+    val pull = state.pull ?: return@Column
+    Description(pull, state, onPerform, onOpenChecks, onOpenTalk, onOpenInBrowser, actions, Modifier.weight(1f))
+    if (!isWriting) PullButtons(pull, state, onOpenReview, onPerform)
+}
+
+/** 本文まで。マージできない理由は、その上に重ねる */
+@Composable
+private fun Description(
+    pull: Pull,
+    state: PullUiState,
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
@@ -42,8 +61,9 @@ internal fun PullOverview(
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
-    val pull = state.pull ?: return
-    Box(modifier.fillMaxSize()) {
+    val scroll = rememberScrollState()
+    // 理由の吹き出しの影が、下のボタンを暗くしないように切る
+    Box(modifier.fillMaxSize().clipToBounds()) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 6.dp, bottom = 12.dp)) {
             PullFacts(pull, state, onPerform, onOpenChecks)
             Column(Modifier.padding(horizontal = 14.dp)) {
@@ -76,7 +96,7 @@ internal fun PullOverview(
 
 /** 概要の下のボタンか、マージを確かめる表示。できることが無ければ、何も置かない */
 @Composable
-internal fun PullButtons(
+private fun PullButtons(
     pull: Pull,
     state: PullUiState,
     onOpenReview: (commit: String) -> Unit,

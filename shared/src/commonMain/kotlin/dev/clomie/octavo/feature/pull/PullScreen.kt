@@ -1,7 +1,5 @@
 package dev.clomie.octavo.feature.pull
 
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -9,27 +7,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.HeaderFrame
+import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.rememberCollapsingHeaderState
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
-import dev.clomie.octavo.core.post.CommentField
-import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.post.rememberSize
@@ -38,12 +33,18 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.TalkViewModel
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.RelatedCode
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.core.timeline.TimelineViewModel
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** 差分のタブから開いたパネルなど、見出しごと覆う画面を、PR の画面 (content) に重ねる */
+typealias PullLayers = @Composable (content: @Composable () -> Unit) -> Unit
+
+private val NoLayers: PullLayers = { it() }
 
 @Composable
 fun PullRoute(
@@ -67,6 +68,7 @@ fun PullRoute(
     /** 開いた後に、リンクから移るタブ。移ったら [onShowView] を呼ぶ */
     requestedView: PullView? = null,
     onShowView: () -> Unit = {},
+    layers: PullLayers = NoLayers,
     diff: @Composable (DiffTab) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,6 +117,7 @@ fun PullRoute(
         initialView = initialView,
         requestedView = requestedView,
         onShowView = onShowView,
+        layers = layers,
         diff = diff,
     )
 }
@@ -143,84 +146,90 @@ fun PullScreen(
     requestedView: PullView? = null,
     onShowView: () -> Unit = {},
     now: Instant = Clock.System.now(),
+    layers: PullLayers = NoLayers,
     diff: @Composable (DiffTab) -> Unit,
 ) {
-    val tabs = rememberPullViewState(initialView, requestedView, onShowView)
-    val tab = tabs.view.tab
+    val view = rememberPullViewState(initialView, requestedView, onShowView)
     val header = rememberCollapsingHeaderState()
-    // タブを替えて戻したときに、見ていた位置を保つ
-    val scroll = rememberScrollState()
     val activity = rememberPullActivityState()
-    val diffState = rememberSaveableStateHolder()
     val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
-    val frame: HeaderFrame = { isWriting, content ->
-        PullHeader(
-            header,
-            state,
-            tab,
-            talks.unresolved?.size,
-            isWriting,
-            onBack = if (tabs.canGoBack) tabs::goBack else onBack,
-            onEdit = state.pull?.editableBody?.let { { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) } },
-            onOpenRepository,
-            onOpenRecheck,
-            onShare,
-            onCopy,
-            onSelect = tabs::select,
-            onPerform,
-            now,
-            content,
-        )
-    }
-    if (tab == PullTab.Diff) {
-        val place = tabs.view.place
-        val onShowPlace = {
-            // 指で送ったときと同じ形にして、見せる場所を広く取る
-            if (place?.position != null) header.foldHeading()
-            tabs.placeShown()
+    val editorSize = writing.rememberSize()
+    val onSend = activity.rememberSending(talks, timeline.order, writing)
+    layers {
+        val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        Column(modifier.fillMaxSize().windowInsetsPadding(insets)) {
+            // 入力欄を広げている間は、ほかを隠す。見ていた位置は、view と activity に残る
+            if (editorSize?.isExpanded == true) {
+                PullError(state, talks, onRefresh)
+            } else {
+                val progress = listOf(state.progress, talks.progress, timeline.progress)
+                PullRefreshBox(view.tabs.selected, progress, onRefresh, Modifier.weight(1f)) {
+                    PullHeader(
+                        header,
+                        state,
+                        view.tabs,
+                        talks.unresolved?.size,
+                        shape = { view.shapeWith(writing) },
+                        onBack = if (view.canGoBack) view::goBack else onBack,
+                        onEdit = { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) },
+                        onOpenRepository,
+                        onOpenRecheck,
+                        onShare,
+                        onCopy,
+                        onPerform,
+                        now,
+                    ) {
+                        PullPages(
+                            view,
+                            header,
+                            activity,
+                            writing,
+                            state,
+                            talks,
+                            timeline,
+                            timelineActions,
+                            onRefresh,
+                            onPerform,
+                            onPerformTalk,
+                            onOpenReview,
+                            onOpenChecks,
+                            onOpenInBrowser,
+                            actions,
+                            now,
+                            diff,
+                        )
+                    }
+                }
+            }
+            if (editorSize != null) TalkEditor(talks, writing, editorSize, onSend, onPerformTalk, actions)
         }
-        diffState.SaveableStateProvider(PullTab.Diff) {
-            Box(modifier) { diff(DiffTab(frame, place, onShowPlace, writing)) }
-        }
-    } else {
-        PullPage(
-            tab,
-            state,
-            talks,
-            timeline,
-            timelineActions,
-            writing,
-            scroll,
-            activity,
-            frame,
-            onMove = tabs::moveTo,
-            onRefresh,
-            onPerform,
-            onPerformTalk,
-            onOpenReview,
-            onOpenChecks,
-            onOpenInBrowser,
-            actions,
-            now,
-            modifier,
-        )
     }
 }
 
-/** 概要かアクティビティのタブと、その下のボタンか入力欄 */
+/** 差分のタブでは読み直さない。読み直すと、読んでいる位置と開いた行が消える */
 @Composable
-private fun PullPage(
+private fun PullRefreshBox(
     tab: PullTab,
+    progress: List<Progress>,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val isEnabled = tab != PullTab.Diff
+    RefreshBox(isEnabled && progress.any { it.isLoading }, onRefresh, modifier, isEnabled) { content() }
+}
+
+/** タブの中身。左右のスライドでも切り替わる */
+@Composable
+private fun PullPages(
+    view: PullViewState,
+    header: CollapsingHeaderState,
+    activity: PullActivityState,
+    writing: Writing,
     state: PullUiState,
     talks: TalkUiState,
     timeline: TimelineUiState,
     timelineActions: TimelineActions,
-    writing: Writing,
-    scroll: ScrollState,
-    activity: PullActivityState,
-    frame: HeaderFrame,
-    /** 別のタブへ移る */
-    onMove: (PullView) -> Unit,
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
@@ -229,66 +238,63 @@ private fun PullPage(
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     now: Instant,
-    modifier: Modifier = Modifier,
+    diff: @Composable (DiffTab) -> Unit,
 ) {
-    val pull = state.pull
-    val editorSize = writing.rememberSize()
-    val onSend = activity.rememberSending(talks, timeline.order, writing)
-    Column(
-        modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
-    ) {
-        val error: @Composable () -> Unit = {
-            (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
-        }
-        // 入力欄を広げている間は、ほかを隠す。見ていた位置は、scroll と activity に残る
-        if (editorSize?.isExpanded != true) {
-            val isLoading = listOf(state.progress, talks.progress, timeline.progress).any { it.isLoading }
-            RefreshBox(isLoading, onRefresh, Modifier.weight(1f)) {
-                frame(editorSize != null) {
-                    Column {
-                        error()
-                        if (tab == PullTab.Overview) {
-                            val onOpenTalk = {
-                                activity.show(TalkFilter.Unresolved)
-                                onMove(PullView(PullTab.Activity))
-                            }
-                            PullOverview(state, scroll, onPerform, onOpenChecks, onOpenTalk, onOpenInBrowser, actions)
-                        } else if (pull != null) {
-                            PullActivity(
-                                activity,
-                                pull.ref,
-                                talks,
-                                timeline,
-                                timelineActions,
-                                writing,
-                                onOpenDiff = { onMove(PullView(PullTab.Diff, it)) },
-                                onPerformTalk,
-                                actions,
-                                now,
-                            )
-                        }
+    // 行へのコメントの欄は、差分と一緒に動く。書いている間は、コードを横に送る指で、欄が画面の外へ出ないようにする
+    val isNoting = writing.to == null && view.shapeWith(writing) != HeaderShape.Whole
+    TabPager(view.tabs, isSwipeable = !isNoting) { tab ->
+        when (tab) {
+            PullTab.Overview -> {
+                Column {
+                    PullError(state, talks, onRefresh)
+                    PullOverview(
+                        state,
+                        isWriting = writing.to != null,
+                        onPerform,
+                        onOpenReview,
+                        onOpenChecks,
+                        onOpenTalk = {
+                            activity.show(TalkFilter.Unresolved)
+                            view.moveTo(PullView(PullTab.Activity))
+                        },
+                        onOpenInBrowser,
+                        actions,
+                    )
+                }
+            }
+
+            PullTab.Activity -> {
+                Column {
+                    PullError(state, talks, onRefresh)
+                    if (state.pull != null) {
+                        PullActivity(
+                            activity,
+                            state.pull.ref,
+                            talks,
+                            timeline,
+                            timelineActions,
+                            writing,
+                            onOpenDiff = { view.moveTo(PullView(PullTab.Diff, it)) },
+                            onPerformTalk,
+                            actions,
+                            now,
+                        )
                     }
                 }
             }
-        } else {
-            error()
-        }
-        when {
-            editorSize != null -> {
-                TalkEditor(talks, writing, editorSize, onSend, onPerformTalk, actions)
-            }
 
-            pull == null -> {}
-
-            tab == PullTab.Overview -> {
-                PullButtons(pull, state, onOpenReview, onPerform)
-            }
-
-            else -> {
-                CommentField(onClick = { writing.start(Recipient.Whole) })
+            PullTab.Diff -> {
+                diff(view.diffTab(header, writing, actions))
             }
         }
     }
+}
+
+@Composable
+private fun PullError(
+    state: PullUiState,
+    talks: TalkUiState,
+    onRefresh: () -> Unit,
+) {
+    (state.error ?: talks.progress.error)?.let { ErrorRow(it, onRefresh) }
 }
