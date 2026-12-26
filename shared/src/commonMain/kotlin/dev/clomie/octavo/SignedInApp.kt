@@ -44,6 +44,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.Job -> JobEntry(route, container, navigator)
             is Route.File -> FileEntry(route, container, navigator)
             is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
+            is Route.People -> PeopleEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
         }
     }

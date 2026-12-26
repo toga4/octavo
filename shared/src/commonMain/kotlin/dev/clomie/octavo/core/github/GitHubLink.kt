@@ -95,6 +95,12 @@ sealed interface GitHubLink {
         }
     }
 
+    /** フォロワーなど、利用者か organization につながる人の一覧 */
+    data class People(
+        val login: String,
+        val group: PeopleGroup,
+    ) : GitHubLink
+
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
         val url: String,
@@ -176,12 +182,11 @@ sealed interface GitHubLink {
         }
 
         private fun parseProfile(url: String): GitHubLink? {
-            OrganizationUrl.matchEntire(url)?.let { match ->
-                val (login, path) = match.destructured
-                return Profile(login, Profile.Page.entries.first { it.path == path.lowercase() })
-            }
-            val (login, path) = ProfileUrl.matchEntire(url)?.destructured ?: return null
+            val match = OrganizationUrl.matchEntire(url) ?: ProfileUrl.matchEntire(url) ?: return null
+            val (login, path) = match.destructured
             if (login.lowercase() in ReservedNames) return null
+            val group = PeopleGroup.entries.firstOrNull { it.path == path.lowercase() }
+            if (group != null) return People(login, group)
             return Profile(login, Profile.Page.entries.first { it.path == path.lowercase() })
         }
 
@@ -238,12 +243,12 @@ sealed interface GitHubLink {
         /** 絞る条件の付いた一覧と、アプリに無いタブは、含めない */
         private val ProfileUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|stars))?(?:#.*)?""",
+                """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|stars|followers|following))?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val OrganizationUrl =
             Regex(
-                """https?://(?:www\.)?github\.com/orgs/([\w-]+)/(repositories)/?(?:#.*)?""",
+                """https?://(?:www\.)?github\.com/orgs/([\w-]+)/(repositories|people)/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
         private val CodeUrl =

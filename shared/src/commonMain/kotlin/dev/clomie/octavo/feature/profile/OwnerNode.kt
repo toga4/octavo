@@ -33,6 +33,7 @@ internal class OwnerNode(
     private val repositories: CountNode? = null,
     private val starredRepositories: CountNode? = null,
     private val isViewer: Boolean = false,
+    private val viewerIsFollowing: Boolean = false,
 ) {
     fun toProfile(): Profile {
         val isPerson = type == "User"
@@ -64,6 +65,7 @@ internal class OwnerNode(
             ),
             Counts(repositories?.totalCount ?: 0, starredRepositories?.totalCount ?: 0),
             isViewer,
+            viewerIsFollowing,
         )
     }
 
@@ -84,14 +86,14 @@ internal class OwnerNode(
             "itemShowcase { hasPinnedItems items(first: 6) { ${Nodes.PAGE_INFO} nodes { ${ItemNode.FIELDS} } } }"
         private const val REPOSITORIES = "repositories(ownerAffiliations: [OWNER]) { totalCount }"
         const val USER_FIELDS =
-            "login avatarUrl(size: 256) isViewer name pronouns bioHTML companyHTML location websiteUrl " +
-                "status { emojiHTML message indicatesLimitedAvailability } " +
+            "login avatarUrl(size: 256) isViewer viewerIsFollowing name pronouns bioHTML companyHTML " +
+                "location websiteUrl status { emojiHTML message indicatesLimitedAvailability } " +
                 "socialAccounts(first: 10) { ${Nodes.PAGE_INFO} nodes { provider displayName url } } " +
                 "followers { totalCount } following { totalCount } $REPOSITORIES starredRepositories { totalCount } " +
                 "organizations(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.FIELDS} } } $SHOWCASE"
         const val ORGANIZATION_FIELDS =
-            "login avatarUrl(size: 256) name descriptionHTML location websiteUrl twitterUsername isVerified " +
-                "email membersWithRole { totalCount } $REPOSITORIES $SHOWCASE"
+            "login avatarUrl(size: 256) viewerIsFollowing name descriptionHTML location websiteUrl " +
+                "twitterUsername isVerified email membersWithRole { totalCount } $REPOSITORIES $SHOWCASE"
     }
 }
 

@@ -132,7 +132,7 @@ class GitHubLinkTest {
             "https://github.com/pricing",
             "https://github.com/toga4?tab=packages",
             "https://github.com/toga4?tab=repositories&q=octavo",
-            "https://github.com/orgs/nagi/people",
+            "https://github.com/orgs/nagi/teams",
             "https://github.com/dependabot%5Bbot%5D",
             // 利用者の名前に見えても、リポジトリではない
             "https://github.com/login/device",
@@ -170,6 +170,14 @@ class GitHubLinkTest {
             "https://github.com/hana-k/?tab=stars" to GitHubLink.Profile.Page.Stars,
             "https://github.com/orgs/hana-k/repositories" to GitHubLink.Profile.Page.Repositories,
         ).forEach { (link, page) -> assertEquals(GitHubLink.Profile("hana-k", page), GitHubLink.of(link), link) }
+    }
+
+    /** アプリが人の数から開く URL を、アプリの中で開ける */
+    @Test
+    fun findsPeople() {
+        for (group in PeopleGroup.entries) {
+            assertEquals(GitHubLink.People("hana-k", group), GitHubLink.of(group.urlOf("hana-k")))
+        }
     }
 
     @Test

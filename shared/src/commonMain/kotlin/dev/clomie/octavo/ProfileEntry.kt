@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.people.PeopleRoute
+import dev.clomie.octavo.feature.people.PeopleViewModel
 import dev.clomie.octavo.feature.profile.ActivityViewModel
 import dev.clomie.octavo.feature.profile.Profile
 import dev.clomie.octavo.feature.profile.ProfileRoute
@@ -67,3 +69,16 @@ private fun ProfileTabContent(
         }
     }
 }
+
+@Composable
+internal fun PeopleEntry(
+    route: Route.People,
+    container: AppContainer,
+    navigator: Navigator,
+) = PeopleRoute(
+    route.login,
+    route.group,
+    viewModel = { group -> viewModel(key = group.name) { PeopleViewModel(route.login, group, container.crowdApi) } },
+    onBack = navigator::back,
+    onOpenInBrowser = container.platform::openInBrowser,
+)
