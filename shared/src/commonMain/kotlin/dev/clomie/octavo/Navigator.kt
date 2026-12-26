@@ -47,6 +47,7 @@ internal class Navigator(
         when (link) {
             is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
             is GitHubLink.CommitChecks -> openChecks(link.repository, link.sha)
+            is GitHubLink.Comparison -> open(link.route)
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.File -> open(Route.File(link.place, lines = link.lines, isBlame = link.isBlame))
             is GitHubLink.Folder -> open(link.route)
@@ -140,3 +141,5 @@ private val GitHubLink.Profile.Page.tab
             GitHubLink.Profile.Page.Repositories -> ProfileTab.Repositories
             GitHubLink.Profile.Page.Stars -> ProfileTab.Stars
         }
+
+private val GitHubLink.Comparison.route get() = Route.Comparison(repository, before, after, isDirect)

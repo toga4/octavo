@@ -17,6 +17,10 @@ class ReceivedLinkTest {
             "commit/abc1234",
             "commit/abc1234/checks",
             "commits/main/src",
+            "compare/main...topic",
+            "compare/0123abc..abc1234",
+            "compare/v1.0...v1.1",
+            "compare/v0.1.335...v0.1.337",
             "issues/7",
             "issues",
             "blob/main/a.kt",
@@ -29,7 +33,8 @@ class ReceivedLinkTest {
     private val patterns =
         Regex("""pathAdvancedPattern="([^"]+)"""")
             .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
-            .map { Regex(it.groupValues[1]) }
+            // Android は、`+` で読んだ文字を後から戻さない。戻さない書き方に変えて、同じ結果にする
+            .map { Regex(it.groupValues[1].replace("+", "++")) }
             .toList()
 
     @Test
@@ -40,7 +45,8 @@ class ReceivedLinkTest {
     @Test
     fun leavesOthersToBrowser() {
         val others =
-            listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki")
+            listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki") +
+                "/toga4/octavo/compare/topic"
 
         assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
     }

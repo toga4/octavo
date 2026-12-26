@@ -186,7 +186,7 @@ class IssueScreenTest {
                     state = state,
                     timeline = timeline,
                     timelineActions =
-                        TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
+                        TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCode = {}),
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},

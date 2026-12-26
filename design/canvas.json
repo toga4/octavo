@@ -833,6 +833,22 @@
    "h": 915,
    "title": "Checks (コミット)",
    "is_interactive": true
+  },
+  "Compare.dc.html": {
+   "x": 12792,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "force push の前と後の比較",
+   "is_interactive": true
+  },
+  "CompareTags.dc.html": {
+   "x": 13284,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "2 つのタグの比較",
+   "is_interactive": true
   }
  },
  "order": [
@@ -917,6 +933,8 @@
   "File.dc.html",
   "FileDocument.dc.html",
   "Commit.dc.html",
+  "Compare.dc.html",
+  "CompareTags.dc.html",
   "CiCommit.dc.html",
   "Profile.dc.html",
   "ProfileOwn.dc.html",

@@ -32,7 +32,6 @@ class ReleaseViewModelTest : ViewModelTest() {
 
             assertEquals("v0.1.202", changes?.previous)
             assertEquals(14, changes?.commits)
-            assertEquals("https://github.com/toga4/octavo/compare/v0.1.202...v0.2.0", changes?.url)
             assertTrue(asked.any { "refs/tags/v0.1.202" in it && "refs/tags/v0.2.0" in it })
         }
 

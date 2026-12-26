@@ -94,6 +94,20 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.subject.url)
         }
 
+    /** 2 つの版の比較では、比べたコミットと、ファイルが欠けていることも見せる */
+    @Test
+    fun showsComparison() =
+        runTest {
+            val paths = List(300) { "src/File$it.kt" }
+
+            val state = viewModel(paths, DiffSubject.Comparison(ref.repository, "v1", "v2")).loaded()
+
+            assertEquals(listOf(ComparedCommit("abc1234", "行の色を切り出す")), state.comparison?.commits)
+            assertEquals("abc1234", state.headCommit)
+            assertTrue(state.isCut)
+            assertFalse(state.canMark)
+        }
+
     @Test
     fun opensFirstKindWhenThereIsNoSourceFile() =
         runTest {
@@ -509,11 +523,12 @@ class DiffViewModelTest : ViewModelTest() {
                         }
                     }
 
+                    "/compare/" in request.url.encodedPath -> {
+                        respond(comparisonAnswer(paths))
+                    }
+
                     "/commits/" in request.url.encodedPath -> {
-                        respond(
-                            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
-                                "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}""",
-                        )
+                        respond(commitAnswer(paths))
                     }
 
                     request.url.encodedPath.endsWith("/files") -> {
@@ -553,6 +568,16 @@ class DiffViewModelTest : ViewModelTest() {
             initialTarget = initialTarget,
             computation = UnconfinedTestDispatcher(testScheduler),
         )
+    }
+
+    private fun commitAnswer(paths: List<String>) =
+        """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
+            "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}"""
+
+    private fun comparisonAnswer(paths: List<String>): String {
+        val commit = """{"sha": "abc1234", "commit": {"message": "行の色を切り出す"}}"""
+        return """{"merge_base_commit": $commit, "total_commits": 1, "commits": [$commit],
+            "files": [${paths.joinToString(transform = ::patch)}]}"""
     }
 
     private fun pullAnswer(paths: List<String>): String {

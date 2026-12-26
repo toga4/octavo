@@ -45,6 +45,16 @@ sealed interface GitHubLink {
         val sha: String,
     ) : InRepository
 
+    /** 2 つの版の比較 */
+    data class Comparison(
+        val repository: RepositoryRef,
+        /** 比べるコミット・ブランチ・タグの名前 */
+        val before: String,
+        val after: String,
+        /** 2 つの版を直接比べる。false なら、2 つが分かれた所から [after] までの変更 */
+        val isDirect: Boolean = false,
+    ) : InRepository
+
     data class Issue(
         val ref: IssueRef,
     ) : GitHubLink

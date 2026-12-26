@@ -113,6 +113,19 @@ sealed interface Route : NavKey {
         val sha: String,
     ) : InRepository
 
+    /** 2 つの版を比べた差分 */
+    @Serializable
+    data class Comparison(
+        val repository: RepositoryRef,
+        /** 比べるコミット・ブランチ・タグの名前 */
+        val before: String,
+        val after: String,
+        /** 2 つの版を直接比べる。false なら、2 つが分かれた所から [after] までの変更を見せる */
+        val isDirect: Boolean = false,
+        /** この PR の、force push の前と後を比べる */
+        val pull: PullRequestRef? = null,
+    ) : InRepository
+
     /** リポジトリの中のタブ */
     @Serializable
     data class Repository(

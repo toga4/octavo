@@ -53,6 +53,11 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits/[0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+/checks" />
+        <!-- この書式は後戻りをしないため、`..` の前の名前に入る `.` の数ごとに書く -->
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][.].+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][.].+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][^.]+[.][.].+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][^.]+[.][^.]+[.][.].+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commits" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commits/.+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />

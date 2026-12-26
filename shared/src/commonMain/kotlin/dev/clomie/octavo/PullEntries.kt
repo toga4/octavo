@@ -41,11 +41,7 @@ internal fun PullEntry(
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
         onOpenItem = navigator::open,
-        onOpenCommit = { (sha, repository) ->
-            navigator.open(
-                if (repository == null) Route.Commit(route.ref, sha) else Route.RepositoryCommit(repository, sha),
-            )
-        },
+        onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,

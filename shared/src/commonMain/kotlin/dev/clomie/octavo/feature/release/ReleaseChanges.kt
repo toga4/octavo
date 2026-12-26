@@ -11,8 +11,6 @@ data class ReleaseChanges(
     val previous: String,
     /** 前の版の後に足したコミットの数 */
     val commits: Int,
-    /** GitHub の Web で差分を見る場所 */
-    val url: String,
 )
 
 class ReleaseChangesApi(
@@ -38,7 +36,7 @@ class ReleaseChangesApi(
                 }.complete()
                 .repository.ref
                 ?.compare ?: return null
-        return ReleaseChanges(previous, comparison.aheadBy, ref.compareUrl(previous))
+        return ReleaseChanges(previous, comparison.aheadBy)
     }
 
     /** 正式な版は、試しの版を飛ばして、前の正式な版と比べる */

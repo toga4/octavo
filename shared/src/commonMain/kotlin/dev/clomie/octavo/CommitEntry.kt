@@ -30,9 +30,22 @@ internal fun CommitEntry(
     navigator: Navigator,
 ) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), route.target, container, navigator)
 
+/** 2 つの版を比べた画面 */
+@Composable
+internal fun ComparisonEntry(
+    route: Route.Comparison,
+    container: AppContainer,
+    navigator: Navigator,
+) = CommitEntry(
+    DiffSubject.Comparison(route.repository, route.before, route.after, route.isDirect, route.pull),
+    target = null,
+    container,
+    navigator,
+)
+
 @Composable
 private fun CommitEntry(
-    subject: DiffSubject.Commit,
+    subject: DiffSubject,
     target: DiffPosition?,
     container: AppContainer,
     navigator: Navigator,
@@ -44,7 +57,7 @@ private fun CommitEntry(
         onOpen = { page ->
             when (page) {
                 CommitPage.Repository -> navigator.openOrReturn(Route.Repository(repository))
-                CommitPage.Checks -> navigator.openOrReturn(Route.CommitChecks(repository, subject.sha))
+                is CommitPage.Checks -> navigator.openOrReturn(Route.CommitChecks(repository, page.sha))
                 is CommitPage.Pull -> navigator.open(page.ref)
                 is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(repository, page.sha))
             }

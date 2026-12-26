@@ -12,7 +12,7 @@ import kotlin.time.Duration.Companion.hours
 
 class ReleaseScreens {
     private val state =
-        ReleaseUiState(TestRelease.ref, TestRelease, ReleaseChanges("v0.1.200", commits = 14, url = ""))
+        ReleaseUiState(TestRelease.ref, TestRelease, ReleaseChanges("v0.1.200", commits = 14))
 
     @Test
     fun loaded() =
@@ -57,6 +57,7 @@ class ReleaseScreens {
             onBack = {},
             onOpenRepository = {},
             onOpenCommit = {},
+            onOpenChanges = {},
             onOpenInBrowser = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = TestRelease.publishedAt + 2.hours,

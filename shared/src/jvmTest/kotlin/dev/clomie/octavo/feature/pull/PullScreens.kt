@@ -395,7 +395,7 @@ class PullScreens {
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             timeline = timeline,
-            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
+            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCode = {}),
             onRefresh = {},
             onPerform = {},
             onPerformTalk = {},

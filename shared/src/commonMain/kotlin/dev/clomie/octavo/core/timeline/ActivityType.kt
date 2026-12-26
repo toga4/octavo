@@ -186,8 +186,17 @@ private fun ActivityNode.toLabels(kind: ActivityKind) = Change(kind, labels = li
 
 private fun ActivityNode.toPeople(kind: ActivityKind) = Change(kind, people = listOfNotNull(person?.toActor()))
 
-private fun ActivityNode.toPush(kind: ActivityKind) =
-    Change(kind, beforeCommit?.oid?.shortCommit(), afterCommit?.oid?.shortCommit())
+private fun ActivityNode.toPush(kind: ActivityKind): Change {
+    val before = beforeCommit?.oid
+    val after = afterCommit?.oid
+    val push =
+        if (before == null || after == null) {
+            null
+        } else {
+            RelatedPush(before, after, isBase = kind == ActivityKind.BaseForcePushed)
+        }
+    return Change(kind, before?.shortCommit(), after?.shortCommit(), push = push)
+}
 
 private fun ActivityNode.toType(kind: ActivityKind) = Change(kind, beforeType?.name, issueType?.name)
 

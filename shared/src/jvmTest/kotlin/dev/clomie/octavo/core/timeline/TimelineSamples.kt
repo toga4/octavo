@@ -16,6 +16,14 @@ import kotlin.time.Duration.Companion.minutes
 
 /** 出来事の見本。会話の見本 [TalkSamples] の間に入る日時にする。起きた順に並べる */
 internal object TimelineSamples {
+    private val forcePush =
+        Change(
+            ActivityKind.ForcePushed,
+            before = "9ab44e1",
+            value = "7be20d1",
+            push = RelatedPush("9ab44e1c93f5a81d0e6b", "7be20d1c93f5a81d0e6b", isBase = false),
+        )
+
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
     private val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
     private val me = Actor("toga4", avatarUrl = null, isPerson = true)
@@ -36,7 +44,7 @@ internal object TimelineSamples {
                 Change(ActivityKind.Commit, value = "横送りの間も行番号を残し、選んだ行の色と重ならないようにする", commit = inPull("9ab44e1")),
             ),
             activity(54.minutes, me, Change(ActivityKind.Commit, value = "文字の大きさに下限を決める", commit = inPull("7be20d1"))),
-            activity(45.minutes, me, Change(ActivityKind.ForcePushed, before = "9ab44e1", value = "7be20d1")),
+            activity(45.minutes, me, forcePush),
             activity(20.minutes, ren, Change(ActivityKind.Approved)),
             activity(5.minutes, me, Change(ActivityKind.Unlabeled, labels = listOf(draft))),
         )

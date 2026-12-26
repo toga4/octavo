@@ -60,8 +60,10 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.Activity
 import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.Change
+import dev.clomie.octavo.core.timeline.RelatedCode
 import dev.clomie.octavo.core.timeline.RelatedCommit
 import dev.clomie.octavo.core.timeline.RelatedItem
+import dev.clomie.octavo.core.timeline.RelatedPush
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.saveFrames
@@ -78,7 +80,7 @@ class PullTalksTest {
     private val opened = mutableListOf<DiffPosition?>()
     private var timeline by mutableStateOf(TimelineUiState(emptyList()))
     private val openedItems = mutableListOf<ItemRef>()
-    private val openedCommits = mutableListOf<RelatedCommit>()
+    private val openedCodes = mutableListOf<RelatedCode>()
     private val back = DirectNavigationEventInput()
 
     @Test
@@ -123,12 +125,14 @@ class PullTalksTest {
         runComposeUiTest {
             val commit = RelatedCommit("7be20d1", repository = null)
             val item = RelatedItem.Issue(IssueRef("toga4", "octavo", 7), "元の Issue", IssueStatus.of("OPEN", null))
+            val push = RelatedPush("old1", "new1", isBase = false)
             state = state.copy(talks = emptyList())
             timeline =
                 TimelineUiState(
                     listOf(
                         happened("a", Change(ActivityKind.Commit, value = "行を直す", commit = commit)),
                         happened("b", Change(ActivityKind.Referenced, items = listOf(item))),
+                        happened("c", Change(ActivityKind.ForcePushed, before = "old", value = "new", push = push)),
                     ),
                 )
             showTalks()
@@ -136,7 +140,9 @@ class PullTalksTest {
             onNodeWithText("行を直す").performClick()
             onNodeWithText("元の Issue").performClick()
 
-            assertEquals(listOf(commit), openedCommits)
+            onNodeWithText("比較").performClick()
+
+            assertEquals(listOf(commit, push), openedCodes)
             assertEquals(listOf<ItemRef>(item.ref), openedItems)
         }
 
@@ -402,7 +408,7 @@ class PullTalksTest {
                         TimelineActions(
                             onRetry = {},
                             onOpenItem = { openedItems += it },
-                            onOpenCommit = { openedCommits += it },
+                            onOpenCode = { openedCodes += it },
                         ),
                     onRefresh = {},
                     onPerform = {},

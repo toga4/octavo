@@ -81,6 +81,29 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsComparison() {
+        val octavo = pull.ref.repository
+        listOf(
+            "main...topic" to GitHubLink.Comparison(octavo, "main", "topic"),
+            "v1.0...v1.1/" to GitHubLink.Comparison(octavo, "v1.0", "v1.1"),
+            "release/1.0...hana-k:fix/line?w=1#diff-0123abc" to
+                GitHubLink.Comparison(octavo, "release/1.0", "hana-k:fix/line"),
+            "9ab44e1..7be20d1" to GitHubLink.Comparison(octavo, "9ab44e1", "7be20d1", isDirect = true),
+            "main...%E8%A1%8C" to GitHubLink.Comparison(octavo, "main", "行"),
+        ).forEach { (path, link) ->
+            assertEquals(link, GitHubLink.find("https://github.com/toga4/octavo.app/compare/$path"), path)
+        }
+    }
+
+    /** 1 つの名前だけの URL と `expand` の付いた URL は PR を作る画面を、`.diff` と `.patch` は文を開く */
+    @Test
+    fun leavesOtherComparisonsToBrowser() {
+        listOf("topic", "main...topic?expand=1", "main...topic?w=1&quick_pull=1", "v1...v2.diff", "v1...v2.patch")
+            .map { "https://github.com/toga4/octavo/compare/$it" }
+            .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it)) }
+    }
+
+    @Test
     fun findsHistory() {
         val octavo = CodePlace(RepositoryRef("toga4", "octavo"))
         listOf(

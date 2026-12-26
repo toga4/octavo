@@ -53,7 +53,12 @@ data class Change(
     val people: List<Actor> = emptyList(),
     val items: List<RelatedItem> = emptyList(),
     val commit: RelatedCommit? = null,
-)
+    /** force push の前と後。GitHub がどちらかのコミットを返さなければ null */
+    val push: RelatedPush? = null,
+) {
+    /** この出来事から開く、コードの変更 */
+    internal val code: RelatedCode? get() = commit ?: push
+}
 
 /** 同じ種類の変更は、対象を 1 つに並べる */
 private fun List<Change>.add(change: Change): List<Change> {
@@ -64,12 +69,23 @@ private fun List<Change>.add(change: Change): List<Change> {
     }
 }
 
+/** 出来事が指す、コードの変更 */
+sealed interface RelatedCode
+
 /** 出来事が指すコミット */
 data class RelatedCommit(
     val sha: String,
     /** この PR に入っているコミットなら null */
     val repository: RepositoryRef?,
-)
+) : RelatedCode
+
+/** force push の前と後のコミット */
+data class RelatedPush(
+    val before: String,
+    val after: String,
+    /** PR の base への force push */
+    val isBase: Boolean,
+) : RelatedCode
 
 /** 出来事が指す、別の PR か Issue */
 sealed interface RelatedItem {
