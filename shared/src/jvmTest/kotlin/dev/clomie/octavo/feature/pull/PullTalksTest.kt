@@ -120,6 +120,39 @@ class PullTalksTest {
             onAllNodes(hasText("質問", substring = true))[0].assertIsDisplayed()
         }
 
+    /** 「すべて」でも「コメント」でも、押すと逆の順に並べる */
+    @Test
+    fun arrangesTalks() =
+        runComposeUiTest {
+            state = state.copy(talks = listOf(talk(1), talk(0)))
+            timeline =
+                TimelineUiState(
+                    listOf(
+                        happened("a", Change(ActivityKind.Locked)),
+                        happened("b", Change(ActivityKind.Unlocked)),
+                    ),
+                )
+            showTalks()
+            val (locked, unlocked) = ActivityKind.Locked.text to ActivityKind.Unlocked.text
+            assertInOrder(unlocked, locked)
+
+            onNodeWithContentDescription("新しい順", substring = true).performClick()
+            assertInOrder(locked, unlocked)
+
+            onNodeWithText("コメント 2").performClick()
+            assertInOrder("質問 0", "質問 1")
+            onNodeWithContentDescription("古い順", substring = true).performClick()
+            assertInOrder("質問 1", "質問 0")
+        }
+
+    private fun ComposeUiTest.assertInOrder(
+        above: String,
+        below: String,
+    ) {
+        val (top, bottom) = listOf(above, below).map { onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(true, top < bottom, "$above は $below より上に並ぶ")
+    }
+
     @Test
     fun opensWhatHappened() =
         runComposeUiTest {
@@ -407,6 +440,7 @@ class PullTalksTest {
                     timelineActions =
                         TimelineActions(
                             onRetry = {},
+                            onArrange = { timeline = timeline.copy(order = it) },
                             onOpenItem = { openedItems += it },
                             onOpenCode = { openedCodes += it },
                         ),

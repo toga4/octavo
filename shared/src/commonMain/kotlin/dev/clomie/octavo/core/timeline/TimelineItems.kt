@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.settings.ActivityOrder
 import kotlin.time.Instant
 
 /** 一覧に見せるタイムライン */
@@ -27,6 +28,8 @@ class TimelineRows<T>(
 /** タイムラインの操作 */
 class TimelineActions(
     internal val onRetry: () -> Unit,
+    /** 並び順を変える */
+    val onArrange: (ActivityOrder) -> Unit,
     internal val onOpenItem: (ItemRef) -> Unit,
     internal val onOpenCode: (RelatedCode) -> Unit,
 )
@@ -38,7 +41,11 @@ fun <T> TimelineUiState.rowsWith(
     startOf: (T) -> Instant,
 ): TimelineRows<T> {
     val entries =
-        if (activities == null && error == null) emptyList() else timelineOf(activities.orEmpty(), posts, idOf, startOf)
+        if (activities == null && error == null) {
+            emptyList()
+        } else {
+            timelineOf(activities.orEmpty(), posts, idOf, startOf).joined().arranged(order)
+        }
     return TimelineRows(entries, error, idOf)
 }
 

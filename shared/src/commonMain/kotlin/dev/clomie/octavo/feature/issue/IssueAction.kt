@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.settings.ActivityOrder
 
 /** Issue の画面での操作 */
 sealed interface IssueAction {
@@ -14,10 +15,21 @@ sealed interface IssueAction {
         val original: RelatedIssue? = null,
     ) : IssueAction
 
+    /** 選ぶ値の候補を探す */
+    sealed interface Find : IssueAction
+
     /** 題名か番号が [word] に合う、元の Issue の候補を探す */
     data class FindOriginals(
         val word: String,
+    ) : Find
+
+    /** コメントと出来事の並び順を変える */
+    data class Arrange(
+        val order: ActivityOrder,
     ) : IssueAction
+
+    /** コメントと出来事の一覧の、最後が画面に入った */
+    data object ReadMore : IssueAction
 
     /** 本文かコメントの [post] の [index] 番目のチェックボックスを切り替える */
     data class ToggleTask(
@@ -40,12 +52,12 @@ sealed interface IssueAction {
     /** 名前が [word] に合う、メンションの候補を探す */
     data class FindPeople(
         val word: String,
-    ) : IssueAction
+    ) : Find
 
     /** 名前が [word] に合う、担当者の候補を探す */
     data class FindAssignees(
         val word: String,
-    ) : IssueAction
+    ) : Find
 
     data class SetAssignee(
         val assignee: Assignee,
@@ -53,7 +65,7 @@ sealed interface IssueAction {
     ) : IssueAction
 
     /** ラベルの候補を読む */
-    data object FindLabels : IssueAction
+    data object FindLabels : Find
 
     data class SetLabel(
         val label: Label,

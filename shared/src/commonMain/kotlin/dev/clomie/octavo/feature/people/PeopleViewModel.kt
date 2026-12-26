@@ -29,6 +29,7 @@ class PeopleViewModel(
             tasks,
             key = { it.actor.name },
             load = pages::page,
+            shown = { state.value.list },
             onShow = { list -> mutableState.update { it.copy(list = list) } },
         )
 

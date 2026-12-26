@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.timeline
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.settings.ActivityOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -71,17 +72,22 @@ class TimelineEntryTest {
 
     private fun activitiesOf(vararg activities: Activity) =
         timelineOf<Nothing>(activities.toList(), emptyList(), { "" }, { at(0) })
+            .joined()
             .map { (it as TimelineEntry.Happened).activity }
 
+    /** 新しい順に並べた ID */
     private fun idsOf(
         activities: List<Activity>,
         vararg posts: Pair<String, Int>,
-    ) = timelineOf(activities, posts.toList(), { it.first }, { at(it.second) }).map {
-        when (it) {
-            is TimelineEntry.Happened -> it.activity.id
-            is TimelineEntry.Said -> it.post.first
+    ) = timelineOf(activities, posts.toList(), { it.first }, { at(it.second) })
+        .joined()
+        .arranged(ActivityOrder.NewestFirst)
+        .map {
+            when (it) {
+                is TimelineEntry.Happened -> it.activity.id
+                is TimelineEntry.Said -> it.post.first
+            }
         }
-    }
 
     private fun labeled(
         name: String,

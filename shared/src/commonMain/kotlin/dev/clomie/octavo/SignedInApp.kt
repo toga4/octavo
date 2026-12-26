@@ -11,7 +11,6 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.ReleaseRef
-import dev.clomie.octavo.core.timeline.TimelineViewModel
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.licenses.LicensesRoute
@@ -77,13 +76,11 @@ private fun IssueEntry(
                 IssueViewModel(
                     route.ref,
                     container.issueApi,
-                    container.assigneeApi,
-                    container.labelApi,
-                    container.originalApi,
-                    container.peopleApi,
+                    container.timelineApi,
+                    container.issueChoiceApis,
+                    container.displaySettings,
                 )
             },
-        timelineViewModel = viewModel { TimelineViewModel(route.ref, container.timelineApi) },
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Issues)) },
         onOpen = navigator::open,

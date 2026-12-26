@@ -18,7 +18,6 @@ import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.post.Post
-import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
@@ -41,16 +40,7 @@ class IssueApi(
             val statuses = async { loadStatuses(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val node = response.readable.repository.issue
-            val comments =
-                node.comments.all { after ->
-                    gitHub
-                        .graphql<NextCommentsData>(NEXT_COMMENTS_QUERY) {
-                            put("id", node.id)
-                            put("after", after)
-                        }.complete()
-                        .node.comments
-                }
-            node.toIssue(ref, comments, statuses.await(), response.error)
+            node.toIssue(ref, statuses.await(), response.error)
         }
 
     /** 細かい状態。public preview の API なので、読めなければ null を返し、開いているか閉じているかだけで見せる */
@@ -138,17 +128,6 @@ class IssueApi(
                   closedByPullRequestsReferences(first: 100, includeClosedPrs: true) {
                     ${Nodes.PAGE_INFO} nodes { ${RelatedPullNode.FIELDS} }
                   }
-                  comments(first: 100) { ${Nodes.PAGE_INFO} nodes { ${PostNode.FIELDS} } }
-                }
-              }
-            }
-        """
-
-        const val NEXT_COMMENTS_QUERY = """
-            query(${'$'}id: ID!, ${'$'}after: String) {
-              node(id: ${'$'}id) {
-                ... on Issue {
-                  comments(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { ${PostNode.FIELDS} } }
                 }
               }
             }
@@ -182,16 +161,6 @@ private class RepositoryNode(
 )
 
 @Serializable
-private class NextCommentsData(
-    val node: CommentsNode,
-)
-
-@Serializable
-private class CommentsNode(
-    val comments: Nodes<PostNode>,
-)
-
-@Serializable
 private class IssueNode(
     val id: String,
     val title: String,
@@ -213,11 +182,9 @@ private class IssueNode(
     val duplicateOf: RelatedIssueNode? = null,
     val subIssues: Nodes<RelatedIssueNode>? = null,
     val closedByPullRequestsReferences: Nodes<RelatedPullNode>? = null,
-    val comments: Nodes<PostNode>,
 ) {
     fun toIssue(
         ref: IssueRef,
-        comments: List<PostNode>,
         statuses: StatusRepositoryNode?,
         error: String?,
     ): Issue {
@@ -246,11 +213,6 @@ private class IssueNode(
             parent = parent?.toRelated(statusOf),
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
-            comments =
-                comments
-                    .filter { !it.isMinimized }
-                    .map { it.toPost(EditableBody.Kind.Comment) }
-                    .sortedByDescending { it.createdAt },
             error = error,
         )
     }

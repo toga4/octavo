@@ -6,88 +6,97 @@ import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
-import dev.clomie.octavo.core.mention.PeopleApi
-import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
-import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
-import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
-import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
-import dev.clomie.octavo.core.task.countChange
+import dev.clomie.octavo.core.timeline.TimelineApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class IssueViewModel(
     ref: IssueRef,
     private val api: IssueApi,
-    private val assigneeApi: AssigneeApi,
-    private val labelApi: LabelApi,
-    originalApi: OriginalApi,
-    peopleApi: PeopleApi,
+    timelineApi: TimelineApi,
+    private val choices: IssueChoiceApis,
+    private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(IssueUiState(ref))
+    private val mutableState =
+        MutableStateFlow(IssueUiState(ref, timeline = IssueTimeline(settings.state.value.activityOrder)))
     val state: StateFlow<IssueUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { issue -> mutableState.update { it.copy(issue = issue) } }
+
+    private val timeline =
+        IssueTimelineReader(ref, timelineApi, tasks, settings.state.value.activityOrder) { timeline ->
+            mutableState.update { it.copy(timeline = timeline) }
+        }
 
     private val sources =
         SourceEditing(
             api.sources,
             tasks,
-            reload = changes::reload,
+            reload = { read { readAgain() } },
             onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
             onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
         )
 
-    private val finder =
-        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+    private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
 
-    private val assigneeFinder =
-        ChoiceFinder(viewModelScope, search = { word -> assigneeApi.candidates(ref, word) }) { choices ->
-            mutableState.update { it.copy(assigneeChoices = choices) }
+    private val posts = IssuePostChanger(api, changes, timeline)
+
+    init {
+        viewModelScope.launch {
+            settings.state.collect { display ->
+                // 途中の読み込みをやめるため、本文も読み直す
+                if (timeline.arrange(display.activityOrder)) tasks.reload { read { readNew() } }
+            }
         }
+    }
 
-    private val labelFinder =
-        ChoiceFinder(viewModelScope, search = { labelApi.all(ref.repository) }) { choices ->
-            mutableState.update { it.copy(labelChoices = choices) }
+    /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに、変わった所を読み直す */
+    fun refresh(byUser: Boolean) =
+        tasks.load(isShown = byUser || state.value.issue == null) { read { if (byUser) restart() else readNew() } }
+
+    /** 本文とコメントにある画像の、期限の切れた URL を取り直す */
+    fun renewImages() = tasks.load(isShown = false) { read { readAgain() } }
+
+    /** 本文と、コメントと出来事を並べて読み、先に読めたものから見せる */
+    private suspend fun read(readTimeline: suspend IssueTimelineReader.() -> Unit) =
+        coroutineScope<Unit> {
+            launch { changes.reload() }
+            launch { timeline.readTimeline() }
         }
-
-    private val originalFinder =
-        ChoiceFinder(viewModelScope, search = { word -> originalApi.candidates(ref, word) }) { choices ->
-            mutableState.update { it.copy(originalChoices = choices) }
-        }
-
-    /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.issue == null) { changes.reload() }
 
     fun perform(action: IssueAction) {
         val issue = state.value.issue ?: return
         when (action) {
             is IssueAction.SetStatus -> setStatus(issue, action.status, action.original)
-            is IssueAction.FindOriginals -> originalFinder.find(action.word)
-            is IssueAction.ToggleTask -> toggleTask(action.post, action.index)
-            is IssueAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
+            is IssueAction.Find -> finder.find(action)
+            is IssueAction.Arrange -> arrange(action.order)
+            IssueAction.ReadMore -> timeline.readMore()
+            is IssueAction.ToggleTask -> posts.toggleTask(state.value, action)
+            is IssueAction.SetReaction -> posts.setReaction(issue, action)
             is IssueAction.Send -> send(issue, action.text)
-            is IssueAction.FindPeople -> finder.find(action.word)
-            is IssueAction.FindAssignees -> assigneeFinder.find(action.word)
             is IssueAction.SetAssignee -> setAssignee(issue, action.assignee, action.isOn)
-            IssueAction.FindLabels -> labelFinder.find(word = "")
             is IssueAction.SetLabel -> setLabel(issue, action.label, action.isOn)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
@@ -103,37 +112,12 @@ class IssueViewModel(
         if (status == issue.status) return
         tasks.change {
             api.setStatus(issue, status, original)
-            changes.reload()
+            read { readNew() }
         }
     }
 
-    private fun toggleTask(
-        post: Post,
-        index: Int,
-    ) {
-        val target = post.editableBody ?: return
-        // 画面が描き直す前に続けて押すと、[post] は前に押す前の内容のままになる
-        val shown = state.value.tasksOf(target) ?: return
-        changes.perform(
-            { issue ->
-                issue.changePosts {
-                    if (it.editableBody == target) it.copy(body = it.body.toggleTask(shown, index)) else it
-                }
-            },
-        ) { api.toggleTask(target, shown, index) }
-    }
-
-    private fun setReaction(
-        subjectId: String,
-        kind: ReactionKind,
-        isOn: Boolean,
-    ) = changes.perform(
-        { issue ->
-            issue.changePosts {
-                if (it.reactions.subjectId == subjectId) it.copy(reactions = it.reactions.set(kind, isOn)) else it
-            }
-        },
-    ) { api.setReaction(subjectId, kind, isOn) }
+    private fun arrange(order: ActivityOrder) =
+        tasks.runAlongside { settings.update { it.copy(activityOrder = order) } }
 
     /** GitHub は、人数の上限を超えた担当者を無視するため、送った後に読み直す */
     private fun setAssignee(
@@ -146,13 +130,22 @@ class IssueViewModel(
             shown.copy(assignees = others + listOfNotNull(assignee.takeIf { isOn }))
         },
         reloadsAfter = true,
-    ) { assigneeApi.set(issue, assignee, isOn) }
+    ) {
+        choices.assignees.set(issue, assignee, isOn)
+        readEvents()
+    }
 
     private fun setLabel(
         issue: Issue,
         label: Label,
         isOn: Boolean,
-    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) { labelApi.set(issue.id, label, isOn) }
+    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) {
+        choices.labels.set(issue.id, label, isOn)
+        readEvents()
+    }
+
+    /** 送った変更で加わった出来事を見せる。読めなくても、次に画面を開いたときに読む */
+    private fun readEvents() = tasks.readAlongside(onFailure = {}) { timeline.readNew() }
 
     private fun send(
         issue: Issue,
@@ -164,7 +157,7 @@ class IssueViewModel(
             api.send(issue, body)
             // 読み直せなくても、送った文をもう一度送らせない
             mutableState.update { it.copy(sentTo = Recipient.Whole) }
-            changes.reload()
+            timeline.readNew(toEnd = true)
         }
     }
 }
@@ -172,6 +165,7 @@ class IssueViewModel(
 data class IssueUiState(
     val ref: IssueRef,
     val issue: Issue? = null,
+    val timeline: IssueTimeline = IssueTimeline(),
     val progress: Progress = Progress(),
     /** 書き換えるために読んだ文。入力欄を閉じていれば null */
     val opened: OpenedSource? = null,
@@ -183,17 +177,12 @@ data class IssueUiState(
     val labelChoices: Choices<Label> = Choices(),
     /** Duplicate にするときに選ぶ、元の Issue の候補 */
     val originalChoices: Choices<RelatedIssue> = Choices(),
-    /** 送り終えた変更の数。増えたらタイムラインを読み直す */
-    val changeCount: Int = 0,
 ) {
     val error: String? get() = progress.error ?: issue?.error
 
-    internal fun show(progress: Progress) =
-        copy(progress = progress, changeCount = changeCount.countChange(this.progress, progress))
-
     internal fun tasksOf(target: EditableBody): List<MarkdownTask>? =
         issue
-            ?.let { it.comments + it.body }
+            ?.let { timeline.comments + it.body }
             ?.find { it.editableBody == target }
             ?.body
             ?.tasks()

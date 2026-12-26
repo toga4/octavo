@@ -46,6 +46,7 @@ class HistoryViewModel(
             tasks,
             key = { it.id },
             load = { number -> pages.page(number) },
+            shown = { state.value.list },
             onShow = { list -> mutableState.update { it.copy(list = list) } },
         )
 

@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -28,19 +29,20 @@ import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.timeline.Activity
 import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.Change
 import dev.clomie.octavo.core.timeline.TimelineActions
-import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
 class IssueScreenTest {
+    private val at = Instant.parse("2026-01-01T00:00:00Z")
     private val todo = IssueStatus("1", "Todo", IssueStatus.Stage.Planned)
     private val done = IssueStatus("2", "Done", IssueStatus.Stage.Completed)
     private val duplicate = IssueStatus("3", "Duplicate", IssueStatus.Stage.Duplicate)
@@ -64,26 +66,26 @@ class IssueScreenTest {
                     RelatedIssue("13", IssueRef("toga4", "octavo", 13), "1 件を開く", done),
                     RelatedIssue("5", IssueRef("hana-k", "sample-app", 5), "API を足す", todo),
                 ),
-            comments = List(20) { post(it + 1) },
         )
-    private var state by mutableStateOf(IssueUiState(issue.ref, issue))
+    private val comments = List(20) { post(it + 1) }
+    private var state by mutableStateOf(
+        IssueUiState(issue.ref, issue, timelineOf(comments.map { TimelineEntry.Said(it) })),
+    )
     private val performed = mutableListOf<IssueAction>()
     private val opened = mutableListOf<ItemRef>()
-    private var timeline by mutableStateOf(TimelineUiState(emptyList()))
+    private val arranged = mutableListOf<ActivityOrder>()
 
-    /** 出来事の間に、コメントを日時の順に挟む */
+    /** 出来事とコメントを、渡した順に並べる */
     @Test
     fun showsTimeline() =
         runComposeUiTest {
-            state = IssueUiState(issue.ref, issue.copy(subIssues = emptyList(), comments = listOf(post(1))))
+            val (locked, unlocked) =
+                listOf(ActivityKind.Locked, ActivityKind.Unlocked).map {
+                    TimelineEntry.Happened(Activity("$it", at, actor = null, listOf(Change(it))))
+                }
+            val timeline = timelineOf(listOf(unlocked, TimelineEntry.Said(post(1)), locked))
+            state = IssueUiState(issue.ref, issue.copy(subIssues = emptyList()), timeline)
             showIssue()
-            timeline =
-                TimelineUiState(
-                    listOf(ActivityKind.Locked to -1, ActivityKind.Unlocked to 1).map { (kind, hours) ->
-                        val at = Instant.parse("2026-01-01T00:00:00Z") + hours.hours
-                        Activity("$kind", at, actor = null, listOf(Change(kind)))
-                    },
-                )
 
             val tops =
                 listOf(ActivityKind.Unlocked.text, "本文 1", ActivityKind.Locked.text).map {
@@ -107,12 +109,51 @@ class IssueScreenTest {
             onNodeWithContentDescription("コメント").performTextInput("直しました")
             onNodeWithContentDescription("送信").performClick()
             assertEquals(IssueAction.Send("直しました"), performed.last())
-            state =
-                state.copy(issue = issue.copy(comments = listOf(post(21)) + issue.comments), sentTo = Recipient.Whole)
+            val sent = timelineOf((listOf(post(21)) + comments).map { TimelineEntry.Said(it) })
+            state = state.copy(timeline = sent, sentTo = Recipient.Whole)
 
             waitForOne(hasText("本文 21"))
             onNodeWithText("本文 21").assertIsDisplayed()
             assertEquals(IssueAction.DraftCleared, performed.last())
+        }
+
+    /** 古い順では、続きを読んで件数が増えただけでは動かず、送ったコメントが加わると最後を見せる */
+    @Test
+    fun sendsCommentAndShowsItAtEnd() =
+        runComposeUiTest {
+            val oldest = IssueTimeline(ActivityOrder.OldestFirst)
+            val said = comments.map { TimelineEntry.Said(it) }
+            state = state.copy(timeline = oldest.copy(list = PagedList(said.take(10), nextPage = 2), totalCount = 20))
+            showIssue()
+            onNode(hasScrollToIndexAction()).performScrollToIndex(5)
+
+            onNodeWithText("コメント").performClick()
+            onNodeWithContentDescription("コメント").performTextInput("直しました")
+            onNodeWithContentDescription("送信").performClick()
+            state = state.copy(timeline = oldest.copy(list = PagedList(said, nextPage = 3)))
+            waitForIdle()
+            onNodeWithText("本文 20").assertDoesNotExist()
+            val sent = said + TimelineEntry.Said(post(21))
+            state = state.copy(timeline = oldest.copy(list = PagedList(sent, nextPage = null)))
+
+            waitForOne(hasText("本文 21"))
+            onNodeWithText("本文 21").assertIsDisplayed()
+        }
+
+    /** 一覧の最後が画面に入ると、続きを読む。並び順は、押すたびに逆にする */
+    @Test
+    fun readsMoreAndArranges() =
+        runComposeUiTest {
+            state = state.copy(timeline = state.timeline.copy(list = state.timeline.list?.copy(nextPage = 2)))
+            showIssue()
+            assertEquals(emptyList(), performed)
+
+            onNode(hasScrollToIndexAction()).performScrollToIndex(22)
+            waitForIdle()
+            assertEquals(listOf<IssueAction>(IssueAction.ReadMore), performed)
+
+            onNodeWithContentDescription("新しい順", substring = true).performClick()
+            assertEquals(listOf(ActivityOrder.OldestFirst), arranged)
         }
 
     @Test
@@ -184,9 +225,8 @@ class IssueScreenTest {
             OctavoTheme {
                 IssueScreen(
                     state = state,
-                    timeline = timeline,
                     timelineActions =
-                        TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCode = {}),
+                        TimelineActions(onRetry = {}, onArrange = { arranged += it }, onOpenItem = {}, onOpenCode = {}),
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},
@@ -198,10 +238,14 @@ class IssueScreenTest {
             }
         }
 
+    /** 最後まで読んだ、新しい順の一覧 */
+    private fun timelineOf(entries: List<TimelineEntry<Post>>) =
+        IssueTimeline(list = PagedList(entries, nextPage = null))
+
     private fun post(index: Int) =
         Post(
             author = Actor("hana-k", avatarUrl = null, isPerson = true),
-            createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            createdAt = at,
             body = readMarkdown("本文 $index"),
             reactions = Reactions("post-$index", emptyList(), canReact = false),
         )

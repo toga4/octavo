@@ -12,7 +12,6 @@ internal fun issueResponse(
     bodyHtml: String = "本文の文章",
     assignees: String = nodes("""{"__typename": "User", "id": "ren-id", "login": "ren-m"}"""),
     labels: String = nodes("""{"id": "label-1", "name": "enhancement", "color": "a2eeef"}"""),
-    comments: String = nodes(),
     duplicateOf: String? = null,
 ): String =
     """
@@ -33,8 +32,7 @@ internal fun issueResponse(
     )},
       "closedByPullRequestsReferences": ${nodes(
         """{"number": 42, "title": "一覧の行を直す", "state": "OPEN", "isDraft": true, $REPOSITORY}""",
-    )},
-      "comments": $comments
+    )}
     }}}}
     """
 
@@ -45,15 +43,6 @@ internal fun relatedNode(
     number: Int,
     title: String,
 ): String = """{"id": "$id", "number": $number, "title": "$title", "state": "OPEN", $REPOSITORY}"""
-
-internal fun commentNode(
-    id: String,
-    bodyHtml: String = id,
-    canUpdate: Boolean = false,
-    isMinimized: Boolean = false,
-): String =
-    """{"id": "$id", "createdAt": "2026-01-02T00:00:00Z", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}",
-        "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
 /** 細かい状態の応答。[own] は Issue の状態の名前で、null なら GitHub が状態を付けていない */
 internal fun statusResponse(

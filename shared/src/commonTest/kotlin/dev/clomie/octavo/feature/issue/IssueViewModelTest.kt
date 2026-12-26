@@ -13,21 +13,41 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.timeline.TimelineApi
+import dev.clomie.octavo.core.timeline.commentNode
+import dev.clomie.octavo.core.timeline.issueTimelineResponse
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class IssueViewModelTest : ViewModelTest() {
     private var status = "In progress"
     private var body = "- [ ] a"
+    private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
+
+    /** 古い順 */
     private val comments = mutableListOf("- [ ] b")
+    private var pageSize = 30
+
+    /** コメントと出来事の一覧を読んだ、要求の本文 */
+    private val reads = mutableListOf<String>()
+
+    /** コメントと出来事の一覧の応答を、完了するまで待たせる */
+    private var gate: CompletableDeferred<Unit>? = null
     private var isOffline = false
     private var error: String? = null
     private val sent = mutableListOf<String>()
@@ -91,7 +111,7 @@ class IssueViewModelTest : ViewModelTest() {
             val issue = viewModel.load()
 
             viewModel.perform(IssueAction.ToggleTask(issue.body, index = 0))
-            viewModel.perform(IssueAction.ToggleTask(issue.comments.single(), index = 0))
+            viewModel.perform(IssueAction.ToggleTask(viewModel.shownComments().single(), index = 0))
             assertEquals(listOf(true, true), viewModel.shownTasks())
             val _ = viewModel.state.first { it.progress == Progress() }
 
@@ -146,7 +166,7 @@ class IssueViewModelTest : ViewModelTest() {
             // 前後の空白と、空白だけの文は送らない
             assertContains(sent.single(), """"input":{"subjectId":"issue","body":"直しました"}""")
             assertEquals(Recipient.Whole, done.sentTo)
-            assertEquals(2, done.issue?.comments?.size)
+            assertEquals(listOf("comment-1", "comment-0"), done.timeline.comments.map { it.id })
             viewModel.perform(IssueAction.DraftCleared)
             assertNull(viewModel.state.value.sentTo)
         }
@@ -168,6 +188,112 @@ class IssueViewModelTest : ViewModelTest() {
             viewModel.perform(IssueAction.Send("直しました"))
             val sent = viewModel.state.first { it.progress.error == "rate limited" && !it.progress.isChanging }
             assertEquals(Recipient.Whole, sent.sentTo)
+        }
+
+    /** コメントの数に関わらず、本文は 1 回の問い合わせで見せる */
+    @Test
+    fun showsBodyBeforeComments() =
+        runTest {
+            val slow = CompletableDeferred<Unit>().also { gate = it }
+            val viewModel = viewModel()
+
+            viewModel.refresh(byUser = false)
+            val shown = viewModel.state.first { it.issue != null }
+            assertNull(shown.timeline.list)
+
+            slow.complete(Unit)
+            assertEquals(
+                1,
+                viewModel.state
+                    .first { it.timeline.list != null }
+                    .timeline.comments.size,
+            )
+        }
+
+    /** 下まで送るたびに続きを読む。画面に戻ったときは、先頭だけを読み直して、読んだ続きを残す */
+    @Test
+    fun readsCommentsLittleByLittle() =
+        runTest {
+            addComments(5)
+            val viewModel = viewModel()
+            viewModel.load()
+            assertEquals(listOf("comment-4", "comment-3"), viewModel.shownComments().map { it.id })
+            assertEquals(5, viewModel.state.value.timeline.commentCount)
+            assertEquals(1, reads.size)
+
+            viewModel.readMore(4)
+            viewModel.readMore(5)
+            assertEquals(3, reads.size)
+
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(5 to 4, viewModel.shownComments().size to reads.size)
+
+            // 期限の切れた画像は、続きのコメントにもある
+            viewModel.renewImages()
+            advanceUntilIdle()
+            assertEquals(5 to 7, viewModel.shownComments().size to reads.size)
+        }
+
+    /** 古い順では、続きを残していても、送ったコメントの所まで読む */
+    @Test
+    fun readsToSentCommentInOldestOrder() =
+        runTest {
+            addComments(5)
+            settings.update { it.copy(activityOrder = ActivityOrder.OldestFirst) }
+            val viewModel = viewModel()
+            viewModel.load()
+            assertEquals(listOf("comment-0", "comment-1"), viewModel.shownComments().map { it.id })
+            assertNull(viewModel.state.value.timeline.newestComment)
+            // 続きを読んでいなければ、画面に戻っても、増えるものは無い
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(1, reads.size)
+
+            viewModel.perform(IssueAction.Send("直しました"))
+            val done = viewModel.state.first { it.progress == Progress() && it.sentTo != null }
+
+            assertEquals(List(6) { "comment-$it" }, done.timeline.comments.map { it.id })
+            assertEquals("comment-5", done.timeline.newestComment?.id)
+        }
+
+    /** すべて読んでいれば、読み直すのを待たずに並べ替える。選んだ順は、次に開いた Issue でも使う */
+    @Test
+    fun arrangesWithoutWaiting() =
+        runTest {
+            addComments(3)
+            pageSize = 30
+            val viewModel = viewModel()
+            viewModel.load()
+            val slow = CompletableDeferred<Unit>().also { gate = it }
+
+            viewModel.perform(IssueAction.Arrange(ActivityOrder.OldestFirst))
+            val arranged = viewModel.state.first { it.timeline.order == ActivityOrder.OldestFirst }
+
+            val ids = List(3) { "comment-$it" }
+            assertEquals(ids, arranged.timeline.comments.map { it.id })
+            slow.complete(Unit)
+            advanceUntilIdle()
+            assertEquals(ids, viewModel.shownComments().map { it.id })
+            assertEquals(
+                ActivityOrder.OldestFirst,
+                viewModel()
+                    .state.value.timeline.order,
+            )
+        }
+
+    /** 続きを残したまま並べ替えると、逆の端から読む */
+    @Test
+    fun readsFromOtherEndWhenArranged() =
+        runTest {
+            addComments(5)
+            val viewModel = viewModel()
+            viewModel.load()
+
+            viewModel.perform(IssueAction.Arrange(ActivityOrder.OldestFirst))
+            advanceUntilIdle()
+
+            assertEquals(listOf("comment-0", "comment-1"), viewModel.shownComments().map { it.id })
         }
 
     @Test
@@ -204,6 +330,9 @@ class IssueViewModelTest : ViewModelTest() {
             assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
             assertContains(sent[0], """"assigneeIds":["hana-id"]""")
             assertContains(sent[1], """"labelIds":["label-2"]""")
+            // 変えると、出来事が加わる
+            advanceUntilIdle()
+            assertEquals(3, reads.size)
         }
 
     private fun IssueViewModel.shownAssignees() =
@@ -219,13 +348,20 @@ class IssueViewModelTest : ViewModelTest() {
     @IgnorableReturnValue
     private suspend fun IssueViewModel.load(): Issue {
         refresh(byUser = false)
-        return state.first { it.issue != null && it.progress == Progress() }.issue!!
+        return state.first { it.issue != null && it.timeline.list != null && it.progress == Progress() }.issue!!
+    }
+
+    private fun IssueViewModel.shownComments() = state.value.timeline.comments
+
+    private suspend fun IssueViewModel.readMore(count: Int) {
+        perform(IssueAction.ReadMore)
+        val _ = state.first { it.timeline.comments.size == count }
     }
 
     /** 本文と 1 つ目のコメントの、1 つ目のチェックボックス */
     private fun IssueViewModel.shownTasks(): List<Boolean> {
         val issue = state.value.issue!!
-        return listOf(issue.body, issue.comments.first()).map { it.isFirstTaskDone() }
+        return listOf(issue.body, shownComments().last()).map { it.isFirstTaskDone() }
     }
 
     private fun Post.isFirstTaskDone() = body.tasks().first().isDone
@@ -286,6 +422,12 @@ class IssueViewModelTest : ViewModelTest() {
                         """{"data": {"nodes": []}}"""
                     }
 
+                    "timelineItems(" in request -> {
+                        reads += request
+                        gate?.await()
+                        timelinePage(request)
+                    }
+
                     "planningStatuses" in request -> {
                         statusResponse(status)
                     }
@@ -295,17 +437,16 @@ class IssueViewModelTest : ViewModelTest() {
                     }
 
                     else -> {
-                        issueResponse(bodyHtml = taskHtml(body), comments = commentNodes())
+                        issueResponse(bodyHtml = taskHtml(body))
                     }
                 }
             }
         return IssueViewModel(
             IssueRef("toga4", "octavo", 12),
             IssueApi(gitHub),
-            AssigneeApi(gitHub),
-            LabelApi(gitHub),
-            OriginalApi(gitHub),
-            PeopleApi(gitHub),
+            TimelineApi(gitHub),
+            IssueChoiceApis(AssigneeApi(gitHub), LabelApi(gitHub), OriginalApi(gitHub), PeopleApi(gitHub)),
+            settings,
         )
     }
 
@@ -320,16 +461,39 @@ class IssueViewModelTest : ViewModelTest() {
         }
     }
 
-    private fun commentNodes(): String {
-        val all =
-            comments.mapIndexed { index, text ->
+    /** 1 ページに 2 件ずつの、[count] 件のコメントにする */
+    private fun addComments(count: Int) {
+        pageSize = 2
+        repeat(count - 1) { comments += "コメント" }
+    }
+
+    /** 続きの位置は、前のページとの境になる番号である */
+    private fun timelinePage(request: String): String {
+        val isFromLast = "timelineItems(last" in request
+        val after =
+            After
+                .find(request)
+                ?.groupValues
+                ?.get(1)
+                ?.toInt()
+        val rest = comments.indices.let { if (isFromLast) it.take(after ?: it.count()) else it.drop(after ?: 0) }
+        val page = if (isFromLast) rest.takeLast(pageSize) else rest.take(pageSize)
+        val next = if (isFromLast) page.first() else page.last() + 1
+        val nodes =
+            page.map { index ->
+                val text = comments[index]
                 commentNode("comment-$index", if (index == 0) taskHtml(text) else text, canUpdate = true)
             }
-        return nodes(*all.toTypedArray())
+        return issueTimelineResponse(
+            *nodes.toTypedArray(),
+            next = "$next".takeIf { page.size < rest.size },
+            commentCount = comments.size,
+        )
     }
 
     private companion object {
         val Body = Regex(""""body":"([^"]*)"""")
+        val After = Regex(""""after":"([^"]*)"""")
         val StatusId = Regex(""""statusId":"([^"]*)"""")
         val ASSIGNEES =
             """{"data": {"repository": {"issue": {"suggestedActors": ${nodes(

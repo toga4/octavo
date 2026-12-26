@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.post.CommentsHeader
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.post.rememberArrival
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkItem
@@ -38,6 +39,7 @@ import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.isTargetOf
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.arranged
 import dev.clomie.octavo.core.timeline.rowsWith
 import dev.clomie.octavo.core.timeline.timelineItems
 import kotlinx.coroutines.CoroutineScope
@@ -57,9 +59,13 @@ internal class PullListState(
     var range by range
         private set
 
-    /** 会話の途中まで送っていれば、範囲を切り替えたときに、会話の先頭へ戻す */
     fun select(range: TalkRange) {
         this.range = range
+        keepTop()
+    }
+
+    /** 会話の途中まで送っていれば、範囲か順を変えたときに、会話の先頭へ戻す */
+    fun keepTop() {
         if (lazy.firstVisibleItemIndex >= HEADER) lazy.requestScrollToItem(HEADER)
     }
 
@@ -79,6 +85,14 @@ internal class PullListState(
 
     suspend fun showTalks() = lazy.animateScrollToItem(HEADER)
 
+    /** 最後に書き込みがあった会話を見せる */
+    suspend fun showNewest(order: ActivityOrder) =
+        if (order == ActivityOrder.NewestFirst) {
+            showTalks()
+        } else {
+            lazy.animateScrollToItem(lazy.layoutInfo.totalItemsCount - 1)
+        }
+
     companion object {
         /** 一覧の中での、会話の見出しの番号。前には、題名から本文までを 1 つの項目にして置く */
         const val HEADER = 1
@@ -94,16 +108,22 @@ internal fun rememberPullListState(): PullListState {
 }
 
 /**
- * 新しい文を送るときに呼ぶ関数を返す。文が加わると、いちばん上に来た会話を見せる。
+ * 新しい文を送るときに呼ぶ関数を返す。文が加わると、その会話を見せる。
  *
  * 「すべて」の会話は、返信しても元の所に残るため、送らない。
  */
 @Composable
 internal fun PullListState.rememberSending(
     talks: TalkUiState,
+    order: ActivityOrder,
     writing: Writing,
 ): () -> Unit {
-    val onArrive = rememberArrival(talks.talks.orEmpty().sumOf { it.posts.size }) { showTalks() }
+    val newest =
+        talks.talks
+            .orEmpty()
+            .flatMap { it.posts }
+            .maxByOrNull { it.createdAt }
+    val onArrive = rememberArrival(newest?.reactions?.subjectId) { showNewest(order) }
     return { if (range != TalkRange.All || writing.to == Recipient.Whole) onArrive() }
 }
 
@@ -122,7 +142,12 @@ internal fun PullList(
     now: Instant,
     top: @Composable (Pull) -> Unit,
 ) {
-    val shown = talks.of(list.range).orEmpty()
+    val shown =
+        talks
+            .of(list.range)
+            .orEmpty()
+            .asReversed()
+            .arranged(timeline.order)
     // 返信のたびにコミットとの前後が変わらないように、会話は、書き始めた日時の所に置く
     val rows =
         remember(timeline, talks.talks) {
@@ -135,7 +160,14 @@ internal fun PullList(
         if (pull == null) return@LazyColumn
         item(key = "top", contentType = "top") { top(pull) }
         stickyHeader(key = "talks", contentType = "talks") {
-            CommentsHeader(onWrite = { writing.start(Recipient.Whole) }) { TalkTabs(talks, list) }
+            CommentsHeader(
+                timeline.order,
+                onArrange = { order ->
+                    timelineActions.onArrange(order)
+                    list.keepTop()
+                },
+                onWrite = { writing.start(Recipient.Whole) },
+            ) { TalkTabs(talks, list) }
         }
         val item: @Composable (Talk) -> Unit = { talk ->
             Column {

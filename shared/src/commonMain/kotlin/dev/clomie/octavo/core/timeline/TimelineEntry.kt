@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.timeline
 
+import dev.clomie.octavo.core.settings.ActivityOrder
 import kotlin.time.Instant
 
 /** タイムラインの 1 項目。[T] は、PR では会話、Issue ではコメントである */
@@ -14,7 +15,7 @@ sealed interface TimelineEntry<out T> {
 }
 
 /**
- * 出来事 [activities] の間に、新しい順に並んだ文 [posts] を、書き始めた日時で挟み、新しい順に並べる。
+ * 出来事 [activities] の間に、新しい順に並んだ文 [posts] を、書き始めた日時で挟み、起きた順に並べる。
  *
  * [activities] は GitHub が返した順を保つ。
  * コミットの日時は、PR に加わった日時より前のことがあり、日時で並べ直すと、force push などとの前後が入れ替わる。
@@ -35,10 +36,28 @@ fun <T> timelineOf(
         while (waiting.isNotEmpty() && startOf(waiting.first()) < activity.at) {
             entries += TimelineEntry.Said(waiting.removeFirst())
         }
-        val joined = (entries.lastOrNull() as? TimelineEntry.Happened)?.activity?.joinedWith(activity)
-        if (joined != null) entries.removeLast()
-        entries += TimelineEntry.Happened(joined ?: activity)
+        entries += TimelineEntry.Happened(activity)
     }
     entries += waiting.map { TimelineEntry.Said(it) }
-    return entries.asReversed()
+    return entries
 }
+
+/** 起きた順に並んだ項目のうち、続けて行った同じ種類の操作を、1 つにまとめる */
+fun <T> List<TimelineEntry<T>>.joined(): List<TimelineEntry<T>> {
+    val entries = mutableListOf<TimelineEntry<T>>()
+    for (entry in this) {
+        val before = entries.lastOrNull()
+        val joined =
+            if (before is TimelineEntry.Happened && entry is TimelineEntry.Happened) {
+                before.activity.joinedWith(entry.activity)
+            } else {
+                null
+            }
+        if (joined != null) entries.removeLast()
+        entries += joined?.let { TimelineEntry.Happened(it) } ?: entry
+    }
+    return entries
+}
+
+/** 起きた順 (古い順) に並んだものを [order] の順に、または [order] の順に並んだものを起きた順に並べ直す */
+fun <T> List<T>.arranged(order: ActivityOrder): List<T> = if (order == ActivityOrder.NewestFirst) asReversed() else this

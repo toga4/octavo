@@ -38,6 +38,7 @@ class RunsViewModel(
             tasks,
             key = { it.ref.id },
             load = { page -> api.page(repository, state.value.filter, page) },
+            shown = { state.value.runs },
             onShow = ::show,
         )
     private val allWorkflows = SharedRead(viewModelScope) { api.workflows(repository) }

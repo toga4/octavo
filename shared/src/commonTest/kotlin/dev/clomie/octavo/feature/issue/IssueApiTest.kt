@@ -6,7 +6,6 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatus.Stage
 import dev.clomie.octavo.fakeGitHub
-import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -16,7 +15,6 @@ class IssueApiTest {
     private val sent = mutableListOf<String>()
     private var issue = issueResponse()
     private var status = statusResponse()
-    private var nextComments = nodes()
 
     @Test
     fun readsRelatedItems() =
@@ -117,15 +115,6 @@ class IssueApiTest {
         }
 
     @Test
-    fun readsEveryCommentExceptMinimized() =
-        runTest {
-            issue = issueResponse(comments = nodes(commentNode("a"), commentNode("b", isMinimized = true), next = "p2"))
-            nextComments = nodes(commentNode("c"))
-
-            assertEquals(listOf("a", "c"), api().load(ref).comments.map { it.reactions.subjectId })
-        }
-
-    @Test
     fun changesStatus() =
         runTest {
             val api = api()
@@ -176,10 +165,6 @@ class IssueApiTest {
 
                     "planningStatuses" in body -> {
                         status
-                    }
-
-                    "node(id" in body -> {
-                        """{"data": {"node": {"comments": $nextComments}}}"""
                     }
 
                     else -> {

@@ -20,6 +20,8 @@ data class DisplaySettings(
     val fileDisplay: LineDisplay = LineDisplay.Wrap,
     /** Actions の実行のジョブを、流れ図で見せる。最後に選んだ見せ方を、次に開いた実行でも使う */
     val showsJobGraph: Boolean = false,
+    /** PR と Issue のコメントと出来事の並び順。最後に選んだ順を、次に開いた PR と Issue でも使う */
+    val activityOrder: ActivityOrder = ActivityOrder.NewestFirst,
     /** コードの配色 */
     val codeThemes: CodeThemes = CodeThemes(),
 ) {
@@ -28,6 +30,15 @@ data class DisplaySettings(
     companion object {
         val CodeSizes = 9..14
     }
+}
+
+/** PR と Issue のコメントと出来事の並び順 */
+enum class ActivityOrder {
+    NewestFirst,
+    OldestFirst,
+    ;
+
+    fun reversed() = if (this == NewestFirst) OldestFirst else NewestFirst
 }
 
 enum class LineDisplay {

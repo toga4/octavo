@@ -39,6 +39,7 @@ import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
+import dev.clomie.octavo.feature.issue.IssueChoiceApis
 import dev.clomie.octavo.feature.issue.OriginalApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
@@ -95,8 +96,6 @@ class AppContainer(
     val issuesApi = IssuesApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
-    val assigneeApi = AssigneeApi(gitHub)
-    val originalApi = OriginalApi(gitHub)
     val labelApi = LabelApi(gitHub)
     val itemFilterApi = ItemFilterApi(gitHub, labelApi)
     val causeApi = CauseApi(gitHub)
@@ -123,6 +122,7 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
+    val issueChoiceApis = IssueChoiceApis(AssigneeApi(gitHub), labelApi, OriginalApi(gitHub), peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi)
     val markdownRenderers =

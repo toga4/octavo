@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
@@ -48,6 +50,7 @@ import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.mention.ListPlace
 import dev.clomie.octavo.core.mention.MentionBox
 import dev.clomie.octavo.core.mention.Person
+import dev.clomie.octavo.core.settings.ActivityOrder
 
 /** GitHub に送る文を書く。[replyTo] は返信する相手のコメントで、PR や Issue 全体へのコメントでは null */
 @Composable
@@ -152,9 +155,11 @@ private fun RepliedPost(
     ) { MarkdownView(post.body, actions) }
 }
 
-/** コメントの見出し。左に [content] を、右端に、PR や Issue 全体へのコメントを書き始めるボタンを置く */
+/** コメントの見出し。左に [content] を、右端に、並び順を変えるボタンと、PR や Issue 全体へのコメントを書き始めるボタンを置く */
 @Composable
 fun CommentsHeader(
+    order: ActivityOrder,
+    onArrange: (ActivityOrder) -> Unit,
     onWrite: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -163,11 +168,12 @@ fun CommentsHeader(
     Column(modifier.background(colors.background)) {
         HorizontalDivider(color = colors.line)
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp),
         ) {
             content()
+            Spacer(Modifier.weight(1f))
+            OrderButton(order, onArrange)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -186,19 +192,38 @@ fun CommentsHeader(
     }
 }
 
-/** 返した関数を送るときに呼ぶと、送った文が加わって [count] が増えた後に、[onArrive] を呼ぶ */
+/** 今の並び順をアイコンで示し、押すと逆の順にする */
+@Composable
+private fun OrderButton(
+    order: ActivityOrder,
+    onArrange: (ActivityOrder) -> Unit,
+) {
+    val isNewestFirst = order == ActivityOrder.NewestFirst
+    GlyphButton(
+        if (isNewestFirst) Glyph.NewestFirst else Glyph.OldestFirst,
+        if (isNewestFirst) "新しい順。押すと古い順にする" else "古い順。押すと新しい順にする",
+        onClick = { onArrange(order.reversed()) },
+        glyphSize = 17.dp,
+        tint = OctavoTheme.colors.subtle,
+    )
+}
+
+/**
+ * 返した関数を送るときに呼ぶと、送った文が加わった後に、[onArrive] を呼ぶ。
+ *
+ * [newest] は、いちばん新しい文の ID である。一覧の続きを読んでも変わらない。
+ */
 @Composable
 fun rememberArrival(
-    count: Int,
+    newest: String?,
     onArrive: suspend () -> Unit,
 ): () -> Unit {
-    var countBefore by remember { mutableStateOf<Int?>(null) }
+    var isSending by remember { mutableStateOf(false) }
     val currentOnArrive by rememberUpdatedState(onArrive)
-    LaunchedEffect(count) {
-        val before = countBefore
-        if (before == null || count <= before) return@LaunchedEffect
-        countBefore = null
+    LaunchedEffect(newest) {
+        if (!isSending || newest == null) return@LaunchedEffect
+        isSending = false
         currentOnArrive()
     }
-    return { countBefore = count }
+    return { isSending = true }
 }

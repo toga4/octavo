@@ -37,6 +37,7 @@ class SummariesViewModel(
             tasks,
             key = { it.ref },
             load = ::read,
+            shown = { state.value.list },
             onShow = { list -> mutableState.update { it.copy(list = list) } },
         )
     private val allLanguages = SharedRead(viewModelScope) { source.languages().map(::NameChoice) }

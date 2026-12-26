@@ -100,7 +100,7 @@ fun PullRoute(
         talks = talks,
         timeline = timeline,
         timelineActions =
-            TimelineActions(onRetry = { refresh(true) }, onOpenItem, onOpenCode),
+            TimelineActions(onRetry = { refresh(true) }, timelineViewModel::arrange, onOpenItem, onOpenCode),
         onRefresh = {
             markdownActions.retry()
             refresh(true)
@@ -147,7 +147,7 @@ fun PullScreen(
     val list = rememberPullListState()
     val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
     val editorSize = writing.rememberSize()
-    val onSend = list.rememberSending(talks, writing)
+    val onSend = list.rememberSending(talks, timeline.order, writing)
     // 入力欄を広げている間は、概要を隠す。見ていた位置は list に残る
     val showsPull = editorSize?.isExpanded != true
     Column(

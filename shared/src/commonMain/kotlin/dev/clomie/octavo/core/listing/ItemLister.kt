@@ -78,6 +78,7 @@ class ItemLister<T : ListedItem>(
             tasks,
             key = { it.id },
             load = { page -> pages.page(page) },
+            shown = { listing.list },
             onShow = { list -> change { it.copy(list = list) } },
         )
     private val people =

@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.PageInfo
 import dev.clomie.octavo.core.listing.PagedReader.Companion.PAGE_SIZE
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.CompletableDeferred
@@ -158,6 +160,89 @@ class PagedReaderTest {
             assertEquals(2 * PAGE_SIZE, list?.items?.size)
         }
 
+    /** 位置で読む一覧の続きは、新しいものが増えてもずれない。件数から続きの番号を決めると、まだ読んでいないものを読み飛ばす */
+    @Test
+    fun keepsPlaceOfCursorWhileListGrows() =
+        runTest {
+            val cursors = CursorPages { after -> nodesAfter(after?.toInt()) }
+            val reader = reader { cursors.page(it) }
+            reader.reload()
+            readMore(reader)
+            repeat(2) {
+                all = (all.first() + 40 downTo 1).toList()
+                reader.reload()
+            }
+            assertEquals((200 downTo 21).toList(), list?.items)
+
+            readMore(reader)
+
+            assertEquals(all to null, list?.items to list?.nextPage)
+        }
+
+    /** 一覧の中身を別の所で変えても、続きを読んだときに、変える前へ戻さない */
+    @Test
+    fun keepsChangeMadeElsewhere() =
+        runTest {
+            val reader = reader()
+            reader.reload()
+            list = list?.copy(items = list?.items.orEmpty() - 120)
+
+            readMore(reader)
+
+            assertEquals(all.take(2 * PAGE_SIZE) - 120, list?.items)
+        }
+
+    @Test
+    fun readsShownPagesAgain() =
+        runTest {
+            val reader = reader()
+            reader.reload()
+            readMore(reader)
+            all = all - 100
+            pages.clear()
+
+            val read = reader.readShown()
+
+            assertEquals(all.take(2 * PAGE_SIZE) to 3, read.items to read.nextPage)
+            assertEquals(listOf(1, 2), pages)
+        }
+
+    /** 新しいものが最後に増える一覧では、最後のページから先だけを読む */
+    @Test
+    fun readsWhatIsAddedAtEnd() =
+        runTest {
+            all = (1..60).toList()
+            val reader = reader()
+            reader.reload()
+            readMore(reader)
+            all = (1..110).toList()
+            pages.clear()
+
+            reader.readToEnd()
+
+            assertEquals(all to null, list?.items to list?.nextPage)
+            assertEquals(listOf(2, 3), pages)
+        }
+
+    @Test
+    fun dropsRestWhenRestarting() =
+        runTest {
+            val reader = reader()
+            reader.reload()
+            readMore(reader)
+
+            reader.reload(keepsRest = false)
+
+            assertEquals(all.take(PAGE_SIZE) to 2, list?.items to list?.nextPage)
+        }
+
+    /** [after] より後ろの 1 ページ */
+    private fun nodesAfter(after: Int?): Nodes<Int> {
+        val rest = all.filter { after == null || it < after }
+        val items = rest.take(PAGE_SIZE)
+        return Nodes(items, PageInfo(hasNextPage = rest.size > items.size, endCursor = "${items.last()}"))
+    }
+
     private fun TestScope.readMore(reader: PagedReader<Int>) {
         reader.readMore()
         // 画面に続けて入っても、重ねて読まない
@@ -165,17 +250,21 @@ class PagedReaderTest {
         advanceUntilIdle()
     }
 
-    private fun TestScope.reader() =
+    /** [load] を渡さなければ、番号で読む */
+    private fun TestScope.reader(load: suspend (Int) -> ListPage<Int> = ::numbered) =
         PagedReader(
             TaskRunner(this) {},
             key = { it },
-            load = { page ->
-                pages += page
-                val items = all.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE)
-                gate?.await()
-                if (isBroken) throw GitHubException.BadStatus(500, "Server Error")
-                ListPage(items, hasMore = page * PAGE_SIZE < all.size)
-            },
+            load = load,
+            shown = { list },
             onShow = { list = it },
         )
+
+    private suspend fun numbered(page: Int): ListPage<Int> {
+        pages += page
+        val items = all.drop((page - 1) * PAGE_SIZE).take(PAGE_SIZE)
+        gate?.await()
+        if (isBroken) throw GitHubException.BadStatus(500, "Server Error")
+        return ListPage(items, hasMore = page * PAGE_SIZE < all.size)
+    }
 }
