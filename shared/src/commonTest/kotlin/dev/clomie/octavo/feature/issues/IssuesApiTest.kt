@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.issues
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -27,11 +29,14 @@ class IssuesApiTest {
                     ref = IssueRef("toga4", "octavo", 12),
                     owner = Actor("toga4", avatarUrl = null, isPerson = true),
                     title = "一覧を足す",
+                    author = Actor("hana-k", avatarUrl = null, isPerson = true),
+                    status = IssueStatus.of("OPEN", reason = null),
                     assignees = listOf(Actor("ren-m", avatarUrl = null, isPerson = true)),
                     subIssues = SubIssueCount(closed = 1, total = 3),
                     pulls = listOf(42),
                     comments = 2,
                     updatedAt = Instant.parse("2026-01-02T03:04:05Z"),
+                    labels = listOf(Label("l1", "不具合", LabelColor.parse("d73a4a"))),
                 ),
                 lists.assigned.single(),
             )

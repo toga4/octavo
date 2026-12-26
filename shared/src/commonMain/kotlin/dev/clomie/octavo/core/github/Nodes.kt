@@ -30,6 +30,9 @@ class Nodes<T>(
     /** このページで [predicate] を満たす数。続きがあれば、欠けていることも伝える */
     fun count(predicate: (T) -> Boolean) = PartialCount(readable.count(predicate), hasMore = pageInfo.hasNextPage)
 
+    /** 要素を [transform] で変える。続きの有無は変えない */
+    fun <R> map(transform: (T) -> R) = Nodes(readable.map(transform), pageInfo)
+
     /** このページの要素。続きを捨ててよいときだけに使う */
     fun firstPage(): List<T> = readable
 

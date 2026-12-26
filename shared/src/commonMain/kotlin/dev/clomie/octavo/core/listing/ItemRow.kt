@@ -14,16 +14,20 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
+import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelChips
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
-/** 一覧の 1 行。左端に状態のアイコンを、題名の下に、[label] (番号など)・[details]・時刻を並べる */
+/** 一覧の 1 行。左端に状態のアイコンを、題名の下に、[label] (番号など)・[details]・時刻を並べ、その下に [labels] を続ける */
 @Composable
 fun ItemRow(
     look: StateLook,
@@ -33,6 +37,7 @@ fun ItemRow(
     now: Instant,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    labels: List<Label> = emptyList(),
     details: @Composable RowScope.() -> Unit,
 ) = ListRow(
     time,
@@ -50,12 +55,13 @@ fun ItemRow(
     },
     title = { Text(title, style = OctavoTheme.type.item) },
     modifier,
+    footer = { if (labels.isNotEmpty()) LabelChips(labels, Modifier.padding(top = 5.dp, bottom = 1.dp)) },
 ) {
     Text(label, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
     details()
 }
 
-/** 左端の [icon] と、[title]、その下の [details]・時刻を並べる、一覧の行の枠 */
+/** 左端の [icon] と、[title]、その下の [details]・時刻、一番下の [footer] を並べる、一覧の行の枠 */
 @Composable
 fun ListRow(
     time: Instant,
@@ -64,6 +70,7 @@ fun ListRow(
     icon: @Composable () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
     details: @Composable RowScope.() -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -90,6 +97,7 @@ fun ListRow(
                 maxLines = 1,
             )
         }
+        footer()
     }
 }
 
@@ -115,5 +123,21 @@ fun CountMark(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** PR か Issue の作者 */
+@Composable
+fun AuthorMark(
+    author: Actor,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        Avatar(author, size = 15.dp)
+        Text(author.name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
     }
 }

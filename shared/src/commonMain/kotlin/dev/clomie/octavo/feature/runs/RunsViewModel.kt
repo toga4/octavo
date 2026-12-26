@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
+import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices

@@ -20,14 +20,16 @@ class CursorPagesTest {
                     )
                 }
 
-            assertEquals(listOf("null"), pages.page(1))
-            assertEquals(listOf("a"), pages.page(2))
-            assertEquals(listOf("b"), pages.page(3))
+            assertEquals(listOf("null"), pages.items(1))
+            assertEquals(listOf("a"), pages.items(2))
+            assertEquals(listOf("b"), pages.items(3))
             // 最後のページの後には、何も無い
-            assertEquals(emptyList(), pages.page(4))
+            assertEquals(emptyList(), pages.items(4))
             // 先頭から読み直しても、続きの位置を引き継ぐ
-            assertEquals(listOf("null"), pages.page(1))
-            assertEquals(listOf("a"), pages.page(2))
+            assertEquals(listOf("null"), pages.items(1))
+            assertEquals(listOf("a"), pages.items(2))
             assertEquals(listOf(null, "a", "b", null, "a"), asked)
         }
+
+    private suspend fun CursorPages<String>.items(page: Int) = page(page).items
 }

@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.feature.issues.IssueDraft
+import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.review.ReviewDraft
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.review.Verdict
@@ -195,6 +196,20 @@ class StoredFormatTest {
                 ),
                 draft,
             )
+        }
+
+    @Test
+    fun readsRepositoryDraftsWrittenByPreviousVersion() =
+        runTest {
+            val drafts =
+                read(
+                    "repository-issue-drafts.json",
+                    serializer<RepositoryDrafts>(),
+                    """{"drafts":[{"repository":{"owner":"nagi","name":"web"},"title":"表が崩れる"}]}""",
+                    default = RepositoryDrafts(),
+                )
+
+            assertEquals(IssueDraft(RepositoryRef("nagi", "web"), "表が崩れる"), drafts.of(RepositoryRef("nagi", "web")))
         }
 
     private suspend fun <T> read(

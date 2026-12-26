@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -101,7 +102,12 @@ fun JobScreen(
         if (state.search == null) {
             JobHeader(state, now, onPerform, onBack, onOpenRun, onOpenInBrowser)
         } else {
-            SearchHeader(state.search.word, onPerform)
+            SearchBar(
+                state.search.word,
+                hint = "ログの中を探す",
+                onChange = { onPerform(JobAction.Search(it)) },
+                onClose = { onPerform(JobAction.CloseSearch) },
+            )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }

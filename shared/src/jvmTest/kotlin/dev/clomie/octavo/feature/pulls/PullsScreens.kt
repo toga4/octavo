@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.RepositoryScope
@@ -155,7 +156,7 @@ class PullsScreens {
         ref = PullRequestRef(repo.substringBefore('/'), repo.substringAfter('/'), number),
         owner = Actor(repo.substringBefore('/'), avatarUrl = null, isPerson = repo.startsWith("toga4")),
         title = title,
-        isDraft = isDraft,
+        state = if (isDraft) PullState.Draft else PullState.Open,
         author = hana,
         reviewers = reviewers,
         unresolvedThreads = PartialCount(threads, hasMore = threads > 10),

@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -34,7 +35,7 @@ class PullRowTest {
                         ref = PullRequestRef("toga4", "octavo", 42),
                         owner = Actor("toga4", avatarUrl = null, isPerson = true),
                         title = "差分を読みやすくする",
-                        isDraft = isDraft,
+                        state = if (isDraft) PullState.Draft else PullState.Open,
                         author = Actor("hana-k", avatarUrl = null, isPerson = true),
                         reviewers = emptyList(),
                         unresolvedThreads = PartialCount(0, hasMore = false),

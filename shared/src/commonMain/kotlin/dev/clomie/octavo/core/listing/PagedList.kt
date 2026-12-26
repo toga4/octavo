@@ -21,6 +21,14 @@ data class PagedList<T>(
     val moreError: String? = null,
 )
 
+/** [PagedReader] が読んだ 1 ページ */
+class ListPage<T>(
+    val items: List<T>,
+    val hasMore: Boolean,
+) {
+    fun <R> map(transform: (T) -> R) = ListPage(items.map(transform), hasMore)
+}
+
 /**
  * [PagedList] を [load] で読み、[onShow] に渡す。[load] は、渡した番号のページを [PAGE_SIZE] 件ずつ読む。
  *
@@ -29,7 +37,7 @@ data class PagedList<T>(
 class PagedReader<T : Any>(
     private val tasks: TaskRunner,
     private val key: (T) -> Any,
-    private val load: suspend (page: Int) -> List<T>,
+    private val load: suspend (page: Int) -> ListPage<T>,
     private val onShow: (PagedList<T>?) -> Unit,
 ) {
     private var list: PagedList<T>? = null
@@ -67,41 +75,40 @@ class PagedReader<T : Any>(
                 }
             },
         ) {
-            val items = load(page)
+            val next = load(page)
             if (current == generation) {
                 isReadingMore = false
-                append(page, items)
+                append(page, next)
             }
         }
     }
 
     private fun append(
         page: Int,
-        items: List<T>,
+        next: ListPage<T>,
     ) {
         val now = list ?: return
         if (now.nextPage == page) {
-            show(PagedList((now.items + items).distinctBy(key), pageAfter(page, items)))
+            show(PagedList((now.items + next.items).distinctBy(key), next.numberAfter(page)))
         } else {
             // 読んでいる間に先頭を読み直し、つながらなくなった
             readMore()
         }
     }
 
-    private fun PagedList<T>?.joinTo(first: List<T>): PagedList<T> {
-        val keys = first.map(key).toSet()
+    private fun PagedList<T>?.joinTo(first: ListPage<T>): PagedList<T> {
+        val keys = first.items.map(key).toSet()
         val old = this?.items.orEmpty()
-        // 先頭のページにあるはずなのに無いものは、消えたか、条件に合わなくなった
-        val rest = old.drop(old.indexOfLast { key(it) in keys } + 1).takeIf { it.size < old.size }.orEmpty()
-        if (first.size < PAGE_SIZE || rest.isEmpty()) return PagedList(first, pageAfter(1, first))
-        val items = first + rest
+        // 続きは、先頭のページの最後のものより後ろである。それより前にあるはずなのに無いものは、消えたか、条件に合わなくなった。
+        // 後ろにあったものが、更新されて先頭のページに移ることもある
+        val last = first.items.lastOrNull()?.let { last -> old.indexOfLast { key(it) == key(last) } } ?: -1
+        val rest = if (last < 0) emptyList() else old.drop(last + 1).filter { key(it) !in keys }
+        if (!first.hasMore || rest.isEmpty()) return PagedList(first.items, first.numberAfter(1))
+        val items = first.items + rest
         return PagedList(items, this?.nextPage?.let { items.size / PAGE_SIZE + 1 })
     }
 
-    private fun pageAfter(
-        page: Int,
-        items: List<T>,
-    ) = if (items.size < PAGE_SIZE) null else page + 1
+    private fun ListPage<T>.numberAfter(page: Int) = if (hasMore) page + 1 else null
 
     private fun show(next: PagedList<T>?) {
         list = next

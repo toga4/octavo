@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.repository.RepositoryTab
@@ -20,6 +21,15 @@ class NavigatorTest {
         navigator.openRepository(octavo)
 
         assertEquals(listOf<NavKey>(issue, Route.Repository(octavo)), backStack)
+    }
+
+    @Test
+    fun opensLinkedList() {
+        navigator.open(GitHubLink.Listing(octavo, GitHubLink.Listing.Kind.Issues))
+        navigator.open(GitHubLink.Listing(octavo, GitHubLink.Listing.Kind.Pulls))
+
+        val tabs = listOf(RepositoryTab.Issues, RepositoryTab.Pulls)
+        assertEquals(tabs.map<RepositoryTab, NavKey> { Route.Repository(octavo, it) }, backStack)
     }
 
     /** リポジトリの画面から開いた画面では、同じ画面を重ねずに、見ていたタブへ戻る */

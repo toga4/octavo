@@ -128,17 +128,25 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
-    /** 既定の時間で待つと、CI が混んでいるときにテストが落ちる。`waitForOne` と `waitForCondition` を使う */
+    /**
+     * 既定の時間で待つと、CI が混んでいるときにテストが落ちる。`waitForOne` と `waitForCondition` を使う。
+     *
+     * この 2 つは、Robolectric の止まっている時計も進める。エミュレータの時計は止まらないため、時間を指定すれば直接待ってよい。
+     */
     @Test
     fun waitsLongEnough() {
         val waits =
             File("src")
                 .walk()
                 .filter { "Test/" in it.path && it.extension == "kt" }
-                .flatMap { file -> ShortWait.findAll(file.readText()).map { "${file.path}: ${it.value}" } }
-                .toList()
+                .flatMap { file ->
+                    val isAllowed = file.name == "Waiting.kt" || "/androidDeviceTest/" in file.path
+                    val wait = if (isAllowed) ShortWait else DirectWait
+                    wait.findAll(file.readText()).map { "${file.path}: ${it.value}" }
+                }.toList()
 
         assertEquals(emptyList(), waits)
+        assertTrue(DirectWait.containsMatchIn("wait" + "Until(timeoutMillis = 30_000) { isOpen }"))
         assertTrue(ShortWait.containsMatchIn("wait" + "UntilExactlyOneExists(hasText(\"a\"))"))
         assertTrue(ShortWait.containsMatchIn("wait" + "Until { isOpen }"))
     }
@@ -204,7 +212,8 @@ class ArchitectureTest {
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */
         val OwnEngines = setOf("TestEngine.kt", "FakePlatform.kt")
-        val ShortWait = Regex("""\bwaitUntil\w*(?:\((?!timeoutMillis =)| \{)""")
+        val DirectWait = Regex("""\bwaitUntil\w*(?:\(| \{)""")
+        val ShortWait = Regex("""\bwaitUntil\w*(?:\((?!\s*timeoutMillis =)| \{)""")
         val Unhanded = Regex("""!\s*\w+\.isHanded|\bfilterNot\s*\{\s*\w+\.isHanded|\.isHanded\s*==\s*false""")
         const val SOURCES = "src/commonMain/kotlin/dev/clomie/octavo"
         val FeaturePackage = Regex("""dev\.clomie\.octavo\.feature\.(\w+)""")

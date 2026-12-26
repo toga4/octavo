@@ -633,6 +633,30 @@
    "h": 915,
    "title": "ジョブの流れ図 (実行中)",
    "is_interactive": true
+  },
+  "RepoIssues.dc.html": {
+   "x": 6888,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの Issue",
+   "is_interactive": true
+  },
+  "RepoPulls.dc.html": {
+   "x": 7380,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの PR",
+   "is_interactive": true
+  },
+  "RepoPullsState.dc.html": {
+   "x": 7872,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "PR を状態で絞る",
+   "is_interactive": true
   }
  },
  "order": [
@@ -706,7 +730,10 @@
   "RepoReleases.dc.html",
   "Release.dc.html",
   "RunGraph.dc.html",
-  "RunGraphLive.dc.html"
+  "RunGraphLive.dc.html",
+  "RepoIssues.dc.html",
+  "RepoPulls.dc.html",
+  "RepoPullsState.dc.html"
  ],
  "notes": {
   "row1": {
@@ -763,7 +790,7 @@
    "y": 10940,
    "text": "リポジトリ",
    "kind": "title1",
-   "maxW": 6808
+   "maxW": 8284
   }
  },
  "designSystems": []

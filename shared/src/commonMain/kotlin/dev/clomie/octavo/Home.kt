@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.issues.HomeDraft
 import dev.clomie.octavo.feature.issues.IssuesRoute
 import dev.clomie.octavo.feature.issues.IssuesViewModel
 import dev.clomie.octavo.feature.issues.NewIssueViewModel
@@ -64,7 +65,11 @@ internal fun Home(
                         IssuesRoute(
                             viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
                             viewModel {
-                                NewIssueViewModel(container.newIssueApi, container.peopleApi, container.issueDraft)
+                                NewIssueViewModel(
+                                    container.newIssueApi,
+                                    container.peopleApi,
+                                    HomeDraft(container.issueDraft),
+                                )
                             },
                             isWritingIssue,
                             onWrite = { isWritingIssue = it },

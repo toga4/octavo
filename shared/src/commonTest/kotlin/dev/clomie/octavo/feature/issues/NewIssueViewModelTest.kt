@@ -20,6 +20,7 @@ import kotlin.test.assertFalse
 @OptIn(ExperimentalCoroutinesApi::class)
 class NewIssueViewModelTest : ViewModelTest() {
     private val file = savedFile(serializer<IssueDraft>(), IssueDraft())
+    private val drafts = savedFile(serializer<RepositoryDrafts>(), RepositoryDrafts())
     private val templates = mutableMapOf(OCTAVO to listOf(BUG, WISH))
     private val sent = mutableListOf<String>()
     private var isOffline = false
@@ -216,25 +217,90 @@ class NewIssueViewModelTest : ViewModelTest() {
             )
         }
 
+    /** リポジトリの画面で書いた文は、ほかのリポジトリと、最初の画面の書きかけに混ざらない */
+    @Test
+    fun keepsDraftOfEachRepository() =
+        runTest {
+            templates[WEB] = listOf(WISH)
+            val home = openedViewModel()
+            home.perform(NewIssueAction.Write("最初の画面の題名", "最初の画面の本文"))
+            val octavo = openedViewModelIn(OCTAVO)
+            octavo.perform(NewIssueAction.Write("色が遅れる", "1 行遅れる"))
+            advanceUntilIdle()
+
+            val web = openedViewModelIn(WEB)
+
+            assertFalse(web.state.value.canChangeRepository)
+            assertEquals("" to WISH.body, web.text)
+            assertEquals("最初の画面の題名" to "最初の画面の本文", home.text)
+            assertEquals("色が遅れる" to "1 行遅れる", openedViewModelIn(OCTAVO).text)
+        }
+
+    /** 同じリポジトリの画面が重なっているとき、上の画面で作り終えた Issue を、下の画面に残さない */
+    @Test
+    fun followsDraftChangedByAnotherScreen() =
+        runTest {
+            val below = openedViewModelIn(OCTAVO)
+            below.perform(NewIssueAction.Write("色が遅れる", "1 行遅れる"))
+            advanceUntilIdle()
+            val above = openedViewModelIn(OCTAVO)
+            assertEquals("色が遅れる" to "1 行遅れる", above.text)
+            above.perform(NewIssueAction.Create("色が遅れる", "1 行遅れる"))
+            advanceUntilIdle()
+            val replaced = below.state.value.replaceCount
+
+            below.perform(NewIssueAction.Open)
+
+            assertEquals(BUG.title to BUG.body, below.text)
+            assertEquals(replaced + 1, below.state.value.replaceCount)
+        }
+
+    /** 端末に保存できなかった文は、開き直しても残す */
+    @Test
+    fun keepsTextThatWasNotSaved() =
+        runTest {
+            val slot =
+                object : DraftSlot {
+                    override val draft = IssueDraft(OCTAVO)
+                    override val canChangeRepository = false
+
+                    override suspend fun save(draft: IssueDraft) = throw IOException("書けない")
+                }
+            val viewModel = open(viewModel(slot))
+            viewModel.perform(NewIssueAction.Write("題名", "本文"))
+            advanceUntilIdle()
+
+            viewModel.perform(NewIssueAction.Open)
+            advanceUntilIdle()
+
+            assertEquals("題名" to "本文", viewModel.text)
+        }
+
     /** 題名と本文 */
     private val NewIssueViewModel.text get() = state.value.let { it.draft.title to it.body }
 
     private suspend fun TestScope.openedViewModel(repository: RepositoryRef? = OCTAVO): NewIssueViewModel {
         file.update { it.copy(repository = repository) }
-        val viewModel = viewModel()
+        return open(viewModel())
+    }
+
+    private fun TestScope.open(viewModel: NewIssueViewModel): NewIssueViewModel {
         viewModel.perform(NewIssueAction.Open)
         advanceUntilIdle()
         return viewModel
     }
 
-    private suspend fun viewModel(): NewIssueViewModel {
+    private suspend fun TestScope.openedViewModelIn(repository: RepositoryRef) =
+        open(viewModel(RepositoryDraft(repository, drafts)))
+
+    private suspend fun viewModel(slot: DraftSlot = HomeDraft(file)): NewIssueViewModel {
         val gitHub =
             fakeGitHub { body ->
                 if (isOffline) throw IOException("接続できない")
                 if ("mutation" in body) sent += body
                 if ("mentionableUsers" in body) MENTIONABLE else newIssueResponse(body, templates)
             }
-        return NewIssueViewModel(NewIssueApi(gitHub), PeopleApi(gitHub), file)
+        return NewIssueViewModel(NewIssueApi(gitHub), PeopleApi(gitHub), slot)
     }
 
     private companion object {

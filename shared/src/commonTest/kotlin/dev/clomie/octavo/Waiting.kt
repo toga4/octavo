@@ -3,7 +3,6 @@ package dev.clomie.octavo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.waitUntilExactlyOneExists
 
 /**
  * 待つのをあきらめるまでの時間。
@@ -15,8 +14,27 @@ private const val TIMEOUT_MILLIS = 30_000L
 /** [matcher] に合う部品が、1 つだけ出るまで待つ */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.waitForOne(matcher: SemanticsMatcher) =
-    waitUntilExactlyOneExists(timeoutMillis = TIMEOUT_MILLIS, matcher = matcher)
+    waitForCondition("${matcher.description} に合う部品が 1 つだけある") {
+        onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+    }
 
 @OptIn(ExperimentalTestApi::class)
-fun ComposeUiTest.waitForCondition(condition: () -> Boolean) =
-    waitUntil(timeoutMillis = TIMEOUT_MILLIS, condition = condition)
+fun ComposeUiTest.waitForCondition(
+    description: String? = null,
+    condition: () -> Boolean,
+) = waitUntil(
+    timeoutMillis = TIMEOUT_MILLIS,
+    conditionDescription = description,
+    condition = {
+        passMainTime()
+        condition()
+    },
+)
+
+/**
+ * `Dispatchers.Main` の時計を少し進める。
+ *
+ * Robolectric の時計は、進めないと止まっている。
+ * 入力が止まるのを待つ処理などの `delay` は、時計を進めないと、いつまでも終わらない。
+ */
+internal expect fun passMainTime()

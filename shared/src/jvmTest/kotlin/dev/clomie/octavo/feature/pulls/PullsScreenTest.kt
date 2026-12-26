@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.listing.RepositoryScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,7 +48,7 @@ class PullsScreenTest {
             ref = PullRequestRef("toga4", "octavo", number),
             owner = actor.copy(name = "toga4"),
             title = "案件 $number",
-            isDraft = false,
+            state = PullState.Open,
             author = actor,
             reviewers = emptyList(),
             unresolvedThreads = PartialCount(0, hasMore = false),

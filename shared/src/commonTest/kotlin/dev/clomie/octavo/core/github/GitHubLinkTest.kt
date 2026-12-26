@@ -90,22 +90,29 @@ class GitHubLinkTest {
     }
 
     @Test
-    fun findsActions() {
-        listOf(
-            "https://github.com/toga4/octavo.app/actions",
-            "https://github.com/toga4/octavo.app/actions/",
-        ).forEach {
-            assertEquals(GitHubLink.Actions(RepositoryRef("toga4", "octavo.app")), GitHubLink.find(it), it)
+    fun findsListings() {
+        val repository = RepositoryRef("toga4", "octavo.app")
+        val root = "https://github.com/toga4/octavo.app"
+
+        mapOf(
+            "issues" to GitHubLink.Listing.Kind.Issues,
+            "pulls" to GitHubLink.Listing.Kind.Pulls,
+            "actions" to GitHubLink.Listing.Kind.Actions,
+            "releases" to GitHubLink.Listing.Kind.Releases,
+        ).forEach { (path, kind) ->
+            listOf("", "/", "#content").forEach { rest ->
+                assertEquals(GitHubLink.Listing(repository, kind), GitHubLink.find("$root/$path$rest"), "$path$rest")
+            }
+        }
+        // 絞る条件や、別の内容の付いた URL は、違うものを見せないように、ブラウザで開く
+        listOf("issues?q=is%3Aclosed", "issues/new", "issues/created_by/hana-k", "pulls/hana-k").forEach {
+            assertEquals(GitHubLink.Unsupported("$root/$it"), GitHubLink.find("$root/$it"), it)
         }
     }
 
     @Test
     fun findsReleases() {
         val repository = RepositoryRef("toga4", "octavo.app")
-        listOf(
-            "https://github.com/toga4/octavo.app/releases",
-            "https://github.com/toga4/octavo.app/releases/",
-        ).forEach { assertEquals(GitHubLink.Releases(repository), GitHubLink.find(it), it) }
         mapOf(
             "https://github.com/toga4/octavo.app/releases/tag/v0.1.202" to "v0.1.202",
             // タグの名前は、`/` や `+` を含むことがある
@@ -123,7 +130,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/login/device",
             "https://github.com/toga4/octavo",
-            "https://github.com/toga4/octavo/pulls",
+            "https://github.com/toga4/octavo/labels",
             // 条件の付いた一覧と、ワークフローごとの一覧
             "https://github.com/toga4/octavo/actions?query=is%3Afailure",
             "https://github.com/toga4/octavo/actions/workflows/ci.yaml",
@@ -133,7 +140,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/pull/42/commits/main",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",
-            "https://github.com/toga4/octavo/issues",
+            "https://github.com/toga4/octavo/milestones",
             "https://github.com/toga4/octavo/actions/runs/51814407204/workflow",
             "https://github.com/toga4/octavo/actions/runs/99999999999999999999",
             "https://github.com/toga4/octavo/issues/new",

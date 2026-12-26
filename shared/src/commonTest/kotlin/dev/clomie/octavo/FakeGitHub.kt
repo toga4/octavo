@@ -39,3 +39,10 @@ fun nodes(
     val pageInfo = """{"hasNextPage": ${next != null}, "endCursor": ${next?.let { "\"$it\"" }}}"""
     return """{"pageInfo": $pageInfo, "nodes": [${nodes.joinToString()}]}"""
 }
+
+/** 検索の応答の 1 ページ。[total] は、条件に合う数である */
+fun found(
+    vararg items: String,
+    next: String? = null,
+    total: Int = items.size,
+): String = """{"issueCount": $total, """ + nodes(*items, next = next).drop(1)

@@ -1,0 +1,87 @@
+package dev.clomie.octavo.core.listing
+
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.pick.ActorChoice
+
+/** リポジトリの中の一覧の種類 */
+enum class ItemKind(
+    internal val qualifier: String,
+) {
+    Pull("is:pr"),
+    Issue("is:issue"),
+}
+
+/** リポジトリの PR か Issue を絞る条件 */
+data class ItemFilter(
+    val state: ItemState = ItemState.Open,
+    /** 題名と本文にある言葉。GitHub の検索の書き方も使える */
+    val words: String = "",
+    val author: ActorChoice? = null,
+    val assignee: ActorChoice? = null,
+    /** すべてが付いたものだけを見せる */
+    val labels: List<Label> = emptyList(),
+    val order: ItemOrder = ItemOrder.Updated,
+) {
+    /** [label] を選ぶか、外す */
+    fun toggle(label: Label): ItemFilter {
+        val rest = labels.filterNot { it.id == label.id }
+        return copy(labels = if (rest.size < labels.size) rest else labels + label)
+    }
+
+    /** [repository] の [kind] を探す、GitHub の検索の文 */
+    internal fun toQuery(
+        repository: RepositoryRef,
+        kind: ItemKind,
+    ): String {
+        // 番号だけの行を並べるため、ほかのリポジトリのものを混ぜない
+        val own = words.replace(OtherPlace, " ").trim().replace(Spaces, " ")
+        val conditions =
+            listOfNotNull(
+                "repo:$repository",
+                kind.qualifier,
+                // 利用者が状態と並べ方を書いていれば、ボタンで選んだものより優先する
+                state.qualifiers.takeUnless { StateWord.containsMatchIn(own) },
+                author?.let { "author:${it.term}" },
+                assignee?.let { "assignee:${it.term}" },
+            )
+        val names = labels.map { "label:\"${it.name.replace("\"", "\\\"")}\"" }
+        val sort = "sort:${order.key}".takeIf { "sort:" !in own }
+        return (conditions + names + own + sort.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    private companion object {
+        val OtherPlace = Regex("""(?<!\S)-?(?:repo|org|user):\S+""")
+        val StateWord = Regex("""(?<!\S)-?(?:is:(?:open|closed|merged|unmerged|draft)|state:|draft:)""")
+        val Spaces = Regex("""\s+""")
+    }
+}
+
+/** GitHub は、bot を App の名前で探す */
+private val ActorChoice.term get() = if (actor.isPerson) actor.name else "app/${actor.name}"
+
+/** 絞り込みで選ぶ状態 */
+enum class ItemState(
+    internal val qualifiers: String,
+) {
+    /** Draft の PR を含む */
+    Open("is:open"),
+    Draft("is:open draft:true"),
+    Merged("is:merged"),
+
+    /** マージせずに閉じた PR か、閉じた Issue */
+    Closed("is:closed -is:merged"),
+    All(""),
+}
+
+/** 並べる順 */
+enum class ItemOrder(
+    internal val key: String,
+    internal val label: String,
+) {
+    Updated("updated-desc", "更新が新しい順"),
+    Newest("created-desc", "作成が新しい順"),
+    Oldest("created-asc", "作成が古い順"),
+    Comments("comments-desc", "コメントが多い順"),
+    Reactions("reactions-desc", "リアクションが多い順"),
+}

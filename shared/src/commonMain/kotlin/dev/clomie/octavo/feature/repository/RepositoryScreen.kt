@@ -37,6 +37,8 @@ enum class RepositoryTab(
     /** GitHub の Web で同じ内容を見せる場所 */
     internal val path: String,
 ) {
+    Issues("Issue", "issues"),
+    Pulls("PR", "pulls"),
     Actions("Actions", "actions"),
     Releases("Releases", "releases"),
 }

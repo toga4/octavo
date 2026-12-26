@@ -10,6 +10,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
+import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
 
@@ -76,7 +77,7 @@ private fun IssueEntry(
                 )
             },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(route.ref.repository) },
+        onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Issues) },
         onOpen = navigator::open,
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
