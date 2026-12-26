@@ -114,5 +114,8 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 main に push すると、`.github/workflows/ci.yaml` が APK に署名し、エミュレータで起動することを確かめてから Releases に置く。
 PR でも同じ鍵で署名し、APK を CI の成果物に置く。Dependabot の PR では署名しない。
 
+続けて push すると、組み立てている途中の古い CI を取り消し、まとめて 1 つの版にする。
+2 つ以上の PR をマージするときは、前の版ができるのを待たずに、PR ごとの `land.sh` を同時に動かす。
+
 - `versionCode` は `ci.yaml` の実行番号で、main と PR で共通に増える。そのため、PR の APK を入れた端末にも、後から main の APK を上書きできる。ワークフローのファイル名を変えると番号が 1 に戻り、端末のアプリを更新できなくなる
 - 署名鍵は Actions の Secret (`SIGNING_KEYSTORE_BASE64`・`SIGNING_KEYSTORE_PASSWORD`) にある。別の鍵で署名すると端末のアプリを更新できなくなるため、CI は証明書のハッシュを照合する。鍵の控えは、持ち主の 1Password にある
