@@ -865,6 +865,22 @@
    "h": 915,
    "title": "通知をまとめて選ぶ",
    "is_interactive": true
+  },
+  "RunTangled.dc.html": {
+   "x": 13776,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ジョブと依存の多い流れ図",
+   "is_interactive": true
+  },
+  "RunPicked.dc.html": {
+   "x": 14268,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ジョブの前後を目立たせる",
+   "is_interactive": true
   }
  },
  "order": [
@@ -940,6 +956,8 @@
   "RepoReleases.dc.html",
   "Release.dc.html",
   "RunGraph.dc.html",
+  "RunTangled.dc.html",
+  "RunPicked.dc.html",
   "RunGraphLive.dc.html",
   "RepoIssues.dc.html",
   "RepoPulls.dc.html",

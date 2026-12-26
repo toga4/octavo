@@ -6,13 +6,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -64,6 +69,25 @@ class JobGraphViewTest {
 
             onNodeWithText("畳む").performClick()
             onAllNodesWithText("n8").assertCountEquals(0)
+        }
+
+    /** 長く押したジョブの前後を目立たせ、もう一度長く押すと戻す。ログは開かない */
+    @Test
+    fun picksJobByLongPress() =
+        runComposeUiTest {
+            show("jobs: { build: {}, end: { needs: build } }", "build")
+            val picked = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+
+            onNodeWithText("build").performTouchInput { longClick() }
+            onNode(picked and hasAnyDescendant(hasText("build"))).assertExists()
+
+            // GitHub がまだ作っていないジョブも選べる
+            onNodeWithText("end").performTouchInput { longClick() }
+            onNode(picked and hasAnyDescendant(hasText("end"))).assertExists()
+
+            onNodeWithText("end").performTouchInput { longClick() }
+            onNode(picked).assertDoesNotExist()
+            assertEquals(emptyList(), opened)
         }
 
     /** 全画面の図から移った画面を閉じたときは、実行の画面に戻る */
