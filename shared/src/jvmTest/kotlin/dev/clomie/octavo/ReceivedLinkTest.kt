@@ -26,15 +26,23 @@ class ReceivedLinkTest {
             "actions/runs/5000/job/11",
         )
 
-    @Test
-    fun receivesEveryLinkWithScreen() {
-        val patterns =
-            Regex("""pathAdvancedPattern="([^"]+)"""")
-                .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
-                .map { Regex(it.groupValues[1]) }
-                .toList()
+    private val patterns =
+        Regex("""pathAdvancedPattern="([^"]+)"""")
+            .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
+            .map { Regex(it.groupValues[1]) }
+            .toList()
 
-        assertEquals(emptyList(), paths.filter { path -> patterns.none { it.matches("/toga4/octavo/$path") } })
+    @Test
+    fun receivesEveryLinkWithScreen() =
+        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches("/toga4/octavo/$path") } })
+
+    /** 見せる画面の無い URL を受け取ると、ブラウザで開けなくなる */
+    @Test
+    fun leavesOthersToBrowser() {
+        val others =
+            listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki")
+
+        assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
     }
 
     /** [paths] が、画面のある URL の種類をすべて含む */
