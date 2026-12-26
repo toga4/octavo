@@ -1,7 +1,9 @@
 package dev.clomie.octavo.core.listing
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -70,15 +72,23 @@ fun ListRow(
     icon: @Composable () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     footer: @Composable () -> Unit = {},
+    /** 右端に置くボタン */
+    end: (@Composable () -> Unit)? = null,
     details: @Composable RowScope.() -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(9.dp),
     modifier =
         modifier
-            .clickable(onClick = onClick)
-            .fillMaxWidth()
-            .padding(start = 11.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            .then(
+                if (onLongClick == null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick)
+                },
+            ).fillMaxWidth()
+            .padding(start = 11.dp, top = 8.dp, end = if (end == null) 12.dp else 2.dp, bottom = 8.dp),
 ) {
     icon()
     Column(Modifier.weight(1f)) {
@@ -99,6 +109,7 @@ fun ListRow(
         }
         footer()
     }
+    if (end != null) Box(Modifier.align(Alignment.CenterVertically)) { end() }
 }
 
 /** 会話の数などの、アイコンと短い文字 */

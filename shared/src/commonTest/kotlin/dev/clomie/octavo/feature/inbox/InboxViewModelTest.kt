@@ -1,0 +1,282 @@
+package dev.clomie.octavo.feature.inbox
+
+import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.reference.ReferenceApi
+import dev.clomie.octavo.fakeRestGitHub
+import dev.clomie.octavo.status
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class InboxViewModelTest : ViewModelTest() {
+    /** GitHub に送った変更。読んだだけの要求は含まない */
+    private val sent = mutableListOf<String>()
+    private var reads = 0
+    private var isBroken = false
+    private var now = Instant.parse("2026-12-26T03:00:00Z")
+    private var threads =
+        listOf(
+            threadNode("1", reason = "review_requested"),
+            threadNode("2", isUnread = false),
+            threadNode("3", type = "Issue", url = "issues/3", repository = "hana-k/wrap"),
+        )
+
+    /** 開いた通知は、GitHub の応答を待たずに既読にする。既読のものには送らない */
+    @Test
+    fun marksRead() =
+        runTest {
+            val viewModel = shown()
+            assertEquals(true, viewModel.state.value.hasUnread)
+
+            viewModel.perform(InboxAction.MarkRead("1"))
+            viewModel.perform(InboxAction.MarkRead("2"))
+            assertEquals(
+                listOf(false, false, true),
+                viewModel.state.value.items
+                    .map { it.isUnread },
+            )
+            viewModel.perform(InboxAction.MarkRead("3"))
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.state.value.hasUnread)
+            assertEquals(listOf("PATCH /notifications/threads/1", "PATCH /notifications/threads/3"), sent)
+            assertNull(viewModel.state.value.progress.error)
+        }
+
+    /** GitHub の API には完了を戻す方法が無いため、少しの間は送らずに待つ */
+    @Test
+    fun finishesAfterUndoTime() =
+        runTest {
+            val viewModel = shown()
+
+            viewModel.perform(InboxAction.Finish("1"))
+            assertEquals(listOf("2", "3"), viewModel.ids())
+            advanceTimeBy(4.seconds)
+            viewModel.perform(InboxAction.Finish("2"))
+            advanceTimeBy(4.seconds)
+            assertEquals(2, viewModel.state.value.leaving.size)
+            assertEquals(emptyList(), sent)
+            advanceUntilIdle()
+
+            assertEquals(listOf("DELETE /notifications/threads/1", "DELETE /notifications/threads/2"), sent)
+            assertEquals(listOf("3"), viewModel.ids())
+            assertEquals(emptyList(), viewModel.state.value.leaving)
+        }
+
+    @Test
+    fun undoesFinish() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Finish("1"))
+            viewModel.perform(InboxAction.Unsubscribe("3"))
+
+            viewModel.perform(InboxAction.Undo)
+            advanceUntilIdle()
+
+            assertEquals(listOf("1", "2", "3"), viewModel.ids())
+            assertEquals(emptyList(), sent)
+        }
+
+    /** 画面を離れるときは、待たずに送る */
+    @Test
+    fun sendsWhenLeavingScreen() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Unsubscribe("3"))
+
+            viewModel.sendLeaving()
+            runCurrent()
+
+            assertEquals(
+                listOf(
+                    """PUT /notifications/threads/3/subscription {"ignored":true}""",
+                    "DELETE /notifications/threads/3",
+                ),
+                sent,
+            )
+            assertEquals(listOf("1", "2"), viewModel.ids())
+        }
+
+    /** 送れなければ、理由を見せて、一覧に戻す */
+    @Test
+    fun returnsUnsentItem() =
+        runTest {
+            val viewModel = shown()
+            isBroken = true
+
+            viewModel.perform(InboxAction.Finish("1"))
+            advanceUntilIdle()
+
+            assertEquals(listOf("1", "2", "3"), viewModel.ids())
+            assertNotNull(viewModel.state.value.progress.error)
+        }
+
+    /** GitHub が求める間隔より短ければ、利用者が頼んだときだけ読み直す */
+    @Test
+    fun keepsPollInterval() =
+        runTest {
+            val viewModel = shown()
+            assertEquals(1, reads)
+
+            now += 59.seconds
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(1, reads)
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+            assertEquals(2, reads)
+
+            now += 60.seconds
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(3, reads)
+        }
+
+    @Test
+    fun filters() =
+        runTest {
+            val viewModel = shown()
+            val state = viewModel.state.value
+            assertEquals(listOf("review_requested", "mention"), state.reasons)
+            assertEquals(listOf("hana-k/wrap", "nagi/web"), state.repositories.map { "$it" })
+
+            fun shownBy(filter: InboxFilter): List<String> {
+                viewModel.perform(InboxAction.Filter(filter))
+                return viewModel.ids()
+            }
+            assertEquals(listOf("1", "3"), shownBy(InboxFilter(isUnreadOnly = true)))
+            assertEquals(listOf("2", "3"), shownBy(InboxFilter(reason = "mention")))
+            assertEquals(listOf("1", "2"), shownBy(InboxFilter(repository = RepositoryRef("nagi", "web"))))
+        }
+
+    /** 50 件ごとに続きを読み、多すぎれば途中でやめる */
+    @Test
+    fun readsPages() =
+        runTest {
+            threads = List(InboxApi.PAGE_SIZE + 1) { threadNode("${it + 1}") }
+            assertEquals(51, shown().ids().size)
+            assertEquals(2, reads)
+
+            threads = List(InboxApi.PAGE_SIZE * InboxApi.MAX_PAGES + 1) { threadNode("${it + 1}") }
+            val inbox = assertNotNull(shown().state.value.inbox)
+            assertEquals(InboxApi.PAGE_SIZE * InboxApi.MAX_PAGES, inbox.items.size)
+            assertEquals(true, inbox.isCut)
+        }
+
+    /** 種類ごとに、開く場所を決める。知らない種類では、リポジトリを開く */
+    @Test
+    fun findsPlaces() =
+        runTest {
+            threads =
+                listOf(
+                    threadNode("1"),
+                    threadNode("2", "Issue", "issues/2"),
+                    threadNode("3", "Commit", "commits/c0ffee"),
+                    threadNode("4", "Release", "releases/4000"),
+                    threadNode("5", "CheckSuite", url = null),
+                    threadNode("6", "Discussion", url = null),
+                    threadNode("7", "Discussion", "discussions/7"),
+                    threadNode("8", "SomethingNew", url = null, reason = "something_new"),
+                )
+
+            val items = shown().state.value.items
+
+            assertEquals(
+                listOf("/pull/1", "/issues/2", "/commit/c0ffee", "/releases", "/actions", "/discussions") +
+                    listOf("/discussions/7", ""),
+                items.map { it.subject.url.removePrefix("https://github.com/nagi/web") },
+            )
+            assertEquals("something_new", reasonLabel(items.last().reason))
+        }
+
+    /** 見えた行の状態と、リリースのタグを読む */
+    @Test
+    fun readsDetails() =
+        runTest {
+            threads =
+                listOf(
+                    threadNode("42"),
+                    threadNode("4", "Release", "releases/4000"),
+                    threadNode("5", "CheckSuite", null),
+                )
+            val viewModel = shown()
+
+            viewModel.perform(InboxAction.Show(listOf("42", "4", "5")))
+            advanceUntilIdle()
+
+            val details = viewModel.state.value.details
+            assertEquals(setOf("42", "4"), details.keys)
+            assertEquals("https://github.com/nagi/web/releases/tag/v1", details["4"]?.url)
+        }
+
+    private fun InboxViewModel.ids() = state.value.items.map { it.id }
+
+    private suspend fun TestScope.shown(): InboxViewModel {
+        reads = 0
+        val (gitHub, _) =
+            fakeRestGitHub { request, body ->
+                val path = request.url.encodedPath
+                when {
+                    path == "/graphql" -> {
+                        respond(PULL)
+                    }
+
+                    path.endsWith("/releases/4000") -> {
+                        respond("""{"html_url": "https://github.com/nagi/web/releases/tag/v1"}""")
+                    }
+
+                    request.method == HttpMethod.Get -> {
+                        reads++
+                        assertEquals("false", request.url.parameters["is_done"])
+                        val page = request.url.parameters["page"]!!.toInt()
+                        val size = request.url.parameters["per_page"]!!.toInt()
+                        respond(threads.drop((page - 1) * size).take(size).joinToString(prefix = "[", postfix = "]"))
+                    }
+
+                    isBroken -> {
+                        status(HttpStatusCode.BadGateway, "Bad Gateway")
+                    }
+
+                    else -> {
+                        sent += "${request.method.value} $path $body".trim()
+                        when (request.method) {
+                            // 既に既読なら、GitHub は 304 を返す
+                            HttpMethod.Patch -> respond("", HttpStatusCode.NotModified)
+
+                            HttpMethod.Put -> respond("""{"ignored": true}""")
+
+                            else -> respond("", HttpStatusCode.NoContent)
+                        }
+                    }
+                }
+            }
+        val clock =
+            object : Clock {
+                override fun now() = now
+            }
+        val viewModel = InboxViewModel(InboxApi(gitHub, ReferenceApi(gitHub)), clock)
+        viewModel.refresh(byUser = false)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private companion object {
+        const val PULL = """{"data": {"repository0": {"item42": {"id": "a", "title": "折り返す",
+            "pullState": "MERGED", "isDraft": false}}}}"""
+    }
+}

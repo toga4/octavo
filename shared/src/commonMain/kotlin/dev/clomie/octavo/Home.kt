@@ -11,16 +11,22 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.inbox.InboxRoute
+import dev.clomie.octavo.feature.inbox.InboxViewModel
 import dev.clomie.octavo.feature.issues.HomeDraft
 import dev.clomie.octavo.feature.issues.IssuesRoute
 import dev.clomie.octavo.feature.issues.IssuesViewModel
@@ -29,18 +35,20 @@ import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.repositories.RepositoriesRoute
 import dev.clomie.octavo.feature.repositories.RepositoriesViewModel
+import kotlinx.coroutines.flow.map
 
-private enum class HomeSection { Pulls, Issues, Repositories, Profile }
+private enum class HomeSection { Pulls, Issues, Repositories, Inbox, Profile }
 
-private val Sections =
+private fun sections(hasUnread: Boolean) =
     listOf(
         SectionItem(HomeSection.Pulls, "PR", Glyph.Open),
         SectionItem(HomeSection.Issues, "Issue", Glyph.Issue),
         SectionItem(HomeSection.Repositories, "リポジトリ", Glyph.Repository),
+        SectionItem(HomeSection.Inbox, "通知", Glyph.Inbox, hasNews = hasUnread),
         SectionItem(HomeSection.Profile, "自分", Glyph.Person),
     )
 
-/** 最初の画面。PR・Issue・リポジトリの一覧と、[ownProfile] で描く自分のページを、下のタブで切り替える */
+/** 最初の画面。PR・Issue・リポジトリ・通知の一覧と、[ownProfile] で描く自分のページを、下のタブで切り替える */
 @Composable
 internal fun Home(
     container: AppContainer,
@@ -52,6 +60,9 @@ internal fun Home(
 ) {
     var section by rememberSaveable { mutableStateOf(HomeSection.Pulls) }
     var isWritingIssue by rememberSaveable { mutableStateOf(false) }
+    val inbox = inboxViewModel(container)
+    val hasUnread by remember(inbox) { inbox.state.map { it.hasUnread } }.collectAsStateWithLifecycle(false)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { inbox.refresh(byUser = false) }
     // 切り替えて戻ったときに、上のタブと、見ていた位置を保つ
     val holder = rememberSaveableStateHolder()
     Column(modifier.fillMaxSize()) {
@@ -59,30 +70,11 @@ internal fun Home(
             holder.SaveableStateProvider(section.name) {
                 when (section) {
                     HomeSection.Pulls -> {
-                        PullsRoute(
-                            viewModel {
-                                PullsViewModel(container.pullsApi, container.notes, container.pullFilter)
-                            },
-                            onOpen,
-                            onOpenSettings,
-                        )
+                        PullsSection(container, onOpen, onOpenSettings)
                     }
 
                     HomeSection.Issues -> {
-                        IssuesRoute(
-                            viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
-                            viewModel {
-                                NewIssueViewModel(
-                                    container.newIssueApi,
-                                    container.peopleApi,
-                                    HomeDraft(container.issueDraft),
-                                )
-                            },
-                            isWritingIssue,
-                            onWrite = { isWritingIssue = it },
-                            onOpen,
-                            onOpenSettings,
-                        )
+                        IssuesSection(container, isWritingIssue, { isWritingIssue = it }, onOpen, onOpenSettings)
                     }
 
                     HomeSection.Repositories -> {
@@ -93,6 +85,10 @@ internal fun Home(
                             onOpenRepository,
                             onOpenSettings,
                         )
+                    }
+
+                    HomeSection.Inbox -> {
+                        InboxRoute(inboxViewModel(container), onOpenSettings)
                     }
 
                     HomeSection.Profile -> {
@@ -106,6 +102,37 @@ internal fun Home(
             }
         }
         // 書いている間は、入力欄を画面の下の端に置く
-        if (!isWritingIssue) SectionBar(Sections, section, onSelect = { section = it })
+        if (!isWritingIssue) SectionBar(sections(hasUnread), section, onSelect = { section = it })
     }
 }
+
+@Composable
+private fun PullsSection(
+    container: AppContainer,
+    onOpen: (ItemRef) -> Unit,
+    onOpenSettings: () -> Unit,
+) = PullsRoute(
+    viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter) },
+    onOpen,
+    onOpenSettings,
+)
+
+@Composable
+private fun IssuesSection(
+    container: AppContainer,
+    isWriting: Boolean,
+    onWrite: (Boolean) -> Unit,
+    onOpen: (ItemRef) -> Unit,
+    onOpenSettings: () -> Unit,
+) = IssuesRoute(
+    viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
+    viewModel { NewIssueViewModel(container.newIssueApi, container.peopleApi, HomeDraft(container.issueDraft)) },
+    isWriting,
+    onWrite,
+    onOpen,
+    onOpenSettings,
+)
+
+/** 未読の印を付けるため、ほかの一覧を見ている間も読む。どこから呼んでも、同じものを返す */
+@Composable
+private fun inboxViewModel(container: AppContainer) = viewModel { InboxViewModel(container.inboxApi) }
