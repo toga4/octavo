@@ -1,6 +1,9 @@
 package dev.clomie.octavo.feature.recheck
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.commit.PullHistoryApi
+import dev.clomie.octavo.core.commit.commitNode
+import dev.clomie.octavo.core.commit.commitsResponse
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -17,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.IOException
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,8 +30,6 @@ class RecheckViewModelTest : ViewModelTest() {
     private val ref = PullRequestRef("toga4", "octavo", 42)
     private val notes = savedFile(serializer<Notes>(), Notes())
     private val requests = mutableListOf<String>()
-    private var isOffline = false
-    private var isMine = true
     private var head = "head"
     private var commits = listOf("old", "middle", "head")
     private var blame = blameResponse(1..9 to "old", 2..2 to "middle")
@@ -40,21 +40,6 @@ class RecheckViewModelTest : ViewModelTest() {
             "old:gone.kt" to "x\ny\nz",
             "head:gone.kt" to "x\nz",
         )
-
-    /** 読み直しに失敗しても、前に読んだコミットを残す */
-    @Test
-    fun keepsCommitsWhenOffline() =
-        runTest {
-            val viewModel = viewModel()
-            viewModel.refresh(byUser = false)
-            val _ = viewModel.settled()
-
-            isOffline = true
-            viewModel.refresh(byUser = true)
-            val failed = viewModel.state.first { it.progress.error != null && !it.progress.isLoading }
-
-            assertEquals(listOf("head", "middle", "old"), failed.commits?.map { it.sha })
-        }
 
     @Test
     fun findsCommitThatChangedLine() =
@@ -113,20 +98,6 @@ class RecheckViewModelTest : ViewModelTest() {
             notes.update { it.add(ref.copy(number = 43), "old", "a.kt", handed.anchor, "ほかの PR") }
 
             assertEquals(listOf(handed), refreshed().notes)
-        }
-
-    /** ほかの人の PR へのコメントは、レビューとして送ったものなので、調べない */
-    @Test
-    fun ignoresNotesOnOthersPull() =
-        runTest {
-            val _ = hand("a.kt", 2, "b")
-            isMine = false
-
-            val state = refreshed()
-
-            assertEquals(false, state.isMine)
-            assertEquals(emptyMap(), state.traces)
-            assertEquals(emptyList(), requests)
         }
 
     /** 画面に戻っただけなら、先端のコミットが変わるまで調べ直さない */
@@ -210,12 +181,11 @@ class RecheckViewModelTest : ViewModelTest() {
         return viewModel.settled()
     }
 
-    private suspend fun RecheckViewModel.settled() = state.first { it.commits != null && it.progress == Progress() }
+    private suspend fun RecheckViewModel.settled() = state.first { it.headCommit != null && it.progress == Progress() }
 
     private suspend fun TestScope.viewModel(): RecheckViewModel {
         val (gitHub, _) =
             fakeRestGitHub { request, body ->
-                if (isOffline) throw IOException("接続できない")
                 val path = request.url.encodedPath.substringAfter("/contents/", "")
                 when {
                     "blame" in body -> {
@@ -227,7 +197,6 @@ class RecheckViewModelTest : ViewModelTest() {
                             commitsResponse(
                                 *commits.map { commitNode(it) }.toTypedArray(),
                                 head = head,
-                                isMine = isMine,
                             ),
                         )
                     }
@@ -239,6 +208,12 @@ class RecheckViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        return RecheckViewModel(ref, RecheckApi(gitHub), notes, UnconfinedTestDispatcher(testScheduler))
+        return RecheckViewModel(
+            ref,
+            PullHistoryApi(gitHub),
+            RecheckApi(gitHub),
+            notes,
+            UnconfinedTestDispatcher(testScheduler),
+        )
     }
 }

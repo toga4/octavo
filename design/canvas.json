@@ -79,7 +79,7 @@
    "y": 1400,
    "w": 412,
    "h": 915,
-   "title": "直した後の再確認",
+   "title": "自分のコメントの再確認",
    "is_interactive": true
   },
   "Scroll.dc.html": {
@@ -865,6 +865,14 @@
    "h": 915,
    "title": "通知をまとめて選ぶ",
    "is_interactive": true
+  },
+  "Commits.dc.html": {
+   "x": 4428,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "PR のコミット",
+   "is_interactive": true
   }
  },
  "order": [
@@ -879,6 +887,7 @@
   "Handoff.dc.html",
   "Review.dc.html",
   "Recheck.dc.html",
+  "Commits.dc.html",
   "Scroll.dc.html",
   "Light.dc.html",
   "Ci.dc.html",

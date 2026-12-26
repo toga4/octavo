@@ -12,7 +12,6 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.profile.ProfileTab
-import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
@@ -39,7 +38,7 @@ class RouteTest {
             Route.Talk(pull),
             Route.Review(pull, "head"),
             Route.Recheck(pull),
-            Route.Recheck(pull, RecheckTab.Notes),
+            Route.Commits(pull),
             Route.Commit(pull, "abc1234"),
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.History(CodePlace(run.repository, "main", "src")),
@@ -86,7 +85,7 @@ class RouteTest {
     @Test
     fun keepsStoredNames() {
         val names =
-            listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit") +
+            listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commits", "Commit") +
                 listOf(
                     "History",
                     "RepositoryCommit",

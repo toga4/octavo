@@ -24,6 +24,8 @@ import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.commit.commitNode
+import dev.clomie.octavo.core.commit.commitsResponse
 import dev.clomie.octavo.core.github.Credentials
 import dev.clomie.octavo.core.timeline.timelineResponse
 import dev.clomie.octavo.feature.inbox.threadNode
@@ -35,8 +37,6 @@ import dev.clomie.octavo.feature.issues.newIssueResponse
 import dev.clomie.octavo.feature.pull.MergeAnswer
 import dev.clomie.octavo.feature.pull.pullResponse
 import dev.clomie.octavo.feature.pull.reviewRule
-import dev.clomie.octavo.feature.recheck.commitNode
-import dev.clomie.octavo.feature.recheck.commitsResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray

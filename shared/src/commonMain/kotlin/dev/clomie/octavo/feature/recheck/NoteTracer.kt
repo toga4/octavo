@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.recheck
 
+import dev.clomie.octavo.core.commit.PullHistory
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note

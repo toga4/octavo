@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.recheck
 
-import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
@@ -10,10 +9,6 @@ data class RecheckUiState(
     val ref: PullRequestRef,
     /** PR の先端のコミット。まだ読んでいなければ null */
     val headCommit: String? = null,
-    /** 自分が作った PR。まだ読んでいなければ null */
-    val isMine: Boolean? = null,
-    /** 新しい順のコミット。まだ読んでいなければ null */
-    val commits: List<Commit>? = null,
     /** コピーしたコメント */
     val notes: List<Note> = emptyList(),
     /** コメントを付けた行がどう直ったか。まだ調べていないコメントは含まない */

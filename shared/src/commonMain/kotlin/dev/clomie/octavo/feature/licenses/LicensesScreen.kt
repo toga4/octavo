@@ -24,8 +24,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
@@ -48,10 +48,7 @@ fun LicensesScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack)
-            Text("ライセンス", style = OctavoTheme.type.heading)
-        }
+        NamedBar("ライセンス", onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
         SelectionContainer {
             LazyColumn(Modifier.fillMaxSize()) {
