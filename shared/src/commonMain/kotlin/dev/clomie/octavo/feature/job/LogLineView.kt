@@ -151,8 +151,8 @@ private fun LogLine.color(colors: OctavoColors): Color =
     when (kind) {
         LogLine.Kind.Error -> colors.removed
         LogLine.Kind.Warning -> colors.warning
-        LogLine.Kind.Notice, LogLine.Kind.Group, LogLine.Kind.Command, LogLine.Kind.ToolCommand -> colors.keyword
-        LogLine.Kind.Debug -> colors.type
+        LogLine.Kind.Notice, LogLine.Kind.Group, LogLine.Kind.Command, LogLine.Kind.ToolCommand -> colors.accent
+        LogLine.Kind.Debug -> colors.done
         LogLine.Kind.Plain -> if (isCause) colors.removed else colors.text
     }
 
@@ -188,8 +188,8 @@ private fun AnsiColor.of(colors: OctavoColors): Color =
         AnsiColor.Red -> colors.removed
         AnsiColor.Green -> colors.added
         AnsiColor.Yellow -> colors.warning
-        AnsiColor.Blue, AnsiColor.Cyan -> colors.keyword
-        AnsiColor.Magenta -> colors.type
+        AnsiColor.Blue, AnsiColor.Cyan -> colors.accent
+        AnsiColor.Magenta -> colors.done
         AnsiColor.Black -> colors.subtle
         AnsiColor.White -> colors.text
     }

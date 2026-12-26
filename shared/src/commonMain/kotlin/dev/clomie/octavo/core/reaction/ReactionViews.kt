@@ -73,8 +73,8 @@ private fun ReactionChip(
         modifier =
             Modifier
                 .clip(CircleShape)
-                .background(if (reaction.isMine) colors.keyword.copy(alpha = MINE_ALPHA) else Color.Transparent)
-                .border(1.dp, if (reaction.isMine) colors.keyword else colors.line, CircleShape)
+                .background(if (reaction.isMine) colors.accent.copy(alpha = MINE_ALPHA) else Color.Transparent)
+                .border(1.dp, if (reaction.isMine) colors.accent else colors.line, CircleShape)
                 .toggleable(reaction.isMine, enabled = enabled, onValueChange = onChange)
                 .heightIn(min = ChipHeight)
                 .padding(horizontal = 9.dp),
@@ -83,7 +83,7 @@ private fun ReactionChip(
         Text(
             "${reaction.count}",
             style = OctavoTheme.type.label.copy(fontSize = 11.5.sp),
-            color = if (reaction.isMine) colors.keyword else colors.subtle,
+            color = if (reaction.isMine) colors.accent else colors.subtle,
         )
     }
 }
@@ -121,7 +121,7 @@ private fun ReactionButton(
                                 .clip(CircleShape)
                                 .background(
                                     if (isMine) {
-                                        OctavoTheme.colors.keyword.copy(alpha = MINE_ALPHA)
+                                        OctavoTheme.colors.accent.copy(alpha = MINE_ALPHA)
                                     } else {
                                         Color.Transparent
                                     },

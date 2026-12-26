@@ -9,7 +9,7 @@ class SyntaxTest {
     @Test
     fun marksKeywordsTypesAndComments() {
         assertEquals(
-            listOf("K:internal", "K:fun", "T:Row", "T:Modifier", "C:// 行"),
+            listOf("K:internal", "K:fun", "F:load", "T:Row", "T:Modifier", "C:// 行"),
             marks("a.kt", "internal fun load() = Row(Modifier.fill) // 行"),
         )
         assertEquals(listOf("T:@Composable"), marks("a.kt", "@Composable"))
@@ -17,9 +17,35 @@ class SyntaxTest {
 
     @Test
     fun ignoresWordsInStrings() {
-        assertEquals(listOf("K:val"), marks("a.kt", """val a = "return // Text \" null" """))
+        val quoted = """"return // Text \" null""""
+        assertEquals(listOf("K:val", "S:$quoted"), marks("a.kt", "val a = $quoted "))
         assertEquals(listOf("C:// don't return"), marks("a.go", "// don't return"))
-        assertEquals(listOf("K:return"), marks("a.md.go", "it's return"))
+    }
+
+    /** 英文のアポストロフィを、文字列の始まりとして読まない */
+    @Test
+    fun readsApostropheAsPartOfWord() {
+        assertEquals(listOf("K:return"), marks("a.go", "it's return isn't"))
+        assertEquals(listOf("K:return", "S:'a'"), marks("a.py", "return f'a'"))
+    }
+
+    @Test
+    fun marksNumbers() {
+        assertEquals(listOf("N:0xFF", "N:1.5f", "N:1", "N:9"), marks("a.kt", "a1 + 0xFF + 1.5f + 1..9"))
+        assertEquals(listOf("N:12", "K:true"), marks("a.yaml", "size: 12 # on".substringBefore(" #") + " true"))
+    }
+
+    /** 文章の括弧と数を、コードとして読まない */
+    @Test
+    fun marksOnlyCommentsInMarkdown() {
+        assertEquals(listOf("C:<!-- a -->"), marks("a.md", """名前(例) は "b" の 12 個 <!-- a -->"""))
+        assertEquals(listOf("""S:"x""""), marks("a.html", """<a href="x">y (12)</a>"""))
+    }
+
+    @Test
+    fun marksCallsOfKeywordlessNames() {
+        assertEquals(listOf("K:if", "F:load"), marks("a.go", "if (a) load(b)"))
+        assertEquals(listOf("F:build"), marks("a.sh", "build() {"))
     }
 
     @Test
@@ -28,7 +54,10 @@ class SyntaxTest {
             listOf("K:var", "C:/* a", "C: * return", "C: */", "K:return"),
             marks("a.go", "var x /* a", " * return", " */ return"),
         )
-        assertEquals(listOf("K:const", "K:return"), marks("a.ts", "const a = `return", "return` + b", "return"))
+        assertEquals(
+            listOf("K:const", "S:`return", "S:return`", "K:return"),
+            marks("a.ts", "const a = `return", "return` + b", "return"),
+        )
     }
 
     @Test

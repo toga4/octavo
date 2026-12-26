@@ -45,9 +45,9 @@ private val MarkdownBlock.Alert.Kind.glyph: Glyph
 
 private fun MarkdownBlock.Alert.Kind.color(colors: OctavoColors): Color =
     when (this) {
-        MarkdownBlock.Alert.Kind.Note -> colors.keyword
+        MarkdownBlock.Alert.Kind.Note -> colors.accent
         MarkdownBlock.Alert.Kind.Tip -> colors.added
-        MarkdownBlock.Alert.Kind.Important -> colors.type
+        MarkdownBlock.Alert.Kind.Important -> colors.done
         MarkdownBlock.Alert.Kind.Warning -> colors.warning
         MarkdownBlock.Alert.Kind.Caution -> colors.removed
     }

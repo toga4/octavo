@@ -53,7 +53,7 @@ fun CodeLine(
         remember(row, limit, isSelected, colors) {
             row.code.toAnnotatedString(
                 if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
-                colors,
+                colors.syntax,
                 row.emphasis.takeUnless { isSelected }.orEmpty(),
                 if (kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis,
             )

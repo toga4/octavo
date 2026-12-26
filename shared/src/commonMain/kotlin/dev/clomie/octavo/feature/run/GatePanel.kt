@@ -116,7 +116,7 @@ private fun GateRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = toggle.fillMaxWidth(),
     ) {
-        GlyphIcon(Glyph.Clock, null, size = 15.dp, tint = colors.keyword, strokeWidth = 2.4f)
+        GlyphIcon(Glyph.Clock, null, size = 15.dp, tint = colors.accent, strokeWidth = 2.4f)
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(gate.environment) }

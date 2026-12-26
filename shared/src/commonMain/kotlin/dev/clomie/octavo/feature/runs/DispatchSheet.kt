@@ -10,12 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.BottomSheet
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -45,7 +41,6 @@ import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
 
 /** ワークフローを手動で実行する画面。下から開く。[file] は、初めに選ぶワークフローのファイルの名前 */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DispatchSheet(
     state: DispatchUiState,
@@ -55,14 +50,7 @@ internal fun DispatchSheet(
 ) {
     val currentOnPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(Unit) { currentOnPerform(DispatchAction.Open(file)) }
-    ModalBottomSheet(
-        onDismissRequest = onClose,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
-        containerColor = OctavoTheme.colors.raised,
-        contentColor = OctavoTheme.colors.text,
-        dragHandle = null,
-    ) { DispatchPanel(state, onPerform, onClose) }
+    BottomSheet(onClose) { DispatchPanel(state, onPerform, onClose) }
 }
 
 @Composable

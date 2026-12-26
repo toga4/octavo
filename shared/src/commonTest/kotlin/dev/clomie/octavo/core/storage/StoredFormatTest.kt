@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.storage
 
+import dev.clomie.octavo.core.design.CodeTheme
+import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -116,6 +118,21 @@ class StoredFormatTest {
                 DisplaySettings(logDisplay = scrolled, fileDisplay = scrolled, showsJobGraph = true),
                 withLog,
             )
+        }
+
+    /** 配色を減らした版と、前の版に戻したときは、知らない名前だけを初めの値にし、ほかの設定を残す */
+    @Test
+    fun readsCodeThemes() =
+        runTest {
+            val settings =
+                read(
+                    "display.json",
+                    serializer<DisplaySettings>(),
+                    """{"codeSize":13,"codeThemes":{"dark":"TokyoNight","light":"Unknown"}}""",
+                    default = DisplaySettings(),
+                )
+
+            assertEquals(DisplaySettings(codeSize = 13, codeThemes = CodeThemes(CodeTheme.TokyoNight)), settings)
         }
 
     @Test

@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import dev.clomie.octavo.core.design.OctavoColors
+import dev.clomie.octavo.core.design.SyntaxColors
 import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.color
@@ -35,7 +35,7 @@ data class SourceLine(
      */
     fun toAnnotatedString(
         columns: Int?,
-        colors: OctavoColors,
+        colors: SyntaxColors,
         emphasis: List<IntRange> = emptyList(),
         emphasisColor: Color = Color.Unspecified,
     ): AnnotatedString {

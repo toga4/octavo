@@ -11,6 +11,9 @@ import androidx.compose.ui.graphics.Color
  * [added] と [removed] は差分の色と、成功・失敗の色を兼ねる。
  * [faint] は、終わったものの題名のように、読めればよい文字に使う。[subtle] では [text] と見分けにくい所で使い、背景とのコントラスト比は 4.5 を保つ。
  * [warning] は本文の警告の囲みに使う。黄色は [mark] だけに使うため、橙にする。
+ * [accent] はリンクと、知らせたいものの印に使う。
+ * [done] はマージした PR や閉じた Issue のように、終わったものに使う。
+ * [syntax] はコードの構文の色で、利用者が選んだ [CodeTheme] で変わる。
  */
 @Immutable
 data class OctavoColors(
@@ -32,9 +35,9 @@ data class OctavoColors(
     val removedBackground: Color,
     val removedEmphasis: Color,
     val warning: Color,
-    val keyword: Color,
-    val type: Color,
-    val comment: Color,
+    val accent: Color,
+    val done: Color,
+    val syntax: SyntaxColors,
 )
 
 internal val DarkOctavoColors =
@@ -57,9 +60,9 @@ internal val DarkOctavoColors =
         removedBackground = Color(0xFF43202A),
         removedEmphasis = Color(0xFF7D3344),
         warning = Color(0xFFE5A25A),
-        keyword = Color(0xFF9DBBFF),
-        type = Color(0xFFCDB8F7),
-        comment = Color(0xFFA0AFBD),
+        accent = Color(0xFF9DBBFF),
+        done = Color(0xFFCDB8F7),
+        syntax = DarkSyntaxColors,
     )
 
 internal val LightOctavoColors =
@@ -82,9 +85,9 @@ internal val LightOctavoColors =
         removedBackground = Color(0xFFFCE3E5),
         removedEmphasis = Color(0xFFF4B4BB),
         warning = Color(0xFF8F5200),
-        keyword = Color(0xFF2347B5),
-        type = Color(0xFF6637AD),
-        comment = Color(0xFF54636F),
+        accent = Color(0xFF2347B5),
+        done = Color(0xFF6637AD),
+        syntax = LightSyntaxColors,
     )
 
 internal val LocalOctavoColors = staticCompositionLocalOf { DarkOctavoColors }

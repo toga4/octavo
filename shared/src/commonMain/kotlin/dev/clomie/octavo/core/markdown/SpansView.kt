@@ -168,7 +168,7 @@ private fun MarkdownStyle.toSpanStyle(
         )
     val style =
         SpanStyle(
-            color = syntax?.color(colors) ?: if (url != null) colors.keyword else Color.Unspecified,
+            color = syntax?.color(colors.syntax) ?: if (url != null) colors.accent else Color.Unspecified,
             fontWeight = FontWeight.SemiBold.takeIf { isBold },
             fontStyle = FontStyle.Italic.takeIf { isItalic },
             textDecoration = if (decorations.isEmpty()) null else TextDecoration.combine(decorations),

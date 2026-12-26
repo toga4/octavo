@@ -34,7 +34,8 @@ fun App(
                 override fun openUri(uri: String) = container.openUrl(uri)
             }
         }
-    OctavoTheme {
+    val display by container.displaySettings.state.collectAsStateWithLifecycle()
+    OctavoTheme(codeThemes = display.codeThemes) {
         Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
             when (val current = session) {
                 Session.State.Restoring -> {}

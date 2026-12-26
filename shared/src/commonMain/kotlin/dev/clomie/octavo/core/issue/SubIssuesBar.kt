@@ -21,6 +21,6 @@ fun SubIssuesBar(
 ) {
     val colors = OctavoTheme.colors
     Box(modifier.height(thickness).clip(CircleShape).background(colors.raised)) {
-        Box(Modifier.fillMaxWidth(closed / total.toFloat()).height(thickness).background(colors.type))
+        Box(Modifier.fillMaxWidth(closed / total.toFloat()).height(thickness).background(colors.done))
     }
 }

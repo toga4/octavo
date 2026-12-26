@@ -1,5 +1,9 @@
 package dev.clomie.octavo.core.diff
 
+import dev.clomie.octavo.core.diff.SyntaxSpan.Kind.Function
+import dev.clomie.octavo.core.diff.SyntaxSpan.Kind.Number
+import dev.clomie.octavo.core.diff.SyntaxSpan.Kind.Type
+
 private val CComment = "/*" to "*/"
 
 private fun words(vararg lines: String) = lines.flatMap { it.split(' ') }.toSet()
@@ -132,11 +136,11 @@ private val Shell =
                 "readonly return set shift then trap unset until while",
             ),
         lineComments = listOf("#"),
-        highlightsTypes = false,
+        plain = setOf(Type),
     )
 
 private val Yaml =
-    Syntax(keywords = words("false no null off on true yes"), lineComments = listOf("#"), highlightsTypes = false)
+    Syntax(keywords = words("false no null off on true yes"), lineComments = listOf("#"), plain = setOf(Type, Function))
 
 private val Hcl =
     Syntax(
@@ -147,7 +151,7 @@ private val Hcl =
             ),
         lineComments = listOf("#", "//"),
         blockComment = CComment,
-        highlightsTypes = false,
+        plain = setOf(Type),
     )
 
 private val Sql =
@@ -162,7 +166,7 @@ private val Sql =
             ),
         lineComments = listOf("--", "#"),
         blockComment = CComment,
-        highlightsTypes = false,
+        plain = setOf(Type),
         ignoresCase = true,
     )
 
@@ -189,17 +193,33 @@ private val Protobuf =
     )
 
 private val Css =
-    Syntax(keywords = emptySet(), lineComments = emptyList(), blockComment = CComment, highlightsTypes = false)
+    Syntax(keywords = emptySet(), lineComments = emptyList(), blockComment = CComment, plain = setOf(Type))
 
 private val Markup =
-    Syntax(keywords = emptySet(), lineComments = emptyList(), blockComment = "<!--" to "-->", highlightsTypes = false)
+    Syntax(
+        keywords = emptySet(),
+        lineComments = emptyList(),
+        blockComment = "<!--" to "-->",
+        quotes = listOf("\""),
+        plain = setOf(Type, Function, Number),
+    )
+
+/** 文章なので、コメントだけを見分ける */
+private val Markdown =
+    Syntax(
+        keywords = emptySet(),
+        lineComments = emptyList(),
+        blockComment = "<!--" to "-->",
+        quotes = emptyList(),
+        plain = setOf(Type, Function, Number),
+    )
 
 private val Json =
     Syntax(
         keywords = words("false null true"),
         lineComments = listOf("//"),
         blockComment = CComment,
-        highlightsTypes = false,
+        plain = setOf(Type, Function),
     )
 
 internal val SyntaxByExtension: Map<String, Syntax> =
@@ -220,7 +240,8 @@ internal val SyntaxByExtension: Map<String, Syntax> =
         GraphQl to "graphql graphqls gql",
         Protobuf to "proto",
         Css to "css scss sass less",
-        Markup to "html htm xml svg md mdx",
+        Markup to "html htm xml svg",
+        Markdown to "md mdx",
         Json to "json jsonc json5",
     ).flatMap { (syntax, extensions) -> extensions.split(' ').map { it to syntax } }.toMap()
 

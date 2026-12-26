@@ -24,7 +24,7 @@ private fun IssueStatus.Stage.color(colors: OctavoColors): Color =
     when (this) {
         IssueStatus.Stage.Draft, IssueStatus.Stage.Dropped, IssueStatus.Stage.Duplicate -> colors.subtle
 
-        IssueStatus.Stage.Completed -> colors.type
+        IssueStatus.Stage.Completed -> colors.done
 
         IssueStatus.Stage.Backlog,
         IssueStatus.Stage.Planned,

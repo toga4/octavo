@@ -78,7 +78,7 @@ fun <T> SectionBar(
                                 Modifier
                                     .offset(x = 11.dp, y = (-9).dp)
                                     .size(8.dp)
-                                    .background(colors.keyword, CircleShape)
+                                    .background(colors.accent, CircleShape)
                                     .semantics { contentDescription = "未読がある" },
                             )
                         }

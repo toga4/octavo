@@ -135,6 +135,24 @@ class MarkdownReaderTest {
             ),
         )
 
+    /** 差分と同じ区分にする。GitHub は、型と変数、数と演算子に同じ名前を付ける */
+    @Test
+    fun readsSyntaxOfCode() {
+        val html =
+            """<span class="pl-k">fun</span> <span class="pl-en">width</span>(<span class="pl-smi">row</span>: """ +
+                """<span class="pl-smi">Row</span>, <span class="pl-c1">Int</span>) <span class="pl-c1">+</span> """ +
+                """<span class="pl-c1">12</span> <span class="pl-s"><span class="pl-pds">"</span>a</span>"""
+
+        val code = readMarkdown("<pre>$html</pre>").filterIsInstance<MarkdownBlock.Code>().single()
+
+        val kinds =
+            code.lines
+                .single()
+                .text
+                .mapNotNull { span -> span.style.syntax?.let { "$it ${span.text}" } }
+        assertEquals(listOf("Keyword fun", "Function width", "Type Row", "Type Int", "Number 12", "String \"a"), kinds)
+    }
+
     @Test
     fun readsAlertAndDetails() =
         assertEquals(

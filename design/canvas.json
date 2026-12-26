@@ -793,6 +793,14 @@
    "h": 915,
    "title": "行ごとの最後に変えたコミット",
    "is_interactive": true
+  },
+  "SettingsThemes.dc.html": {
+   "x": 1476,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "コードの配色を選ぶ",
+   "is_interactive": true
   }
  },
  "order": [
@@ -885,6 +893,7 @@
   "Settings.dc.html",
   "Licenses.dc.html",
   "LoginScopes.dc.html",
+  "SettingsThemes.dc.html",
   "History.dc.html",
   "FileBlame.dc.html"
  ],
