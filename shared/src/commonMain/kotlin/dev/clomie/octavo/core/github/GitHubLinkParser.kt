@@ -26,8 +26,10 @@ private fun parseIssue(url: String): GitHubLink? {
 }
 
 private fun parseCommit(url: String): GitHubLink? {
-    val (owner, repo, sha) = CommitUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.RepositoryCommit(RepositoryRef(owner, repo), sha)
+    val (owner, repo, sha, page) = CommitUrl.matchEntire(url)?.destructured ?: return null
+    val repository = RepositoryRef(owner, repo)
+    if (page.isNotEmpty()) return GitHubLink.CommitChecks(repository, sha)
+    return GitHubLink.RepositoryCommit(repository, sha)
 }
 
 private fun parseRun(url: String): GitHubLink? {
@@ -92,7 +94,7 @@ private val IssueUrl =
 /** ブランチの名前でも開ける URL だが、名前と番号を見分けられるように、番号だけを受け取る */
 private val CommitUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/commit/([0-9a-f]{7,40})/?(?:[?#].*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/commit/([0-9a-f]{7,40})(/checks)?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

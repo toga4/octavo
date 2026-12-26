@@ -72,6 +72,15 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsChecksOfCommit() {
+        listOf(
+            "https://github.com/toga4/octavo.app/commit/abc1234/checks",
+            "https://github.com/toga4/octavo.app/commit/abc1234/checks/",
+            "https://github.com/toga4/octavo.app/commit/abc1234/checks?check_suite_id=1",
+        ).forEach { assertEquals(GitHubLink.CommitChecks(pull.ref.repository, "abc1234"), GitHubLink.find(it), it) }
+    }
+
+    @Test
     fun findsHistory() {
         val octavo = CodePlace(RepositoryRef("toga4", "octavo"))
         listOf(
