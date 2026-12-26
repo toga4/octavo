@@ -42,7 +42,7 @@ fun ChecksLine(
                 .heightIn(min = 35.dp)
                 .semantics(mergeDescendants = true) {},
     ) {
-        FactLabel(Glyph.Passed, "CI", showsName = true, tint = tint)
+        FactLabel(Glyph.Passed, "Checks", showsName = true, tint = tint)
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             checks.failed.take(MAX_FAILED).forEach { name ->
                 IconAndText(
