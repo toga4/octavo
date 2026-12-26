@@ -97,18 +97,30 @@ private fun AnnotatedString.Builder.append(
 ) {
     val style = span.style.toSpanStyle(colors, code)
     val url = span.style.url
-    when {
-        span.image?.isInline == true -> appendInlineContent(span.image.url, span.text)
+    val content: AnnotatedString.Builder.() -> Unit = {
+        when {
+            span.image?.isInline == true -> {
+                appendInlineContent(span.image.url, span.text)
+            }
 
-        span.formula != null && formulas[span.formula] != null -> appendInlineContent(span.formula.inlineId, span.text)
+            span.formula != null && formulas[span.formula] != null -> {
+                appendInlineContent(
+                    span.formula.inlineId,
+                    span.text,
+                )
+            }
 
-        // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
-        span.formula != null -> withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
+            // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
+            span.formula != null -> {
+                withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
+            }
 
-        url != null -> withLink(LinkAnnotation.Url(url)) { withStyle(style) { append(span.text) } }
-
-        else -> withStyle(style) { append(span.text) }
+            else -> {
+                withStyle(style) { append(span.text) }
+            }
+        }
     }
+    if (url == null) content() else withLink(LinkAnnotation.Url(url), content)
 }
 
 /** 絵文字などの、文字と同じ行に置く画像 */
