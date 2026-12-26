@@ -78,6 +78,13 @@ class SyntaxTest {
         assertNull(Syntax.of("LICENSE"))
     }
 
+    /** 検索で、同じ言語のファイルに絞るために使う */
+    @Test
+    fun knowsExtensions() {
+        assertEquals(listOf("kt", "kts", "gradle"), Syntax.of("a.kts")?.extensions)
+        assertEquals(listOf("go"), Syntax.of("go.mod")?.extensions)
+    }
+
     private fun marks(
         path: String,
         vararg lines: String,

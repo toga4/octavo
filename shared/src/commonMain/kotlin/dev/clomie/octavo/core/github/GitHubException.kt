@@ -18,6 +18,9 @@ sealed class GitHubException(
         message: String,
     ) : GitHubException(message)
 
+    /** 決まった時間に使える回数を使い切った。コード検索は、1 分に数回しか使えない */
+    class TooManyRequests : GitHubException("GitHub に問い合わせられる回数を使い切った。少し空けてやり直す")
+
     /** GitHub が、成功した応答の中でエラーを返した。[message] は GitHub が返した文をそのまま持つ */
     open class Refused(
         message: String,
@@ -36,7 +39,12 @@ sealed class GitHubException(
 
     /** 時間を空ければ成功し得る失敗かどうか */
     val isTemporary: Boolean
-        get() = this is Offline || (this is BadStatus && (status == TOO_MANY_REQUESTS || status >= SERVER_ERROR))
+        get() =
+            when (this) {
+                is Offline, is TooManyRequests -> true
+                is BadStatus -> status == TOO_MANY_REQUESTS || status >= SERVER_ERROR
+                else -> false
+            }
 
     private companion object {
         const val TOO_MANY_REQUESTS = 429

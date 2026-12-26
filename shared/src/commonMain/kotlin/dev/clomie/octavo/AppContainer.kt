@@ -32,6 +32,7 @@ import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.file.BlameApi
 import dev.clomie.octavo.feature.file.FileApi
+import dev.clomie.octavo.feature.file.UsageApi
 import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
@@ -101,6 +102,7 @@ class AppContainer(
     val codeApi = CodeApi(gitHub)
     val fileApi = FileApi(gitHub)
     val blameApi = BlameApi(gitHub)
+    val usageApi = UsageApi(gitHub)
     val historyApi = HistoryApi(gitHub)
     val documentApi = DocumentApi(gitHub)
     val refApi = RefApi(gitHub)

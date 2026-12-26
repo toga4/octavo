@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileViewModelTest : ViewModelTest() {
@@ -33,6 +34,9 @@ class FileViewModelTest : ViewModelTest() {
     /** 内容を読んだコミットの ID */
     private val askedCommits = mutableListOf<String>()
     private var isInParent = true
+
+    /** コード検索を使った回数 */
+    private var searches = 0
 
     /** 送った REST の要求の、読む形 */
     private val rest = mutableListOf<String>()
@@ -250,9 +254,9 @@ class FileViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             val place = CodePlace(octavo, "b20", "src/a.kt")
-            assertEquals(FileStart(place, "b20", isBlame = true, line = 3), viewModel.state.value.before)
-            viewModel.perform(FileAction.BeforeOpened)
-            assertNull(viewModel.state.value.before)
+            assertEquals(FileStart(place, "b20", isBlame = true, line = 3), viewModel.state.value.next)
+            viewModel.perform(FileAction.NextOpened)
+            assertNull(viewModel.state.value.next)
         }
 
     /** ファイルを作ったコミットでは、押した後に理由を見せ、もう一度押せないようにする */
@@ -277,8 +281,64 @@ class FileViewModelTest : ViewModelTest() {
 
             val state = viewModel.state.value
             assertEquals("このコミットより前に、このファイルは無い", state.progress.error)
-            assertNull(state.before)
+            assertNull(state.next)
             assertNull(state.commits.getValue("C_a1").parent)
+        }
+
+    /** 同じファイルの行はすぐに見せ、ほかのファイルの行は、見つけてから足す。同じ名前は、探し直さない */
+    @Test
+    fun findsUsages() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+
+            viewModel.perform(FileAction.FindUsages("b", number = 1))
+            val first = assertNotNull(viewModel.state.value.usages)
+            assertTrue(first.isSearching)
+            assertEquals(listOf("src/a.kt"), first.found.map { it.path })
+            advanceUntilIdle()
+
+            val found = assertNotNull(viewModel.state.value.usages)
+            assertEquals(false, found.isSearching)
+            assertEquals(listOf("src/b.kt"), found.definitions.map { it.path })
+            assertEquals(1, searches)
+            viewModel.perform(FileAction.CloseUsages)
+            assertNull(viewModel.state.value.name)
+            viewModel.perform(FileAction.FindUsages("b", number = 1))
+            advanceUntilIdle()
+            assertEquals(found, viewModel.state.value.usages)
+            assertEquals(1, searches)
+        }
+
+    /** 別のファイルも、見ているコミットの時点で開く */
+    @Test
+    fun opensUsage() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.FindUsages("b", number = 1))
+            advanceUntilIdle()
+            val definition = assertNotNull(viewModel.state.value.usages).definitions.single()
+
+            viewModel.perform(FileAction.OpenUsage(definition))
+
+            val state = viewModel.state.value
+            val place = CodePlace(octavo, "main", "src/b.kt")
+            assertEquals(FileStart(place, state.file?.commit, line = 1, name = "b"), state.next)
+            // 戻ったときに、一覧の続きを見られる
+            assertNotNull(state.usages)
+        }
+
+    /** 行を選んだら、一覧を閉じ、途中の検索もやめる */
+    @Test
+    fun closesUsagesBySelectingLine() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.FindUsages("b", number = 1))
+
+            viewModel.perform(FileAction.SelectLine(2))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.usages)
+            assertEquals(LineRange(2), viewModel.state.value.selection)
         }
 
     /** 長い行の見せ方は、次に開くファイルでも使う */
@@ -305,6 +365,11 @@ class FileViewModelTest : ViewModelTest() {
         val (gitHub, _) =
             fakeRestGitHub { request, body ->
                 blameAnswer(body)?.let { return@fakeRestGitHub respond(it) }
+                if (request.url.encodedPath == "/search/code") {
+                    searches++
+                    return@fakeRestGitHub respond(usageSearchResponse("src/a.kt", "src/b.kt"))
+                }
+                if ("file0" in body) return@fakeRestGitHub respond(usageFilesResponse(""""fun b() = 1""""))
                 if (request.url.encodedPath != "/graphql") {
                     val accept = request.headers["Accept"].orEmpty()
                     rest += accept
@@ -321,6 +386,7 @@ class FileViewModelTest : ViewModelTest() {
                 FileStart(CodePlace(octavo, "main", path), lines = lines),
                 FileApi(gitHub, clock),
                 BlameApi(gitHub),
+                UsageApi(gitHub, clock),
                 DocumentApi(gitHub, clock),
                 settings,
             )

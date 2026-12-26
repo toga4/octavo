@@ -39,6 +39,18 @@ class FileScreens {
             ),
         )
 
+    /** 名前を押して、定義と参照元を探した */
+    @Test
+    fun usages() = render("file-usages", withUsages)
+
+    @Test
+    fun usagesLight() =
+        render(
+            "file-usages-light",
+            withUsages.copy(usages = withUsages.usages?.copy(found = emptyList(), isSearching = true)),
+            darkTheme = false,
+        )
+
     @Test
     fun blame() = render("file-blame", blamed)
 
@@ -117,6 +129,23 @@ class FileScreens {
             now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }
+
+    private val withUsages: FileUiState
+        get() {
+            val path = "shared/src/LineWrap.kt"
+            val state = shown(path, CODE)
+            val others =
+                listOf(
+                    "shared/src/SourceLine.kt" to "        maxOf { it.shownText().columns() }",
+                    "shared/src/SourceLineTest.kt" to "        assertEquals(4, \"全角\".columns())",
+                )
+            val found =
+                findUsages(path, checkNotNull(state.file?.code).lines, "columns") +
+                    others.flatMap { (path, line) ->
+                        findUsages(path, SourceLine.readAll(path, List(41) { "" } + line), "columns")
+                    }
+            return state.copy(name = "columns", usages = Usages("columns", number = 13, found))
+        }
 
     private val blamed: FileUiState
         get() {

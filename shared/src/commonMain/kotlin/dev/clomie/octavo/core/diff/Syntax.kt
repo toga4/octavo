@@ -24,7 +24,25 @@ class Syntax internal constructor(
     /** 見分けられないため、地の文と同じ色で見せる区分 */
     private val plain: Set<SyntaxSpan.Kind> = emptySet(),
     private val ignoresCase: Boolean = false,
+    /** 名前を定義する書き方。無ければ、名前から定義を探せない */
+    private val definitions: List<DefinitionRule> = emptyList(),
 ) {
+    /** 名前から、定義と参照元を探せる */
+    val hasDefinitions: Boolean get() = definitions.isNotEmpty()
+
+    /** この言語のファイルの拡張子 */
+    val extensions: List<String> by lazy { SyntaxByExtension.filterValues { it === this }.keys.toList() }
+
+    /** [line] の [name] の位置で、名前を定義している */
+    fun isDefinition(
+        line: String,
+        name: IntRange,
+    ): Boolean {
+        val before = line.substring(0, name.first)
+        val after = line.substring(name.last + 1)
+        return definitions.any { it.matches(before, after) }
+    }
+
     /** [lines] を続いたコードとして読み、行ごとの範囲を返す */
     fun highlight(lines: List<String>): List<List<SyntaxSpan>> {
         var open: Open? = null
@@ -179,7 +197,7 @@ class Syntax internal constructor(
     }
 }
 
-private fun Char.isWordStart() = isLetter() || this == '_' || this == '@'
+internal fun Char.isWordStart() = isLetter() || this == '_' || this == '@'
 
 private fun Char.isWordPart() = isLetterOrDigit() || this == '_'
 
@@ -194,7 +212,7 @@ private fun String.endOfNumber(start: Int): Int {
     return if (hasFraction) endOfWord(end + 1) else end
 }
 
-private fun String.endOfWord(start: Int): Int {
+internal fun String.endOfWord(start: Int): Int {
     var end = start + 1
     while (end < length && this[end].isWordPart()) end++
     return end

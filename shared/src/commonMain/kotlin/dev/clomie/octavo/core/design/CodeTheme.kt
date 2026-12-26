@@ -1,7 +1,8 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.isUnspecified
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import kotlinx.serialization.Serializable
@@ -157,7 +158,14 @@ enum class CodeTheme(
      */
     fun on(colors: OctavoColors): SyntaxColors {
         val chosen = if (colors.isDark) dark else light ?: LightSyntaxColors
-        return chosen.map { it.readableOn(colors) }
+        return SyntaxColors(
+            chosen.keyword.readableOn(colors),
+            chosen.type.readableOn(colors, isName = true),
+            chosen.comment.readableOn(colors),
+            chosen.function.readableOn(colors, isName = true),
+            chosen.string.readableOn(colors),
+            chosen.number.readableOn(colors),
+        )
     }
 
     companion object {
@@ -189,30 +197,27 @@ internal fun contrast(
     return (light + LUMINANCE_OFFSET) / (dark + LUMINANCE_OFFSET)
 }
 
-/** コードを描くどの背景の上でも、文字として読める */
-internal fun Color.isReadableOn(colors: OctavoColors): Boolean {
+/** コードを描くどの背景の上でも、文字として読める。[isName] なら、押した名前に付ける背景の上でも読める */
+internal fun Color.isReadableOn(
+    colors: OctavoColors,
+    isName: Boolean = false,
+): Boolean {
     val lines = with(colors) { listOf(background, surface, addedBackground, removedBackground, markBackground) }
+    val names = if (isName) listOf(colors.nameBackground.compositeOver(colors.background)) else emptyList()
     // 行の中で変わった部分の背景は、変わっていない部分の背景より文字の色に近い
     val emphasis = listOf(colors.addedEmphasis, colors.removedEmphasis)
-    return lines.all { contrast(this, it) >= LINE_CONTRAST } && emphasis.all { contrast(this, it) >= EMPHASIS_CONTRAST }
+    return (lines + names).all { contrast(this, it) >= LINE_CONTRAST } &&
+        emphasis.all { contrast(this, it) >= EMPHASIS_CONTRAST }
 }
 
-/** 読めるようになるまで、暗い画面では白へ、明るい画面では黒へ少しずつ近づける */
-private fun Color.readableOn(colors: OctavoColors): Color {
+/** 読めるようになるまで、暗い画面では白へ、明るい画面では黒へ少しずつ近づける。色を決めていなければ、そのまま返す */
+private fun Color.readableOn(
+    colors: OctavoColors,
+    isName: Boolean = false,
+): Color {
+    if (isUnspecified) return this
     val end = if (colors.isDark) Color.White else Color.Black
-    return (0..STEPS).map { lerp(this, end, it.toFloat() / STEPS) }.first { it.isReadableOn(colors) }
-}
-
-private fun SyntaxColors.map(change: (Color) -> Color): SyntaxColors {
-    fun changed(color: Color) = if (color.isSpecified) change(color) else color
-    return SyntaxColors(
-        changed(keyword),
-        changed(type),
-        changed(comment),
-        changed(function),
-        changed(string),
-        changed(number),
-    )
+    return (0..STEPS).map { lerp(this, end, it.toFloat() / STEPS) }.first { it.isReadableOn(colors, isName) }
 }
 
 private const val LUMINANCE_OFFSET = 0.05f

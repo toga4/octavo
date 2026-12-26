@@ -15,8 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
@@ -95,6 +97,7 @@ private fun CodeLines(
     val sideways = remember { HorizontalOffset() }
     ShownEffect(lines) { keys -> onPerform(FileAction.ShowLines(keys.map { it.toInt() + 1 })) }
     ShowTarget(state.target, lines, onShow = { onPerform(FileAction.TargetShown) })
+    KeepInView(state.usages?.number, lines)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val offset = sideways.takeIf { state.display.fileDisplay == LineDisplay.Scroll }
         val layout =
@@ -112,7 +115,15 @@ private fun CodeLines(
                     val line = code.lines[index]
                     val number = index + 1
                     val text =
-                        remember(line, layout.columns, colors) { line.toAnnotatedString(layout.columns, colors.syntax) }
+                        remember(line, layout.columns, colors, state.name) {
+                            line.toAnnotatedString(
+                                layout.columns,
+                                colors.syntax,
+                                state.name?.let(line::occurrences).orEmpty(),
+                                colors.nameBackground,
+                                marksNames = code.hasDefinitions,
+                            )
+                        }
                     Column {
                         blame?.startingAt(number)?.let { RangeHeading(state, it, onPerform, onOpenCommit, now) }
                         NumberedLine(
@@ -123,6 +134,10 @@ private fun CodeLines(
                             isSelected = state.selection?.contains(number) == true,
                             onClick = { onPerform(FileAction.SelectLine(number)) },
                             Modifier.ageBar(blame?.at(number)),
+                            // 行を選んでいる間は、どこを押しても、選ぶ範囲を広げる
+                            onClickName =
+                                { name: String -> onPerform(FileAction.FindUsages(name, number)) }
+                                    .takeIf { code.hasDefinitions && state.selection == null },
                         )
                     }
                 }
@@ -162,6 +177,27 @@ private fun ShowTarget(
         val height = snapshotFlow { lines.layoutInfo.viewportSize.height }.first { it > 0 }
         lines.scrollToItem(target - 1, -height / 3)
         currentOnShow()
+    }
+}
+
+/** 下から一覧が開いて画面が狭くなっても、押した [number] 行目を見えるままにする */
+@Composable
+private fun KeepInView(
+    number: Int?,
+    lines: LazyListState,
+) {
+    // 別の画面から戻ったときに、送った位置を変えないように、もう見せた行を覚えておく
+    var kept by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(number) {
+        if (number != null && number != kept) {
+            // 一覧を開いた後の高さで測る
+            withFrameNanos {}
+            val layout = lines.layoutInfo
+            val shown = layout.visibleItemsInfo.find { it.index == number - 1 }
+            val isHidden = shown == null || shown.offset + shown.size > layout.viewportEndOffset
+            if (isHidden) lines.scrollToItem(number - 1, -layout.viewportSize.height / 2)
+        }
+        kept = number
     }
 }
 

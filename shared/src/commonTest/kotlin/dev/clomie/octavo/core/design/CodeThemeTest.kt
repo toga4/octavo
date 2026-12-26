@@ -6,14 +6,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CodeThemeTest {
-    /** 差分の追加と削除の背景と、選んだ行の背景の上でも、文字を読める */
+    /** 差分の追加と削除・選んだ行・押した名前の背景の上でも、文字を読める */
     @Test
     fun drawsReadableCode() {
         for (colors in listOf(DarkOctavoColors, LightOctavoColors)) {
             for (theme in CodeTheme.choices(colors.isDark)) {
                 val syntax = theme.on(colors)
-                val used = with(syntax) { listOf(keyword, type, comment, function, string, number) }
-                assertTrue(used.filter { it.isSpecified }.all { it.isReadableOn(colors) }, "$theme $syntax")
+                val others = with(syntax) { listOf(keyword, comment, string, number) }.filter { it.isSpecified }
+                val names = with(syntax) { listOf(type, function, colors.text) }.filter { it.isSpecified }
+                assertTrue(others.all { it.isReadableOn(colors) }, "$theme $syntax")
+                assertTrue(names.all { it.isReadableOn(colors, isName = true) }, "$theme $syntax")
             }
         }
     }
