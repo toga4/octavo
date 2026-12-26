@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.checks
 
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.checks.Cause
 import dev.clomie.octavo.core.checks.CausePlace
 import dev.clomie.octavo.core.checks.CauseState
@@ -32,6 +33,10 @@ class ChecksScreens {
 
     @Test
     fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
+
+    /** 失敗したジョブだけか、すべてのジョブかを選んで再実行する */
+    @Test
+    fun rerunMenu() = render("checks-rerun", failedState(), interact = { press(x = 388f, y = 20f) })
 
     /** PR に含まれないコミットの結果。PR の番号の代わりに、コミットの番号だけを見せる */
     @Test
@@ -142,7 +147,8 @@ class ChecksScreens {
         state: ChecksUiState,
         darkTheme: Boolean = true,
         initialOpen: Set<CheckGroup> = emptySet(),
-    ) = renderScreen(name, darkTheme) {
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
         ChecksScreen(
             state = state,
             onPerform = {},

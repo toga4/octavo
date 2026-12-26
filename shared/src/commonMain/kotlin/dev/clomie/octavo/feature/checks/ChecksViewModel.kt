@@ -88,8 +88,12 @@ class ChecksViewModel(
                 rerun(action.check)
             }
 
-            ChecksAction.RerunFailed -> {
-                rerunFailed()
+            is ChecksAction.RerunFailed -> {
+                rerunEach(Checks::rerunnableFailedRuns) { actionsApi.rerunFailedJobs(it, action.withDebugLog) }
+            }
+
+            is ChecksAction.RerunAll -> {
+                rerunEach(Checks::rerunnableRuns) { actionsApi.rerun(it, action.withDebugLog) }
             }
         }
     }
@@ -121,14 +125,18 @@ class ChecksViewModel(
         }
     }
 
-    private fun rerunFailed() {
+    /** [runsOf] が返すワークフローの実行を、1 つずつ [send] で動かし直す */
+    private fun rerunEach(
+        runsOf: (Checks) -> List<Long>,
+        send: suspend (RunRef) -> Unit,
+    ) {
         val runs =
             state.value.checks
-                ?.rerunnableRuns
+                ?.let(runsOf)
                 .orEmpty()
         if (runs.isEmpty()) return
         tasks.change {
-            runs.forEach { actionsApi.rerunFailedJobs(RunRef(subject.repository, it)) }
+            runs.forEach { send(RunRef(subject.repository, it)) }
             reloadUntil({ state.value.hasRunning }, ::reload)
         }
     }
@@ -157,7 +165,17 @@ sealed interface ChecksAction {
         val check: Check,
     ) : ChecksAction
 
-    data object RerunFailed : ChecksAction
+    /** 失敗したジョブだけを、すべてのワークフローの実行で動かし直す */
+    data class RerunFailed(
+        /** GitHub が細かいログも書く */
+        val withDebugLog: Boolean = false,
+    ) : ChecksAction
+
+    /** すべてのワークフローの実行の、すべてのジョブを動かし直す */
+    data class RerunAll(
+        /** GitHub が細かいログも書く */
+        val withDebugLog: Boolean = false,
+    ) : ChecksAction
 
     /** 失敗と一緒にコピーしたコメントに、コピーした印を付ける */
     data class Hand(

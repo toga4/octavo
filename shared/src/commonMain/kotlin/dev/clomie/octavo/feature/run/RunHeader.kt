@@ -3,12 +3,7 @@ package dev.clomie.octavo.feature.run
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,16 +11,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.actions.RerunButton
 import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -68,7 +57,14 @@ internal fun RunHeader(
             if (run.state.isActive) {
                 GlyphButton(Glyph.Stop, "取り消す", onClick = { onPerform(RunAction.Cancel()) }, strokeWidth = 2.2f)
             }
-            if (run.canRerun && !state.progress.isChanging) RerunMenu(run, onPerform)
+            if (run.canRerun && !state.progress.isChanging) {
+                RerunButton(
+                    failed = run.failed.size,
+                    all = run.jobs.size,
+                    onRerunFailures = { onPerform(RunAction.RerunFailed(it)) },
+                    onRerunAll = { onPerform(RunAction.RerunAll(it)) },
+                )
+            }
             MoreMenu(run, onPerform, onOpen)
         }
         GlyphButton(
@@ -96,67 +92,6 @@ private fun AttemptChip(
         )
     }
 }
-
-/** 失敗したジョブだけか、すべてのジョブを動かし直す */
-@Composable
-private fun RerunMenu(
-    run: Run,
-    onPerform: (RunAction) -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    var isOpen by remember { mutableStateOf(false) }
-    var withDebugLog by remember { mutableStateOf(false) }
-
-    fun rerun(action: RunAction) {
-        isOpen = false
-        onPerform(action)
-    }
-    Box {
-        GlyphButton(Glyph.Reload, "再実行", onClick = { isOpen = true })
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isOpen = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = colors.raised,
-        ) {
-            if (run.failed.isNotEmpty()) {
-                RerunChoice(Glyph.Close, colors.removed, "失敗したジョブだけ", run.failed.size) {
-                    rerun(RunAction.RerunFailed(withDebugLog))
-                }
-            }
-            RerunChoice(Glyph.Reload, colors.text, "すべてのジョブ", run.jobs.size) {
-                rerun(RunAction.RerunAll(withDebugLog))
-            }
-            HorizontalDivider(color = colors.line)
-            DropdownMenuItem(
-                modifier =
-                    Modifier.height(40.dp).semantics {
-                        role = Role.Checkbox
-                        toggleableState = ToggleableState(withDebugLog)
-                    },
-                text = { Text("デバッグのログを付ける", style = OctavoTheme.type.body) },
-                leadingIcon = { GlyphIcon(Glyph.Log, null, tint = colors.subtle) },
-                trailingIcon = { CheckMark(withDebugLog, tickColor = colors.raised) },
-                onClick = { withDebugLog = !withDebugLog },
-            )
-        }
-    }
-}
-
-@Composable
-private fun RerunChoice(
-    glyph: Glyph,
-    tint: Color,
-    label: String,
-    count: Int,
-    onClick: () -> Unit,
-) = DropdownMenuItem(
-    modifier = Modifier.height(40.dp),
-    text = { Text(label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
-    leadingIcon = { GlyphIcon(glyph, null, tint = tint, strokeWidth = 2.6f) },
-    trailingIcon = { Text("$count", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle) },
-    onClick = onClick,
-)
 
 private enum class MoreItem(
     val label: String,

@@ -248,6 +248,32 @@ class ChecksViewModelTest : ViewModelTest() {
             assertEquals(3, requests.count { it == "graphql:checks" })
         }
 
+    /** 失敗が無くても、すべてのジョブを再実行できる */
+    @Test
+    fun rerunsEveryJob() =
+        runTest {
+            checks =
+                checksResponse(
+                    job("a", jobId = 1, runId = 100),
+                    job("b", "SKIPPED", jobId = 2, runId = 100),
+                    job("c", jobId = 3, runId = 200, workflow = "Nightly"),
+                    job("d", conclusion = null, jobId = 4, runId = 200, workflow = "Nightly", completedAt = null),
+                )
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            val loaded = viewModel.state.first { it.checks != null && !it.progress.isLoading }.checks!!
+            assertEquals(listOf("a", "b"), loaded.rerunnable.map { it.name })
+
+            viewModel.perform(ChecksAction.RerunAll())
+            testScheduler.advanceTimeBy(3.seconds)
+            viewModel.state.first { !it.progress.isChanging && requests.any { r -> r.startsWith("post:") } }
+
+            assertEquals(
+                listOf("post:/repos/toga4/octavo/actions/runs/100/rerun"),
+                requests.filter { it.startsWith("post:") },
+            )
+        }
+
     @Test
     fun rerunsFailedJobsOncePerRunAndSkipsRunsStillRunning() =
         runTest {
@@ -264,10 +290,10 @@ class ChecksViewModelTest : ViewModelTest() {
             viewModel.refresh(byUser = false)
             val loaded = viewModel.state.first { it.checks != null && !it.progress.isLoading }.checks!!
 
-            assertEquals(listOf(100L, 200L), loaded.rerunnableRuns)
+            assertEquals(listOf(100L, 200L), loaded.rerunnableFailedRuns)
             assertEquals(listOf(true, true, true, false, false), loaded.failed.map { loaded.canRerun(it) })
 
-            viewModel.perform(ChecksAction.RerunFailed)
+            viewModel.perform(ChecksAction.RerunFailed())
             testScheduler.advanceTimeBy(3.seconds)
             viewModel.state.first { !it.progress.isChanging && requests.any { r -> r.startsWith("post:") } }
 

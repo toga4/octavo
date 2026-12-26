@@ -39,6 +39,12 @@ sealed interface GitHubLink {
         val sha: String,
     ) : InRepository
 
+    /** リポジトリの 1 つのコミットの、CI の結果 */
+    data class CommitChecks(
+        val repository: RepositoryRef,
+        val sha: String,
+    ) : InRepository
+
     data class Issue(
         val ref: IssueRef,
     ) : GitHubLink

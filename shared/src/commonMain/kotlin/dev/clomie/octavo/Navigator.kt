@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
@@ -45,6 +46,7 @@ internal class Navigator(
     private fun open(link: GitHubLink.InRepository) =
         when (link) {
             is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
+            is GitHubLink.CommitChecks -> openChecks(link.repository, link.sha)
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.File -> open(Route.File(link.place, lines = link.lines, isBlame = link.isBlame))
             is GitHubLink.Folder -> open(link.route)
@@ -68,6 +70,15 @@ internal class Navigator(
     fun replaceWithFolder(place: CodePlace) {
         back()
         open(GitHubLink.Folder(place).route)
+    }
+
+    /** コミットの CI の結果を開く。戻ると、そのコミットの差分が出るようにする */
+    private fun openChecks(
+        repository: RepositoryRef,
+        sha: String,
+    ) {
+        open(Route.RepositoryCommit(repository, sha))
+        open(Route.CommitChecks(repository, sha))
     }
 
     /** ジョブを開く。戻ると、同じ実行の画面が出るようにする */

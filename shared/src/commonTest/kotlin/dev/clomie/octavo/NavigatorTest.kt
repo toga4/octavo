@@ -99,4 +99,15 @@ class NavigatorTest {
 
         assertEquals(listOf<NavKey>(commit, checks), backStack)
     }
+
+    /** URL から CI の結果を開いても、戻るとコミットの差分が出る */
+    @Test
+    fun opensChecksOverCommit() {
+        navigator.open(GitHubLink.CommitChecks(octavo, "abc1234"))
+
+        assertEquals(
+            listOf<NavKey>(Route.RepositoryCommit(octavo, "abc1234"), Route.CommitChecks(octavo, "abc1234")),
+            backStack,
+        )
+    }
 }
