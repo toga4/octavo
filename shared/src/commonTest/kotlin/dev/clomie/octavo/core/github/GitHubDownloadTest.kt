@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.github
 import dev.clomie.octavo.BLOB_HOST
 import dev.clomie.octavo.BLOB_URL
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.redirectToBlob
 import dev.clomie.octavo.serveFile
 import dev.clomie.octavo.testEngine
@@ -26,7 +27,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class GitHubDownloadTest {
-    private val session = Session(FakeTokenStore("token-1"))
+    private val session = fakeSession(FakeTokenStore("token-1"))
 
     @Test
     fun readsOnlyEndOfLargeFile() =

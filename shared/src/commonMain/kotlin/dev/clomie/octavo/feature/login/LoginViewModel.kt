@@ -40,7 +40,7 @@ class LoginViewModel(
                     mutableState.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
                     when (val answer = deviceFlow.awaitAnswer(code)) {
                         is DeviceFlow.Answer.Approved -> {
-                            session.signIn(answer.token)
+                            session.signIn(answer.credentials)
                             return@launch
                         }
 

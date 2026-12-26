@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.github.Credentials
 import dev.clomie.octavo.feature.inbox.threadNode
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
@@ -36,8 +37,10 @@ import dev.clomie.octavo.feature.pull.reviewRule
 import dev.clomie.octavo.feature.recheck.commitNode
 import dev.clomie.octavo.feature.recheck.commitsResponse
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -69,6 +72,35 @@ abstract class AppTest {
 
             assertEquals(listOf("ABCD-1234"), platform.copied)
             assertEquals(listOf("https://github.com/login/device"), platform.opened)
+        }
+
+    /** 期限の切れたトークンを保存していても、ログインし直さずに使える */
+    @Test
+    fun renewsExpiredToken() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = """{"token":"token-1","refreshToken":"refresh-1"}""") { request ->
+                    when {
+                        request.url.encodedPath == "/login/oauth/access_token" -> {
+                            respond("""{"access_token": "token-2", "refresh_token": "refresh-2"}""")
+                        }
+
+                        request.headers["Authorization"] != "Bearer token-2" -> {
+                            respondError(HttpStatusCode.Unauthorized)
+                        }
+
+                        else -> {
+                            respond("""{"data": {"search": ${found()}}}""")
+                        }
+                    }
+                }
+            showApp(AppContainer(platform))
+
+            waitForCondition { platform.tokenStore.credentials?.token == "token-2" }
+
+            waitForOne(hasContentDescription("自分"))
+            onNodeWithText("コピーして GitHub へ").assertDoesNotExist()
+            assertEquals("refresh-2", platform.tokenStore.credentials?.refreshToken)
         }
 
     @Test
@@ -482,7 +514,7 @@ abstract class AppTest {
             showApp(container)
 
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            container.session.signIn("token-1")
+            container.session.signIn(Credentials("token-1"))
 
             waitForOne(hasText("本文の文章"))
         }

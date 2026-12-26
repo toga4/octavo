@@ -4,8 +4,8 @@ import dev.clomie.octavo.FakeTokenStore
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
@@ -61,7 +61,7 @@ internal class FakeReviews {
                     },
                 )
             }
-        return GitHubClient(engine, Session(FakeTokenStore("token-1")).apply { restore() })
+        return GitHubClient(engine, fakeSession(FakeTokenStore("token-1")).apply { restore() })
     }
 
     companion object {

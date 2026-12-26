@@ -5,6 +5,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.fakeSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
@@ -12,7 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SettingsViewModelTest : ViewModelTest() {
-    private val session = Session(FakeTokenStore("token-1"))
+    private val session = fakeSession(FakeTokenStore("token-1"))
     private val displaySettings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
 
     @Test

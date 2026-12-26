@@ -5,7 +5,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.testEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
@@ -246,7 +246,7 @@ class DiffApiTest {
 
     private suspend fun api(diff: FakeDiff) = DiffApi(GitHubClient(diff.engine(), session()))
 
-    private suspend fun session() = Session(FakeTokenStore("token-1")).apply { restore() }
+    private suspend fun session() = fakeSession(FakeTokenStore("token-1")).apply { restore() }
 
     /** 1 ページの大きさや、まとめて問い合わせる数に合わせて答える GitHub */
     private class FakeDiff(
