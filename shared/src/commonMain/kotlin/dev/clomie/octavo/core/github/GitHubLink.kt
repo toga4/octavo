@@ -64,6 +64,8 @@ sealed interface GitHubLink {
         val place: CodePlace,
         /** URL が指す行 */
         val lines: LineRange? = null,
+        /** 行ごとに、最後に変えたコミットを見せる */
+        val isBlame: Boolean = false,
     ) : InRepository
 
     /** リポジトリか、その中のフォルダー */

@@ -6,7 +6,9 @@ import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.storage.JsonFile
@@ -18,22 +20,51 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** 開くファイルと、初めの見せ方 */
+data class FileStart(
+    val place: CodePlace,
+    /** 読むコミット。null なら、[place] の版が今指すコミット */
+    val commit: String? = null,
+    /** 初めに選んで見せる行 */
+    val lines: LineRange? = null,
+    /** 行ごとに、最後に変えたコミットを見せる */
+    val isBlame: Boolean = false,
+    /** 選ばずに、初めに見せる行 */
+    val line: Int? = null,
+)
+
 /** 1 つのファイルの中身 */
 class FileViewModel(
-    place: CodePlace,
-    /** 読むコミット。null なら、[place] の版が今指すコミット */
-    private val commit: String?,
-    /** 初めに選んで見せる行 */
-    lines: LineRange?,
+    private val start: FileStart,
     private val api: FileApi,
+    private val blameApi: BlameApi,
     private val documentApi: DocumentApi,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
     private val mutableState =
-        MutableStateFlow(FileUiState(place, selection = lines, target = lines?.first, display = settings.state.value))
+        MutableStateFlow(
+            FileUiState(
+                start.place,
+                view = if (start.isBlame) FileView.Blame else FileView.Source,
+                selection = start.lines,
+                target = start.lines?.first ?: start.line,
+                display = settings.state.value,
+            ),
+        )
     val state: StateFlow<FileUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    private val commits =
+        VisibleReader(
+            tasks,
+            chunkSize = 20,
+            read = { ids -> blameApi.commits(state.value.place.path, ids) },
+            onRead = { read -> mutableState.update { it.copy(commits = it.commits + read) } },
+        )
+
+    /** 画面に見えている行の番号 */
+    private var visible = emptyList<Int>()
 
     init {
         viewModelScope.launch {
@@ -53,27 +84,80 @@ class FileViewModel(
             is FileAction.SetCodeSize -> set { it.withCodeSize(action.size) }
             FileAction.ClearSelection -> mutableState.update { it.copy(selection = null) }
             FileAction.TargetShown -> mutableState.update { it.copy(target = null) }
+            is FileAction.ShowLines -> showLines(action.numbers)
+            is FileAction.OpenBefore -> openBefore(action.range)
+            FileAction.BeforeOpened -> mutableState.update { it.copy(before = null) }
         }
     }
 
     private suspend fun read() {
         if (state.value.file == null) {
-            when (val opened = api.open(state.value.place, commit)) {
+            when (val opened = api.open(start.place, start.commit)) {
                 is Opened.Folder -> mutableState.update { it.copy(folder = opened.place) }
                 is Opened.File -> mutableState.update { it.show(opened.file) }
             }
         }
+        // 読んでいる間に、見せ方を変えていることがある
+        do {
+            val hasRead = readForView()
+        } while (hasRead)
+    }
+
+    /** 今の見せ方に足りないものを読む。足りていれば false を返す */
+    private suspend fun readForView(): Boolean {
         val now = state.value
-        val file = now.file?.takeIf { it.isDocument && now.view == FileView.Preview }
-        if (file == null || now.document != null) return
-        val document = documentApi.read(file.place, file.commit)
-        mutableState.update { it.copy(document = document) }
+        val file = now.file ?: return false
+        when {
+            now.view == FileView.Preview && file.isDocument && now.document == null -> {
+                val document = documentApi.read(file.place, file.commit)
+                mutableState.update { it.copy(document = document) }
+            }
+
+            now.view == FileView.Blame && now.blame == null -> {
+                val blame = blameApi.blame(file.place, file.commit)
+                mutableState.update { it.copy(blame = blame) }
+                showLines(visible)
+            }
+
+            else -> {
+                return false
+            }
+        }
+        return true
     }
 
     private fun select(view: FileView) {
-        mutableState.update { it.copy(view = view, selection = null) }
-        if (view == FileView.Preview) load()
+        mutableState.update {
+            // 整えた文書には、行が無い
+            val hasLines = view != FileView.Preview && it.view != FileView.Preview
+            it.copy(view = view, selection = it.selection.takeIf { hasLines })
+        }
+        if (view != FileView.Source) load()
     }
+
+    /** 見えている行を最後に変えたコミットだけを読む */
+    private fun showLines(numbers: List<Int>) {
+        visible = numbers
+        val blame = state.value.blame ?: return
+        commits.show(numbers.mapNotNull { blame.at(it)?.commitId }.distinct())
+    }
+
+    /** [range] を変えたコミットの、1 つ前の時点のファイルを開く */
+    private fun openBefore(range: BlameRange) =
+        tasks.load(isShown = true) {
+            val now = state.value
+            val commit = now.commits[range.commitId] ?: return@load
+            val place = now.file?.let { blameApi.before(now.place, it.commit, commit) }
+            mutableState.update {
+                if (place != null) {
+                    it.copy(before = FileStart(place, place.revision, isBlame = true, line = range.lines.first))
+                } else {
+                    // もう一度押せないようにする
+                    it.copy(commits = it.commits + (range.commitId to commit.copy(parent = null)))
+                }
+            }
+            if (place == null) throw GitHubException.Refused("このコミットより前に、このファイルは無い")
+        }
 
     private fun set(change: (DisplaySettings) -> DisplaySettings) = tasks.runAlongside { settings.update(change) }
 }
@@ -85,6 +169,9 @@ enum class FileView {
 
     /** 書いてあるままの文 */
     Source,
+
+    /** 書いてあるままの文と、行ごとの最後に変えたコミット */
+    Blame,
 }
 
 /** 利用者の操作 */
@@ -111,6 +198,19 @@ sealed interface FileAction {
 
     /** 初めに見せる行を見せた */
     data object TargetShown : FileAction
+
+    /** [numbers] の行が画面に見えた */
+    data class ShowLines(
+        val numbers: List<Int>,
+    ) : FileAction
+
+    /** [range] を変えたコミットの、1 つ前の時点を開く */
+    data class OpenBefore(
+        val range: BlameRange,
+    ) : FileAction
+
+    /** [FileUiState.before] を開いた */
+    data object BeforeOpened : FileAction
 }
 
 data class FileUiState(
@@ -122,6 +222,12 @@ data class FileUiState(
     val view: FileView = FileView.Source,
     /** 整えた文書。まだ読んでいなければ null */
     val document: Document? = null,
+    /** 行ごとの最後に変えたコミット。まだ読んでいなければ null */
+    val blame: Blame? = null,
+    /** [BlameRange.commitId] ごとのコミットの内容。画面に見えた行の分だけを読む */
+    val commits: Map<String, BlamedCommit> = emptyMap(),
+    /** 次に開く、前の時点のファイル */
+    val before: FileStart? = null,
     val selection: LineRange? = null,
     /** 画面に入るまで送って見せる行 */
     val target: Int? = null,
@@ -133,6 +239,9 @@ data class FileUiState(
 
     /** 見せ方を切り替えられる */
     val hasViews: Boolean get() = file?.code != null && (file.isDocument || file.imageUrl != null)
+
+    /** GitHub の Web で、今の見せ方と同じ内容を見る URL */
+    val webUrl: String get() = if (view == FileView.Blame) place.blameUrl(selection) else place.url(selection)
 
     /** 人に渡すための、選んだ行の URL。後で別の行を指さないように、コミットを固定する */
     fun permalink(): String = place.copy(revision = file?.commit ?: place.revision).url(selection)
@@ -148,9 +257,17 @@ data class FileUiState(
     }
 
     internal fun show(file: OpenedFile): FileUiState {
-        // 行を指すリンクから開いたときは、その行のある元の文を見せる
-        val showsPreview = (file.isDocument || file.imageUrl != null) && selection == null
-        return copy(place = file.place, file = file, view = if (showsPreview) FileView.Preview else FileView.Source)
+        val canPreview = file.isDocument || file.imageUrl != null
+        val shown =
+            when {
+                view == FileView.Blame && file.code != null -> FileView.Blame
+
+                // 行を指すリンクから開いたときは、その行のある元の文を見せる
+                canPreview && selection == null -> FileView.Preview
+
+                else -> FileView.Source
+            }
+        return copy(place = file.place, file = file, view = shown)
     }
 }
 

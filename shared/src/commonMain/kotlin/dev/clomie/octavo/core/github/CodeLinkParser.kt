@@ -14,7 +14,10 @@ internal fun parseCode(url: String): GitHubLink? {
     }
     val (owner, repo, kind, rest, fragment) = CodeUrl.matchEntire(url)?.destructured ?: return null
     val place = placeOf(RepositoryRef(owner, repo), rest)
-    return if (kind.lowercase() == "tree") GitHubLink.Folder(place) else GitHubLink.File(place, linesOf(fragment))
+    return when (kind.lowercase()) {
+        "tree" -> GitHubLink.Folder(place)
+        else -> GitHubLink.File(place, linesOf(fragment), isBlame = kind.lowercase() == "blame")
+    }
 }
 
 internal fun parseHistory(url: String): GitHubLink? {
@@ -50,7 +53,7 @@ private val RepositoryUrl =
 
 private val CodeUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(blob|tree)/([^?#]+?)/?(?:\?[^#]*)?(?:#(.*))?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(blob|tree|blame)/([^?#]+?)/?(?:\?[^#]*)?(?:#(.*))?""",
         RegexOption.IGNORE_CASE,
     )
 

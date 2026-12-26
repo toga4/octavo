@@ -20,6 +20,9 @@ import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.core.release.releasesResponse
 import dev.clomie.octavo.feature.diff.commitFilesResponse
 import dev.clomie.octavo.feature.diff.commitResponse
+import dev.clomie.octavo.feature.file.BlameSample
+import dev.clomie.octavo.feature.file.blameResponse
+import dev.clomie.octavo.feature.file.blamedCommitNode
 import dev.clomie.octavo.feature.history.historyNode
 import dev.clomie.octavo.feature.history.historyResponse
 import dev.clomie.octavo.feature.issue.issueResponse
@@ -159,6 +162,37 @@ abstract class RepositoryAppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("App.kt"))
+        }
+
+    /** blame のリンクから開き、前の時点に移って戻る */
+    @Test
+    fun opensFileBeforeChange() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            "blame(" in body && "abc12340" in body -> blameResponse(BlameSample(1, 1, "def5678"))
+                            "blame(" in body -> blameResponse(BlameSample(1, 1, "abc1234"))
+                            "messageHeadline" in body && "C_def5678" in body -> commits("def5678")
+                            "messageHeadline" in body -> commits("abc1234")
+                            "on Blob" in body && "abc12340" in body -> code(FILE).replace("c0ffee", "abc12340")
+                            "on Blob" in body -> code(FILE)
+                            else -> REPOSITORY
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/blame/main/src/App.kt")
+
+            waitForOne(hasText("abc1234 の題名"))
+            onNodeWithContentDescription("この変更の前を見る").performClick()
+            waitForOne(hasText("def5678 の題名"))
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasText("abc1234 の題名"))
         }
 
     /** 開いたフォルダーの履歴から、コミットの時点のフォルダーを開く */
@@ -450,6 +484,10 @@ abstract class RepositoryAppTest {
         const val FOLDER =
             """{"data": {"repository": {"folder0": {"entries": [
               {"name": "App.kt", "type": "blob", "mode": 33188}, {"name": "a.md", "type": "blob", "mode": 33188}]}}}}"""
+
+        const val FILE = """{"byteSize": 3, "isTruncated": false, "text": "a()"}"""
+
+        fun commits(commit: String) = """{"data": {"nodes": [${blamedCommitNode(commit)}]}}"""
 
         const val ROOT_FOLDER = """{"entries": [{"name": "src", "type": "tree", "mode": 16384}]}"""
 

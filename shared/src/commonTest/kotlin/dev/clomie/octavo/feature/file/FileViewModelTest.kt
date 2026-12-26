@@ -30,6 +30,10 @@ class FileViewModelTest : ViewModelTest() {
 
     private var tag = "null"
 
+    /** 内容を読んだコミットの ID */
+    private val askedCommits = mutableListOf<String>()
+    private var isInParent = true
+
     /** 送った REST の要求の、読む形 */
     private val rest = mutableListOf<String>()
 
@@ -187,6 +191,77 @@ class FileViewModelTest : ViewModelTest() {
             assertNull(state.file)
         }
 
+    /** 画面に見えている行を変えたコミットだけを読む */
+    @Test
+    fun showsBlame() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.ShowLines(listOf(1, 2)))
+            advanceUntilIdle()
+            assertEquals(emptyList(), askedCommits)
+
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertEquals("a1", state.blame?.at(2)?.sha)
+            assertEquals(setOf("C_a1"), state.commits.keys)
+            assertEquals("https://github.com/toga4/octavo/blame/main/src/a.kt", state.webUrl)
+            viewModel.perform(FileAction.ShowLines(listOf(2, 3)))
+            advanceUntilIdle()
+            assertEquals(setOf("C_a1", "C_b2"), viewModel.state.value.commits.keys)
+            assertEquals(listOf("C_a1", "C_b2"), askedCommits)
+        }
+
+    /** 前の時点は別のファイルとして開き、戻ると今の行に戻れるようにする */
+    @Test
+    fun opensFileBeforeCommit() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            viewModel.perform(FileAction.ShowLines(listOf(1, 2, 3)))
+            advanceUntilIdle()
+            val range =
+                assertNotNull(
+                    viewModel.state.value.blame
+                        ?.at(3),
+                )
+
+            viewModel.perform(FileAction.OpenBefore(range))
+            advanceUntilIdle()
+
+            val place = CodePlace(octavo, "b20", "src/a.kt")
+            assertEquals(FileStart(place, "b20", isBlame = true, line = 3), viewModel.state.value.before)
+            viewModel.perform(FileAction.BeforeOpened)
+            assertNull(viewModel.state.value.before)
+        }
+
+    /** ファイルを作ったコミットでは、押した後に理由を見せ、もう一度押せないようにする */
+    @Test
+    fun tellsCreationOfFile() =
+        runTest {
+            isInParent = false
+            val viewModel = loadedViewModel("src/a.kt")
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            viewModel.perform(FileAction.ShowLines(listOf(1)))
+            advanceUntilIdle()
+
+            viewModel.perform(
+                FileAction.OpenBefore(
+                    assertNotNull(
+                        viewModel.state.value.blame
+                            ?.at(1),
+                    ),
+                ),
+            )
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertEquals("このコミットより前に、このファイルは無い", state.progress.error)
+            assertNull(state.before)
+            assertNull(state.commits.getValue("C_a1").parent)
+        }
+
     /** 長い行の見せ方は、次に開くファイルでも使う */
     @Test
     fun keepsLineDisplay() =
@@ -209,7 +284,8 @@ class FileViewModelTest : ViewModelTest() {
         lines: LineRange? = null,
     ): FileViewModel {
         val (gitHub, _) =
-            fakeRestGitHub { request, _ ->
+            fakeRestGitHub { request, body ->
+                blameAnswer(body)?.let { return@fakeRestGitHub respond(it) }
                 if (request.url.encodedPath != "/graphql") {
                     val accept = request.headers["Accept"].orEmpty()
                     rest += accept
@@ -223,16 +299,38 @@ class FileViewModelTest : ViewModelTest() {
         val clock = testDispatcher()
         val viewModel =
             FileViewModel(
-                CodePlace(octavo, "main", path),
-                commit = null,
-                lines,
+                FileStart(CodePlace(octavo, "main", path), lines = lines),
                 FileApi(gitHub, clock),
+                BlameApi(gitHub),
                 DocumentApi(gitHub, clock),
                 settings,
             )
         advanceUntilIdle()
         return viewModel
     }
+
+    /** blame の問い合わせへの応答。ほかの問い合わせなら null */
+    private fun blameAnswer(body: String): String? =
+        when {
+            "blame(" in body -> {
+                blameResponse(BlameSample(1, 2, "a1"), BlameSample(3, 3, "b2"))
+            }
+
+            "messageHeadline" in body -> {
+                val ids = Regex("C_(\\w+)").findAll(body).map { it.groupValues[1] }.toList()
+                askedCommits += ids.map { "C_$it" }
+                """{"data": {"nodes": [${ids.joinToString { blamedCommitNode(it, isInParent = isInParent) }}]}}"""
+            }
+
+            "history(" in body -> {
+                """{"data": {"repository": {"object": {"history":
+                  {"totalCount": 0, "pageInfo": {"endCursor": null}, "nodes": []}}}}}"""
+            }
+
+            else -> {
+                null
+            }
+        }
 
     private fun blob(text: String) =
         """{"byteSize": ${text.length}, "isTruncated": false, "text": ${JsonPrimitive(text)}}"""

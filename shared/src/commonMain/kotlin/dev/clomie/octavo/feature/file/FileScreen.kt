@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +33,11 @@ import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 fun FileRoute(
@@ -42,6 +46,9 @@ fun FileRoute(
     onOpenRepository: () -> Unit,
     /** 開いたものがフォルダーだった */
     onOpenFolder: (CodePlace) -> Unit,
+    /** 前の時点のファイルを開く */
+    onOpenBefore: (FileStart) -> Unit,
+    onOpenCommit: (RepositoryRef, sha: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
@@ -51,6 +58,13 @@ fun FileRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
     LaunchedEffect(state.folder) { state.folder?.let { currentOnOpenFolder(it) } }
+    val currentOnOpenBefore by rememberUpdatedState(onOpenBefore)
+    LaunchedEffect(state.before) {
+        state.before?.let {
+            currentOnOpenBefore(it)
+            viewModel.perform(FileAction.BeforeOpened)
+        }
+    }
     val actions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = viewModel::load, markdownRenderers)
@@ -65,6 +79,7 @@ fun FileRoute(
         onBack,
         onOpenRepository,
         onOpenHistory,
+        onOpenCommit = { onOpenCommit(state.place.repository, it) },
         onOpenInBrowser,
         onCopy,
         actions,
@@ -81,18 +96,20 @@ fun FileScreen(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
+    onOpenCommit: (sha: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
 ) {
-    val openInBrowser = { onOpenInBrowser(state.place.url(state.selection)) }
+    val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, openInBrowser)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            FileBody(state, onPerform, openInBrowser, onCopy, actions)
+            FileBody(state, onPerform, openInBrowser, onCopy, actions, onOpenCommit, now)
             if (state.progress.isLoading) {
                 GlyphIcon(
                     Glyph.Running,
@@ -147,7 +164,8 @@ private fun FileHeader(
                 }
             }
             if (state.hasViews) ViewButton(state, onPerform)
-            if (state.view == FileView.Source && state.file?.code != null) {
+            if (state.view != FileView.Preview && state.file?.code != null) {
+                BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }
                 LineDisplayButton(
                     state.display.fileDisplay,
                     onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
@@ -163,6 +181,19 @@ private fun FileHeader(
         )
     }
 }
+
+/** 行ごとの最後に変えたコミットを、見せるか隠す */
+@Composable
+private fun BlameButton(
+    isOn: Boolean,
+    onSelect: (FileView) -> Unit,
+) = GlyphButton(
+    Glyph.Blame,
+    if (isOn) "blame を閉じる" else "blame を見る",
+    onClick = { onSelect(if (isOn) FileView.Source else FileView.Blame) },
+    modifier = if (isOn) Modifier.background(OctavoTheme.colors.raised, CircleShape) else Modifier,
+    glyphSize = 17.dp,
+)
 
 /** 整えた見せ方と、元の文を切り替える */
 @Composable

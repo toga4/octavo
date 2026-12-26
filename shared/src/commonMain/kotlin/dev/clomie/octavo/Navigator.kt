@@ -48,7 +48,7 @@ internal class Navigator(
         when (link) {
             is GitHubLink.RepositoryCommit -> open(Route.RepositoryCommit(link.repository, link.sha))
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
-            is GitHubLink.File -> open(Route.File(link.place, lines = link.lines))
+            is GitHubLink.File -> open(Route.File(link.place, lines = link.lines, isBlame = link.isBlame))
             is GitHubLink.Folder -> open(link.route)
             is GitHubLink.History -> open(Route.History(link.place))
             is GitHubLink.Release -> open(Route.Release(link.ref))
