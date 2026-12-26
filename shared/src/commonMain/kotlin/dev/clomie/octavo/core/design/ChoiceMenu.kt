@@ -9,6 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 
 /** [ChoiceMenu] の 1 項目 */
 class MenuChoice<T>(
@@ -30,10 +34,17 @@ fun <T> ChoiceMenu(
     choices: List<MenuChoice<T>>,
     onClose: () -> Unit,
     onSelect: (T) -> Unit,
+    /** 文を書いている途中で開く。焦点を取ると、キーボードが閉じる */
+    isWriting: Boolean = false,
 ) {
+    if (isOpen && isWriting) {
+        // 焦点の無いメニューは「戻る」を受け取れず、代わりに後ろの入力欄が閉じる
+        NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
+    }
     DropdownMenu(
         expanded = isOpen,
         onDismissRequest = onClose,
+        properties = PopupProperties(focusable = !isWriting),
         shape = RoundedCornerShape(12.dp),
         containerColor = OctavoTheme.colors.raised,
     ) {

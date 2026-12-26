@@ -32,6 +32,20 @@ class RepositoryIssuesScreens {
     @Test
     fun writing() = render("repository-issues-new", state, isWriting = true)
 
+    /** 書式のボタンから、囲みの種類を選ぶ */
+    @Test
+    fun choosingAlert() = render("repository-issues-new-alert", state, isWriting = true) { press(ALERT_X, FORMATS_Y) }
+
+    /** 書式のボタンから、コードブロックの言語を選ぶ */
+    @Test
+    fun choosingLanguage() =
+        render("repository-issues-new-language", state, isWriting = true) { press(CODE_BLOCK_X, FORMATS_Y) }
+
+    /** 書式のボタンの列を、終わりまで送る */
+    @Test
+    fun lastFormats() =
+        render("repository-issues-new-formats", state, isWriting = true) { drag(CODE_BLOCK_X, 0f, FORMATS_Y) }
+
     private fun render(
         name: String,
         state: RepositoryIssuesUiState,
@@ -115,4 +129,10 @@ class RepositoryIssuesScreens {
         updatedAt = now - age,
         labels = labels,
     )
+
+    private companion object {
+        const val ALERT_X = 182f
+        const val CODE_BLOCK_X = 258f
+        const val FORMATS_Y = 883f
+    }
 }

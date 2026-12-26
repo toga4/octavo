@@ -39,16 +39,18 @@ fun GlyphButton(
     tint: Color = LocalContentColor.current,
     strokeWidth: Float = 2f,
     isFilled: Boolean = false,
+    enabled: Boolean = true,
 ) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.size(size).clip(CircleShape).clickable(role = Role.Button, onClick = onClick),
+        modifier =
+            modifier.size(size).clip(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick),
     ) {
         GlyphIcon(
             glyph,
             contentDescription,
             size = glyphSize,
-            tint = tint,
+            tint = if (enabled) tint else OctavoTheme.colors.line,
             strokeWidth = strokeWidth,
             isFilled = isFilled,
         )
