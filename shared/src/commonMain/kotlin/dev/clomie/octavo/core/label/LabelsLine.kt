@@ -19,8 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.pick.Choices
@@ -34,14 +34,13 @@ fun LabelsLine(
     pick: Pick<Label>?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     PickLine(pick, label = "ラベルを選ぶ", hint = "ラベル", item = { LabelChoice(it) }, modifier) { button ->
         Row(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp),
         ) {
-            GlyphIcon(Glyph.Tag, "ラベル", tint = colors.subtle)
+            FactLabel(Glyph.Tag, "ラベル", showsName = labels.isEmpty())
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),

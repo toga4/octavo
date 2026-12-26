@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.FactLabel
+import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -45,7 +47,7 @@ import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickLine
 
-/** 元の Issue・担当者・ラベル・親の Issue・つながっている PR。あるものだけを、線で区切って並べる。担当者とラベルは、選べるときにも並べる */
+/** 元の Issue・担当者・ラベル・親の Issue・つながっている PR。あるものだけを並べる。担当者とラベルは、選べるときにも並べる */
 @Composable
 internal fun IssueFacts(
     issue: Issue,
@@ -96,13 +98,7 @@ internal fun IssueFacts(
             }
         }
     if (lines.isEmpty()) return
-    Column(modifier) {
-        HorizontalDivider(color = colors.line)
-        lines.forEach { line ->
-            line()
-            HorizontalDivider(color = colors.line)
-        }
-    }
+    FactPanel(modifier) { lines.forEach { it() } }
 }
 
 private fun assigneePick(
@@ -137,7 +133,7 @@ private fun AssigneesLine(
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = LineHeight).padding(vertical = 6.dp),
         ) {
-            GlyphIcon(Glyph.Person, "担当者", tint = OctavoTheme.colors.subtle)
+            FactLabel(Glyph.Person, "担当者", showsName = assignees.isEmpty())
             assignees.forEach { assignee ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),

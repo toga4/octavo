@@ -217,20 +217,23 @@ private fun Heading(
     now: Instant,
 ) {
     val body = issue.body
-    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp)) {
-        Text(issue.title, style = OctavoTheme.type.title)
-        StatusLine(issue, state, now, onPerform)
-        IssueFacts(issue, state, onPerform, onOpen, Modifier.padding(top = 2.dp))
+    Column(Modifier.padding(bottom = 9.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            Text(issue.title, style = OctavoTheme.type.title)
+            StatusLine(issue, state, now, onPerform)
+        }
+        IssueFacts(issue, state, onPerform, onOpen)
         MarkdownView(
             body.body,
             actions,
-            Modifier.padding(top = 10.dp, bottom = 14.dp),
+            Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 14.dp),
             onToggleTask =
                 if (body.editableBody == null) null else ({ onPerform(IssueAction.ToggleTask(body, it)) }),
         )
         ReactionRow(
             body.reactions,
             onSet = { kind, isOn -> onPerform(IssueAction.SetReaction(body.reactions.subjectId, kind, isOn)) },
+            Modifier.padding(horizontal = 14.dp),
         )
     }
 }

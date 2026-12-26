@@ -29,7 +29,7 @@ fun ChecksIcon(
     val isUnsure = state == RunState.Passed && checks.isPartial
     GlyphIcon(
         look?.glyph ?: Glyph.Minus,
-        if (isUnsure) "CI 一部だけ確かめた" else "CI ${look?.label ?: "なし"}",
+        if (isUnsure) "Checks 一部だけ確かめた" else "Checks ${look?.label ?: "なし"}",
         modifier,
         size = 12.dp,
         tint = look?.color?.takeUnless { isUnsure } ?: colors.subtle,
