@@ -2,7 +2,10 @@ package dev.clomie.octavo.feature.inbox
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -15,9 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -27,6 +32,7 @@ import dev.clomie.octavo.core.design.SwipeRow
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.listing.ListRow
+import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlin.time.Instant
 
 /** 通知の 1 行。右へ滑らせると既読に、左へ滑らせると完了にする。長く押すと、まとめて片付けるために選ぶ */
@@ -35,6 +41,8 @@ internal fun InboxRow(
     item: InboxItem,
     /** 指すものの状態。読むまでは null */
     detail: SubjectDetail?,
+    /** 通知が届くまでに、最後に起きたこと。読むまでは null */
+    latest: LatestEvent?,
     now: Instant,
     /** 選んでいる途中なら、この行を選んだかどうか。途中でなければ null */
     isSelected: Boolean?,
@@ -60,12 +68,17 @@ internal fun InboxRow(
             now,
             onClick = if (isSelecting) toggle else onOpen,
             icon = { if (isSelected == null) StateIcon(item.subject.kind, detail) else SelectionMark(isSelected) },
-            title = { Title(item) },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    PlaceLine(item)
+                    Title(item)
+                }
+            },
             actions
                 .background(if (isSelected == true) colors.markBackground else colors.background)
                 .then(if (isSelected == null) Modifier else Modifier.semantics { selected = isSelected }),
             onLongClick = toggle,
-        ) { Details(item) }
+        ) { Event(item, latest) }
         if (item.isUnread) UnreadDot()
     }
 }
@@ -80,21 +93,50 @@ private fun Title(item: InboxItem) {
     )
 }
 
-/** リポジトリと番号・届いた理由 */
+/** リポジトリと番号。自分への頼みごとなら、その種類も見せる */
 @Composable
-private fun RowScope.Details(item: InboxItem) {
-    val colors = OctavoTheme.colors
-    val type = OctavoTheme.type
-    Text(
-        item.subject.placeLabel(),
-        style = type.meta,
-        color = colors.subtle,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f, fill = false),
-    )
-    Text(reasonLabel(item.reason), style = type.meta, color = colors.subtle, maxLines = 1)
+private fun PlaceLine(item: InboxItem) =
+    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        QuietText(item.subject.placeLabel(), Modifier.weight(1f, fill = false))
+        requestLabel(item.reason)?.let { QuietText(it) }
+    }
+
+/** 通知が届くまでに、最後に起きたこと。読むまでと、読めない種類では、届いた理由を見せる */
+@Composable
+private fun RowScope.Event(
+    item: InboxItem,
+    latest: LatestEvent?,
+) {
+    if (latest == null) {
+        QuietText(reasonLabel(item.reason), Modifier.weight(1f))
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.weight(1f),
+    ) {
+        latest.actor?.let {
+            Avatar(it, size = 15.dp)
+            QuietText(it.name, style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold))
+        }
+        QuietText(latest.describe(), Modifier.weight(1f))
+    }
 }
+
+@Composable
+private fun QuietText(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: TextStyle = OctavoTheme.type.meta,
+) = Text(
+    text,
+    style = style,
+    color = OctavoTheme.colors.subtle,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier,
+)
 
 /** 選んでいる途中に、状態のアイコンの代わりに見せる丸 */
 @Composable
@@ -104,7 +146,7 @@ private fun SelectionMark(isSelected: Boolean) {
         contentAlignment = Alignment.Center,
         modifier =
             Modifier
-                .centerOnFirstLine(OctavoTheme.type.item, 15.dp)
+                .centerOnFirstLine(OctavoTheme.type.meta, 15.dp)
                 .size(15.dp)
                 .then(
                     if (isSelected) {
@@ -127,20 +169,20 @@ private fun StateIcon(
     GlyphIcon(
         look.glyph,
         look.label,
-        Modifier.centerOnFirstLine(OctavoTheme.type.item, 15.dp),
+        Modifier.centerOnFirstLine(OctavoTheme.type.meta, 15.dp),
         size = 15.dp,
         tint = look.color,
         strokeWidth = 2.4f,
     )
 }
 
-/** 行の左の余白に、題名の 1 行目の高さに合わせて置く */
+/** 行の左の余白に、1 行目の高さに合わせて置く */
 @Composable
 private fun UnreadDot() =
     Box(
         Modifier
             .padding(start = 3.dp, top = 8.dp)
-            .centerOnFirstLine(OctavoTheme.type.item, UnreadSize)
+            .centerOnFirstLine(OctavoTheme.type.meta, UnreadSize)
             .size(UnreadSize)
             .background(OctavoTheme.colors.accent, CircleShape)
             .semantics { contentDescription = "未読" },

@@ -97,6 +97,7 @@ fun InboxScreen(
                         InboxRow(
                             item,
                             detail,
+                            state.latest[item.id],
                             now,
                             isSelected = if (selected.isEmpty()) null else item in selected,
                             onOpen = {

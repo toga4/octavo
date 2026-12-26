@@ -9,6 +9,8 @@ import dev.clomie.octavo.core.github.patch
 import dev.clomie.octavo.core.github.put
 import dev.clomie.octavo.core.markdown.MarkdownReference
 import dev.clomie.octavo.core.markdown.ReferenceReader
+import dev.clomie.octavo.core.timeline.LatestApi
+import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +21,7 @@ import kotlin.time.Instant
 class InboxApi(
     private val gitHub: GitHubClient,
     private val references: ReferenceReader,
+    private val latest: LatestApi,
 ) {
     /**
      * 完了にしていない通知を、既読も含めて読む。
@@ -48,6 +51,14 @@ class InboxApi(
                 if (look != null || url != null) put(item.id, SubjectDetail(look, url))
             }
         }
+    }
+
+    /** 通知が届くまでに、PR か Issue に最後に起きたことを読む。読めなかったものは、結果に含めない */
+    suspend fun latest(items: List<InboxItem>): Map<String, LatestEvent> {
+        val threads = items.associateWith { it.subject.reference() }
+        val found =
+            latest.read(buildMap { for ((item, at) in threads) if (at != null) put(at, item.updatedAt) })
+        return buildMap { for ((item, at) in threads) found[at]?.let { put(item.id, it) } }
     }
 
     suspend fun markRead(id: String) = gitHub.patch("notifications", "threads", id)

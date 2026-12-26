@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlin.time.Instant
 
 /** 完了にしていない通知。新しいものから順に並ぶ */
@@ -62,6 +63,11 @@ class SubjectDetail(
 
 /** GitHub の API の理由の、画面での名前。アプリの知らない理由は、そのまま見せる */
 internal fun reasonLabel(reason: String): String = Reasons[reason] ?: reason
+
+/** 自分への頼みごとなら、理由の画面での名前 */
+internal fun requestLabel(reason: String): String? = if (reason in Requests) reasonLabel(reason) else null
+
+private val Requests = setOf("review_requested", "mention", "team_mention", "assign", "approval_requested")
 
 /** 自分への頼みごとを前に並べる */
 private val Reasons =
