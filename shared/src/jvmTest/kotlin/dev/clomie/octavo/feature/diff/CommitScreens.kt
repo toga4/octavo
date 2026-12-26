@@ -19,13 +19,23 @@ class CommitScreens {
     @Test
     fun light() = render("commit-light", state, darkTheme = false)
 
-    /** PR のコミットの一覧から開いたときは、その PR の行を省く */
+    /** PR の中で開いたときは、その PR の行を省き、題名を、見るコミットを選ぶ行に見せる */
     @Test
     fun inPull() =
         render(
             "commit-in-pull",
             state.inPull().copy(commit = CommitSamples.detail.copy(checks = CheckSummary(emptyList(), 0, 9))),
+            picker = CommitSamples.picker(0),
         )
+
+    /** 題名が長いときは、見るコミットを選ぶ行を 2 行にする */
+    @Test
+    fun longTitleInPull() =
+        render("commit-in-pull-long", state.inPull(), darkTheme = false, picker = CommitSamples.picker(3))
+
+    /** 続いた 2 つのコミットの変更 */
+    @Test
+    fun range() = render("commit-range", CommitSamples.range(), picker = CommitSamples.picker(0, 1))
 
     /** 変えたファイルの無い、マージのコミット */
     @Test
@@ -101,6 +111,7 @@ class CommitScreens {
         name: String,
         state: DiffUiState,
         darkTheme: Boolean = true,
+        picker: CommitPicker? = null,
     ) = renderScreen(name, darkTheme) {
         CommitScreen(
             state,
@@ -112,6 +123,7 @@ class CommitScreens {
             onCopy = {},
             markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
             now = TalkSamples.now,
+            picker = picker,
         )
     }
 }

@@ -53,7 +53,7 @@ import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** [viewModel] は、[DiffSubject.Commit] か [DiffSubject.Comparison] の差分を読む */
+/** [viewModel] は、[DiffSubject.Pull] のほかの差分を読む */
 @Composable
 fun CommitRoute(
     viewModel: DiffViewModel,
@@ -64,13 +64,26 @@ fun CommitRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    /** PR の中で開いたときに、見るコミットを、差分の上の行で選ぶ */
+    picker: CommitPicker? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val markdownActions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
         }
-    CommitScreen(state, viewModel::perform, onBack, onOpen, onOpenInBrowser, onShare, onCopy, markdownActions, modifier)
+    CommitScreen(
+        state,
+        viewModel::perform,
+        onBack,
+        onOpen,
+        onOpenInBrowser,
+        onShare,
+        onCopy,
+        markdownActions,
+        modifier,
+        picker = picker,
+    )
 }
 
 /** コミットの画面から移る先 */
@@ -92,7 +105,7 @@ sealed interface CommitPage {
     ) : CommitPage
 }
 
-/** 1 つのコミットの題名などと、加えた変更。2 つの版の比較も、見出しだけを変えて見せる。確認済みの印とコメントは付けない */
+/** 1 つのコミットの題名などと、加えた変更。続いたコミットと、2 つの版の比較も、見出しだけを変えて見せる。確認済みの印とコメントは付けない */
 @Composable
 fun CommitScreen(
     state: DiffUiState,
@@ -105,6 +118,7 @@ fun CommitScreen(
     markdownActions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
+    picker: CommitPicker? = null,
 ) {
     var showsFiles by rememberSaveable { mutableStateOf(false) }
     // ファイルの一覧を開いて戻ったときに、見ていた位置を保つ
@@ -124,11 +138,20 @@ fun CommitScreen(
                     onShare,
                     onCopy,
                     onOpenFiles = { showsFiles = true },
+                    picker,
                 ) {
-                    if (state.subject is DiffSubject.Comparison) {
-                        ComparisonHeading(state, state.subject, onOpen, onOpenInBrowser)
-                    } else {
-                        CommitHeading(state, onOpen, markdownActions, now)
+                    when (state.subject) {
+                        is DiffSubject.Comparison -> {
+                            ComparisonHeading(state, state.subject, onOpen, onOpenInBrowser)
+                        }
+
+                        is DiffSubject.Range -> {
+                            if (picker != null) RangeHeading(state, picker)
+                        }
+
+                        is DiffSubject.Commit, is DiffSubject.Pull -> {
+                            CommitHeading(state, showsTitle = picker == null, onOpen, markdownActions, now)
+                        }
                     }
                 }
             }
@@ -164,6 +187,7 @@ private fun CommitBody(
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     onOpenFiles: () -> Unit,
+    picker: CommitPicker?,
     heading: @Composable () -> Unit,
 ) {
     val textSelection = remember { SelectionState() }
@@ -174,6 +198,7 @@ private fun CommitBody(
     ) {
         CommitBar(state, onBack, onOpen, onShare, onCopy)
         HorizontalDivider(color = OctavoTheme.colors.line)
+        picker?.let { CommitRangeBar(it) }
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
             FileList(
@@ -250,6 +275,8 @@ private fun CommitNumber(
 @Composable
 private fun CommitHeading(
     state: DiffUiState,
+    /** 見るコミットを選ぶ行に題名があれば、繰り返さない */
+    showsTitle: Boolean,
     onOpen: (CommitPage) -> Unit,
     markdownActions: MarkdownActions,
     now: Instant,
@@ -257,7 +284,7 @@ private fun CommitHeading(
     val commit = state.commit
     Column(Modifier.padding(vertical = 8.dp)) {
         Column(Modifier.padding(horizontal = 14.dp)) {
-            Text(state.title, style = OctavoTheme.type.title)
+            if (showsTitle) Text(state.title, style = OctavoTheme.type.title)
             if (commit == null) return@Column
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}

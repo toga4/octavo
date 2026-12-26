@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.commits
+package dev.clomie.octavo.feature.diff
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

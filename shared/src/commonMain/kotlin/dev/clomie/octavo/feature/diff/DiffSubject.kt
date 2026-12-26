@@ -30,6 +30,15 @@ sealed interface DiffSubject {
             get() = if (pull == null) "https://github.com/$repository/commit/$sha" else "${pull.url}/commits/$sha"
     }
 
+    /** PR の、続いた 2 つ以上のコミットが加えた変更 */
+    data class Range(
+        val pull: PullRequestRef,
+        val range: CommitRange,
+    ) : DiffSubject {
+        override val repository get() = pull.repository
+        override val url get() = "${pull.url}/files/" + listOfNotNull(range.previous, range.newest).joinToString("..")
+    }
+
     /** 2 つの版を比べた変更 */
     data class Comparison(
         override val repository: RepositoryRef,

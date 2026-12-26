@@ -146,6 +146,16 @@ class DiffScreens {
             )
         }
 
+    /** 見るコミットを選ぶ行は、ファイルと一緒に上へ送る */
+    @Test
+    fun withCommits() =
+        renderScreen("diff-commits") {
+            Screen(
+                state.copy(headCommit = CommitSamples.SHA),
+                picker = CommitPicker(PickedCommits(CommitSamples.commits, null), onChoose = {}, onPick = {}),
+            )
+        }
+
     /** ほかの人の PR では、コピーの代わりにレビューを出す */
     @Test
     fun others() = render("diff-others", state.copy(isMine = false))
@@ -298,6 +308,7 @@ class DiffScreens {
     private fun Screen(
         state: DiffUiState,
         talks: TalkUiState = TalkUiState(DiffSamples.ref, emptyList()),
+        picker: CommitPicker? = null,
     ) = DiffScreen(
         state,
         talks,
@@ -311,5 +322,6 @@ class DiffScreens {
         onCopy = {},
         markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
         now = TalkSamples.now,
+        picker = picker,
     )
 }

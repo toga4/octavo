@@ -28,7 +28,7 @@ class RelatedCodeRouteTest {
     /** PR に入っているコミットは、PR の中の画面で開く */
     @Test
     fun opensCommit() {
-        assertEquals(Route.Commit(pull, "abc1234"), RelatedCommit("abc1234", repository = null).routeFrom(pull))
+        assertEquals(Route.Diff(pull, commit = "abc1234"), RelatedCommit("abc1234", repository = null).routeFrom(pull))
         assertEquals(Route.RepositoryCommit(octavo, "abc1234"), RelatedCommit("abc1234", octavo).routeFrom(pull))
         assertEquals(
             Route.RepositoryCommit(octavo, "abc1234"),

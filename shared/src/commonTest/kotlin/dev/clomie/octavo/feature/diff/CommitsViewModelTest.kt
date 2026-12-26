@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.commits
+package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.commit.PullHistoryApi

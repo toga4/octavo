@@ -20,7 +20,8 @@ class ComparisonApiTest {
     private val octavo = RepositoryRef("toga4", "octavo")
     private val since = DiffSubject.Comparison(octavo, "v1", "v2")
     private val direct = DiffSubject.Comparison(octavo, "old", "new", isDirect = true)
-    private val push = direct.copy(pull = PullRequestRef("toga4", "octavo", 42))
+    private val pull = PullRequestRef("toga4", "octavo", 42)
+    private val push = direct.copy(pull = pull)
 
     @Test
     fun readsChangesSinceFork() =
@@ -142,6 +143,35 @@ class ComparisonApiTest {
             assertEquals(true, diff.comparison?.excludesBase)
         }
 
+    /** 間に base を取り込んでいても、PR の最初のコミットからの範囲に、base の変更を含めない */
+    @Test
+    fun readsRangeFromFirstCommit() =
+        runTest {
+            val gitHub = FakeComparison()
+            gitHub.sides["base1...new"] = side("Mine.kt", commits = listOf("first", "new"))
+
+            val diff = gitHub.load { it.load(DiffSubject.Range(pull, CommitRange("new", oldest = "first"))) }
+
+            assertEquals(listOf("Mine.kt"), diff.files.map { it.path })
+        }
+
+    @Test
+    fun readsRangeFromMiddle() =
+        runTest {
+            val gitHub = FakeComparison()
+            gitHub.trees["old1"] = listOf("Base.kt" to "a", "Mine.kt" to "a")
+            gitHub.trees["new1"] = listOf("Base.kt" to "b", "Mine.kt" to "b")
+            gitHub.texts += mapOf("a" to "1\\n", "b" to "2\\n")
+            gitHub.sides["base1...old1"] = side("Mine.kt")
+            gitHub.sides["base1...new1"] = side("Mine.kt")
+
+            val range = CommitRange("new", oldest = "middle", previous = "old")
+            val diff = gitHub.load { it.load(DiffSubject.Range(pull, range)) }
+
+            assertEquals(listOf("Mine.kt"), diff.files.map { it.path })
+            assertEquals(true, diff.comparison?.excludesBase)
+        }
+
     /** PR が変えたファイルをすべては読めないときに絞ると、PR の変更まで消えることがある */
     @Test
     fun showsEveryFileWhenPullIsTooLarge() =
@@ -254,7 +284,9 @@ class ComparisonApiTest {
         val readBlobs = mutableListOf<String>()
         var isGenerated = false
 
-        suspend fun load(subject: DiffSubject.Comparison): Diff {
+        suspend fun load(subject: DiffSubject.Comparison): Diff = load { it.load(subject) }
+
+        suspend fun load(read: suspend (DiffApi) -> Diff): Diff {
             val engine =
                 testEngine { request ->
                     val name = request.url.encodedPath.substringAfterLast('/')
@@ -275,7 +307,7 @@ class ComparisonApiTest {
                         }
                     respond(answer, headers = headersOf(HttpHeaders.ContentType, "application/json"))
                 }
-            return DiffApi(GitHubClient(engine, fakeSession().apply { restore() })).load(subject)
+            return read(DiffApi(GitHubClient(engine, fakeSession().apply { restore() })))
         }
 
         private fun tree(commit: String): String {
@@ -303,6 +335,10 @@ class ComparisonApiTest {
                             """"f$index": {"isBinary": ${text == null}, "isTruncated": false, "text": $text}"""
                         }
                     """{"data": {"repository": {$nodes}}}"""
+                }
+
+                "before: object" !in body -> {
+                    """{"data": {"repository": {"pullRequest": {"baseRefOid": "base1"}}}}"""
                 }
 
                 else -> {
