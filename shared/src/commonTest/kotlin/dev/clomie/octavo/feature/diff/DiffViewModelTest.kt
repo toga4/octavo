@@ -524,18 +524,11 @@ class DiffViewModelTest : ViewModelTest() {
                     }
 
                     "/compare/" in request.url.encodedPath -> {
-                        val commit = """{"sha": "abc1234", "commit": {"message": "行の色を切り出す"}}"""
-                        respond(
-                            """{"merge_base_commit": $commit, "total_commits": 1, "commits": [$commit],
-                                "files": [${paths.joinToString(transform = ::patch)}]}""",
-                        )
+                        respond(comparisonAnswer(paths))
                     }
 
                     "/commits/" in request.url.encodedPath -> {
-                        respond(
-                            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
-                                "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}""",
-                        )
+                        respond(commitAnswer(paths))
                     }
 
                     request.url.encodedPath.endsWith("/files") -> {
@@ -575,6 +568,16 @@ class DiffViewModelTest : ViewModelTest() {
             initialTarget = initialTarget,
             computation = UnconfinedTestDispatcher(testScheduler),
         )
+    }
+
+    private fun commitAnswer(paths: List<String>) =
+        """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "行の色を切り出す"},
+            "parents": [], "files": [${paths.joinToString(transform = ::patch)}]}"""
+
+    private fun comparisonAnswer(paths: List<String>): String {
+        val commit = """{"sha": "abc1234", "commit": {"message": "行の色を切り出す"}}"""
+        return """{"merge_base_commit": $commit, "total_commits": 1, "commits": [$commit],
+            "files": [${paths.joinToString(transform = ::patch)}]}"""
     }
 
     private fun pullAnswer(paths: List<String>): String {
