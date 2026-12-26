@@ -36,13 +36,18 @@ internal interface Zoomable {
  *
  * 2 回押すと、押した所を拡大し、もう一度 2 回押すと元に戻す。
  * 2 回目の指を離さずに動かすと、押した所を中心に、下へ動かした分だけ拡大し、上へ動かした分だけ縮小する。
+ * [onSecondTap] は、2 回目に指が触れたときに呼ぶ。
  */
-internal fun Modifier.tapZoom(zoomable: Zoomable): Modifier =
-    pointerInput(zoomable) {
+internal fun Modifier.tapZoom(
+    zoomable: Zoomable,
+    onSecondTap: () -> Unit = {},
+): Modifier =
+    pointerInput(zoomable, onSecondTap) {
         coroutineScope {
             var animation: Job? = null
             awaitEachGesture {
                 val down = awaitSecondTap() ?: return@awaitEachGesture
+                onSecondTap()
                 animation?.cancel()
                 if (!dragToZoom(down, zoomable)) {
                     val target = if (zoomable.scale > 1f) 1f else DOUBLE_TAP_SCALE

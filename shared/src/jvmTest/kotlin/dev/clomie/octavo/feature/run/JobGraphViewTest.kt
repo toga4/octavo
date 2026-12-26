@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -26,6 +27,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.JobRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class JobGraphViewTest {
@@ -73,9 +75,25 @@ class JobGraphViewTest {
             onNodeWithContentDescription("全画面で見る").performClick()
             onAllNodesWithContentDescription("閉じる").assertCountEquals(1)
             onAllNodesWithText("build")[1].performClick()
+            mainClock.advanceTimeBy(1_000)
 
             assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 0))), opened)
             onAllNodesWithContentDescription("閉じる").assertCountEquals(0)
+        }
+
+    /** 全画面では、行の上でも、画像と同じように 2 回押して拡大する */
+    @Test
+    fun zoomsOnDoubleTapOverRow() =
+        runComposeUiTest {
+            show("jobs: { build: {}, end: { needs: build } }", "build")
+            onNodeWithContentDescription("全画面で見る").performClick()
+            val before = onAllNodesWithText("build")[1].fetchSemanticsNode().boundsInRoot.width
+
+            onAllNodesWithText("build")[1].performTouchInput { doubleClick() }
+            mainClock.advanceTimeBy(2_000)
+
+            assertEquals(emptyList(), opened)
+            assertTrue(onAllNodesWithText("build")[1].fetchSemanticsNode().boundsInRoot.width > before * 1.5f)
         }
 
     @Test

@@ -68,7 +68,7 @@ internal fun JobGraphDialog(
     onOpen: (Job) -> Unit,
     onClose: () -> Unit,
 ) = FullScreenDialog(onClose) {
-    ZoomBox(Modifier.fillMaxSize()) {
+    ZoomBox(Modifier.fillMaxSize()) { singleTap ->
         // 閉じるボタンの下から見せる
         JobGraphView(
             graph,
@@ -79,6 +79,7 @@ internal fun JobGraphDialog(
                 .safeDrawingPadding()
                 .padding(start = 12.dp, top = 48.dp, end = 12.dp, bottom = 12.dp)
                 .shrinkToFit(),
+            onTap = singleTap::run,
         )
     }
 }
@@ -89,6 +90,8 @@ private fun JobGraphView(
     now: Instant,
     onOpen: (Job) -> Unit,
     modifier: Modifier = Modifier,
+    /** 行を押したときの動作を実行する */
+    onTap: (() -> Unit) -> Unit = { it() },
 ) {
     val color = OctavoTheme.colors.subtle
     val boxes = graph.boxes
@@ -98,7 +101,13 @@ private fun JobGraphView(
         content = {
             boxes.forEach { box ->
                 val isOpen = box.id in opened
-                JobBoxView(box, isOpen, now, onOpen) { opened = if (isOpen) opened - box.id else opened + box.id }
+                JobBoxView(
+                    box,
+                    isOpen,
+                    now,
+                    onOpen = { job -> onTap { onOpen(job) } },
+                    onToggle = { onTap { opened = if (isOpen) opened - box.id else opened + box.id } },
+                )
             }
         },
         modifier = modifier.drawBehind { placed?.lines?.forEach { drawLine(it, color) } },
