@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.commit.commitNode
 import dev.clomie.octavo.core.commit.commitsResponse
 import dev.clomie.octavo.core.github.Credentials
+import dev.clomie.octavo.core.timeline.issueTimelineResponse
 import dev.clomie.octavo.core.timeline.timelineResponse
 import dev.clomie.octavo.feature.inbox.threadNode
 import dev.clomie.octavo.feature.issue.issueResponse
@@ -536,6 +537,7 @@ abstract class AppTest {
                     respond(
                         when {
                             "issue(number" !in body -> PULL
+                            "timelineItems(" in body -> issueTimelineResponse()
                             "planningStatuses" in body -> statusResponse()
                             """"number":7""" in body -> issueResponse(title = "親の Issue")
                             else -> issueResponse()
@@ -623,6 +625,7 @@ abstract class AppTest {
     ): String {
         val asksStatus = "planningStatuses" in body
         return when {
+            "timelineItems(" in body -> issueTimelineResponse()
             "issue(number" in body -> if (asksStatus) statusResponse() else issueResponse(issueTitle)
             "is:issue" in body -> issuesResponse()
             asksStatus -> issueStatusesResponse()

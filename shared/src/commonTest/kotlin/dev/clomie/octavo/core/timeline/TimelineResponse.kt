@@ -9,6 +9,27 @@ internal fun timelineResponse(
 ): String =
     """{"data": {"repository": {"item": {"timelineItems": ${nodes(*nodes, next = next)}}}}, "errors": $errors}"""
 
+/** Issue の、コメントと出来事の 1 ページ。GitHub は、起きた順に返す */
+internal fun issueTimelineResponse(
+    vararg nodes: String,
+    next: String? = null,
+    commentCount: Int = 0,
+    errors: String = "[]",
+): String =
+    """{"data": {"repository": {"item": {"comments": {"totalCount": $commentCount},
+        "timelineItems": ${nodes(*nodes, next = next)}}}}, "errors": $errors}"""
+
+/** タイムラインに並ぶコメント */
+internal fun commentNode(
+    id: String,
+    bodyHtml: String = id,
+    canUpdate: Boolean = false,
+    isMinimized: Boolean = false,
+): String =
+    """{"__typename": "IssueComment", "id": "$id", "createdAt": "2026-01-02T00:00:00Z",
+        "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate,
+        "viewerDidAuthor": true, "viewerCanReact": true}"""
+
 /** [type] の出来事。[fields] は、種類ごとの項目 */
 internal fun happenedNode(
     type: String,

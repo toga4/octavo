@@ -26,14 +26,9 @@ data class Issue(
     /** マージすると、この Issue を閉じる PR */
     val pulls: List<RelatedPull>,
     val subIssues: List<RelatedIssue>,
-    /** 新しい順 */
-    val comments: List<Post>,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
-) {
-    /** 本文とコメントのそれぞれを変える */
-    internal fun changePosts(change: (Post) -> Post) = copy(body = change(body), comments = comments.map(change))
-}
+)
 
 /** 親の Issue・sub-issue・元の Issue のような、別の Issue */
 data class RelatedIssue(

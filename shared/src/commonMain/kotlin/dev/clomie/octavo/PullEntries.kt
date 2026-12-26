@@ -34,7 +34,8 @@ internal fun PullEntry(
                 )
             },
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        timelineViewModel = viewModel { TimelineViewModel(route.ref, container.timelineApi) },
+        timelineViewModel =
+            viewModel { TimelineViewModel(route.ref, container.timelineApi, container.displaySettings) },
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },

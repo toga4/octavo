@@ -1,18 +1,22 @@
 package dev.clomie.octavo.core.timeline
 
 import dev.clomie.octavo.ViewModelTest
-import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TimelineViewModelTest : ViewModelTest() {
+    private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
     private var response = timelineResponse(happenedNode("LockedEvent", "a"))
 
     /** 変更を送り終えたら、途中の読み込みをやめて、変わった後の出来事を読む */
@@ -45,11 +49,24 @@ class TimelineViewModelTest : ViewModelTest() {
             assertEquals(shown.activities, failed.activities)
         }
 
+    /** 選んだ順を保存し、別の画面でも使う */
+    @Test
+    fun savesOrder() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.arrange(ActivityOrder.OldestFirst)
+
+            val _ = viewModel.state.first { it.order == ActivityOrder.OldestFirst }
+            assertEquals(ActivityOrder.OldestFirst, viewModel().state.value.order)
+        }
+
     private suspend fun viewModel() =
         TimelineViewModel(
-            IssueRef("toga4", "octavo", 12),
+            PullRequestRef("toga4", "octavo", 42),
             TimelineApi(
                 fakeGitHub { response },
             ),
+            settings,
         )
 }

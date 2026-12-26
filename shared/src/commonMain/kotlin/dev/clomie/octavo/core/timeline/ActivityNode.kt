@@ -8,8 +8,14 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.LabelNode
+import dev.clomie.octavo.core.post.PostNode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Instant
 
 /**
@@ -17,6 +23,7 @@ import kotlin.time.Instant
  *
  * どの項目があるかは、出来事の種類によって違う。種類ごとの問い合わせと読み方は、[ActivityType] に書く。
  * GraphQL は、型の違う項目を同じ名前で読めないため、種類によって型の違う項目には、問い合わせで別の名前を付ける。
+ * コメントは、すべての項目を [CommentInNode] が [comment] に入れる。
  */
 @Serializable
 internal class ActivityNode(
@@ -55,6 +62,7 @@ internal class ActivityNode(
     val fieldValue: String? = null,
     val beforeFieldValue: String? = null,
     val deployment: DeploymentNode? = null,
+    val comment: PostNode? = null,
 ) {
     val at: Instant? get() = createdAt ?: commit?.committedDate
 
@@ -158,4 +166,15 @@ internal class ActivityNode(
             const val FIELDS = "... on Issue { $ISSUE_FIELDS } ... on PullRequest { $PULL_FIELDS }"
         }
     }
+}
+
+/** 出来事と並ぶコメントの項目を、[ActivityNode.comment] にまとめる */
+internal object CommentInNode : JsonTransformingSerializer<ActivityNode>(ActivityNode.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement {
+        val type = element.jsonObject.getValue(TYPE)
+        if (type.jsonPrimitive.content != ActivityType.Comment.name) return element
+        return JsonObject(mapOf(TYPE to type, "comment" to element))
+    }
+
+    private const val TYPE = "__typename"
 }

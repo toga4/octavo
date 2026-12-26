@@ -52,6 +52,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkPlace
@@ -119,6 +120,39 @@ class PullTalksTest {
             onNodeWithText("読めない").assertIsDisplayed()
             onAllNodes(hasText("質問", substring = true))[0].assertIsDisplayed()
         }
+
+    /** 「すべて」でも「コメント」でも、押すと逆の順に並べる */
+    @Test
+    fun arrangesTalks() =
+        runComposeUiTest {
+            state = state.copy(talks = listOf(talk(1), talk(0)))
+            timeline =
+                TimelineUiState(
+                    listOf(
+                        happened("a", Change(ActivityKind.Locked)),
+                        happened("b", Change(ActivityKind.Unlocked)),
+                    ),
+                )
+            showTalks()
+            val (locked, unlocked) = ActivityKind.Locked.text to ActivityKind.Unlocked.text
+            assertInOrder(unlocked, locked)
+
+            onNodeWithContentDescription("新しい順", substring = true).performClick()
+            assertInOrder(locked, unlocked)
+
+            onNodeWithText("コメント 2").performClick()
+            assertInOrder("質問 0", "質問 1")
+            onNodeWithContentDescription("古い順", substring = true).performClick()
+            assertInOrder("質問 1", "質問 0")
+        }
+
+    private fun ComposeUiTest.assertInOrder(
+        above: String,
+        below: String,
+    ) {
+        val (top, bottom) = listOf(above, below).map { onNodeWithText(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(true, top < bottom, "$above は $below より上に並ぶ")
+    }
 
     @Test
     fun opensWhatHappened() =
@@ -251,6 +285,24 @@ class PullTalksTest {
             onNode(SemanticsMatcher("会話の数") { it.opens("未解決の会話") }).performClick()
             waitForIdle()
             onNode(hasScrollToIndexAction()).performScrollToIndex(15)
+            onNodeWithText("コメント").performClick()
+            onField().performTextInput("直しました")
+            onSend().performClick()
+
+            val sent = talk(20).copy(place = null)
+            runOnIdle { state = state.copy(talks = listOf(sent) + state.talks.orEmpty(), sentTo = Recipient.Whole) }
+            waitForIdle()
+
+            onNodeWithText("質問 20").assertIsDisplayed()
+        }
+
+    /** 古い順では、送った文がある会話は、いちばん下に来る */
+    @Test
+    fun showsSentPostAtEnd() =
+        runComposeUiTest {
+            timeline = timeline.copy(order = ActivityOrder.OldestFirst)
+            showTalks()
+            onNodeWithText("コメント 20").performClick()
             onNodeWithText("コメント").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
@@ -407,6 +459,7 @@ class PullTalksTest {
                     timelineActions =
                         TimelineActions(
                             onRetry = {},
+                            onArrange = { timeline = timeline.copy(order = it) },
                             onOpenItem = { openedItems += it },
                             onOpenCode = { openedCodes += it },
                         ),

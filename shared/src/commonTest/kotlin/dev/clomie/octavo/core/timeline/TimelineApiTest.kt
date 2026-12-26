@@ -5,9 +5,11 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 
@@ -100,7 +102,10 @@ class TimelineApiTest {
                         "by-commit",
                         """"closedAs": "NOT_PLANNED", "closer": {"oid": "d00dfee", $REPOSITORY}""",
                     ),
-                ).load(issue.copy(owner = "Toga4")).activities.map { it.changes.single() }
+                ).page(issue.copy(owner = "Toga4"), ActivityOrder.OldestFirst, after = null)
+                    .entries
+                    .firstPage()
+                    .map { (it as TimelineEntry.Happened).activity.changes.single() }
 
             val pull = RelatedItem.Pull(pull, "見せ方を選ぶ", PullState.Merged)
             val child =
@@ -138,10 +143,49 @@ class TimelineApiTest {
                     },
                 )
 
-            val list = api.load(issue)
+            val list = api.load(pull)
 
             assertEquals(listOf("LockedEvent", "UnlockedEvent"), list.activities.map { it.id })
             assertEquals("Resource not accessible", list.error)
+        }
+
+    /** コメントを、出来事の間の、GitHub が並べた所に入れる。畳んだコメントは見せない */
+    @Test
+    fun readsCommentsWithActivities() =
+        runTest {
+            val asked = mutableListOf<String>()
+            val api =
+                TimelineApi(
+                    fakeGitHub { body ->
+                        asked += body
+                        issueTimelineResponse(
+                            happenedNode("LockedEvent"),
+                            commentNode("a"),
+                            commentNode("spam", isMinimized = true),
+                            happenedNode("UnlockedEvent"),
+                            next = "p2",
+                            commentCount = 40,
+                        )
+                    },
+                )
+
+            val oldest = api.page(issue, ActivityOrder.OldestFirst, after = null)
+            val newest = api.page(issue, ActivityOrder.NewestFirst, after = "p1")
+
+            assertEquals(listOf("LockedEvent", "a", "UnlockedEvent"), idsOf(oldest))
+            assertEquals(listOf("UnlockedEvent", "a", "LockedEvent"), idsOf(newest))
+            assertEquals(40 to "p2", newest.commentCount to newest.entries.next)
+            assertContains(asked[0], "timelineItems(first: 30, after: \$after")
+            assertContains(asked[1], "timelineItems(last: 30, before: \$after")
+            assertContains(asked[1], """"after":"p1"""")
+        }
+
+    private fun idsOf(page: TimelinePage) =
+        page.entries.firstPage().map {
+            when (it) {
+                is TimelineEntry.Happened -> it.activity.id
+                is TimelineEntry.Said -> it.post.reactions.subjectId
+            }
         }
 
     private suspend fun api(vararg nodes: String) =

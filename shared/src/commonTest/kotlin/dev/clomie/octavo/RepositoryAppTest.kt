@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.release.ASSETS
 import dev.clomie.octavo.core.release.releaseNode
 import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.core.release.releasesResponse
+import dev.clomie.octavo.core.timeline.issueTimelineResponse
 import dev.clomie.octavo.feature.diff.commitFilesResponse
 import dev.clomie.octavo.feature.diff.commitResponse
 import dev.clomie.octavo.feature.file.BlameSample
@@ -405,6 +406,7 @@ abstract class RepositoryAppTest {
                     respond(
                         when {
                             "createIssue" in body || "issueTemplates" in body -> newIssueResponse(body)
+                            "timelineItems(" in body -> issueTimelineResponse()
                             "issue(number" in body && "planningStatuses" in body -> statusResponse()
                             "issue(number" in body -> issueResponse("色が遅れる")
                             "search(" in body -> issuesResponse()

@@ -13,11 +13,16 @@ class InstantChanges<T : Any>(
     private val load: suspend () -> T,
     private val onShow: (T) -> Unit,
 ) {
-    private var loaded: T? = null
+    /** 読んだ内容に、送り終えた変更を反映したもの。送り終えていない変更は含まない */
+    var loaded: T? = null
+        private set
     private val pending = mutableListOf<(T) -> T>()
 
-    suspend fun reload() {
-        loaded = load()
+    suspend fun reload() = receive(load())
+
+    /** 一覧の続きのように、[load] のほかで読んだ内容に替える。送り終えていない変更は残す */
+    fun receive(value: T?) {
+        loaded = value
         show()
     }
 

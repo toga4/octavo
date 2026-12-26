@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.repository.PinnedRepositories
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.feature.issues.IssueDraft
@@ -116,7 +117,7 @@ class StoredFormatTest {
                     "display.json",
                     serializer<DisplaySettings>(),
                     """{"lineDisplay":"Wrap","codeSize":11,"showsTalks":true,"logDisplay":"Scroll",""" +
-                        """"fileDisplay":"Scroll","showsJobGraph":true,"showsFileTree":false}""",
+                        """"fileDisplay":"Scroll","showsJobGraph":true,"showsFileTree":false,"activityOrder":"OldestFirst"}""",
                     default = DisplaySettings(),
                 )
 
@@ -130,6 +131,7 @@ class StoredFormatTest {
                     logDisplay = scrolled,
                     fileDisplay = scrolled,
                     showsJobGraph = true,
+                    activityOrder = ActivityOrder.OldestFirst,
                 ),
                 withLog,
             )

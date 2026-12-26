@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -17,9 +18,11 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.core.timeline.TimelineSamples
-import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.timelineOf
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -57,6 +60,10 @@ class IssueScreens {
     @Test
     fun duplicate() = render("issue-duplicate", issue.copy(status = statuses.last(), duplicateOf = originals.first()))
 
+    /** 本文を読み、コメントを読んでいる途中 */
+    @Test
+    fun readingComments() = render("issue-reading", issue.copy(subIssues = emptyList()), timeline = IssueTimeline())
+
     /** 値が無くても、何の行かが分かるようにする */
     @Test
     fun withoutPeople() =
@@ -65,13 +72,20 @@ class IssueScreens {
             issue.copy(assignees = emptyList(), labels = emptyList(), parent = null, pulls = emptyList()),
         )
 
-    /** 出来事の間にコメントを挟む */
+    /** 古い順に、出来事の間にコメントを挟む */
     @Test
     fun timeline() =
         render(
             "issue-timeline",
             issue.copy(parent = null, pulls = emptyList(), subIssues = emptyList()),
-            timeline = TimelineUiState(TimelineSamples.inIssue),
+            timeline =
+                IssueTimeline(
+                    ActivityOrder.OldestFirst,
+                    PagedList(
+                        timelineOf(TimelineSamples.inIssue, comments, idOf = { it.id }, startOf = { it.createdAt }),
+                        nextPage = null,
+                    ),
+                ),
         )
 
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
@@ -90,15 +104,15 @@ class IssueScreens {
                 parent = null,
                 pulls = emptyList(),
                 subIssues = emptyList(),
-                comments = emptyList(),
             ),
+            timeline = IssueTimeline(list = PagedList(emptyList(), nextPage = null)),
         )
 
     private fun render(
         name: String,
         issue: Issue,
         darkTheme: Boolean = true,
-        timeline: TimelineUiState = TimelineUiState(emptyList()),
+        timeline: IssueTimeline = shownTimeline,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
@@ -106,11 +120,11 @@ class IssueScreens {
                 IssueUiState(
                     issue.ref,
                     issue,
+                    timeline,
                     labelChoices = Choices(labels, isSearching = false),
                     originalChoices = Choices(originals, isSearching = false),
                 ),
-            timeline = timeline,
-            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCode = {}),
+            timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
             onRefresh = {},
             onPerform = {},
             onBack = {},
@@ -188,12 +202,16 @@ class IssueScreens {
                     child(IssueRef("toga4", "octavo", 83), "見出しで畳めるようにする", statuses[3]),
                     child(IssueRef("toga4", "sample-api", 9), "検索の API が、ファイルの順を返すようにする", statuses[1]),
                 ),
-            comments =
-                listOf(
-                    post("2", me, 2.hours, "付けます。件数で形が変わると、読みにくくなるためです。"),
-                    post("1", ren, 5.hours, "結果が 1 件だけのファイルにも、見出しを付けますか?"),
-                ),
         )
+
+    private val comments =
+        listOf(
+            post("2", me, 2.hours, "付けます。件数で形が変わると、読みにくくなるためです。"),
+            post("1", ren, 5.hours, "結果が 1 件だけのファイルにも、見出しを付けますか?"),
+        )
+
+    private val shownTimeline =
+        IssueTimeline(list = PagedList(comments.map { TimelineEntry.Said(it) }, nextPage = null))
 
     private fun child(
         ref: IssueRef,

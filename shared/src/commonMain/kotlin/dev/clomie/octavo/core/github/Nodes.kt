@@ -33,6 +33,12 @@ class Nodes<T>(
     /** 要素を [transform] で変える。続きの有無は変えない */
     fun <R> map(transform: (T) -> R) = Nodes(readable.map(transform), pageInfo)
 
+    /** 要素を [transform] で変え、null になったものを除く。続きの有無は変えない */
+    fun <R : Any> mapNotNull(transform: (T) -> R?) = Nodes(readable.map(transform), pageInfo)
+
+    /** このページの要素を、逆の順に並べる */
+    fun reversed() = Nodes(nodes.asReversed(), pageInfo)
+
     /** このページの要素。続きを捨ててよいときだけに使う */
     fun firstPage(): List<T> = readable
 
@@ -41,6 +47,9 @@ class Nodes<T>(
 
     companion object {
         const val PAGE_INFO = "pageInfo { hasNextPage endCursor }"
+
+        /** `last` と `before` で、後ろから読む一覧の [PAGE_INFO]。次のページは、前にあるページである */
+        const val PAGE_INFO_FROM_LAST = "pageInfo { hasNextPage: hasPreviousPage endCursor: startCursor }"
 
         fun <T> none() = Nodes<T>(emptyList(), PageInfo(hasNextPage = false))
     }

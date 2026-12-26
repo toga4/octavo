@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.timeline
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.label.LabelNode
+import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.timeline.ActivityNode.CommitNode
 import dev.clomie.octavo.core.timeline.ActivityNode.ItemNode
 import dev.clomie.octavo.core.timeline.ActivityNode.RepositoryNode
@@ -177,6 +178,9 @@ internal class ActivityType(
                     Change(ActivityKind.Deployed, value = it.deployment?.environment)
                 },
             )
+
+        /** 出来事と並べて読むコメント。[ActivityNode.comment] から読むため、出来事にはしない */
+        val Comment = ActivityType("IssueComment", common = PostNode.FIELDS, read = { null })
 
         private fun issue(name: String) = "item: $name { ${ItemNode.ISSUE_FIELDS} }"
     }

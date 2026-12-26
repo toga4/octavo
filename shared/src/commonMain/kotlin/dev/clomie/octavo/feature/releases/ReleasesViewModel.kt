@@ -37,6 +37,7 @@ class ReleasesViewModel(
             tasks,
             key = ReleaseItem::url,
             load = { page -> pages.page(page).map { it.toItem(repository) } },
+            shown = { state.value.releases },
             onShow = { releases -> mutableState.update { it.copy(releases = releases) } },
         )
 
