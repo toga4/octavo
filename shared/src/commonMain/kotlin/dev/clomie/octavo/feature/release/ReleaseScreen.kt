@@ -19,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -143,28 +144,31 @@ private fun Heading(
     now: Instant,
 ) {
     val colors = OctavoTheme.colors
-    Column(Modifier.padding(horizontal = 14.dp)) {
-        Text(release.title, style = OctavoTheme.type.title)
-        IdentityLine(release.author, release.publishedAt, now) { ReleaseMark(release.kind, isFilled = true) }
-        HorizontalDivider(color = colors.line, modifier = Modifier.padding(top = 3.dp))
-        FactRow(
-            Glyph.Tag,
-            colors.subtle,
-            release.ref.tag,
-            release.sha?.shortCommit().orEmpty(),
-            onClick = {
-                val sha = release.sha
-                if (sha == null) onOpenInBrowser(release.ref.url) else onOpenCommit(sha)
-            },
-        )
-        if (changes != null) {
+    Column {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            Text(release.title, style = OctavoTheme.type.title)
+            IdentityLine(release.author, release.publishedAt, now) { ReleaseMark(release.kind, isFilled = true) }
+        }
+        FactPanel {
             FactRow(
-                Glyph.Commit,
+                Glyph.Tag,
                 colors.subtle,
-                "${changes.previous} からの変更",
-                "${changes.commits}",
-                onClick = { onOpenInBrowser(changes.url) },
+                release.ref.tag,
+                release.sha?.shortCommit().orEmpty(),
+                onClick = {
+                    val sha = release.sha
+                    if (sha == null) onOpenInBrowser(release.ref.url) else onOpenCommit(sha)
+                },
             )
+            if (changes != null) {
+                FactRow(
+                    Glyph.Commit,
+                    colors.subtle,
+                    "${changes.previous} からの変更",
+                    "${changes.commits}",
+                    onClick = { onOpenInBrowser(changes.url) },
+                )
+            }
         }
     }
 }

@@ -28,7 +28,7 @@ import kotlin.test.assertEquals
 class FileScreenTest {
     private val place = CodePlace(RepositoryRef("toga4", "octavo"), "main", "a.txt")
     private val code = SourceCode(SourceLine.readAll("a.txt", List(400) { "line ${it + 1}" }))
-    private var state by mutableStateOf(FileUiState(place).show(OpenedFile(place, "c0ffee", 9, code)))
+    private var state by mutableStateOf(FileUiState(place).show(OpenedFile(place, "c0ffee", isTag = false, 9, code)))
     private val performed = mutableListOf<FileAction>()
     private val copied = mutableListOf<String>()
     private val opened = mutableListOf<String>()

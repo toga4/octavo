@@ -34,8 +34,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.PullState
-import dev.clomie.octavo.core.label.LabelsLine
-import dev.clomie.octavo.core.label.labelPick
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -44,7 +42,6 @@ import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
-import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
@@ -192,40 +189,31 @@ private fun Content(
     actions: MarkdownActions,
     now: Instant,
 ) {
-    Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)) {
-        Text(pull.title, style = OctavoTheme.type.title)
-        IdentityLine(pull.author, pull.createdAt, now) {
-            PullStateBadge(pull, state.progress.isChanging, onChange = { onPerform(PullAction.ChangeState(it)) })
+    Column(Modifier.padding(bottom = 12.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            Text(pull.title, style = OctavoTheme.type.title)
+            IdentityLine(pull.author, pull.createdAt, now) {
+                PullStateBadge(
+                    pull,
+                    state.progress.isChanging,
+                    onChange = { onPerform(PullAction.ChangeState(it)) },
+                )
+            }
+            BranchLine(pull, onCopy)
         }
-        BranchLine(pull, onCopy)
-        PullChecksLine(pull, onClick = onOpenChecks)
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        PeopleLine(
-            pull = pull,
-            pick = reviewerPick(pull, state.reviewerChoices, onPerform),
-            onOpenTalk = onShowTalks,
-            onOpenCommits = onOpenCommits,
-        )
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        val labelPick =
-            labelPick(
-                pull.labels,
-                state.labelChoices,
-                onFind = { onPerform(PullAction.FindLabels) },
-                onSet = { label, isOn -> onPerform(PullAction.SetLabel(label, isOn)) },
-            ).takeIf { pull.canSetLabels }
-        if (pull.labels.isNotEmpty() || labelPick != null) {
-            LabelsLine(pull.labels, labelPick)
-            HorizontalDivider(color = OctavoTheme.colors.line)
+        PullFacts(pull, state, onPerform, onShowTalks, onOpenChecks, onOpenCommits)
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            MarkdownView(
+                pull.body,
+                actions,
+                Modifier.padding(top = 10.dp, bottom = 14.dp),
+                onToggleTask = if (pull.canUpdate) ({ onPerform(PullAction.ToggleTask(it)) }) else null,
+            )
+            ReactionRow(
+                pull.reactions,
+                onSet = { kind, isOn -> onPerform(PullAction.SetReaction(kind, isOn)) },
+            )
         }
-        MarkdownView(
-            pull.body,
-            actions,
-            Modifier.padding(top = 10.dp, bottom = 14.dp),
-            onToggleTask = if (pull.canUpdate) ({ onPerform(PullAction.ToggleTask(it)) }) else null,
-        )
-        val onSetReaction = { kind: ReactionKind, isOn: Boolean -> onPerform(PullAction.SetReaction(kind, isOn)) }
-        ReactionRow(pull.reactions, onSetReaction)
     }
 }
 

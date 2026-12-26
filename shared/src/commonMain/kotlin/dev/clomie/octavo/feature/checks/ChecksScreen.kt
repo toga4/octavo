@@ -135,7 +135,7 @@ private fun Header(
         }
     Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-        Text("CI", style = OctavoTheme.type.heading)
+        Text("Checks", style = OctavoTheme.type.heading)
         Text(
             listOfNotNull(
                 "#${state.ref.number}",

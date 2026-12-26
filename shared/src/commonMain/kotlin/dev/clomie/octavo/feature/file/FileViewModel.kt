@@ -128,6 +128,9 @@ data class FileUiState(
     val display: DisplaySettings = DisplaySettings(),
     val progress: Progress = Progress(),
 ) {
+    /** 見ている版。既定のブランチの名前をまだ読んでいなければ null */
+    val revision: Revision? get() = place.revision?.let { Revision(it, isTag = file?.isTag == true) }
+
     /** 見せ方を切り替えられる */
     val hasViews: Boolean get() = file?.code != null && (file.isDocument || file.imageUrl != null)
 
@@ -135,10 +138,7 @@ data class FileUiState(
     fun permalink(): String = place.copy(revision = file?.commit ?: place.revision).url(selection)
 
     /** ブランチかタグの、いつも最新の内容を指す URL。コミットを見ていれば null */
-    fun branchLink(): String? {
-        val isCommit = place.revision?.let { Revision(it).isCommit } == true
-        return if (isCommit) null else place.url(selection)
-    }
+    fun branchLink(): String? = if (revision?.isCommit == true) null else place.url(selection)
 
     /** 選んだ行のコード */
     fun selectedCode(): String {
