@@ -94,6 +94,7 @@ class FileScreens {
             onReload = {},
             onBack = {},
             onOpenRepository = {},
+            onOpenHistory = {},
             onOpenInBrowser = {},
             onCopy = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

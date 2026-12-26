@@ -11,8 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.actions.RunState
-import dev.clomie.octavo.core.actions.look
+import dev.clomie.octavo.core.checks.ChecksIcon
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -94,31 +93,16 @@ private fun Branch(
     checks: CheckSummary,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        val state =
-            when {
-                checks.failed.isNotEmpty() -> RunState.Failed
-                checks.running > 0 -> RunState.Running
-                checks.passed > 0 -> RunState.Passed
-                else -> null
-            }
-        val look = state?.look(colors)
-        GlyphIcon(
-            look?.glyph ?: Glyph.Minus,
-            "CI ${look?.label ?: "なし"}",
-            size = 12.dp,
-            tint = look?.color ?: colors.subtle,
-            strokeWidth = 3.4f,
-        )
+        ChecksIcon(checks)
         Text(
             name,
             style = OctavoTheme.type.meta,
-            color = colors.subtle,
+            color = OctavoTheme.colors.subtle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

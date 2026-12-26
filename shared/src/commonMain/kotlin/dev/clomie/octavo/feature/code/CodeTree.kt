@@ -7,6 +7,8 @@ data class CodeRow(
     val label: String,
     /** 入れ子の深さ */
     val depth: Int,
+    /** [label] の最後のフォルダーかファイルのパス */
+    val path: String = entry.path,
     val isOpen: Boolean = false,
     /** 開いて、中身を読んでいる */
     val isReading: Boolean = false,
@@ -28,7 +30,7 @@ private fun MutableList<CodeRow>.addFolder(
         val isOpen = entry.kind == CodeEntry.Kind.Folder && entry.path in open
         val last = if (isOpen) folders.lastOfChain(entry.path) else entry.path
         val label = if (path.isEmpty()) last else last.removePrefix("$path/")
-        add(CodeRow(entry, label, depth, isOpen, isReading = isOpen && last !in folders))
+        add(CodeRow(entry, label, depth, last, isOpen, isReading = isOpen && last !in folders))
         if (isOpen) addFolder(folders, open, last, depth + 1)
     }
 }

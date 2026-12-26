@@ -16,6 +16,8 @@ data class CheckSummary(
     val passed: Int,
     /** マージに必須のチェックが失敗している */
     val isBlocking: Boolean = false,
+    /** チェックが多く、一部だけを数えた */
+    val isPartial: Boolean = false,
 ) {
     /** 終わったチェックがあり、失敗したものも、動いているものも無い */
     val isPassed: Boolean get() = failed.isEmpty() && running == 0 && passed > 0
@@ -23,6 +25,10 @@ data class CheckSummary(
     val isEmpty: Boolean get() = failed.isEmpty() && running == 0 && passed == 0
 
     companion object {
+        /** [checks] の 1 ページ目だけを数える。一覧に並べるコミットのように、すべてを読むと問い合わせが増えすぎるときに使う */
+        fun ofFirstPage(checks: Nodes<CheckNode>): CheckSummary =
+            of(checks.firstPage()).copy(isPartial = checks.next != null)
+
         fun of(checks: List<CheckNode>): CheckSummary {
             val results = CheckResults.of(checks).latest.groupBy { it.result }
             val failed = results[CheckNode.Result.Failed].orEmpty().sortedByDescending { it.isRequired }

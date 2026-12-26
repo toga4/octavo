@@ -25,6 +25,9 @@ data class CodePlace(
         isFolder: Boolean = false,
     ): String = urlOf(if (isFolder) "tree" else "blob") + lines?.let { "#$it" }.orEmpty()
 
+    /** この場所を変えたコミットの一覧の URL */
+    val historyUrl: String get() = urlOf("commits")
+
     /** ファイルの中身の URL。画像を見せるために使う */
     val rawUrl: String get() = urlOf("raw")
 

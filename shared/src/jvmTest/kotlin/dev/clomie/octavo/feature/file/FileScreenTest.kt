@@ -77,6 +77,7 @@ class FileScreenTest {
                     onReload = {},
                     onBack = {},
                     onOpenRepository = {},
+                    onOpenHistory = {},
                     onOpenInBrowser = { opened += it },
                     onCopy = { copied += it },
                     MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),

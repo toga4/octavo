@@ -17,7 +17,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -31,7 +30,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.code.ReadmeSection
-import dev.clomie.octavo.core.code.RefChoice
+import dev.clomie.octavo.core.code.RefPicker
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.isImagePath
 import dev.clomie.octavo.core.code.treeGuides
@@ -40,7 +39,6 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
@@ -49,8 +47,6 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickMenu
 
 @Composable
 fun CodeRoute(
@@ -58,6 +54,8 @@ fun CodeRoute(
     /** 見ている版と、その版が指すコミットで、ファイルを開く */
     onOpenFile: (path: String, revision: String?, commit: String?) -> Unit,
     onOpenSubmodule: (CodePlace) -> Unit,
+    /** 見ている版の、ファイルかフォルダーの履歴を開く */
+    onOpenHistory: (path: String, revision: String?) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -77,6 +75,7 @@ fun CodeRoute(
         },
         onOpenFile = { onOpenFile(it, state.revision, state.commit) },
         onOpenSubmodule,
+        onOpenHistory = { onOpenHistory(it, state.revision) },
         actions,
         modifier,
     )
@@ -90,6 +89,7 @@ fun CodeScreen(
     onRefresh: () -> Unit,
     onOpenFile: (path: String) -> Unit,
     onOpenSubmodule: (CodePlace) -> Unit,
+    onOpenHistory: (path: String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
@@ -97,27 +97,7 @@ fun CodeScreen(
     val tree = rememberLazyListState()
     ShowTarget(state.target, rows, tree, onShow = { onPerform(CodeAction.TargetShown) })
     Column(modifier.fillMaxSize()) {
-        if (state.search == null) {
-            Row(Modifier.heightIn(min = 40.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { RefPicker(state, onPerform) }
-                if (!state.isEmpty) {
-                    GlyphButton(
-                        Glyph.Search,
-                        "ファイルを名前で探す",
-                        onClick = { onPerform(CodeAction.Search("")) },
-                        glyphSize = 17.dp,
-                        tint = OctavoTheme.colors.subtle,
-                    )
-                }
-            }
-        } else {
-            SearchBar(
-                state.search.word,
-                hint = "ファイルの名前",
-                onChange = { onPerform(CodeAction.Search(it)) },
-                onClose = { onPerform(CodeAction.CloseSearch) },
-            )
-        }
+        CodeBar(state, onPerform, onOpenHistory = { onOpenHistory("") })
         HorizontalDivider(color = OctavoTheme.colors.line)
         (state.progress.error ?: state.folderError)?.let { ErrorRow(it, onRefresh) }
         val word = state.search?.word.orEmpty()
@@ -128,7 +108,7 @@ fun CodeScreen(
                 LazyColumn(Modifier.fillMaxSize(), tree) {
                     if (state.isEmpty) item(key = "empty") { Notice("コミットがまだ無い") }
                     items(rows, key = { "entry:${it.entry.path}" }, contentType = { "row" }) { row ->
-                        EntryRow(row, onPerform, onOpenFile, onOpenSubmodule)
+                        EntryRow(row, onPerform, onOpenFile, onOpenSubmodule, onOpenHistory)
                     }
                     state.readme?.let { readme ->
                         item(key = "readme", contentType = "readme") {
@@ -147,37 +127,48 @@ fun CodeScreen(
     }
 }
 
-/** ブランチかタグを選ぶボタン */
+/** 見る版を選ぶボタンと、履歴と検索のボタン。検索している間は、検索欄に変える */
 @Composable
-private fun RefPicker(
+private fun CodeBar(
     state: CodeUiState,
     onPerform: (CodeAction) -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
-    var isOpen by remember { mutableStateOf(false) }
-    val revision = Revision(state.revision ?: return, state.isTag)
-    MenuChip(revision.label, "ブランチかタグを選ぶ", onClick = { isOpen = true }, glyph = revision.glyph)
-    PickMenu(
-        isOpen,
-        Pick(
-            picked = if (revision.isCommit) emptyList() else listOf(RefChoice(revision.name, state.isTag)),
-            choices = state.refs,
-            onFind = { onPerform(CodeAction.FindRefs(it)) },
-            onPick = {
-                isOpen = false
-                onPerform(CodeAction.SelectRef(it))
-            },
-        ),
-        hint = "ブランチかタグの名前",
-        width = 288.dp,
-        onClose = { isOpen = false },
-    ) {
-        GlyphIcon(if (it.isTag) Glyph.Tag else Glyph.Branch, null, size = 14.dp, tint = OctavoTheme.colors.subtle)
-        Text(
-            it.name,
-            style = OctavoTheme.type.label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+    if (state.search == null) {
+        Row(Modifier.heightIn(min = 40.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                state.revision?.let { name ->
+                    RefPicker(
+                        Revision(name, state.isTag),
+                        state.refs,
+                        onFind = { onPerform(CodeAction.FindRefs(it)) },
+                        onSelect = { onPerform(CodeAction.SelectRef(it)) },
+                    )
+                }
+            }
+            if (!state.isEmpty) {
+                GlyphButton(
+                    Glyph.History,
+                    "コミットの履歴",
+                    onClick = onOpenHistory,
+                    glyphSize = 17.dp,
+                    tint = OctavoTheme.colors.subtle,
+                )
+                GlyphButton(
+                    Glyph.Search,
+                    "ファイルを名前で探す",
+                    onClick = { onPerform(CodeAction.Search("")) },
+                    glyphSize = 17.dp,
+                    tint = OctavoTheme.colors.subtle,
+                )
+            }
+        }
+    } else {
+        SearchBar(
+            state.search.word,
+            hint = "ファイルの名前",
+            onChange = { onPerform(CodeAction.Search(it)) },
+            onClose = { onPerform(CodeAction.CloseSearch) },
         )
     }
 }
@@ -206,6 +197,7 @@ private fun EntryRow(
     onPerform: (CodeAction) -> Unit,
     onOpenFile: (path: String) -> Unit,
     onOpenSubmodule: (CodePlace) -> Unit,
+    onOpenHistory: (path: String) -> Unit,
 ) {
     val entry = row.entry
     val colors = OctavoTheme.colors
@@ -236,11 +228,22 @@ private fun EntryRow(
                     role = Role.Button,
                     onClick = onClick,
                 ).heightIn(min = 34.dp)
-                .padding(start = treeIndent(row.depth), end = 12.dp),
+                .padding(start = treeIndent(row.depth), end = if (row.isOpen) 6.dp else 12.dp),
     ) {
         EntryIcon(row)
         PathText(row.label, OctavoTheme.type.body, Modifier.weight(1f))
         if (row.isReading) GlyphIcon(Glyph.Running, "読み込み中", size = 14.dp, tint = colors.subtle)
+        if (row.isOpen) {
+            GlyphButton(
+                Glyph.History,
+                "${row.label} の履歴",
+                onClick = { onOpenHistory(row.path) },
+                // 行の高さを変えない
+                size = 34.dp,
+                glyphSize = 15.dp,
+                tint = colors.subtle,
+            )
+        }
     }
 }
 
