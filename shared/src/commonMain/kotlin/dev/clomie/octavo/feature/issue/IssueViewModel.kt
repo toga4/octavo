@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.issue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
@@ -22,6 +23,8 @@ import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.timeline.TimelineApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,11 +82,22 @@ class IssueViewModel(
     /** 本文とコメントにある画像の、期限の切れた URL を取り直す */
     fun renewImages() = tasks.load(isShown = false) { read { readAgain() } }
 
-    /** 本文と、コメントと出来事を並べて読み、先に読めたものから見せる */
-    private suspend fun read(readTimeline: suspend IssueTimelineReader.() -> Unit) =
-        coroutineScope<Unit> {
-            launch { changes.reload() }
-            launch { timeline.readTimeline() }
+    /** 本文と、コメントと出来事を並べて読み、先に読めたものから見せる。片方を読めなくても、もう片方は最後まで読む */
+    private suspend fun read(readTimeline: suspend IssueTimelineReader.() -> Unit) {
+        val failures =
+            coroutineScope {
+                listOf(async { failureOf { changes.reload() } }, async { failureOf { timeline.readTimeline() } })
+                    .awaitAll()
+            }
+        failures.firstNotNullOfOrNull { it }?.let { throw it }
+    }
+
+    private suspend fun failureOf(block: suspend () -> Unit): GitHubException? =
+        try {
+            block()
+            null
+        } catch (e: GitHubException) {
+            e
         }
 
     fun perform(action: IssueAction) {
