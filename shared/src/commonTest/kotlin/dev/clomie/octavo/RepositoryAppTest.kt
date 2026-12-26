@@ -20,6 +20,8 @@ import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.core.release.releasesResponse
 import dev.clomie.octavo.feature.diff.commitFilesResponse
 import dev.clomie.octavo.feature.diff.commitResponse
+import dev.clomie.octavo.feature.history.historyNode
+import dev.clomie.octavo.feature.history.historyResponse
 import dev.clomie.octavo.feature.issue.issueResponse
 import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.issues.issueStatusesResponse
@@ -132,9 +134,7 @@ abstract class RepositoryAppTest {
                             }
 
                             "on Tree" in body -> {
-                                code(
-                                    """{"entries": [{"name": "src", "type": "tree", "mode": 16384}]}""",
-                                )
+                                code(ROOT_FOLDER)
                             }
 
                             else -> {
@@ -159,6 +159,39 @@ abstract class RepositoryAppTest {
             assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("App.kt"))
+        }
+
+    /** 開いたフォルダーの履歴から、コミットの時点のフォルダーを開く */
+    @Test
+    fun opensHistoryOfFolder() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            "history(" in body -> historyResponse(historyNode("abc1234", "木を開けるようにする"))
+                            "on Blob" in body -> code("{}")
+                            "folder0" in body -> FOLDER
+                            "on Tree" in body -> code(ROOT_FOLDER)
+                            else -> REPOSITORY
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo")
+            waitForOne(hasText("src"))
+            onNodeWithText("src").performClick()
+            waitForOne(hasContentDescription("src の履歴"))
+            onNodeWithContentDescription("src の履歴").performClick()
+            waitForOne(hasText("木を開けるようにする"))
+            onNodeWithContentDescription("ブラウザで開く").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/commits/main/src"), platform.opened)
+
+            onNodeWithContentDescription("この時点のコードを見る").performClick()
+
+            waitForOne(hasText("abc1234"))
         }
 
     /** 設定から、今の版の変更点を開く */
@@ -417,6 +450,8 @@ abstract class RepositoryAppTest {
         const val FOLDER =
             """{"data": {"repository": {"folder0": {"entries": [
               {"name": "App.kt", "type": "blob", "mode": 33188}, {"name": "a.md", "type": "blob", "mode": 33188}]}}}}"""
+
+        const val ROOT_FOLDER = """{"entries": [{"name": "src", "type": "tree", "mode": 16384}]}"""
 
         /** ファイルかフォルダーを、既定のブランチで見つけた応答 */
         fun code(content: String) =

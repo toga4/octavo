@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.recheck
 
-import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.GitActorNode
+import dev.clomie.octavo.core.commit.Commit
+import dev.clomie.octavo.core.commit.CommitItemNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
@@ -12,17 +12,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
-
-/** PR のコミット 1 つ */
-data class Commit(
-    val sha: String,
-    /** コミットの文の 1 行目 */
-    val title: String,
-    val author: Actor,
-    val committedAt: Instant,
-    val additions: Int,
-    val deletions: Int,
-)
 
 /** PR と、そのすべてのコミット */
 class PullHistory(
@@ -120,10 +109,7 @@ class RecheckApi(
                   commits(first: 100, after: ${'$'}after) {
                     ${Nodes.PAGE_INFO}
                     nodes {
-                      commit {
-                        oid messageHeadline committedDate additions deletions
-                        author { ${GitActorNode.FIELDS} }
-                      }
+                      commit { ${CommitItemNode.FIELDS} }
                     }
                   }
                 }
@@ -152,20 +138,8 @@ private class CommitsPull(
 
 @Serializable
 private class PullCommitNode(
-    val commit: CommitDetailNode,
+    val commit: CommitItemNode,
 )
-
-@Serializable
-private class CommitDetailNode(
-    private val oid: String,
-    private val messageHeadline: String,
-    private val committedDate: Instant,
-    private val additions: Int,
-    private val deletions: Int,
-    private val author: GitActorNode? = null,
-) {
-    fun toCommit() = Commit(oid, messageHeadline, author?.toActor() ?: Actor.Ghost, committedDate, additions, deletions)
-}
 
 @Serializable
 private class BlameData(

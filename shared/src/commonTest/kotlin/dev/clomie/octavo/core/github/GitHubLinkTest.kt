@@ -72,6 +72,19 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsHistory() {
+        val octavo = CodePlace(RepositoryRef("toga4", "octavo"))
+        listOf(
+            "https://github.com/toga4/octavo/commits" to octavo,
+            "https://github.com/toga4/octavo/commits/" to octavo,
+            "https://github.com/toga4/octavo/commits/HEAD/src" to octavo.at("src"),
+            "https://github.com/toga4/octavo/commits/main/" to octavo.copy(revision = "main"),
+            "https://github.com/toga4/octavo/commits/v1/docs/%E8%A8%AD%E8%A8%88.md" to
+                CodePlace(octavo.repository, "v1", "docs/設計.md"),
+        ).forEach { (url, place) -> assertEquals(GitHubLink.History(place), GitHubLink.find(url), url) }
+    }
+
+    @Test
     fun findsIssue() {
         listOf(
             "https://github.com/toga4/octavo.app/issues/7",
@@ -158,6 +171,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/releases/download/v0.1.202/octavo-0.1.202.apk",
             "https://github.com/toga4/octavo/pull/42/commits/main",
             "https://github.com/toga4/octavo/commit/main",
+            "https://github.com/toga4/octavo/commits/main?author=toga4",
             "https://github.com/toga4/octavo/commit/abc1234.patch",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",

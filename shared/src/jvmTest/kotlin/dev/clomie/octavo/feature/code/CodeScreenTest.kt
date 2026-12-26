@@ -64,6 +64,7 @@ class CodeScreenTest {
                     onRefresh = {},
                     onOpenFile = { opened += it },
                     onOpenSubmodule = {},
+                    onOpenHistory = {},
                     MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                 )
             }

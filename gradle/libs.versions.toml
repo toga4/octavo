@@ -21,6 +21,7 @@ detekt = "2.0.0-alpha.8"
 graaljs = "25.6.5.1"
 graphql-java = "26.2"
 kotlinter = "6.0.0"
+kotlinx-datetime = "0.9.1"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.3"
 lifecycle = "2.11.0"
@@ -55,6 +56,7 @@ graphql-java = { module = "com.graphql-java:graphql-java", version.ref = "graphq
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }

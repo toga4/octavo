@@ -769,6 +769,14 @@
    "h": 915,
    "title": "ライセンスの一覧",
    "is_interactive": true
+  },
+  "History.dc.html": {
+   "x": 10824,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "コミットの履歴",
+   "is_interactive": true
   }
  },
  "order": [
@@ -859,7 +867,8 @@
   "ProfilePeople.dc.html",
   "Inbox.dc.html",
   "Settings.dc.html",
-  "Licenses.dc.html"
+  "Licenses.dc.html",
+  "History.dc.html"
  ],
  "notes": {
   "row1": {
@@ -916,7 +925,7 @@
    "y": 10940,
    "text": "リポジトリ",
    "kind": "title1",
-   "maxW": 10744
+   "maxW": 11236
   },
   "row10": {
    "x": 0,
