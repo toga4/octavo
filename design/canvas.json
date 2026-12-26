@@ -737,6 +737,14 @@
    "h": 915,
    "title": "フォロワーの一覧",
    "is_interactive": true
+  },
+  "Inbox.dc.html": {
+   "x": 2952,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "通知の一覧",
+   "is_interactive": true
   }
  },
  "order": [
@@ -823,7 +831,8 @@
   "ProfileOrganization.dc.html",
   "ProfileRepositories.dc.html",
   "ProfileStars.dc.html",
-  "ProfilePeople.dc.html"
+  "ProfilePeople.dc.html",
+  "Inbox.dc.html"
  ],
  "notes": {
   "row1": {

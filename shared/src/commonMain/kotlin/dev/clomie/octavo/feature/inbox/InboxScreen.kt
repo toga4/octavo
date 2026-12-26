@@ -1,0 +1,187 @@
+package dev.clomie.octavo.feature.inbox
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.Logo
+import dev.clomie.octavo.core.design.MenuChoice
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.FilterBar
+import dev.clomie.octavo.core.listing.MenuFilter
+import dev.clomie.octavo.core.listing.Notice
+import dev.clomie.octavo.core.listing.ShownEffect
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@Composable
+fun InboxRoute(
+    viewModel: InboxViewModel,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.sendLeaving() }
+    InboxScreen(state, viewModel::perform, onRefresh = { viewModel.refresh(byUser = true) }, onOpenSettings, modifier)
+}
+
+/** 通知の一覧。押すと、指すものを開いて既読にする */
+@Composable
+fun InboxScreen(
+    state: InboxUiState,
+    onPerform: (InboxAction) -> Unit,
+    onRefresh: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+) {
+    val uriHandler = LocalUriHandler.current
+    val rows = rememberLazyListState()
+    ShownEffect(rows) { ids -> onPerform(InboxAction.Show(ids)) }
+    Column(modifier.fillMaxSize()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ).fillMaxWidth()
+                    .padding(start = 12.dp, end = 4.dp),
+        ) {
+            Logo(20.dp)
+            InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
+            GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+        }
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onRefresh) }
+        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            LazyColumn(Modifier.fillMaxSize(), rows) {
+                items(state.items, key = { it.id }) { item ->
+                    Column(Modifier.animateItem()) {
+                        val detail = state.details[item.id]
+                        InboxRow(
+                            item,
+                            detail,
+                            now,
+                            onOpen = {
+                                onPerform(InboxAction.MarkRead(item.id))
+                                uriHandler.openUri(detail?.url ?: item.subject.url)
+                            },
+                            onPerform,
+                        )
+                        HorizontalDivider(color = OctavoTheme.colors.line)
+                    }
+                }
+                state.notice?.let { item(key = "notice") { Notice(it) } }
+            }
+        }
+        if (state.leaving.isNotEmpty()) UndoBar(state.leaving.size, onUndo = { onPerform(InboxAction.Undo) })
+    }
+}
+
+/** 一覧の終わりに出す文 */
+private val InboxUiState.notice: String?
+    get() =
+        when {
+            inbox == null -> null
+            inbox.isCut -> "新しい ${inbox.items.size} 件まで。片付けると、残りも見られる"
+            items.isNotEmpty() -> null
+            filter == InboxFilter() -> "通知は無い"
+            else -> "条件に合う通知が無い"
+        }
+
+@Composable
+private fun InboxFilters(
+    state: InboxUiState,
+    onChange: (InboxFilter) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val filter = state.filter
+    FilterBar(modifier) {
+        MenuFilter(
+            filter.isUnreadOnly,
+            default = false,
+            listOf(MenuChoice(false, "すべて"), MenuChoice(true, "未読")),
+            name = "未読か",
+            onChange = { onChange(filter.copy(isUnreadOnly = it)) },
+            defaultLabel = "すべて",
+        )
+        MenuFilter(
+            filter.reason,
+            default = null,
+            listOf(MenuChoice<String?>(null, "すべて")) + state.reasons.map { MenuChoice(it, reasonLabel(it)) },
+            name = "理由",
+            onChange = { onChange(filter.copy(reason = it)) },
+        )
+        MenuFilter(
+            filter.repository,
+            default = null,
+            listOf(MenuChoice<RepositoryRef?>(null, "すべて")) + state.repositories.map { MenuChoice(it, "$it") },
+            name = "リポジトリ",
+            onChange = { onChange(filter.copy(repository = it)) },
+        )
+    }
+}
+
+/** 消した通知を戻すボタン。少しの間だけ出す */
+@Composable
+private fun UndoBar(
+    count: Int,
+    onUndo: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Column(Modifier.background(colors.surface)) {
+        HorizontalDivider(color = colors.line)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
+            GlyphIcon(Glyph.Check, null, size = 14.dp, tint = colors.added, strokeWidth = 3f)
+            Text(
+                "$count 件を完了にした",
+                style = OctavoTheme.type.body,
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .clickable(role = Role.Button, onClick = onUndo)
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = 14.dp),
+            ) {
+                GlyphIcon(Glyph.Undo, null, size = 15.dp, strokeWidth = 2.4f)
+                Text("元に戻す", style = OctavoTheme.type.label)
+            }
+        }
+    }
+}
