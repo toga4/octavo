@@ -83,6 +83,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き・GraphQL の問い合わせが GitHub のスキーマに合うこと | 不要 |
 | iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
 | actionlint・zizmor・ShellCheck・`bareConditions` | CI の設定とシェルスクリプト | 不要 |
+| `checkLicenses` | APK に入る依存が、同じ版でライセンスの一覧に載っていること | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
 検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。

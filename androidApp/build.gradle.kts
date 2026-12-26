@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
@@ -64,7 +65,52 @@ kotlin {
     returnValueCheckerMode = ReturnValueCheckerMode.Full
 }
 
+val licenses = configurations.create("licenses") { isCanBeConsumed = false }
+
 dependencies {
     implementation(project(":shared"))
-    implementation(libs.androidx.activity.compose)
+    licenses(project(path = ":shared", configuration = "licenses"))
+}
+
+/** APK に入る依存が、同じ版でライセンスの一覧に載っていることを確かめる。一覧は shared の依存から作る */
+abstract class CheckLicenses : DefaultTask() {
+    @get:Input
+    abstract val root: Property<ResolvedComponentResult>
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val software: ConfigurableFileCollection
+
+    @TaskAction
+    fun check() {
+        val listed =
+            (JsonSlurper().parse(software.singleFile) as List<*>)
+                .map { it as Map<*, *> }
+                .map { "${it["name"]}".substringBefore(':') + ":" + it["version"] }
+        val missing = modules().map { "${it.group}:${it.version}" }.toSet() - listed.toSet()
+        check(missing.isEmpty()) { "ライセンスの一覧に無い依存が APK に入る。shared の依存に書く: $missing" }
+    }
+
+    private fun modules(): List<ModuleComponentIdentifier> {
+        val found = mutableSetOf(root.get())
+        val queue = ArrayDeque(found)
+        while (queue.isNotEmpty()) {
+            val next = queue.removeFirst().dependencies.filterIsInstance<ResolvedDependencyResult>()
+            queue += next.map { it.selected }.filter(found::add)
+        }
+        return found
+            .mapNotNull { it.id as? ModuleComponentIdentifier }
+            // 版の衝突を避けるためだけにあり、中身が無い
+            .filterNot { it.version.startsWith("9999.0-empty") }
+    }
+}
+
+val checkLicenses =
+    tasks.register<CheckLicenses>("checkLicenses") {
+        group = "verification"
+        software.from(licenses)
+    }
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    checkLicenses.configure { root = variant.runtimeConfiguration.incoming.resolutionResult.rootComponent }
 }

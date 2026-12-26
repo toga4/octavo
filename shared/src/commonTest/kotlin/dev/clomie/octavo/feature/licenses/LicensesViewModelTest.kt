@@ -9,12 +9,12 @@ import kotlin.test.assertNull
 
 class LicensesViewModelTest : ViewModelTest() {
     private val ktor = Software("io.ktor", "3.6.3", "Apache-2.0", listOf("apache.txt"))
-    private val mermaid = Software("Mermaid", "13.0.0", "MIT", listOf("mermaid.txt", "notices.txt"))
+    private val mermaid = Software("mermaid", "13.0.0", "MIT", listOf("mermaid.txt", "notices.txt"))
     private val files =
         mapOf(
             "files/licenses/software.json" to
                 """[{"name": "io.ktor", "version": "3.6.3", "license": "Apache-2.0", "texts": ["apache.txt"]},
-                    {"name": "Mermaid", "version": "13.0.0", "license": "MIT", "texts": ["mermaid.txt", "notices.txt"]}]""",
+                    {"name": "mermaid", "version": "13.0.0", "license": "MIT", "texts": ["mermaid.txt", "notices.txt"]}]""",
             "apache.txt" to "Apache License",
             "mermaid.txt" to "The MIT License",
             "notices.txt" to "Third-party notices",

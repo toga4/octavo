@@ -63,6 +63,7 @@ val verifyWithoutAndroidSdk =
         description = "Android SDK の無い環境でもできる検査をすべて実行する"
         dependsOn(
             scriptLints,
+            ":androidApp:checkLicenses",
             ":androidApp:lintKotlin",
             ":shared:lintKotlin",
             ":shared:detektMainJvm",

@@ -6,13 +6,13 @@ import kotlin.test.Test
 class LicensesScreens {
     private val software =
         listOf(
-            Software("androidx.activity", "1.12.0", "Apache-2.0", emptyList()),
+            Software("androidx.activity", "1.13.1", "Apache-2.0", emptyList()),
             Software("androidx.annotation:annotation", "1.11.0", "Apache-2.0", emptyList()),
             Software("com.google.guava:guava", "32.0.1-android", "Apache-2.0", emptyList()),
             Software("Hack", license = "MIT, Bitstream Vera", texts = emptyList()),
             Software("HackGen", license = "OFL-1.1", texts = emptyList()),
             Software("io.coil-kt.coil3", "3.7.0", "Apache-2.0", emptyList()),
-            Software("Mermaid", "13.0.0", "MIT", emptyList()),
+            Software("mermaid", "13.0.0", "MIT", emptyList()),
             Software("org.jetbrains.androidx.navigationevent", "1.1.0", "Apache-2.0", emptyList()),
             Software("org.slf4j", "2.0.20", "MIT", emptyList()),
         )

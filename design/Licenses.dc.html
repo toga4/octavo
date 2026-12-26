@@ -33,7 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 class Component extends DCLogic {
   renderVals() {
     const at = this.state?.at ?? 6;
-    const ROWS = [['androidx.activity', '1.12.0', 'Apache-2.0'], ['androidx.annotation:annotation', '1.11.0', 'Apache-2.0'], ['com.google.guava:guava', '32.0.1-android', 'Apache-2.0'], ['Hack', '', 'MIT, Bitstream Vera'], ['HackGen', '', 'OFL-1.1'], ['io.coil-kt.coil3', '3.7.0', 'Apache-2.0'], ['Mermaid', '13.0.0', 'MIT'], ['org.jetbrains.androidx.navigationevent', '1.1.0', 'Apache-2.0'], ['org.slf4j', '2.0.20', 'MIT']];
+    const ROWS = [['androidx.activity', '1.13.1', 'Apache-2.0'], ['androidx.annotation:annotation', '1.11.0', 'Apache-2.0'], ['com.google.guava:guava', '32.0.1-android', 'Apache-2.0'], ['Hack', '', 'MIT, Bitstream Vera'], ['HackGen', '', 'OFL-1.1'], ['io.coil-kt.coil3', '3.7.0', 'Apache-2.0'], ['mermaid', '13.0.0', 'MIT'], ['org.jetbrains.androidx.navigationevent', '1.1.0', 'Apache-2.0'], ['org.slf4j', '2.0.20', 'MIT']];
     const text = 'The MIT License (MIT)\n\nCopyright (c) 2014 - 2022 Knut Sveidqvist\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction.';
     return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       rows: ROWS.map(([name, version, license], i) => ({ name, version, license, text, open: at === i, bg: at === i ? 'var(--sf)' : 'var(--bg)', arrow: at === i ? 'M5.500 9l6.500 6.500L18.500 9' : 'M9 5.500l6.500 6.500L9 18.500', toggle: () => this.setState({ at: at === i ? -1 : i }) })) };

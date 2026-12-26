@@ -3,8 +3,11 @@ package dev.clomie.octavo.feature.licenses
 import dev.clomie.octavo.resources.Res
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** ビルドが作った、ライセンスの一覧を確かめる */
@@ -24,13 +27,14 @@ class BundledLicensesTest {
             }
         }
 
-    /** 依存・npm から取り出すもの・書体の、どれも載せる */
+    /** npm から取り出してアプリに入れるものは、依存の一覧に無いため、手で足している */
     @Test
-    fun listsEveryKind() {
-        val names = software.map { it.name }
+    fun listsEveryNpmPackage() {
+        val packages = Json.parseToJsonElement(File("../config/npm/package.json").readText()).jsonObject
+        val versions = software.associate { it.name to it.version }
 
-        listOf("io.ktor", "io.coil-kt.coil3", "org.slf4j", "Mermaid", "MathJax", "HackGen").forEach {
-            assertContains(names, it)
+        packages.getValue("dependencies").jsonObject.forEach { (name, version) ->
+            assertEquals(version.jsonPrimitive.content, versions[name], name)
         }
     }
 }

@@ -84,6 +84,8 @@ kotlin {
             implementation(libs.okio.fakefilesystem)
         }
         androidMain.dependencies {
+            // androidApp が使う。ライセンスの一覧はこのモジュールの依存から作るため、androidApp の依存もここに書く
+            api(libs.androidx.activity.compose)
             implementation(libs.androidx.browser)
             implementation(libs.androidx.concurrent.futures.ktx)
             implementation(libs.androidx.javascriptengine)
@@ -122,7 +124,11 @@ tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat =
 tasks.named("jvmTest") {
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
-        .files(fileTree("src"), rootProject.file("androidApp/src/main/AndroidManifest.xml"))
+        .files(
+            fileTree("src"),
+            rootProject.file("androidApp/src/main/AndroidManifest.xml"),
+            rootProject.file("config/npm/package.json"),
+        )
         .withPropertyName("inspectedSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     // 宣言しないと、テストの結果をキャッシュから戻したときに、前に描いた古い画像が残る
@@ -317,18 +323,29 @@ val bundleLicenses =
             vararg texts: String,
         ) = bundled.add(version.map { Software(name, it, license, texts.toList()) })
         bundle(
-            "Mermaid",
+            "mermaid",
             npmVersion("mermaid"),
             "MIT",
             "files/diagram/mermaid-LICENSE.txt",
             "files/diagram/mermaid-NOTICES.txt",
         )
-        bundle("MathJax", npmVersion("mathjax"), "Apache-2.0", "files/formula/mathjax-LICENSE.txt")
+        bundle("mathjax", npmVersion("mathjax"), "Apache-2.0", "files/formula/mathjax-LICENSE.txt")
+        // 配布物に文が無く、package.json にライセンスの名前だけがある
+        bundle(
+            "@mathjax/mathjax-newcm-font",
+            npmVersion("@mathjax/mathjax-newcm-font"),
+            "Apache-2.0",
+            "files/licenses/Apache-2.0.txt",
+        )
         // コードの書体。Hack と源柔ゴシックを合わせて作ってある
         bundled.add(Software("HackGen", null, "OFL-1.1", listOf("files/licenses/HackGen-LICENSE.txt")))
         bundled.add(Software("Hack", null, "MIT, Bitstream Vera", listOf("files/licenses/Hack-LICENSE.txt")))
         bundled.add(Software("源柔ゴシック", null, "OFL-1.1", listOf("files/licenses/GenJyuuGothic-OFL.txt")))
     }
+
+// androidApp が、APK に入る依存と照らす
+configurations.create("licenses") { isCanBeResolved = false }
+artifacts.add("licenses", bundleLicenses.flatMap { it.directory.file("software.json") })
 
 val commonResources =
     tasks.register<Sync>("prepareCommonResources") {
