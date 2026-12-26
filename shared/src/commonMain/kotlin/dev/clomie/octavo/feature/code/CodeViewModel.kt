@@ -90,6 +90,7 @@ class CodeViewModel(
         mutableState.update {
             it.copy(
                 revision = place.revision,
+                isTag = found.isTag,
                 commit = found.commit,
                 isEmpty = false,
                 folders = if (root == null) folders else folders + ("" to root),

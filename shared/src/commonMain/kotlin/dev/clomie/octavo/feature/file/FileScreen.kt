@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
-import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -135,8 +134,7 @@ private fun FileHeader(
                 modifier = Modifier.weight(1f),
             ) {
                 RepositoryName(state.place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
-                state.place.revision?.let { name ->
-                    val revision = Revision(name)
+                state.revision?.let { revision ->
                     GlyphIcon(revision.glyph, null, size = 12.dp, tint = colors.subtle)
                     Text(
                         revision.label,

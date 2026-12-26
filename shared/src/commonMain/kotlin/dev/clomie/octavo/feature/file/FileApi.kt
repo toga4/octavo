@@ -21,6 +21,8 @@ class OpenedFile(
     val place: CodePlace,
     /** 中身を読んだコミット */
     val commit: String,
+    /** [place] の版がタグだった */
+    val isTag: Boolean,
     val bytes: Long,
     /** 文として読めなければ null */
     val code: SourceCode?,
@@ -61,7 +63,7 @@ class FileApi(
             text?.let {
                 withContext(computation) { SourceCode(SourceLine.readAll(found.place.path, it.toLines())) }
             }
-        return Opened.File(OpenedFile(found.place, found.commit, bytes, code))
+        return Opened.File(OpenedFile(found.place, found.commit, found.isTag, bytes, code))
     }
 
     /** ファイルの文。文でないか、画面に並べるには大きすぎれば null を返す */

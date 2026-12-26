@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.file
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.code.DocumentApi
+import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -27,6 +28,8 @@ class FileViewModelTest : ViewModelTest() {
     private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
     private var blob = blob("fun a() = 1\n\tb()\nc\n")
 
+    private var tag = "null"
+
     /** 送った REST の要求の、読む形 */
     private val rest = mutableListOf<String>()
 
@@ -47,6 +50,25 @@ class FileViewModelTest : ViewModelTest() {
             assertEquals(11, state.file?.code?.maxColumns)
             assertEquals(false, state.hasViews)
             assertEquals(emptyList(), rest)
+        }
+
+    @Test
+    fun showsTagMark() =
+        runTest {
+            assertEquals(
+                Glyph.Branch,
+                loadedViewModel("src/a.kt")
+                    .state.value.revision
+                    ?.glyph,
+            )
+            tag = """{"name": "main"}"""
+
+            assertEquals(
+                Glyph.Tag,
+                loadedViewModel("src/a.kt")
+                    .state.value.revision
+                    ?.glyph,
+            )
         }
 
     /** 1 行を押し、もう 1 行を押すと、間の行をすべて選ぶ。URL は、後で変わらないようにコミットを指す */
@@ -195,7 +217,7 @@ class FileViewModelTest : ViewModelTest() {
                 }
                 respond(
                     """{"data": {"repository": {"defaultBranchRef": {"name": "main"},
-                      "content0": $blob, "commit0": {"oid": "c0ffee"}}}}""",
+                      "content0": $blob, "commit0": {"oid": "c0ffee"}, "tag0": $tag}}}""",
                 )
             }
         val clock = testDispatcher()
