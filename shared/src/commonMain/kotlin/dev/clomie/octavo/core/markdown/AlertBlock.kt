@@ -33,7 +33,7 @@ internal fun AlertBlock(
     }
 }
 
-private val MarkdownBlock.Alert.Kind.glyph: Glyph
+internal val MarkdownBlock.Alert.Kind.glyph: Glyph
     get() =
         when (this) {
             MarkdownBlock.Alert.Kind.Note -> Glyph.Info
@@ -43,7 +43,7 @@ private val MarkdownBlock.Alert.Kind.glyph: Glyph
             MarkdownBlock.Alert.Kind.Caution -> Glyph.Caution
         }
 
-private fun MarkdownBlock.Alert.Kind.color(colors: OctavoColors): Color =
+internal fun MarkdownBlock.Alert.Kind.color(colors: OctavoColors): Color =
     when (this) {
         MarkdownBlock.Alert.Kind.Note -> colors.accent
         MarkdownBlock.Alert.Kind.Tip -> colors.added

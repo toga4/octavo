@@ -4,8 +4,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.TextRange
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
-/** 文の中の `<` と `>` で選んだ範囲を、`|` でカーソルを表す */
 class MarkdownFormatTest {
     @Test
     fun wrapsAndUnwraps() {
@@ -31,6 +31,51 @@ class MarkdownFormatTest {
             "前\n<val a = 1\nval b = 2>\n後".apply(MarkdownFormat.Code),
         )
         assertEquals("前\n```\n<a\nb>\n```\n後", "前<a\nb>後".apply(MarkdownFormat.Code))
+    }
+
+    @Test
+    fun fencesWithLanguage() {
+        val go = MarkdownFormat.CodeBlock.options.single { it.label == "go" }
+
+        assertEquals("```go\n|\n```", go.change(editorText("|")).show())
+        assertEquals("前\n```go\n<a>\n```", go.change(editorText("前\n<a>")).show())
+        assertEquals("```\n|\n```", "|".apply(MarkdownFormat.CodeBlock))
+    }
+
+    /** 前後の文に続けて書くと、GitHub は表や折りたたみとして読まない */
+    @Test
+    fun separatesBlocksFromText() {
+        val table = "| <項目> |  |\n| --- | --- |\n|  |  |"
+        assertEquals(table, "|".apply(MarkdownFormat.Table))
+        assertEquals("前\n\n$table\n\n後", "前|後".apply(MarkdownFormat.Table))
+        assertEquals("前\n\n$table\n\n後", "前\n|\n後".apply(MarkdownFormat.Table))
+        assertEquals("前\n\n$table\n\n後", "前\n\n|\n\n後".apply(MarkdownFormat.Table))
+        assertEquals(
+            "<details>\n<summary><詳細></summary>\n\na\nb\n\n</details>",
+            "<a\nb>".apply(MarkdownFormat.Details),
+        )
+    }
+
+    @Test
+    fun makesAlert() {
+        assertEquals("> [!NOTE]\n> |", "|".apply(MarkdownFormat.Alert))
+        assertEquals("> [!NOTE]\n> a\n> b|", "<a\nb>".apply(MarkdownFormat.Alert))
+        val warning = MarkdownFormat.Alert.options.single { it.label == "Warning" }
+        // 囲みの中では、囲みを重ねずに種類を変える
+        assertEquals("前\n\n> [!WARNING]\n> a|b", warning.change(editorText("前\n\n> [!TIP]\n> a|b")).show())
+        assertEquals("> [!WARNING]\n> 引用|", warning.change(editorText("<引用>")).show())
+    }
+
+    /** 種類の文字の長さが変わっても、カーソルを同じ文の横に残す */
+    @Test
+    fun keepsCursorWhenKindChanges() {
+        val note = MarkdownFormat.Alert.options.single { it.label == "Note" }
+
+        assertEquals("|> [!NOTE]\n> a", note.change(editorText("|> [!IMPORTANT]\n> a")).show())
+        assertEquals("> [!NOTE]|\n> a", note.change(editorText("> [!IMPOR|TANT]\n> a")).show())
+        assertEquals("> [!NOTE]\n> |a", note.change(editorText("> [!IMPORTANT]\n> |a")).show())
+        val selected = EditorText("> [!IMPORTANT]\n> a", TextRange(0, 18))
+        assertEquals(TextRange(0, 13), note.change(selected).selection)
     }
 
     @Test
@@ -61,6 +106,17 @@ class MarkdownFormatTest {
         assertEquals("|見出し", "#|## 見出し".apply(MarkdownFormat.Heading))
     }
 
+    /** 行の途中にある、印と同じ文字は消さない */
+    @Test
+    fun changesOnlyHeadOfLine() {
+        assertEquals("- a - b|", "a - b|".apply(MarkdownFormat.Bullets))
+        assertEquals("a - b|", "- a - b|".apply(MarkdownFormat.Bullets))
+        assertEquals("### C# 1. a|", "C# 1. a|".apply(MarkdownFormat.Heading))
+        assertEquals("1. x > y - z|", "x > y - z|".apply(MarkdownFormat.Numbers))
+        assertEquals("> x > y|", "x > y|".apply(MarkdownFormat.Quote))
+        assertEquals("  a - b|", "  - a - b|".apply(MarkdownFormat.Bullets))
+    }
+
     /** 別の種類の一覧に変えるときは、印を重ねない */
     @Test
     fun convertsBetweenLists() {
@@ -68,6 +124,20 @@ class MarkdownFormatTest {
         assertEquals("<- [ ] a\n- [ ] b>", "<1. a\n2. b>".apply(MarkdownFormat.Tasks))
         assertEquals("<- a>", "<- [ ] a>".apply(MarkdownFormat.Bullets))
         assertEquals("<a>", "<- [x] a>".apply(MarkdownFormat.Tasks))
+    }
+
+    /** どこを選んでいても落ちず、選ぶ範囲が文の外に出ない */
+    @Test
+    fun acceptsAnySelection() {
+        val text = "> [!IMPORTANT]\n> a\n\n1. b\n   - [ ] c\n\n| d |\n| --- |\n| e |\n```\nf\n```\n"
+        val selections = (0..text.length).flatMap { start -> (start..text.length).map { TextRange(start, it) } }
+        for (selection in selections) {
+            val before = EditorText(text, selection)
+            val changed = MarkdownFormat.entries.flatMap { format -> format.options.map { format.applyTo(before, it) } }
+            for (after in changed + listOfNotNull(before.continueLine())) {
+                assertTrue(after.selection.max <= after.text.length, "$selection $after")
+            }
+        }
     }
 
     @Test
@@ -90,22 +160,5 @@ class MarkdownFormatTest {
         assertEquals("aa **bb** aa", field.text.toString())
     }
 
-    private fun String.apply(format: MarkdownFormat): String {
-        val cursor = indexOf('|')
-        // 引用の印と区別するため、最初の「<」と最後の「>」だけを範囲として読む
-        val text =
-            if (cursor >= 0) {
-                EditorText(removeRange(cursor, cursor + 1), TextRange(cursor))
-            } else {
-                val start = indexOf('<')
-                val end = lastIndexOf('>')
-                EditorText(removeRange(end, end + 1).removeRange(start, start + 1), TextRange(start, end - 1))
-            }
-        return format.applyTo(text).show()
-    }
-
-    private fun EditorText.show(): String {
-        if (selection.collapsed) return text.replaceRange(selection.start, selection.start, "|")
-        return text.replaceRange(selection.max, selection.max, ">").replaceRange(selection.min, selection.min, "<")
-    }
+    private fun String.apply(format: MarkdownFormat) = format.applyTo(editorText(this)).show()
 }
