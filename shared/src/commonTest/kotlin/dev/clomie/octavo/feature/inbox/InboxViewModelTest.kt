@@ -277,7 +277,7 @@ class InboxViewModelTest : ViewModelTest() {
             assertEquals("something_new", reasonLabel(items.last().reason))
         }
 
-    /** 見えた行の状態・通知が届いたきっかけ・リリースのタグを読む */
+    /** 見えた行の状態・最後に起きたこと・リリースのタグを読む */
     @Test
     fun readsDetails() =
         runTest {
@@ -295,7 +295,11 @@ class InboxViewModelTest : ViewModelTest() {
             val details = viewModel.state.value.details
             assertEquals(setOf("42", "4"), details.keys)
             assertEquals("https://github.com/nagi/web/releases/tag/v1", details["4"]?.url)
-            assertEquals("直しました", details["42"]?.latest?.describe())
+            assertEquals(
+                "直しました",
+                viewModel.state.value.latest["42"]
+                    ?.describe(),
+            )
         }
 
     private fun InboxViewModel.ids() = state.value.items.map { it.id }

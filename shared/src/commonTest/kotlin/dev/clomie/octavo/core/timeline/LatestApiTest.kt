@@ -19,6 +19,7 @@ class LatestApiTest {
     fun describesWhatHappened() =
         runTest {
             val user = """{"__typename": "User", "login": "ren-m", "avatarUrl": null}"""
+            val hana = """{"__typename": "User", "login": "hana-k", "avatarUrl": null}"""
             val expected =
                 listOf(
                     written("IssueComment", "直しました。\\n\\n確認を  お願いします。") to "直しました。 確認を お願いします。",
@@ -30,6 +31,12 @@ class LatestApiTest {
                         "HeadRefForcePushedEvent",
                         fields = """"beforeCommit": {"oid": "9ab44e1aaaa"}, "afterCommit": {"oid": "7be20d1aaaa"}""",
                     ) to "force push",
+                    happenedNode(
+                        "PullRequestCommit",
+                        fields =
+                            """"commit": {"oid": "7be20d1aaaa", "messageHeadline": "測り直す回数を減らす",
+                                "committedDate": "2026-01-02T00:00:00Z", "author": {"user": $hana}}""",
+                    ) to "コミット 測り直す回数を減らす",
                 )
 
             expected.forEach { (node, text) -> assertEquals("hana-k" to text, latest(node)) }
@@ -54,7 +61,7 @@ class LatestApiTest {
             assertEquals(null, latest(empty))
         }
 
-    /** 通知の後に積んだコミットなどを、きっかけとして見せない */
+    /** 通知の後に積んだコミットなどを見せない */
     @Test
     fun ignoresWhatHappenedAfterNotification() =
         runTest {

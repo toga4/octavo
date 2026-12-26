@@ -41,6 +41,8 @@ internal fun InboxRow(
     item: InboxItem,
     /** 指すものの状態。読むまでは null */
     detail: SubjectDetail?,
+    /** 通知が届くまでに、最後に起きたこと。読むまでは null */
+    latest: LatestEvent?,
     now: Instant,
     /** 選んでいる途中なら、この行を選んだかどうか。途中でなければ null */
     isSelected: Boolean?,
@@ -76,7 +78,7 @@ internal fun InboxRow(
                 .background(if (isSelected == true) colors.markBackground else colors.background)
                 .then(if (isSelected == null) Modifier else Modifier.semantics { selected = isSelected }),
             onLongClick = toggle,
-        ) { Event(item, detail?.latest) }
+        ) { Event(item, latest) }
         if (item.isUnread) UnreadDot()
     }
 }
@@ -99,7 +101,7 @@ private fun PlaceLine(item: InboxItem) =
         requestLabel(item.reason)?.let { QuietText(it) }
     }
 
-/** 通知が届いたきっかけ。読むまでと、読めない種類では、届いた理由を見せる */
+/** 通知が届くまでに、最後に起きたこと。読むまでと、読めない種類では、届いた理由を見せる */
 @Composable
 private fun RowScope.Event(
     item: InboxItem,

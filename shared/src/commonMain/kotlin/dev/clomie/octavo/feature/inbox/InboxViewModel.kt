@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
+import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,15 @@ class InboxViewModel(
             onRead = { loaded -> mutableState.update { it.copy(details = it.details + loaded) } },
         )
 
+    /** [details] より時間がかかるため、別に読み、状態のアイコンを待たせない */
+    private val latest =
+        VisibleReader(
+            tasks,
+            chunkSize = 25,
+            read = { ids -> api.latest(state.value.present.filter { it.id in ids }) },
+            onRead = { loaded -> mutableState.update { it.copy(latest = it.latest + loaded) } },
+        )
+
     private var lastRead: Instant? = null
 
     /** 取り消せる間、送るのを待っている */
@@ -50,18 +60,40 @@ class InboxViewModel(
             changes.reload()
             lastRead = clock.now()
             details.reload()
+            latest.reload()
         }
     }
 
     fun perform(action: InboxAction) {
         when (action) {
-            is InboxAction.Show -> details.show(action.ids)
-            is InboxAction.Filter -> mutableState.update { it.copy(filter = action.filter) }
-            is InboxAction.Selecting -> mutableState.update { it.select(action) }
-            is InboxAction.MarkRead -> markRead(action.ids)
-            is InboxAction.Finish -> leave(action.ids.map { Leaving(it) })
-            is InboxAction.Unsubscribe -> leave(action.ids.map { Leaving(it, unsubscribes = true) })
-            InboxAction.Undo -> undo()
+            is InboxAction.Show -> {
+                details.show(action.ids)
+                latest.show(action.ids)
+            }
+
+            is InboxAction.Filter -> {
+                mutableState.update { it.copy(filter = action.filter) }
+            }
+
+            is InboxAction.Selecting -> {
+                mutableState.update { it.select(action) }
+            }
+
+            is InboxAction.MarkRead -> {
+                markRead(action.ids)
+            }
+
+            is InboxAction.Finish -> {
+                leave(action.ids.map { Leaving(it) })
+            }
+
+            is InboxAction.Unsubscribe -> {
+                leave(action.ids.map { Leaving(it, unsubscribes = true) })
+            }
+
+            InboxAction.Undo -> {
+                undo()
+            }
         }
     }
 
@@ -178,6 +210,8 @@ data class InboxUiState(
     val inbox: Inbox? = null,
     /** 通知の [InboxItem.id] ごとの、指すものの状態 */
     val details: Map<String, SubjectDetail> = emptyMap(),
+    /** 通知の [InboxItem.id] ごとの、通知が届くまでに最後に起きたこと */
+    val latest: Map<String, LatestEvent> = emptyMap(),
     val leaving: List<Leaving> = emptyList(),
     val filter: InboxFilter = InboxFilter(),
     /** まとめて片付けるために選んだ通知の [InboxItem.id] */

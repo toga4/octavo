@@ -59,8 +59,6 @@ class SubjectDetail(
     val look: ((OctavoColors) -> StateLook)? = null,
     /** 通知から決めた場所より、詳しい場所 */
     val url: String? = null,
-    /** 通知が届いたきっかけ */
-    val latest: LatestEvent? = null,
 )
 
 /** GitHub の API の理由の、画面での名前。アプリの知らない理由は、そのまま見せる */

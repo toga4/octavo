@@ -121,10 +121,7 @@ class InboxScreens {
         val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
         val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
 
-        fun pull(
-            state: PullState,
-            latest: LatestEvent,
-        ) = SubjectDetail({ StateLook(state.name, state.glyph, state.color(it)) }, latest = latest)
+        fun pull(state: PullState) = SubjectDetail({ StateLook(state.name, state.glyph, state.color(it)) })
 
         val state =
             InboxUiState(
@@ -152,30 +149,26 @@ class InboxScreens {
                             RepositoryRef("nagi", "a-very-long-repository-name-that-does-not-fit-in-the-row"),
                         ),
                         item(6, SubjectKind.Pull, "測り直す回数を減らす", "author", 3.days),
+                        item(7, SubjectKind.Pull, "文字の幅を覚えておく", "subscribed", 4.days),
                     ),
                 ),
                 details =
                     mapOf(
+                        "1" to pull(PullState.Open),
+                        "2" to pull(PullState.Draft),
+                        "3" to SubjectDetail(IssueStatus.of("CLOSED", "COMPLETED")::look),
+                        "6" to pull(PullState.Merged),
+                        "7" to pull(PullState.Open),
+                    ),
+                latest =
+                    mapOf(
                         "1" to
-                            pull(
-                                PullState.Open,
-                                LatestEvent(
-                                    ren,
-                                    Change(ActivityKind.ReviewRequested, people = listOf(hana)),
-                                    text = null,
-                                ),
-                            ),
+                            LatestEvent(ren, Change(ActivityKind.ReviewRequested, people = listOf(hana)), text = null),
                         "2" to
-                            pull(
-                                PullState.Draft,
-                                LatestEvent(hana, null, "区切りの無い長い単語は、途中で折り返しますか? 画面の幅を超えると、右端が見えなくなります。"),
-                            ),
-                        "3" to
-                            SubjectDetail(
-                                IssueStatus.of("CLOSED", "COMPLETED")::look,
-                                latest = LatestEvent(ren, Change(ActivityKind.Completed), text = null),
-                            ),
-                        "6" to pull(PullState.Merged, LatestEvent(ren, Change(ActivityKind.Approved), "良さそうです")),
+                            LatestEvent(hana, null, "区切りの無い長い単語は、途中で折り返しますか? 画面の幅を超えると、右端が見えなくなります。"),
+                        "3" to LatestEvent(ren, Change(ActivityKind.Completed), text = null),
+                        "6" to LatestEvent(ren, Change(ActivityKind.Approved), "良さそうです"),
+                        "7" to LatestEvent(ren, Change(ActivityKind.Commit, value = "幅が変わったときだけ測り直す"), text = null),
                     ),
             )
     }

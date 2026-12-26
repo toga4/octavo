@@ -26,7 +26,7 @@ data class LatestEvent(
     }
 }
 
-/** 通知が届いたきっかけを、PR と Issue に起きたことから探す */
+/** 通知が届くまでに、PR と Issue に最後に起きたことを読む */
 class LatestApi(
     private val gitHub: GitHubClient,
 ) {
