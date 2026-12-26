@@ -132,7 +132,7 @@ abstract class AppTest {
                     }
                 }
             showApp(AppContainer(platform))
-            waitForOne(hasText("自分の PR", substring = true))
+            waitForOne(hasContentDescription("設定"))
             onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
@@ -145,7 +145,7 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
             showApp(AppContainer(platform))
-            waitForOne(hasText("自分の PR", substring = true))
+            waitForOne(hasContentDescription("設定"))
             onNodeWithContentDescription("設定").performClick()
 
             onNodeWithText("ログアウト").performClick()
@@ -163,6 +163,7 @@ abstract class AppTest {
                     respond(if ("pullRequest(number" in body) PULL else PULLS)
                 }
             showApp(AppContainer(platform))
+            showPulls()
             waitForOne(hasText("差分を読みやすくする"))
 
             onNodeWithText("差分を読みやすくする").performClick()
@@ -569,6 +570,7 @@ abstract class AppTest {
                     respond(if (isWriting) newIssueResponse(body) else homeResponse(body, issueTitle = "色が遅れる"))
                 }
             showApp(AppContainer(platform))
+            showPulls()
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithContentDescription("Issue").performClick()
 
@@ -597,6 +599,7 @@ abstract class AppTest {
                     respond(homeResponse(body))
                 }
             showApp(AppContainer(platform))
+            showPulls()
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("レビュー依頼", substring = true).performClick()
 

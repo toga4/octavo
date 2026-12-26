@@ -26,6 +26,7 @@ class JvmAppTest : AppTest() {
                 }
             // スマートフォンの画面の大きさで描く
             setContent { App(AppContainer(platform), Modifier.size(412.dp, 915.dp)) }
+            showPulls()
             waitForOne(hasText("差分を読みやすくする"))
             mainClock.autoAdvance = false
 

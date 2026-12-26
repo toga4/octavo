@@ -57,24 +57,31 @@ class InboxViewModel(
         when (action) {
             is InboxAction.Show -> details.show(action.ids)
             is InboxAction.Filter -> mutableState.update { it.copy(filter = action.filter) }
-            is InboxAction.MarkRead -> markRead(action.id)
-            is InboxAction.Finish -> leave(Leaving(action.id))
-            is InboxAction.Unsubscribe -> leave(Leaving(action.id, unsubscribes = true))
+            is InboxAction.Selecting -> mutableState.update { it.select(action) }
+            is InboxAction.MarkRead -> markRead(action.ids)
+            is InboxAction.Finish -> leave(action.ids.map { Leaving(it) })
+            is InboxAction.Unsubscribe -> leave(action.ids.map { Leaving(it, unsubscribes = true) })
             InboxAction.Undo -> undo()
         }
     }
 
-    private fun markRead(id: String) {
-        if (state.value.present.none { it.id == id && it.isUnread }) return
-        changes.perform({ inbox ->
-            inbox.copy(items = inbox.items.map { if (it.id == id) it.copy(isUnread = false) else it })
-        }) { api.markRead(id) }
+    private fun markRead(ids: Set<String>) {
+        for (item in state.value.present.filter { it.id in ids && it.isUnread }) {
+            changes.perform({ inbox ->
+                inbox.copy(items = inbox.items.map { if (it.id == item.id) it.copy(isUnread = false) else it })
+            }) { api.markRead(item.id) }
+        }
+        mutableState.update { it.copy(selected = it.selected - ids) }
     }
 
     /** 一覧から消し、取り消せる時間が過ぎたら送る。続けて消したものは、まとめて取り消せる */
-    private fun leave(item: Leaving) {
-        if (state.value.present.none { it.id == item.id }) return
-        mutableState.update { it.copy(leaving = it.leaving + item) }
+    private fun leave(items: List<Leaving>) {
+        val present = state.value.present.mapTo(mutableSetOf()) { it.id }
+        val leaving = items.filter { it.id in present }
+        if (leaving.isEmpty()) return
+        mutableState.update { state ->
+            state.copy(leaving = state.leaving + leaving, selected = state.selected - leaving.map { it.id }.toSet())
+        }
         waiting?.cancel()
         waiting =
             viewModelScope.launch {
@@ -119,21 +126,34 @@ sealed interface InboxAction {
     ) : InboxAction
 
     data class MarkRead(
-        val id: String,
+        val ids: Set<String>,
     ) : InboxAction
 
     /** 完了にして、一覧から消す */
     data class Finish(
-        val id: String,
+        val ids: Set<String>,
     ) : InboxAction
 
     /** 購読をやめて、一覧から消す */
     data class Unsubscribe(
-        val id: String,
+        val ids: Set<String>,
     ) : InboxAction
 
     /** 送る前の [Finish] と [Unsubscribe] を取り消す */
     data object Undo : InboxAction
+
+    /** まとめて片付ける通知を選ぶ */
+    sealed interface Selecting : InboxAction
+
+    /** 選んでいなければ選び、選んでいれば外す */
+    data class Toggle(
+        val id: String,
+    ) : Selecting
+
+    /** 今の絞り込みで並んでいる通知を、すべて選ぶ */
+    data object SelectAll : Selecting
+
+    data object ClearSelection : Selecting
 }
 
 /** 一覧から消し、まだ GitHub に送っていない通知 */
@@ -160,6 +180,8 @@ data class InboxUiState(
     val details: Map<String, SubjectDetail> = emptyMap(),
     val leaving: List<Leaving> = emptyList(),
     val filter: InboxFilter = InboxFilter(),
+    /** まとめて片付けるために選んだ通知の [InboxItem.id] */
+    val selected: Set<String> = emptySet(),
     val progress: Progress = Progress(),
 ) {
     /** 消したものを除いた、絞る前の一覧 */
@@ -169,6 +191,24 @@ data class InboxUiState(
     internal val items: List<InboxItem> get() = present.filter(filter::shows)
 
     val hasUnread: Boolean get() = present.any { it.isUnread }
+
+    /** 選んだ通知。選んだ後に、Web などで片付けたものは含まない */
+    internal val selectedItems: List<InboxItem> get() = items.filter { it.id in selected }
+
+    internal fun select(action: InboxAction.Selecting): InboxUiState =
+        when (action) {
+            is InboxAction.Toggle -> {
+                copy(selected = if (action.id in selected) selected - action.id else selected + action.id)
+            }
+
+            InboxAction.SelectAll -> {
+                copy(selected = items.mapTo(mutableSetOf()) { it.id })
+            }
+
+            InboxAction.ClearSelection -> {
+                copy(selected = emptySet())
+            }
+        }
 
     /** 絞り込みに並べる理由。選んだまま 1 件も無くなったものも、外せるように並べる */
     internal val reasons: List<String>

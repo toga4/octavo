@@ -849,6 +849,22 @@
    "h": 915,
    "title": "2 つのタグの比較",
    "is_interactive": true
+  },
+  "InboxSwipe.dc.html": {
+   "x": 3444,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "通知を滑らせて片付ける",
+   "is_interactive": true
+  },
+  "InboxSelect.dc.html": {
+   "x": 3936,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "通知をまとめて選ぶ",
+   "is_interactive": true
   }
  },
  "order": [
@@ -943,6 +959,8 @@
   "ProfileStars.dc.html",
   "ProfilePeople.dc.html",
   "Inbox.dc.html",
+  "InboxSwipe.dc.html",
+  "InboxSelect.dc.html",
   "Settings.dc.html",
   "Licenses.dc.html",
   "LoginScopes.dc.html",

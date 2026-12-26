@@ -68,20 +68,24 @@ fun InboxScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val rows = rememberLazyListState()
+    val selected = state.selectedItems
     ShownEffect(rows) { ids -> onPerform(InboxAction.Show(ids)) }
     Column(modifier.fillMaxSize()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ).fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp),
-        ) {
-            Logo(20.dp)
-            InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
-            GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+        val insets =
+            Modifier.windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            )
+        if (selected.isEmpty()) {
+            Row(
+                insets.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Logo(20.dp)
+                InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
+                GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+            }
+        } else {
+            SelectionHeader(selected.size, onPerform, insets)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
@@ -94,8 +98,9 @@ fun InboxScreen(
                             item,
                             detail,
                             now,
+                            isSelected = if (selected.isEmpty()) null else item in selected,
                             onOpen = {
-                                onPerform(InboxAction.MarkRead(item.id))
+                                onPerform(InboxAction.MarkRead(setOf(item.id)))
                                 uriHandler.openUri(detail?.url ?: item.subject.url)
                             },
                             onPerform,
@@ -106,7 +111,11 @@ fun InboxScreen(
                 state.notice?.let { item(key = "notice") { Notice(it) } }
             }
         }
-        if (state.leaving.isNotEmpty()) UndoBar(state.leaving.size, onUndo = { onPerform(InboxAction.Undo) })
+        if (selected.isNotEmpty()) {
+            SelectionActions(selected, onPerform)
+        } else if (state.leaving.isNotEmpty()) {
+            UndoBar(state.leaving.size, onUndo = { onPerform(InboxAction.Undo) })
+        }
     }
 }
 
