@@ -37,6 +37,26 @@ class CodeReaderTest {
             }
         }
 
+    /** タグの名前も `/` を含むことがあるため、境目をずらした名前ごとに確かめる */
+    @Test
+    fun tellsTagFromBranch() =
+        runTest {
+            val bodies = mutableListOf<String>()
+            var tag = """{"name": "release/v1"}"""
+            val gitHub =
+                fakeGitHub { body ->
+                    bodies += body
+                    repository(""""content1": $BLOB, "commit1": $COMMIT, "tag1": $tag""")
+                }
+            val link = CodePlace(place.repository, "release", "v1/a.kt")
+
+            assertEquals(true, gitHub.find(link)?.isTag)
+            assertContains(bodies.single(), """"tag0":"refs/tags/release"""")
+            assertContains(bodies.single(), """"tag1":"refs/tags/release/v1"""")
+            tag = "null"
+            assertEquals(false, gitHub.find(link)?.isTag)
+        }
+
     /** コミットが決まっていれば、版の名前から探さない。見せる名前は残す */
     @Test
     fun readsGivenCommit() =

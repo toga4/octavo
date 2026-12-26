@@ -56,13 +56,17 @@ class FileScreens {
         installImages(width = 640, height = 400) { it.endsWith("icon.png") }
         render(
             "file-image",
-            FileUiState(place("design/icon.png")).show(OpenedFile(place("design/icon.png"), SHA, 9_000, null)),
+            FileUiState(place("design/icon.png"))
+                .show(OpenedFile(place("design/icon.png"), SHA, isTag = false, 9_000, null)),
         )
     }
 
     @Test
     fun binary() =
-        render("file-binary", FileUiState(place("app.jks")).show(OpenedFile(place("app.jks"), SHA, 2_700_000, null)))
+        render(
+            "file-binary",
+            FileUiState(place("app.jks")).show(OpenedFile(place("app.jks"), SHA, isTag = false, 2_700_000, null)),
+        )
 
     @Test
     fun loading() =
@@ -76,9 +80,11 @@ class FileScreens {
         text: String,
     ): FileUiState {
         val code = SourceCode(SourceLine.readAll(path, text.lines()))
-        return FileUiState(place(path)).show(OpenedFile(place(path), SHA, text.length.toLong(), code)).copy(
-            view = FileView.Source,
-        )
+        return FileUiState(place(path))
+            .show(OpenedFile(place(path), SHA, isTag = false, text.length.toLong(), code))
+            .copy(
+                view = FileView.Source,
+            )
     }
 
     private fun place(path: String) = CodePlace(RepositoryRef("toga4", "octavo"), "main", path)

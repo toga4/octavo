@@ -163,6 +163,14 @@ class CodeViewModelTest : ViewModelTest() {
             assertNull(viewModel.state.value.target)
         }
 
+    /** リンクは、ブランチとタグのどちらを指すかを伝えない */
+    @Test
+    fun tellsLinkedTag() =
+        runTest {
+            assertEquals(true, loadedViewModel(CodePlace(octavo, "v1", "docs")).state.value.isTag)
+            assertEquals(false, loadedViewModel(CodePlace(octavo, "main", "docs")).state.value.isTag)
+        }
+
     @Test
     fun findsFilesByName() =
         runTest {
@@ -271,12 +279,9 @@ class CodeViewModelTest : ViewModelTest() {
                     respond("""{"tree": [{"path": "app", "type": "tree"}, $tree], "truncated": $isCut}""")
                 }
 
-                "refs/heads/" in body -> {
-                    respond("""{"data": {"repository": {"refs": ${nodes("""{"name": "main"}""")}}}}""")
-                }
-
-                "refs/tags/" in body -> {
-                    respond("""{"data": {"repository": {"refs": ${nodes("""{"name": "v1"}""")}}}}""")
+                "refPrefix" in body -> {
+                    val name = if ("refs/heads/" in body) "main" else "v1"
+                    respond("""{"data": {"repository": {"refs": ${nodes("""{"name": "$name"}""")}}}}""")
                 }
 
                 else -> {
@@ -285,7 +290,7 @@ class CodeViewModelTest : ViewModelTest() {
             }
         }.first
 
-    /** 変数にある `版:パス` と `版^{commit}` の答えを、問い合わせの別名に合わせて返す */
+    /** 変数にある `版:パス`・`版^{commit}`・`refs/tags/版` の答えを、問い合わせの別名に合わせて返す */
     private fun answer(body: String): JsonObject {
         val variables =
             Json
@@ -306,6 +311,8 @@ class CodeViewModelTest : ViewModelTest() {
             heads[expression.removeSuffix("^{commit}")]
                 ?.let { JsonObject(mapOf("oid" to JsonPrimitive(it))) }
                 ?: JsonNull
+        } else if (expression.startsWith("refs/tags/")) {
+            if (expression == "refs/tags/v1") Json.parseToJsonElement("""{"name": "v1"}""") else JsonNull
         } else {
             places += expression
             val (revision, path) = expression.split(':')

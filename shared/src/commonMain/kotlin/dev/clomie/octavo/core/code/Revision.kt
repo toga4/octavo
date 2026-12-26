@@ -6,7 +6,7 @@ import dev.clomie.octavo.core.text.takeWhole
 /** 画面に見せる、ブランチ・タグ・コミットの名前。コミットなら、先頭だけにする */
 class Revision(
     val name: String,
-    val isTag: Boolean = false,
+    val isTag: Boolean,
 ) {
     val isCommit: Boolean get() = Sha.matches(name)
     val label: String get() = if (isCommit) name.takeWhole(SHORT_SHA) else name

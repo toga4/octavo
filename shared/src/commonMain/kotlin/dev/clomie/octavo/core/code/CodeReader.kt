@@ -19,6 +19,8 @@ class FoundCode<T>(
     val place: CodePlace,
     /** 版が指すコミット。画面を開いている間に push があっても、同じ内容を読むために使う */
     val commit: String,
+    /** 版がタグだった */
+    val isTag: Boolean,
     val content: T,
 )
 
@@ -43,11 +45,15 @@ internal suspend fun <T> GitHubClient.findCode(
     deserializer: DeserializationStrategy<T>,
 ): FoundCode<T>? {
     val places = if (commit == null) place.candidates() else listOf(place)
-    val arguments = places.indices.joinToString("") { ", ${'$'}content$it: String!, ${'$'}commit$it: String!" }
+    val arguments =
+        places.indices.joinToString("") {
+            ", ${'$'}content$it: String!, ${'$'}commit$it: String!, ${'$'}tag$it: String!"
+        }
     val objects =
         places.indices.joinToString(" ") {
             "content$it: object(expression: ${'$'}content$it) { $fields } " +
-                "commit$it: object(expression: ${'$'}commit$it) { oid }"
+                "commit$it: object(expression: ${'$'}commit$it) { oid } " +
+                "tag$it: ref(qualifiedName: ${'$'}tag$it) { name }"
         }
     val query =
         "query(${'$'}owner: String!, ${'$'}repo: String!$arguments) { " +
@@ -60,6 +66,7 @@ internal suspend fun <T> GitHubClient.findCode(
                 val revision = commit ?: candidate.revision ?: "HEAD"
                 put("content$index", "$revision:${candidate.path}")
                 put("commit$index", "$revision^{commit}")
+                put("tag$index", "refs/tags/${candidate.revision.orEmpty()}")
             }
         }.complete().repository
     val branch = repository.present("defaultBranchRef")
@@ -71,6 +78,7 @@ internal suspend fun <T> GitHubClient.findCode(
             FoundCode(
                 candidate.copy(revision = candidate.revision ?: branch?.read<BranchNode>()?.name),
                 oid,
+                isTag = repository.present("tag$index") != null,
                 GitHubJson.decodeFromJsonElement(deserializer, content),
             )
         }
