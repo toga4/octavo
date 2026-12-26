@@ -87,12 +87,12 @@ abstract class ProfileAppTest {
     fun opensFollower() =
         runComposeUiTest {
             val container = AppContainer(platform)
-            setContent { App(container) }
+            showApp(container)
             waitForOne(hasContentDescription("自分"))
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
-            onNode(hasText("フォロワー", substring = true)).performClick()
+            onNode(hasText("フォロワー", substring = true)).performScrollTo().performClick()
             waitForOne(hasText("たぬき"))
             onNodeWithText("たぬき").performClick()
             waitForOne(hasText("花田 花"))
