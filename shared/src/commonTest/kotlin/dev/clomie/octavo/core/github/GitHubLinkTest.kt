@@ -134,6 +134,7 @@ class GitHubLinkTest {
             "https://github.com/settings/profile",
             "https://github.com/orgs/octavo",
             "https://github.com/apps/dependabot",
+            "https://github.com/advisories/GHSA-0000-0000-0000",
             "https://github.com/toga4/octavo/labels",
             // 条件の付いた一覧と、ワークフローごとの一覧
             "https://github.com/toga4/octavo/actions?query=is%3Afailure",

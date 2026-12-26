@@ -55,7 +55,9 @@ class RepositoryImages(
     companion object {
         private val LfsPointer = "version https://git-lfs.github.com/spec/".encodeUtf8()
         private val ImageUrl =
-            Regex("""https://github\.com/([\w-]+)/([\w.-]+)/(?:raw/([^?#]+)|blob/([^?#]+)\?raw=(?:true|1))""")
+            Regex(
+                """https://github\.com/([\w-]+)/([\w.-]+)/(?:raw/([^?#]+)(?:\?[^#]*)?|blob/([^?#]+)\?raw=(?:true|1))""",
+            )
 
         /** [url] がリポジトリの中のファイルを指していれば、その場所 */
         internal fun placeOf(url: String): CodePlace? {

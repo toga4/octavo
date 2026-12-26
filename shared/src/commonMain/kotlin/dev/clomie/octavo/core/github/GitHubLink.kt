@@ -166,10 +166,12 @@ sealed interface GitHubLink {
 
         /** 利用者と organization の名前に使えない、GitHub の画面の名前 */
         private val ReservedNames =
-            setOf("about", "apps", "codespaces", "collections", "contact", "customer-stories", "enterprise") +
-                setOf("enterprises", "events", "explore", "features", "issues", "login", "marketplace", "new") +
-                setOf("notifications", "organizations", "orgs", "pulls", "resources", "search", "security") +
-                setOf("sessions", "settings", "site", "solutions", "sponsors", "stars", "topics", "trending", "users")
+            setOf("about", "account", "advisories", "apps", "codespaces", "collections", "contact", "copilot") +
+                setOf("customer-stories", "dashboard", "discussions", "enterprise", "enterprises", "events") +
+                setOf("explore", "features", "issues", "login", "marketplace", "models", "new", "notifications") +
+                setOf("organizations", "orgs", "premium-support", "pulls", "repos", "resources", "search") +
+                setOf("security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars") +
+                setOf("team", "topics", "trending", "users", "watching")
 
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"

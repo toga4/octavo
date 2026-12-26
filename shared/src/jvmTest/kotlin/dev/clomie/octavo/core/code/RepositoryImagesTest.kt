@@ -65,6 +65,7 @@ class RepositoryImagesTest {
     @Test
     fun findsPlace() {
         assertEquals(image, RepositoryImages.placeOf(image.rawUrl))
+        assertEquals(image, RepositoryImages.placeOf("${image.rawUrl}?raw=true"))
         assertEquals(
             CodePlace(image.repository, "main", "a.png"),
             RepositoryImages.placeOf("https://github.com/toga4/octavo/blob/main/a.png?raw=true"),
