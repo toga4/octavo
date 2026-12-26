@@ -141,7 +141,8 @@ class MarkdownReaderTest {
         val html =
             """<span class="pl-k">fun</span> <span class="pl-en">width</span>(<span class="pl-smi">row</span>: """ +
                 """<span class="pl-smi">Row</span>, <span class="pl-c1">Int</span>) <span class="pl-c1">+</span> """ +
-                """<span class="pl-c1">12</span> <span class="pl-s"><span class="pl-pds">"</span>a</span>"""
+                """<span class="pl-c1">12</span> <span class="pl-c1">size</span> <span class="pl-c1">true</span> """ +
+                """<span class="pl-s"><span class="pl-pds">"</span>a</span>"""
 
         val code = readMarkdown("<pre>$html</pre>").filterIsInstance<MarkdownBlock.Code>().single()
 
@@ -150,7 +151,10 @@ class MarkdownReaderTest {
                 .single()
                 .text
                 .mapNotNull { span -> span.style.syntax?.let { "$it ${span.text}" } }
-        assertEquals(listOf("Keyword fun", "Function width", "Type Row", "Type Int", "Number 12", "String \"a"), kinds)
+        assertEquals(
+            listOf("Keyword fun", "Function width", "Type Row", "Type Int", "Number 12", "Keyword true", "String \"a"),
+            kinds,
+        )
     }
 
     @Test

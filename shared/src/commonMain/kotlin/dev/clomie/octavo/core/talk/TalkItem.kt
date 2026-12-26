@@ -108,7 +108,9 @@ fun TalkBubble(
                 onFold = if (talk.isResolved) ({ isOpen = false }) else null,
             )
         }
-        if (place != null && place.code.isNotEmpty()) CodeSnippet(place.code, place.position.side, codeStyle)
+        if (place != null && place.code.isNotEmpty()) {
+            CodeSnippet(place.position.path, place.code, place.position.side, codeStyle)
+        }
         TalkPosts(talk, onWrite, onPerform, actions, now)
     }
 }
@@ -251,7 +253,9 @@ private fun PlaceLink(
         modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "差分を開く", role = Role.Button, onClick = onClick),
     ) {
         TalkHeader(place.label, isResolved, onFold)
-        if (place.code.isNotEmpty()) CodeSnippet(place.code, place.position.side, OctavoTheme.type.code(11.sp))
+        if (place.code.isNotEmpty()) {
+            CodeSnippet(place.position.path, place.code, place.position.side, OctavoTheme.type.code(11.sp))
+        }
     }
 }
 

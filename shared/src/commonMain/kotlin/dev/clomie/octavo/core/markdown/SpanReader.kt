@@ -182,16 +182,19 @@ private fun HtmlNode.Element.readSyntax(): SyntaxSpan.Kind? =
         else -> null
     }
 
-/** GitHub は、型と変数、数と演算子に同じ名前を付ける。差分と同じく、初めの文字で見分ける */
+/** GitHub は、型と変数に同じ名前を付け、数・`true`・演算子にも同じ名前を付ける。差分と同じく、書いてある文字で見分ける */
 private fun HtmlNode.Element.readName(): SyntaxSpan.Kind? {
     val first = text.firstOrNull() ?: return null
     return when {
+        text in Constants -> SyntaxSpan.Kind.Keyword
         first.isUpperCase() -> SyntaxSpan.Kind.Type
-        !first.isLetterOrDigit() -> null
-        hasClass("pl-en") -> SyntaxSpan.Kind.Function
-        hasClass("pl-c1") -> SyntaxSpan.Kind.Number
+        first.isDigit() -> SyntaxSpan.Kind.Number
+        first.isLetter() && hasClass("pl-en") -> SyntaxSpan.Kind.Function
         else -> null
     }
 }
+
+/** 差分でキーワードとして見せる値 */
+private val Constants = setOf("true", "false", "null", "nil", "undefined", "True", "False", "None")
 
 private val NameClasses = listOf("pl-en", "pl-c1", "pl-smi", "pl-v")
