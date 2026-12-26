@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.runs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -24,8 +23,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
@@ -107,12 +106,7 @@ fun RunsScreen(
                     moreRow(runs, onReadMore = { onPerform(RunsAction.ReadMore) })
                     if (runs.items.isEmpty()) {
                         item {
-                            Text(
-                                if (state.filter == RunFilter()) "実行が無い" else "条件に合う実行が無い",
-                                style = OctavoTheme.type.body,
-                                color = OctavoTheme.colors.subtle,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-                            )
+                            Notice(if (state.filter == RunFilter()) "実行が無い" else "条件に合う実行が無い")
                         }
                     }
                 }

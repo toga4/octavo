@@ -27,7 +27,11 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabPager
+import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -47,6 +51,9 @@ fun ProfileRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    /** 初めに見せるタブ */
+    tab: ProfileTab = ProfileTab.Overview,
+    content: @Composable (ProfileTab, Profile) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
@@ -66,10 +73,12 @@ fun ProfileRoute(
         onOpenInBrowser,
         actions,
         modifier,
+        tab,
+        content = content,
     )
 }
 
-/** 利用者か organization のページ */
+/** 利用者か organization のページ。概要の隣のタブの中身は、[content] で描く */
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
@@ -80,19 +89,57 @@ fun ProfileScreen(
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    /** 初めに見せるタブ */
+    initialTab: ProfileTab = ProfileTab.Overview,
     now: Instant = Clock.System.now(),
+    content: @Composable (ProfileTab, Profile) -> Unit,
+) {
+    val profile = state.profile
+    val overview = @Composable { Overview(state, onRefresh, onOpenRepository, onOpenInBrowser, actions, now) }
+    Column(modifier.fillMaxSize()) {
+        if (profile == null) {
+            // どのタブがあるかは、利用者か organization かが分かるまで決まらない
+            TopBar(state, initialTab, onBack, onOpenSettings, onOpenInBrowser)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            overview()
+        } else {
+            val tabs =
+                rememberTabPagerState(profile.tabs, initialTab.takeIf { it in profile.tabs } ?: ProfileTab.Overview)
+            TopBar(state, tabs.selected, onBack, onOpenSettings, onOpenInBrowser)
+            TabStrip(
+                tabs = profile.tabs.map { TabItem(it, it.label, profile.count(it)) },
+                state = tabs,
+                modifier = Modifier.padding(horizontal = 14.dp),
+            )
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            TabPager(tabs, Modifier.weight(1f)) { tab ->
+                if (tab == ProfileTab.Overview) overview() else content(tab, profile)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Overview(
+    state: ProfileUiState,
+    onRefresh: () -> Unit,
+    onOpenRepository: (RepositoryRef) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
 ) {
     val uriHandler = LocalUriHandler.current
-    Column(modifier.fillMaxSize()) {
-        TopBar(state, onBack, onOpenSettings, onOpenInBrowser)
-        HorizontalDivider(color = OctavoTheme.colors.line)
+    Column(Modifier.fillMaxSize()) {
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize()) {
                 if (state.isMissing) {
                     // GitHub の案内のページは、URL だけでは利用者と見分けられない
                     item(key = "missing") {
-                        BrowserNotice("この名前の利用者も organization も無い", { state.url?.let(onOpenInBrowser) })
+                        BrowserNotice(
+                            "この名前の利用者も organization も無い",
+                            { state.url(ProfileTab.Overview)?.let(onOpenInBrowser) },
+                        )
                     }
                 }
                 state.profile?.let { profile ->
@@ -117,6 +164,7 @@ fun ProfileScreen(
 @Composable
 private fun TopBar(
     state: ProfileUiState,
+    tab: ProfileTab,
     onBack: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
     onOpenInBrowser: (String) -> Unit,
@@ -132,7 +180,7 @@ private fun TopBar(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f),
     )
-    state.url?.let { url ->
+    state.url(tab)?.let { url ->
         GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(url) }, glyphSize = 17.dp)
     }
     if (onOpenSettings != null) GlyphButton(Glyph.Settings, "設定", onOpenSettings)

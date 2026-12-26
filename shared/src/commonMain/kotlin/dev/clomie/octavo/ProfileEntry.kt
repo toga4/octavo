@@ -1,0 +1,67 @@
+package dev.clomie.octavo
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.profile.Profile
+import dev.clomie.octavo.feature.profile.ProfileRoute
+import dev.clomie.octavo.feature.profile.ProfileTab
+import dev.clomie.octavo.feature.profile.ProfileViewModel
+import dev.clomie.octavo.feature.summaries.SummariesRoute
+import dev.clomie.octavo.feature.summaries.SummariesViewModel
+
+/** [route] が null なら、最初の画面に置く、自分のページ */
+@Composable
+internal fun ProfileEntry(
+    route: Route.Profile?,
+    container: AppContainer,
+    navigator: Navigator,
+    modifier: Modifier = Modifier,
+) {
+    val openRepository = { ref: RepositoryRef -> navigator.open(Route.Repository(ref)) }
+    ProfileRoute(
+        viewModel { ProfileViewModel(route?.login, container.profileApi) },
+        onBack = if (route == null) null else navigator::back,
+        onOpenSettings = if (route == null) ({ navigator.open(Route.Settings) }) else null,
+        onOpenRepository = openRepository,
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
+        modifier = modifier,
+        tab = route?.tab ?: ProfileTab.Overview,
+    ) { tab, profile -> ProfileTabContent(tab, profile, container, openRepository) }
+}
+
+/** 概要のほかのタブ */
+@Composable
+private fun ProfileTabContent(
+    tab: ProfileTab,
+    profile: Profile,
+    container: AppContainer,
+    onOpenRepository: (RepositoryRef) -> Unit,
+) {
+    val login = profile.actor.name
+    when (tab) {
+        // ProfileScreen が描く
+        ProfileTab.Overview -> {}
+
+        ProfileTab.Repositories -> {
+            SummariesRoute(
+                viewModel(key = "owned") { SummariesViewModel(container.ownedRepositories(login)) },
+                owner = login,
+                hasPrivate = profile.isViewer || profile.isOrganization,
+                onOpen = onOpenRepository,
+            )
+        }
+
+        ProfileTab.Stars -> {
+            SummariesRoute(
+                viewModel(key = "starred") { SummariesViewModel(container.starredRepositories(login)) },
+                owner = null,
+                hasPrivate = profile.isViewer,
+                onOpen = onOpenRepository,
+            )
+        }
+    }
+}

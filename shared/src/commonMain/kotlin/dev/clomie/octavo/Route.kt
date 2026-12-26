@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -134,6 +135,8 @@ sealed interface Route : NavKey {
     @Serializable
     data class Profile(
         val login: String,
+        /** 初めに見せるタブ */
+        val tab: ProfileTab = ProfileTab.Overview,
     ) : Route
 
     @Serializable

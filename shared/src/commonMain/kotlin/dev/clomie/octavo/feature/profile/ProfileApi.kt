@@ -36,9 +36,10 @@ class ProfileApi(
             val readme = async { readme(profile) }
             // GraphQL の email は、ログインで頼んでいない権限が要る
             val email =
-                when (profile.crowd) {
-                    is Crowd.Follows -> optional { gitHub.get<PublicUser>("users", profile.actor.name).email }
-                    is Crowd.Members -> null
+                if (profile.isOrganization) {
+                    null
+                } else {
+                    optional { gitHub.get<PublicUser>("users", profile.actor.name).email }
                 }
             ProfileExtras(readme.await(), email?.ifBlank { null })
         }
@@ -46,14 +47,13 @@ class ProfileApi(
     /** 利用者は自分と同じ名前のリポジトリに、organization は `.github` に、ページに載せる文書を置く */
     private suspend fun readme(profile: Profile): ProfileReadme? {
         val login = profile.actor.name
-        val isPerson = profile.crowd is Crowd.Follows
-        val root = CodePlace(RepositoryRef(login, if (isPerson) login else ORGANIZATION_REPOSITORY))
+        val root = CodePlace(RepositoryRef(login, if (profile.isOrganization) ORGANIZATION_REPOSITORY else login))
         val commit = publicHead(root.repository) ?: return null
         val document =
-            if (isPerson) {
-                documents.readme(root, commit)
-            } else {
+            if (profile.isOrganization) {
                 optional { documents.read(root.at(ORGANIZATION_README), commit) }
+            } else {
+                documents.readme(root, commit)
             } ?: return null
         return ProfileReadme(
             document,

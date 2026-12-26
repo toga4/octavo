@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.toLabel
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.pick.ActorChoice
+import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
 import dev.clomie.octavo.status

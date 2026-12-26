@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.listing.ListPage
 import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.pick.ActorChoice
+import dev.clomie.octavo.core.pick.NameChoice
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder

@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
 
@@ -43,7 +44,7 @@ internal class Navigator(
             is GitHubLink.Folder -> openFolder(link.place)
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
-            is GitHubLink.Profile -> open(Route.Profile(link.login))
+            is GitHubLink.Profile -> open(Route.Profile(link.login, link.page.tab))
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
         }
 
@@ -114,4 +115,12 @@ private val GitHubLink.Listing.Kind.tab
             GitHubLink.Listing.Kind.Pulls -> RepositoryTab.Pulls
             GitHubLink.Listing.Kind.Actions -> RepositoryTab.Actions
             GitHubLink.Listing.Kind.Releases -> RepositoryTab.Releases
+        }
+
+private val GitHubLink.Profile.Page.tab
+    get() =
+        when (this) {
+            GitHubLink.Profile.Page.Overview -> ProfileTab.Overview
+            GitHubLink.Profile.Page.Repositories -> ProfileTab.Repositories
+            GitHubLink.Profile.Page.Stars -> ProfileTab.Stars
         }

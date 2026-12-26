@@ -130,7 +130,9 @@ class GitHubLinkTest {
         listOf(
             // 利用者のページと URL の形が同じ、案内のページ
             "https://github.com/pricing",
-            "https://github.com/toga4?tab=repositories",
+            "https://github.com/toga4?tab=packages",
+            "https://github.com/toga4?tab=repositories&q=octavo",
+            "https://github.com/orgs/nagi/people",
             "https://github.com/dependabot%5Bbot%5D",
             // 利用者の名前に見えても、リポジトリではない
             "https://github.com/login/device",
@@ -163,6 +165,11 @@ class GitHubLinkTest {
         listOf("https://github.com/hana-k", "https://www.github.com/hana-k/", "https://github.com/hana-k#top").forEach {
             assertEquals(GitHubLink.Profile("hana-k"), GitHubLink.of(it), it)
         }
+        mapOf(
+            "https://github.com/hana-k?tab=repositories" to GitHubLink.Profile.Page.Repositories,
+            "https://github.com/hana-k/?tab=stars" to GitHubLink.Profile.Page.Stars,
+            "https://github.com/orgs/hana-k/repositories" to GitHubLink.Profile.Page.Repositories,
+        ).forEach { (link, page) -> assertEquals(GitHubLink.Profile("hana-k", page), GitHubLink.of(link), link) }
     }
 
     @Test

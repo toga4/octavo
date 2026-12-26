@@ -83,7 +83,17 @@ sealed interface GitHubLink {
     /** 利用者か organization のページ。URL だけでは、どちらか分からない */
     data class Profile(
         val login: String,
-    ) : GitHubLink
+        val page: Page = Page.Overview,
+    ) : GitHubLink {
+        enum class Page(
+            /** URL の中の名前 */
+            internal val path: String,
+        ) {
+            Overview(""),
+            Repositories("repositories"),
+            Stars("stars"),
+        }
+    }
 
     /** アプリに対応する画面が無い URL */
     data class Unsupported(
@@ -166,8 +176,13 @@ sealed interface GitHubLink {
         }
 
         private fun parseProfile(url: String): GitHubLink? {
-            val (login) = ProfileUrl.matchEntire(url)?.destructured ?: return null
-            return if (login.lowercase() in ReservedNames) null else Profile(login)
+            OrganizationUrl.matchEntire(url)?.let { match ->
+                val (login, path) = match.destructured
+                return Profile(login, Profile.Page.entries.first { it.path == path.lowercase() })
+            }
+            val (login, path) = ProfileUrl.matchEntire(url)?.destructured ?: return null
+            if (login.lowercase() in ReservedNames) return null
+            return Profile(login, Profile.Page.entries.first { it.path == path.lowercase() })
         }
 
         private fun linesOf(fragment: String): LineRange? {
@@ -220,9 +235,17 @@ sealed interface GitHubLink {
                 RegexOption.IGNORE_CASE,
             )
 
-        /** `?tab=repositories` などの付いた URL は、対応する画面が無いため、含めない */
+        /** 絞る条件の付いた一覧と、アプリに無いタブは、含めない */
         private val ProfileUrl =
-            Regex("""https?://(?:www\.)?github\.com/([\w-]+)/?(?:#.*)?""", RegexOption.IGNORE_CASE)
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|stars))?(?:#.*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+        private val OrganizationUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/orgs/([\w-]+)/(repositories)/?(?:#.*)?""",
+                RegexOption.IGNORE_CASE,
+            )
         private val CodeUrl =
             Regex(
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(blob|tree)/([^?#]+?)/?(?:\?[^#]*)?(?:#(.*))?""",

@@ -47,6 +47,7 @@ import dev.clomie.octavo.core.design.box
 import dev.clomie.octavo.core.listing.ChoiceLabel
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.MeasuredBox
+import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
 import kotlinx.coroutines.flow.drop

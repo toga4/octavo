@@ -52,6 +52,9 @@ import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.run.RunApi
 import dev.clomie.octavo.feature.runs.DispatchApi
 import dev.clomie.octavo.feature.runs.RunsApi
+import dev.clomie.octavo.feature.summaries.OwnedRepositories
+import dev.clomie.octavo.feature.summaries.StarredRepositories
+import dev.clomie.octavo.feature.summaries.SummarySource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +166,12 @@ class AppContainer(
     fun openLink(text: String) {
         GitHubLink.find(text)?.let(mutableLinks::trySend)
     }
+
+    /** [login] が持つリポジトリ */
+    fun ownedRepositories(login: String): SummarySource = OwnedRepositories(login, gitHub)
+
+    /** [login] が star を付けたリポジトリ */
+    fun starredRepositories(login: String): SummarySource = StarredRepositories(login, gitHub)
 
     companion object {
         /** 公開してよい値で、Secret ではない */

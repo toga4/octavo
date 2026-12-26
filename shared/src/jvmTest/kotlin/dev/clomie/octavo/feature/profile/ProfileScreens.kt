@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.profile
 
 import dev.clomie.octavo.core.code.Document
+import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.LabelColor
@@ -64,6 +65,7 @@ class ProfileScreens {
                             .showcase.items
                             .take(2),
                     ),
+                    Counts(repositories = 577),
                 ),
             ),
         )
@@ -93,7 +95,7 @@ class ProfileScreens {
             onOpenInBrowser = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = NOW,
-        )
+        ) { tab, _ -> Text(tab.name) }
     }
 
     private companion object {
@@ -171,6 +173,7 @@ class ProfileScreens {
                             ),
                         ),
                     ),
+                    Counts(repositories = 44, stars = 168),
                 ),
                 readme =
                     ProfileReadme(

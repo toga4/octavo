@@ -17,6 +17,27 @@ data class Profile(
     /** 所属する organization。organization のページでは空になる */
     val organizations: List<Actor>,
     val showcase: Showcase,
+    val counts: Counts = Counts(),
+    /** ログインしている利用者のページ */
+    val isViewer: Boolean = false,
+) {
+    val isOrganization: Boolean get() = crowd is Crowd.Members
+
+    internal val tabs: List<ProfileTab>
+        get() = ProfileTab.entries.filter { !isOrganization || it != ProfileTab.Stars }
+
+    internal fun count(tab: ProfileTab): Int? =
+        when (tab) {
+            ProfileTab.Overview -> null
+            ProfileTab.Repositories -> counts.repositories
+            ProfileTab.Stars -> counts.stars
+        }
+}
+
+/** タブに並ぶものの数 */
+data class Counts(
+    val repositories: Int = 0,
+    val stars: Int = 0,
 )
 
 /** 本人が書いた紹介 */

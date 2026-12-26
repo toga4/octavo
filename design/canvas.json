@@ -713,6 +713,22 @@
    "h": 915,
    "title": "organization のページ",
    "is_interactive": true
+  },
+  "ProfileRepositories.dc.html": {
+   "x": 1476,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "利用者のリポジトリ",
+   "is_interactive": true
+  },
+  "ProfileStars.dc.html": {
+   "x": 1968,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "利用者の Stars",
+   "is_interactive": true
   }
  },
  "order": [
@@ -796,7 +812,9 @@
   "FileDocument.dc.html",
   "Profile.dc.html",
   "ProfileOwn.dc.html",
-  "ProfileOrganization.dc.html"
+  "ProfileOrganization.dc.html",
+  "ProfileRepositories.dc.html",
+  "ProfileStars.dc.html"
  ],
  "notes": {
   "row1": {
@@ -860,7 +878,7 @@
    "y": 12340,
    "text": "利用者",
    "kind": "title1",
-   "maxW": 1396
+   "maxW": 2380
   }
  },
  "designSystems": []
