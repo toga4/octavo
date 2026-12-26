@@ -105,6 +105,7 @@ fun FileScreen(
             SelectionBar(
                 selection,
                 onCopyLink = { onCopy(state.permalink()) },
+                onCopyBranchLink = state.branchLink()?.let { link -> { onCopy(link) } },
                 onCopyCode = { onCopy(state.selectedCode()) },
                 onClose = { onPerform(FileAction.ClearSelection) },
             )
@@ -180,6 +181,8 @@ private fun ViewButton(
 private fun SelectionBar(
     selection: LineRange,
     onCopyLink: () -> Unit,
+    /** ブランチを見ていなければ null */
+    onCopyBranchLink: (() -> Unit)?,
     onCopyCode: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -192,6 +195,9 @@ private fun SelectionBar(
         ) {
             Text("$selection", style = OctavoTheme.type.code(13.sp), modifier = Modifier.weight(1f))
             GlyphButton(Glyph.Link, "この行の URL をコピーする", onCopyLink, glyphSize = 17.dp)
+            if (onCopyBranchLink != null) {
+                GlyphButton(Glyph.Branch, "この行の、ブランチの URL をコピーする", onCopyBranchLink, glyphSize = 17.dp)
+            }
             GlyphButton(Glyph.Copy, "この行のコードをコピーする", onCopyCode, glyphSize = 17.dp)
             GlyphButton(Glyph.Close, "選ぶのをやめる", onClose, glyphSize = 17.dp)
         }
