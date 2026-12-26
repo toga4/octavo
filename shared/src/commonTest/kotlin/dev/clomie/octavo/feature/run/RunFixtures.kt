@@ -7,10 +7,11 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.JobRef
 import kotlin.time.Instant
 
-/** [names] のジョブがすべて成功した実行 */
+/** [names] のジョブが成功した実行。[failed] のジョブだけは失敗した */
 internal fun testRun(
     vararg names: String,
     state: RunState = RunState.Passed,
+    failed: Set<String> = emptySet(),
 ) = Run(
     ref = TestRun,
     workflow = "CI",
@@ -31,7 +32,7 @@ internal fun testRun(
                 name = name,
                 workflow = "CI",
                 attempt = 1,
-                state = RunState.Passed,
+                state = if (name in failed) RunState.Failed else RunState.Passed,
                 startedAt = null,
                 completedAt = null,
                 steps = emptyList(),

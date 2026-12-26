@@ -109,6 +109,23 @@ class JobGraphViewTest {
             assertEquals(listOf<RunAction>(RunAction.ShowGraph(false), RunAction.ShowGraph(true)), actions)
         }
 
+    /** 図を選んでいても、失敗の原因を読み、そのジョブを再実行できる */
+    @Test
+    fun listsFailedJobsUnderGraph() =
+        runComposeUiTest {
+            show(
+                "jobs: { build: {}, lint: {}, end: { needs: [build, lint] } }",
+                "build",
+                "lint",
+                failed = setOf("lint"),
+            )
+
+            onAllNodesWithText("build").assertCountEquals(1)
+            onAllNodesWithText("lint").assertCountEquals(2)
+            onAllNodesWithContentDescription("このジョブを再実行").assertCountEquals(1)
+            assertEquals(listOf<RunAction>(RunAction.Show(state.run!!.failed.single())), actions)
+        }
+
     /** 図を選んでいても、図を作れない実行は一覧で見せる */
     @Test
     fun showsListWithoutPlan() =
@@ -124,11 +141,12 @@ class JobGraphViewTest {
     private fun ComposeUiTest.show(
         file: String,
         vararg jobs: String,
+        failed: Set<String> = emptySet(),
     ) {
         state =
             RunUiState(
                 TestRun,
-                run = testRun(*jobs, state = RunState.Running),
+                run = testRun(*jobs, state = RunState.Running, failed = failed),
                 plan = readJobPlan(file),
                 showsGraph = true,
             )
