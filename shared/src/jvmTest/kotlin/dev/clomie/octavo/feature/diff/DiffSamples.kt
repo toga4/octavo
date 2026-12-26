@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkUiState
 
 object DiffSamples {
     val ref = PullRequestRef("toga4", "octavo", 42)
@@ -189,11 +191,15 @@ object DiffSamples {
             ),
         )
 
+    /** 差分と同じコミットまでの会話 */
+    fun talks(talks: List<Talk> = emptyList()) = TalkUiState(ref, talks, headCommit = CommitSamples.SHA)
+
     fun state(files: List<DiffFile>) =
         DiffUiState(
             subject = DiffSubject.Pull(ref),
             title = "長い行の見せ方を選べるようにする",
             isMine = true,
+            headCommit = CommitSamples.SHA,
             files = files.map { DiffFileState(it, DiffRows(it).build()) },
             openKinds = setOf(FileKind.Source),
         )

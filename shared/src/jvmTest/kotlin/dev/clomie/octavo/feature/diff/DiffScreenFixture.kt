@@ -22,14 +22,14 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.talk.TalkAction
-import dev.clomie.octavo.core.talk.TalkUiState
 
 /** 差分の画面を、状態を持つ偽の ViewModel とつないで動かす。画面を操作するテストの土台 */
 @OptIn(ExperimentalTestApi::class)
 abstract class DiffScreenFixture {
     protected var state by mutableStateOf(DiffSamples.state(DiffSamples.large))
-    protected var talks by mutableStateOf(TalkUiState(DiffSamples.ref, emptyList()))
+    protected var talks by mutableStateOf(DiffSamples.talks())
     protected val talkActions = mutableListOf<TalkAction>()
 
     /** 画面の下から空ける高さ。キーボードが出て、一覧が短くなる様子を真似る */
@@ -155,12 +155,13 @@ abstract class DiffScreenFixture {
                 DiffScreen(
                     state,
                     talks,
+                    rememberWriting(talks.opened, talks.sentTo) { talkActions += TalkAction.DraftCleared },
+                    CommitSamples.wholePull,
+                    PlainFrame,
                     ::perform,
                     onPerformTalk = { talkActions += it },
                     onReloadTalks = { talkLoadCount++ },
-                    onBack = {},
                     onOpenReview = {},
-                    onOpenRecheck = {},
                     onOpenInBrowser = {},
                     onCopy = { copied += it },
                     markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },

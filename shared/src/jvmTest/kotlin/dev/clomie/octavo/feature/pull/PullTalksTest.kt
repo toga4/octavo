@@ -1,18 +1,15 @@
 package dev.clomie.octavo.feature.pull
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -33,6 +30,7 @@ import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
@@ -77,11 +75,17 @@ class PullTalksTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
     private var state by mutableStateOf(TalkUiState(ref, List(20, ::talk)))
     private val performed = mutableListOf<TalkAction>()
-    private val opened = mutableListOf<DiffPosition?>()
+    private val opened = mutableListOf<DiffPlace?>()
     private var timeline by mutableStateOf(TimelineUiState(emptyList()))
     private val openedItems = mutableListOf<ItemRef>()
     private val openedCodes = mutableListOf<RelatedCode>()
     private val back = DirectNavigationEventInput()
+
+    /** リンクから頼まれた、見せるタブ */
+    private var requested by mutableStateOf<PullView?>(null)
+
+    /** 画面を閉じた回数 */
+    private var closedCount = 0
 
     @Test
     fun repliesToThread() =
@@ -136,12 +140,12 @@ class PullTalksTest {
             val (locked, unlocked) = ActivityKind.Locked.text to ActivityKind.Unlocked.text
             assertInOrder(unlocked, locked)
 
-            onNodeWithContentDescription("新しい順", substring = true).performClick()
+            onNodeWithText("新しい順").performClick()
             assertInOrder(locked, unlocked)
 
             onNodeWithText("コメント 2").performClick()
             assertInOrder("質問 0", "質問 1")
-            onNodeWithContentDescription("古い順", substring = true).performClick()
+            onNodeWithText("古い順").performClick()
             assertInOrder("質問 1", "質問 0")
         }
 
@@ -170,13 +174,15 @@ class PullTalksTest {
                 )
             showTalks()
 
-            onNodeWithText("行を直す").performClick()
             onNodeWithText("元の Issue").performClick()
-
             onNodeWithText("比較").performClick()
+            // この PR に入っているコミットは、同じ画面の差分のタブで開く
+            onNodeWithText("行を直す").performClick()
+            waitForIdle()
 
-            assertEquals(listOf(commit, push), openedCodes)
+            assertEquals(listOf<RelatedCode>(push), openedCodes)
             assertEquals(listOf<ItemRef>(item.ref), openedItems)
+            assertEquals(listOf<DiffPlace?>(DiffPlace(commit = "7be20d1")), opened)
         }
 
     /** 「すべて」の会話は、返信しても元の所に残るため、先頭へ送らない */
@@ -212,7 +218,7 @@ class PullTalksTest {
     fun keepsDraftForEachRecipient() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("全体へ")
             goBack()
             onField().assertDoesNotExist()
@@ -222,11 +228,11 @@ class PullTalksTest {
             onField().performTextInput("返信")
             goBack()
 
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             assertEquals("全体へ", fieldText())
             // 「やめる」は、文も捨てる
             onNodeWithContentDescription("やめる").performClick()
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             assertEquals("", fieldText())
         }
 
@@ -251,7 +257,7 @@ class PullTalksTest {
     fun waitsForPreviousChangeBeforeSending() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("全体へ")
             onSend().assertIsEnabled()
 
@@ -260,31 +266,61 @@ class PullTalksTest {
             onSend().assertIsNotEnabled()
         }
 
-    /** 会話の数を押すと、本文が長くても、会話の見出しまで送る */
+    /** 会話のコードの場所から差分のタブへ移り、「戻る」で、見ていた会話に戻る。続けて別の場所へも移れる */
     @Test
-    fun jumpsToTalks() =
+    fun opensDiffAndReturns() =
         runComposeUiTest {
-            showTalks(body = "<p>本文</p>".repeat(100))
-            onNodeWithText("質問 0").assertDoesNotExist()
+            showTalks()
+            for (id in listOf(9, 12)) {
+                onNode(hasScrollToIndexAction()).performScrollToNode(hasText("質問 $id"))
+                onNodeWithText("a.kt:$id").performClick()
+                waitForIdle()
+                assertEquals(DiffPlace(DiffPosition("a.kt", DiffSide.After, id)), opened.last())
+                onNodeWithText("質問 $id").assertDoesNotExist()
 
-            onNode(SemanticsMatcher("会話の数") { it.opens("未解決の会話") }).performClick()
+                goBack()
+                onNodeWithText("質問 $id").assertIsDisplayed()
+            }
+            assertEquals(0, closedCount)
+        }
+
+    /** タブを押して移ったときは、「戻る」で画面を閉じる。上の戻るボタンも、同じ所へ戻る */
+    @Test
+    fun closesAfterSelectingTab() =
+        runComposeUiTest {
+            showTalks()
+            onNodeWithText("a.kt:0").performClick()
+            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithText("質問 0").assertIsDisplayed()
+            assertEquals(0, closedCount)
+
+            onNodeWithText("差分").performClick()
+            onNodeWithContentDescription("戻る").performClick()
+            assertEquals(1, closedCount)
+        }
+
+    /** 見ている PR へのリンクは、画面を重ねずに、タブを替えて見せる */
+    @Test
+    fun showsRequestedView() =
+        runComposeUiTest {
+            showTalks()
+
+            requested = PullView(PullTab.Diff, DiffPlace(commit = "7be20d1"))
             waitForIdle()
 
+            assertEquals(null, requested)
+            assertEquals(listOf<DiffPlace?>(DiffPlace(commit = "7be20d1")), opened)
+            goBack()
             onNodeWithText("質問 0").assertIsDisplayed()
-            onNodeWithText("a.kt:0").performClick()
-            assertEquals(listOf<DiffPosition?>(DiffPosition("a.kt", DiffSide.After, 0)), opened)
         }
 
     /** 送った文がある会話は、いちばん上に来る */
     @Test
     fun showsSentPost() =
         runComposeUiTest {
-            showTalks(body = "<p>本文</p>".repeat(100))
-            onNodeWithContentDescription("コミット").assertDoesNotExist()
-            onNode(SemanticsMatcher("会話の数") { it.opens("未解決の会話") }).performClick()
-            waitForIdle()
+            showTalks()
             onNode(hasScrollToIndexAction()).performScrollToIndex(15)
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
 
@@ -360,7 +396,7 @@ class PullTalksTest {
     fun formatsAndKeepsFocus() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("重要")
             onField().performTextInputSelection(TextRange(0, 2))
 
@@ -375,7 +411,7 @@ class PullTalksTest {
     fun mentionsPerson() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("cc @")
             waitForIdle()
             assertEquals(TalkAction.FindPeople(""), performed.last())
@@ -399,7 +435,7 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             state = state.copy(people = people)
-            onNodeWithText("コメント").performClick()
+            onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("広げる").performClick()
             onField().performTextInput("@")
 
@@ -428,13 +464,13 @@ class PullTalksTest {
             saveFrames("transition-talk-mention", 50)
         }
 
-    private fun ComposeUiTest.showTalks(body: String = "本文") =
+    private fun ComposeUiTest.showTalks() =
         setContent {
             val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
             remember { dispatcher.addInput(back) }
             OctavoTheme {
                 PullScreen(
-                    state = PullUiState(ref, pull(body)),
+                    state = PullUiState(ref, pull()),
                     talks = state,
                     timeline = timeline,
                     timelineActions =
@@ -450,30 +486,38 @@ class PullTalksTest {
                         performed += it
                         if (it == TalkAction.DraftCleared) state = state.copy(sentTo = null)
                     },
-                    onBack = {},
+                    onBack = { closedCount++ },
                     onOpenRepository = {},
-                    onOpenDiff = { opened += it },
                     onOpenReview = {},
                     onOpenChecks = {},
-                    onOpenCommits = {},
+                    onOpenRecheck = {},
                     onOpenInBrowser = {},
                     onShare = {},
                     onCopy = {},
                     actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     modifier = Modifier.background(OctavoTheme.colors.background),
+                    initialView = PullView(PullTab.Activity),
+                    requestedView = requested,
+                    onShowView = { requested = null },
                     now = Now,
-                )
+                ) { tab ->
+                    tab.frame(false) {
+                        LaunchedEffect(tab.place) {
+                            if (tab.place == null) return@LaunchedEffect
+                            opened += tab.place
+                            tab.onShowPlace()
+                        }
+                    }
+                }
             }
         }
 
-    private fun SemanticsNode.opens(label: String) = config.getOrNull(SemanticsActions.OnClick)?.label == label
-
-    private fun pull(body: String) =
+    private fun pull() =
         Pull(
             id = "pull",
             ref = ref,
             title = "差分を読みやすくする",
-            body = readMarkdown(body),
+            body = readMarkdown("本文"),
             reactions = Reactions("pull", emptyList(), canReact = false),
             state = PullState.Open,
             author = Actor("toga4", avatarUrl = null, isPerson = true),

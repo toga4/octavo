@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -28,7 +29,10 @@ class RelatedCodeRouteTest {
     /** PR に入っているコミットは、PR の中の画面で開く */
     @Test
     fun opensCommit() {
-        assertEquals(Route.Diff(pull, commit = "abc1234"), RelatedCommit("abc1234", repository = null).routeFrom(pull))
+        assertEquals(
+            Route.Pull(pull, DiffPlace(commit = "abc1234")),
+            RelatedCommit("abc1234", repository = null).routeFrom(pull),
+        )
         assertEquals(Route.RepositoryCommit(octavo, "abc1234"), RelatedCommit("abc1234", octavo).routeFrom(pull))
         assertEquals(
             Route.RepositoryCommit(octavo, "abc1234"),

@@ -147,6 +147,22 @@ class Stage internal constructor(
         advance(FRAME_MILLIS)
     }
 
+    /** [fromY] から [toY] (dp) まで縦に送る。離す前に止めて、勢いで送り続けないようにする */
+    fun swipe(
+        fromY: Float,
+        toY: Float,
+    ) {
+        down(SWIPE_X, fromY)
+        for (step in 1..DRAG_STEPS) {
+            advance(FRAME_MILLIS)
+            move(SWIPE_X, fromY + (toY - fromY) * step / DRAG_STEPS)
+        }
+        advance(MOTION_MILLIS)
+        move(SWIPE_X, toY)
+        up(SWIPE_X, toY)
+        advance(MOTION_MILLIS)
+    }
+
     private fun touch(
         type: PointerEventType,
         x: Float,
@@ -191,6 +207,7 @@ private const val WIDTH = 412
 private const val HEIGHT = 915
 private const val SCALE = 2
 private const val DRAG_STEPS = 10
+private const val SWIPE_X = 200f
 private const val SETTLE_MILLIS = 960L
 private const val PRESS_MILLIS = 32L
 private const val MOTION_MILLIS = 480L

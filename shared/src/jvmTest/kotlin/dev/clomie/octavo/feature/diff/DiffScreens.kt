@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.notes.FailedCheck
+import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk
@@ -146,16 +147,6 @@ class DiffScreens {
             )
         }
 
-    /** 見るコミットを選ぶ行は、ファイルと一緒に上へ送る */
-    @Test
-    fun withCommits() =
-        renderScreen("diff-commits") {
-            Screen(
-                state.copy(headCommit = CommitSamples.SHA),
-                picker = CommitPicker(PickedCommits(CommitSamples.commits, null), onChoose = {}, onPick = {}),
-            )
-        }
-
     /** ほかの人の PR では、コピーの代わりにレビューを出す */
     @Test
     fun others() = render("diff-others", state.copy(isMine = false))
@@ -281,15 +272,15 @@ class DiffScreens {
 
         /** 「val hanging = line.indent + 2」の行の、「hanging」の語の位置 (dp) */
         const val HANGING_X = 100f
-        const val HANGING_Y = 280f
-        const val SIDEWAYS_Y = 330f
+        const val HANGING_Y = 319f
+        const val SIDEWAYS_Y = 369f
 
         /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
-        const val ROW_COLOR_Y = 508f
+        const val ROW_COLOR_Y = 547f
 
         /** 初めの会話の「返信」の位置 (dp) */
         const val REPLY_X = 306f
-        const val REPLY_Y = 210f
+        const val REPLY_Y = 249f
 
         /** CI の失敗も含めるかを選ぶ印の位置 (dp) */
         const val FAILURES_X = 40f
@@ -302,26 +293,25 @@ class DiffScreens {
         darkTheme: Boolean = true,
         talks: List<Talk> = emptyList(),
         interact: Stage.() -> Unit = {},
-    ) = renderScreen(name, darkTheme, interact) { Screen(state, TalkUiState(DiffSamples.ref, talks)) }
+    ) = renderScreen(name, darkTheme, interact) { Screen(state, DiffSamples.talks(talks)) }
 
     @Composable
     private fun Screen(
         state: DiffUiState,
-        talks: TalkUiState = TalkUiState(DiffSamples.ref, emptyList()),
-        picker: CommitPicker? = null,
+        talks: TalkUiState = DiffSamples.talks(),
     ) = DiffScreen(
         state,
         talks,
+        rememberWriting(opened = null, sentTo = null, onFinish = {}),
+        CommitSamples.wholePull,
+        PlainFrame,
         onPerform = {},
         onPerformTalk = {},
         onReloadTalks = {},
-        onBack = {},
         onOpenReview = {},
-        onOpenRecheck = {},
         onOpenInBrowser = {},
         onCopy = {},
         markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
         now = TalkSamples.now,
-        picker = picker,
     )
 }

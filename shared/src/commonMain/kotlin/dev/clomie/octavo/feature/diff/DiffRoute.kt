@@ -1,11 +1,13 @@
 package dev.clomie.octavo.feature.diff
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -14,17 +16,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.commit.Commit
+import dev.clomie.octavo.core.design.HeaderFrame
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.platform.SharedLink
+import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.talk.TalkViewModel
 
-/**
- * PR の差分。すべての変更か、一部のコミットの変更を見せる。
- *
- * 一部のコミットの差分は、行番号が PR 全体の差分と違うため、見るだけにする。
- */
+/** PR の差分のタブの中身。すべての変更か、選んだコミットの変更を見せる */
 @Composable
 fun DiffRoute(
     pull: PullRequestRef,
@@ -32,42 +32,45 @@ fun DiffRoute(
     talkViewModel: TalkViewModel,
     /** 対象ごとに別の ViewModel を渡す。範囲を変えて戻したときに、読んでいた位置と付けた印を残すためである */
     viewModelOf: @Composable (DiffSubject) -> DiffViewModel,
-    onBack: () -> Unit,
+    frame: HeaderFrame,
+    /** 移る場所。移ったら [onShowPlace] を呼ぶ */
+    place: DiffPlace?,
+    onShowPlace: () -> Unit,
+    writing: Writing,
     onOpenReview: (commit: String) -> Unit,
-    onOpenRecheck: () -> Unit,
     onOpenPage: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
-    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
-    /** 初めに見せるコミット。null なら、すべての変更を見せる */
-    initialCommit: String? = null,
-    /** 初めに、コミットの一覧を開く */
-    startsWithCommits: Boolean = false,
 ) {
     val commits by commitsViewModel.state.collectAsStateWithLifecycle()
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
-    // 画面に戻ったときに、差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        commitsViewModel.refresh(byUser = false)
-        talkViewModel.refresh(byUser = false)
-    }
-    val markdownActions =
-        remember(talkViewModel, onCopy, markdownRenderers) {
-            MarkdownActions(onCopy, onReload = { talkViewModel.refresh(byUser = false) }, markdownRenderers)
-        }
-    val picking = rememberRangeState(initialCommit, startsWithCommits)
+    // 差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { commitsViewModel.refresh(byUser = false) }
+    val picking = rememberRangeState(place)
+    LaunchedEffect(place) { place?.let(picking::show) }
     val picker = picking.pickerOf(commits.commits)
     val shown = picking.range
+    val viewModel = viewModelOf(shown?.subjectIn(pull) ?: DiffSubject.Pull(pull))
+    ShowPlace(place, isReady = place?.range == shown, viewModel::perform, onShowPlace)
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val markdownActions =
+        remember(viewModel, talkViewModel, onCopy, markdownRenderers) {
+            val onReload = {
+                if (shown == null) talkViewModel.refresh(byUser = false) else viewModel.perform(DiffAction.Load)
+            }
+            MarkdownActions(onCopy, onReload, markdownRenderers)
+        }
     // 範囲を変えて戻したときに、見ていた位置を保つ
     rememberSaveableStateHolder().SaveableStateProvider("$shown") {
         if (shown == null) {
-            val viewModel = viewModelOf(DiffSubject.Pull(pull))
-            val state by viewModel.state.collectAsStateWithLifecycle()
             DiffScreen(
                 state,
                 talks,
+                writing,
+                picker,
+                frame,
                 onPerform = {
                     if (it == DiffAction.Load) commitsViewModel.refresh(byUser = false)
                     viewModel.perform(it)
@@ -77,26 +80,23 @@ fun DiffRoute(
                     markdownActions.retry()
                     talkViewModel.refresh(byUser = true)
                 },
-                onBack,
                 onOpenReview,
-                onOpenRecheck,
                 onOpenInBrowser,
                 onCopy,
                 markdownActions,
                 modifier,
-                picker = picker,
             )
         } else {
-            CommitRoute(
-                viewModelOf(shown.subjectIn(pull)),
-                onBack,
+            CommitScreen(
+                state,
+                viewModel::perform,
                 onOpenPage,
                 onOpenInBrowser,
-                onShare,
                 onCopy,
-                markdownRenderers,
+                frame,
+                markdownActions,
                 modifier,
-                picker,
+                picker = picker,
             )
         }
     }
@@ -105,6 +105,26 @@ fun DiffRoute(
         CommitsSheet(commits, shown, onRetry, onPick = picking::pick, onClose = picking::close)
     }
 }
+
+/** [place] の範囲を見せてから ([isReady])、その中の場所へ移る */
+@Composable
+private fun ShowPlace(
+    place: DiffPlace?,
+    isReady: Boolean,
+    onPerform: (DiffAction) -> Unit,
+    onShow: () -> Unit,
+) {
+    val currentOnPerform by rememberUpdatedState(onPerform)
+    val currentOnShow by rememberUpdatedState(onShow)
+    LaunchedEffect(place, isReady) {
+        if (place == null || !isReady) return@LaunchedEffect
+        place.position?.let { currentOnPerform(DiffAction.Show(it)) }
+        currentOnShow()
+    }
+}
+
+/** この場所を見せるコミットの範囲。すべての変更なら null */
+private val DiffPlace.range: CommitRange? get() = commit?.let { CommitRange(it) }
 
 /** 差分で見るコミットの範囲と、それを選ぶ一覧の開閉 */
 @Stable
@@ -123,6 +143,11 @@ private class RangeState(
         isChoosing = false
     }
 
+    fun show(place: DiffPlace) {
+        range = place.range
+        isChoosing = place.showsCommits
+    }
+
     fun close() {
         isChoosing = false
     }
@@ -132,12 +157,8 @@ private class RangeState(
 }
 
 @Composable
-private fun rememberRangeState(
-    initialCommit: String?,
-    startsWithCommits: Boolean,
-): RangeState {
-    val range =
-        rememberSaveable(stateSaver = CommitRange.Saver) { mutableStateOf(initialCommit?.let(::CommitRange)) }
-    val isChoosing = rememberSaveable { mutableStateOf(startsWithCommits) }
+private fun rememberRangeState(initial: DiffPlace?): RangeState {
+    val range = rememberSaveable(stateSaver = CommitRange.Saver) { mutableStateOf(initial?.range) }
+    val isChoosing = rememberSaveable { mutableStateOf(initial?.showsCommits == true) }
     return remember(range, isChoosing) { RangeState(range, isChoosing) }
 }

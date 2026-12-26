@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.IssueRef
@@ -13,6 +14,8 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.profile.ProfileTab
+import dev.clomie.octavo.feature.pull.PullTab
+import dev.clomie.octavo.feature.pull.PullView
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -32,38 +35,20 @@ sealed interface Route : NavKey {
     @Serializable
     data class Pull(
         val ref: PullRequestRef,
-    ) : Route
+        /** 初めに見せるタブ */
+        val view: PullView = PullView(),
+    ) : Route {
+        constructor(ref: PullRequestRef, place: DiffPlace) : this(ref, PullView(PullTab.Diff, place))
+    }
 
-    /** PR の概要から開く、同じ PR の画面 */
+    /** PR の画面から開く、同じ PR の別の画面 */
     @Serializable
     sealed interface InPull : Route {
         val ref: PullRequestRef
-
-        /** [other] を開いても、この画面のままでよい */
-        fun covers(other: InPull): Boolean = this::class == other::class && ref == other.ref
-    }
-
-    @Serializable
-    data class Diff(
-        override val ref: PullRequestRef,
-        /** 初めに見せる場所 */
-        val target: DiffPosition? = null,
-        /** 初めに見せる、1 つのコミット。null なら、すべての変更を見せる */
-        val commit: String? = null,
-        /** 初めに、コミットの一覧を開く */
-        val showsCommits: Boolean = false,
-    ) : InPull {
-        override fun covers(other: InPull) = super.covers(other) && other is Diff && commit == other.commit
     }
 
     @Serializable
     data class Checks(
-        override val ref: PullRequestRef,
-    ) : InPull
-
-    /** 前の版にあった、会話の画面。端末に残っている場所を読むために残し、会話のある概要を見せる */
-    @Serializable
-    data class Talk(
         override val ref: PullRequestRef,
     ) : InPull
 
@@ -80,20 +65,44 @@ sealed interface Route : NavKey {
         override val ref: PullRequestRef,
     ) : InPull
 
-    /** 前の版にあった、コミットの一覧の画面。端末に残っている場所を読むために残し、差分の中の一覧を見せる */
+    /** 前の版にあった、PR の 1 つの面だけの画面。端末に残っている場所を読むために残し、代わりに [current] を見せる */
+    @Serializable
+    sealed interface Former : Route {
+        val current: Pull
+    }
+
+    @Serializable
+    data class Diff(
+        val ref: PullRequestRef,
+        val target: DiffPosition? = null,
+        val commit: String? = null,
+        val showsCommits: Boolean = false,
+    ) : Former {
+        override val current get() = Pull(ref, DiffPlace(target, commit, showsCommits))
+    }
+
+    @Serializable
+    data class Talk(
+        val ref: PullRequestRef,
+    ) : Former {
+        override val current get() = Pull(ref, PullView(PullTab.Activity))
+    }
+
     @Serializable
     data class Commits(
-        override val ref: PullRequestRef,
-    ) : InPull
+        val ref: PullRequestRef,
+    ) : Former {
+        override val current get() = Pull(ref, DiffPlace(showsCommits = true))
+    }
 
-    /** 前の版にあった、PR の 1 つのコミットの画面。端末に残っている場所を読むために残し、差分の画面でそのコミットを見せる */
     @Serializable
     data class Commit(
-        override val ref: PullRequestRef,
+        val ref: PullRequestRef,
         val sha: String,
-        /** 初めに見せる場所 */
         val target: DiffPosition? = null,
-    ) : InPull
+    ) : Former {
+        override val current get() = Pull(ref, DiffPlace(target, sha))
+    }
 
     @Serializable
     data class Issue(

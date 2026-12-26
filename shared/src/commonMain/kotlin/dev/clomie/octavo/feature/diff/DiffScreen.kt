@@ -1,25 +1,19 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.selection.SelectionState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,23 +24,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenNavDisplay
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
@@ -54,7 +39,6 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.post.Writing
 import dev.clomie.octavo.core.post.rememberSize
-import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkBubble
 import dev.clomie.octavo.core.talk.TalkEditor
@@ -66,19 +50,21 @@ import kotlin.time.Instant
 fun DiffScreen(
     state: DiffUiState,
     talks: TalkUiState,
+    /** 会話への入力欄 */
+    writing: Writing,
+    /** 見るコミットを、ファイルの上の行で選ぶ */
+    picker: CommitPicker,
+    /** 差分の上に置く見出し */
+    frame: HeaderFrame,
     onPerform: (DiffAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
     onReloadTalks: () -> Unit,
-    onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
-    onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
-    /** 見るコミットを、ファイルの上の行で選ぶ */
-    picker: CommitPicker? = null,
 ) {
     var panel by rememberSaveable { mutableStateOf<DiffPanel?>(null) }
     // 一覧やコメントを開いて戻ったときに、見ていた位置を保つ
@@ -86,7 +72,6 @@ fun DiffScreen(
     val treeState = rememberFileTreeState()
     // 選ぶ行を変えても、書きかけの文を残す
     val draft = rememberTextFieldState()
-    val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
     // コメントを保存できてから、書きかけの文を空にする
     val currentOnPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(state.isNoteSaved) {
@@ -110,17 +95,16 @@ fun DiffScreen(
                     listState,
                     draft,
                     writing,
+                    picker,
+                    frame,
                     onPerform,
                     onPerformTalk,
                     onReloadTalks,
-                    onBack,
                     onOpenReview,
-                    onOpenRecheck,
                     onOpenInBrowser,
                     onCopy,
                     onOpenPanel = { panel = it },
                     markdownActions,
-                    picker,
                 ) { talk, showsCode, place ->
                     TalkBubble(talk, showsCode, codeStyle, writing::start, onPerformTalk, markdownActions, now, place)
                 }
@@ -177,17 +161,16 @@ private fun DiffBody(
     listState: DiffListState,
     draft: TextFieldState,
     writing: Writing,
+    picker: CommitPicker,
+    frame: HeaderFrame,
     onPerform: (DiffAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
     onReloadTalks: () -> Unit,
-    onBack: () -> Unit,
     onOpenReview: (commit: String) -> Unit,
-    onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
     markdownActions: MarkdownActions,
-    picker: CommitPicker?,
     talkSlot: TalkSlot,
 ) {
     val anchor = state.selectionAnchor.takeIf { writing.to == null }
@@ -207,30 +190,39 @@ private fun DiffBody(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        if (showsDiff) {
-            TitleBar(talks.ref.number, state, onBack, onOpenRecheck)
-            HorizontalDivider(color = OctavoTheme.colors.line)
+        val errors: @Composable () -> Unit = {
+            state.progress.error?.let { ErrorRow(it, onReload) }
+            talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
         }
-        state.progress.error?.let { ErrorRow(it, onReload) }
-        talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
         if (showsDiff) {
+            // 書いている間は見出しを畳んでおき、書いている行が見出しの動きでずれないようにする
+            val isWriting = anchor != null || writing.to != null
             Box(Modifier.weight(1f)) {
-                FileList(
-                    state,
-                    shownTalks,
-                    writing.to,
-                    listState,
-                    textSelection,
-                    onPerform,
-                    onOpenInBrowser,
-                    onCopy,
-                    talkSlot,
-                ) { picker?.let { CommitRangeBar(it) } }
-                if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
-                if (anchor == null && writing.to == null) {
-                    FloatingActions(state, talks, listState, onPerform, onReload, onOpenPanel, onOpenReview)
+                frame(isWriting) {
+                    Column {
+                        errors()
+                        Box(Modifier.weight(1f)) {
+                            FileList(
+                                state,
+                                shownTalks,
+                                writing.to,
+                                listState,
+                                textSelection,
+                                onPerform,
+                                onOpenInBrowser,
+                                onCopy,
+                                talkSlot,
+                            ) { CommitRangeBar(picker) }
+                            if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
+                            if (!isWriting) {
+                                FloatingActions(state, talks, listState, onPerform, onReload, onOpenPanel, onOpenReview)
+                            }
+                        }
+                    }
                 }
             }
+        } else {
+            errors()
         }
         if (talkEditorSize != null) {
             TalkEditor(talks, writing, talkEditorSize, onSend = {}, onPerformTalk, markdownActions)
@@ -302,44 +294,4 @@ internal enum class DiffPanel { Files, Notes }
 @Composable
 internal fun LoadingIcon(modifier: Modifier = Modifier) {
     GlyphIcon(Glyph.Running, "読み込み中", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
-}
-
-@Composable
-private fun TitleBar(
-    pullNumber: Int,
-    state: DiffUiState,
-    onBack: () -> Unit,
-    onOpenRecheck: () -> Unit,
-) {
-    // ほかの人の PR へのコメントは、会話で追える
-    val canRecheck = state.isMine == true
-    Row(Modifier.padding(end = if (canRecheck) 2.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = OctavoTheme.colors.subtle, fontWeight = FontWeight.Normal)) {
-                    append("#$pullNumber ")
-                }
-                append(state.title)
-            },
-            style = OctavoTheme.type.item.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (canRecheck) {
-            Text(
-                "再確認",
-                style = OctavoTheme.type.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
-                color = OctavoTheme.colors.subtle,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onOpenRecheck)
-                        .heightIn(min = 40.dp)
-                        .wrapContentHeight()
-                        .padding(horizontal = 10.dp),
-            )
-        }
-    }
 }

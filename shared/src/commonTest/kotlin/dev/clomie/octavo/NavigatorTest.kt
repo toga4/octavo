@@ -1,12 +1,16 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.feature.pull.PullTab
+import dev.clomie.octavo.feature.pull.PullView
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
 import kotlin.test.Test
@@ -14,6 +18,7 @@ import kotlin.test.assertEquals
 
 class NavigatorTest {
     private val octavo = RepositoryRef("toga4", "octavo")
+    private val pull = PullRequestRef("toga4", "octavo", 42)
     private val issue = Route.Issue(IssueRef("toga4", "octavo", 1))
     private val backStack = mutableListOf<NavKey>()
     private val navigator = Navigator(backStack, onOpenInBrowser = {})
@@ -109,6 +114,45 @@ class NavigatorTest {
             listOf<NavKey>(Route.RepositoryCommit(octavo, "abc1234"), Route.CommitChecks(octavo, "abc1234")),
             backStack,
         )
+    }
+
+    /** 見ている PR へのリンクは、画面を重ねずに、その画面のタブを替える */
+    @Test
+    fun switchesTabOfShownPull() {
+        navigator.open(GitHubLink.Pull(pull))
+        assertEquals(null, navigator.requestedView)
+
+        navigator.open(GitHubLink.Commit(pull, "abc1234"))
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull)), backStack)
+        assertEquals(PullView(PullTab.Diff, DiffPlace(commit = "abc1234")), navigator.requestedView)
+        navigator.viewShown()
+        assertEquals(null, navigator.requestedView)
+    }
+
+    /** Checks から差分の行を開くと、Checks の上に重ね、戻ると Checks が出る */
+    @Test
+    fun opensDiffOverChecks() {
+        val place = DiffPlace(DiffPosition("a.kt", line = 3))
+        navigator.open(GitHubLink.Pull(pull))
+        navigator.open(GitHubLink.Checks(pull))
+
+        navigator.open(Route.Pull(pull, place))
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull), Route.Checks(pull), Route.Pull(pull, place)), backStack)
+        assertEquals(null, navigator.requestedView)
+    }
+
+    /** URL から Checks を開いても、戻ると PR が出る。見ている PR の Checks なら、見ていたタブに戻る */
+    @Test
+    fun opensChecksOverPull() {
+        repeat(2) { navigator.open(GitHubLink.Checks(pull)) }
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull), Route.Checks(pull)), backStack)
+        navigator.back()
+        navigator.open(GitHubLink.Checks(pull))
+        assertEquals(listOf<NavKey>(Route.Pull(pull), Route.Checks(pull)), backStack)
+        assertEquals(null, navigator.requestedView)
     }
 
     @Test

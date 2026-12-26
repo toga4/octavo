@@ -26,13 +26,16 @@ class DiffViewModel(
     /** PR の差分でだけ使う */
     noteTools: NoteTools,
     /** 差分を初めて読んだときに移る場所 */
-    private var initialTarget: DiffPosition? = null,
+    initialTarget: DiffPosition? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(DiffUiState(subject, display = settings.state.value))
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
 
     private var loaded: LoadedDiff? = null
+
+    /** 差分を読む前に頼まれた、移る場所 */
+    private var awaitedTarget = initialTarget
 
     /** 確認済みの印は 1 つずつ送り、送っている間は差分を読み直さない */
     private val viewedChanges = Mutex()
@@ -127,12 +130,16 @@ class DiffViewModel(
                     )
                 }
             }
-            initialTarget?.let(::show)
-            initialTarget = null
+            awaitedTarget?.let(::show)
+            awaitedTarget = null
         }
 
     /** 差分の画面が [target] の場所へ移れるように、折りたたみを開く */
     private fun show(target: DiffPosition) {
+        if (loaded == null) {
+            awaitedTarget = target
+            return
+        }
         val file = mutableState.value.find(target.path)?.file ?: return
         updateFile(target.path) { it.copy(isOpen = true) }
         mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = target) }

@@ -2,12 +2,13 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.diff.DiffPlace
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.core.timeline.TimelineViewModel
-import dev.clomie.octavo.feature.diff.CommitRange
 import dev.clomie.octavo.feature.diff.CommitsViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
-import dev.clomie.octavo.feature.diff.DiffSubject
+import dev.clomie.octavo.feature.pull.DiffTab
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
@@ -33,64 +34,65 @@ internal fun PullEntry(
                     container.notes,
                 )
             },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
+        talkViewModel = talkViewModel(route.ref, container),
         timelineViewModel =
             viewModel { TimelineViewModel(route.ref, container.timelineApi, container.displaySettings) },
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
-        onOpenCommits = { navigator.open(Route.Diff(route.ref, showsCommits = true)) },
+        onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
         onOpenItem = navigator::open,
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
-    )
+        initialView = route.view,
+        requestedView = navigator.requestedView,
+        onShowView = navigator::viewShown,
+    ) { DiffTabContent(route.ref, it, container, navigator) }
 }
 
-/** PR の概要から開く、同じ PR の画面 */
+/** 1 つの PR の画面では、どのタブも同じ会話を見せる */
+@Composable
+private fun talkViewModel(
+    pull: PullRequestRef,
+    container: AppContainer,
+) = viewModel { TalkViewModel(pull, container.talkApi, container.peopleApi) }
+
+@Composable
+private fun DiffTabContent(
+    pull: PullRequestRef,
+    tab: DiffTab,
+    container: AppContainer,
+    navigator: Navigator,
+) = DiffRoute(
+    pull = pull,
+    commitsViewModel = viewModel { CommitsViewModel(pull, container.pullHistoryApi) },
+    talkViewModel = talkViewModel(pull, container),
+    viewModelOf = { subject -> diffViewModel(subject, target = null, container) },
+    frame = tab.frame,
+    place = tab.place,
+    onShowPlace = tab.onShowPlace,
+    writing = tab.writing,
+    onOpenReview = { navigator.open(Route.Review(pull, it)) },
+    onOpenPage = { navigator.open(it, pull.repository) },
+    onOpenInBrowser = container.platform::openInBrowser,
+    onCopy = container.platform::copyText,
+    markdownRenderers = container.markdownRenderers,
+)
+
+/** PR の画面から開く、同じ PR の別の画面 */
 @Composable
 internal fun InPullEntry(
     route: Route.InPull,
     container: AppContainer,
     navigator: Navigator,
 ) = when (route) {
-    is Route.Diff -> DiffEntry(route, container, navigator)
     is Route.Review -> ReviewEntry(route, container, navigator)
-    is Route.Talk -> PullEntry(Route.Pull(route.ref), container, navigator)
     is Route.Checks -> ChecksEntry(route, container, navigator)
     is Route.Recheck -> RecheckEntry(route, container, navigator)
-    is Route.Commits -> DiffEntry(Route.Diff(route.ref, showsCommits = true), container, navigator)
-    is Route.Commit -> DiffEntry(Route.Diff(route.ref, route.target, route.sha), container, navigator)
-}
-
-@Composable
-private fun DiffEntry(
-    route: Route.Diff,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    val initial =
-        if (route.commit == null) DiffSubject.Pull(route.ref) else CommitRange(route.commit).subjectIn(route.ref)
-    DiffRoute(
-        pull = route.ref,
-        commitsViewModel = viewModel { CommitsViewModel(route.ref, container.pullHistoryApi) },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        viewModelOf = { subject -> diffViewModel(subject, route.target.takeIf { subject == initial }, container) },
-        onBack = navigator::back,
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
-        onOpenPage = { navigator.open(it, route.ref.repository) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onShare = container.platform::share,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
-        initialCommit = route.commit,
-        startsWithCommits = route.showsCommits,
-    )
 }
 
 @Composable
@@ -105,8 +107,8 @@ private fun RecheckEntry(
                 RecheckViewModel(route.ref, container.pullHistoryApi, container.recheckApi, container.notes)
             },
         onBack = navigator::back,
-        onOpenCommit = { sha, target -> navigator.open(Route.Diff(route.ref, target, sha)) },
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
+        onOpenCommit = { sha, target -> navigator.open(Route.Pull(route.ref, DiffPlace(target, sha))) },
+        onOpenDiff = { navigator.open(Route.Pull(route.ref, DiffPlace(it))) },
         onCopy = container.platform::copyText,
     )
 }

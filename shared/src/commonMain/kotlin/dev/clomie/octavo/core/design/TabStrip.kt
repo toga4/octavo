@@ -16,13 +16,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -105,8 +103,10 @@ class TabItem<T>(
     val label: String,
     /** まだ数えていないときは null */
     val count: Int?,
+    /** 数の前に置く、何の数かを表すアイコン */
     val glyph: Glyph? = null,
-    val glyphTint: Color = Color.Unspecified,
+    /** アイコンと数の色 */
+    val countTint: Color = Color.Unspecified,
 )
 
 @Composable
@@ -125,16 +125,11 @@ private fun TabButton(
                 .height(42.dp)
                 .selectable(isSelected, role = Role.Tab, onClick = onClick),
     ) {
-        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 14.dp, tint = tab.glyphTint, strokeWidth = 2.4f)
-        Text(
-            buildAnnotatedString {
-                append(tab.label)
-                withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) {
-                    tab.count?.let { append(" $it") }
-                }
-            },
-            style = OctavoTheme.type.label.copy(fontSize = 13.sp),
-            color = if (isSelected) colors.text else colors.subtle,
-        )
+        val style = OctavoTheme.type.label.copy(fontSize = 13.sp)
+        Text(tab.label, style = style, color = if (isSelected) colors.text else colors.subtle)
+        if (tab.count == null) return@Row
+        val tint = tab.countTint.takeOrElse { colors.subtle }
+        if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = tint, strokeWidth = 2.4f)
+        Text("${tab.count}", style = style.copy(fontWeight = FontWeight.Normal), color = tint)
     }
 }

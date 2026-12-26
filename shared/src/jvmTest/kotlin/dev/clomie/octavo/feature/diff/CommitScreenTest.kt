@@ -158,13 +158,25 @@ class CommitScreenTest {
                             else -> {}
                         }
                     },
-                    onBack = {},
                     onOpen = { pages += it },
                     onOpenInBrowser = { opened += it },
-                    onShare = {},
                     onCopy = { copied += it },
                     markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     picker = picker,
+                    frame = { isWriting, content ->
+                        if (picker == null) {
+                            CommitFrame(
+                                state,
+                                onBack = {},
+                                onOpen = { pages += it },
+                                onShare = {},
+                                onCopy = { copied += it },
+                                content,
+                            )
+                        } else {
+                            PlainFrame(isWriting, content)
+                        }
+                    },
                 )
             }
         }

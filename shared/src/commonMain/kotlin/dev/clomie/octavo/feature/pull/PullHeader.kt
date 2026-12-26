@@ -1,0 +1,127 @@
+package dev.clomie.octavo.feature.pull
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.CollapsingHeader
+import dev.clomie.octavo.core.design.CollapsingHeaderState
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.TabItem
+import dev.clomie.octavo.core.design.TabStrip
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TitleBar
+import dev.clomie.octavo.core.platform.SharedLink
+import kotlin.time.Instant
+
+/** 題名・状態・ブランチと、タブ。[content] を下へ送ると畳む */
+@Composable
+internal fun PullHeader(
+    header: CollapsingHeaderState,
+    state: PullUiState,
+    tab: PullTab,
+    /** 未解決の会話の数。まだ読んでいなければ null */
+    unresolved: Int?,
+    isWriting: Boolean,
+    onBack: () -> Unit,
+    /** 題名と本文を直せなければ null */
+    onEdit: (() -> Unit)?,
+    onOpenRepository: () -> Unit,
+    onOpenRecheck: () -> Unit,
+    onShare: (SharedLink) -> Unit,
+    onCopy: (String) -> Unit,
+    onSelect: (PullTab) -> Unit,
+    onPerform: (PullAction) -> Unit,
+    now: Instant,
+    content: @Composable () -> Unit,
+) {
+    val pull = state.pull
+    CollapsingHeader(
+        header,
+        bar = {
+            // 自分のコメントがどう直ったかは、自分の PR でだけ確かめる。ほかの人の PR へのコメントは、会話で追える
+            val canRecheck = tab == PullTab.Diff && pull?.isMine == true
+            TitleBar(
+                state.ref,
+                pull?.title,
+                onBack,
+                onEdit.takeIf { tab != PullTab.Diff },
+                onOpenRepository,
+                onShare,
+                showsTitle = header.isHeadingHidden,
+            ) { if (canRecheck) RecheckButton(onOpenRecheck) }
+        },
+        heading = { if (pull != null) Heading(pull, state, onCopy, onPerform, now) },
+        tabs = {
+            Column {
+                val colors = OctavoTheme.colors
+                val left = unresolved?.takeIf { it > 0 }
+                TabStrip(
+                    listOf(
+                        TabItem(PullTab.Overview, PullTab.Overview.label, count = null),
+                        TabItem(
+                            PullTab.Activity,
+                            PullTab.Activity.label,
+                            left,
+                            Glyph.Talk.takeIf { left != null },
+                            colors.removed,
+                        ),
+                        TabItem(PullTab.Diff, PullTab.Diff.label, pull?.changedFiles),
+                    ),
+                    selected = tab,
+                    onSelect = onSelect,
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                )
+                HorizontalDivider(color = colors.line)
+            }
+        },
+        isWriting = isWriting,
+        content = content,
+    )
+}
+
+@Composable
+private fun Heading(
+    pull: Pull,
+    state: PullUiState,
+    onCopy: (String) -> Unit,
+    onPerform: (PullAction) -> Unit,
+    now: Instant,
+) = Column(Modifier.padding(horizontal = 14.dp)) {
+    Text(pull.title, style = OctavoTheme.type.title)
+    IdentityLine(pull.author, pull.createdAt, now) {
+        PullStateBadge(
+            pull,
+            state.progress.isChanging,
+            onChange = { onPerform(PullAction.ChangeState(it)) },
+        )
+    }
+    BranchLine(pull, onCopy)
+}
+
+@Composable
+private fun RecheckButton(onClick: () -> Unit) =
+    Text(
+        "再確認",
+        style = OctavoTheme.type.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
+        color = OctavoTheme.colors.subtle,
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 40.dp)
+                .wrapContentHeight()
+                .padding(horizontal = 10.dp),
+    )

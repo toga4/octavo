@@ -36,7 +36,13 @@ class TimelineActions(
     val onArrange: (ActivityOrder) -> Unit,
     internal val onOpenItem: (ItemRef) -> Unit,
     internal val onOpenCode: (RelatedCode) -> Unit,
-)
+) {
+    /** 開いている PR に入っているコミットは、[onOpen] で開く */
+    fun openingCommits(onOpen: (sha: String) -> Unit) =
+        TimelineActions(onRetry, onArrange, onOpenItem) { code ->
+            if (code is RelatedCommit && code.repository == null) onOpen(code.sha) else onOpenCode(code)
+        }
+}
 
 /** 出来事を読み終えるまでは、後から項目が挟まって位置がずれないように、書いた文も見せない */
 fun <T> TimelineUiState.rowsWith(

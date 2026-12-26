@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.IssueRef
@@ -12,6 +13,8 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.profile.ProfileTab
+import dev.clomie.octavo.feature.pull.PullTab
+import dev.clomie.octavo.feature.pull.PullView
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
@@ -32,6 +35,8 @@ class RouteTest {
         listOf(
             Route.Home,
             Route.Pull(pull),
+            Route.Pull(pull, PullView(PullTab.Activity)),
+            Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3), "abc1234", showsCommits = true)),
             Route.Diff(pull),
             Route.Diff(pull, DiffPosition("a.kt", line = 3)),
             Route.Diff(pull, commit = "abc1234", showsCommits = true),
@@ -105,6 +110,26 @@ class RouteTest {
                 )
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
+    }
+
+    /** 前の版が保存した PR の場所には、タブが無い。前の版だけにあった画面は、今の画面のタブで見せる */
+    @Test
+    fun readsPlacesOfFormerVersions() {
+        val ref = """{"owner":"toga4","repo":"octavo","number":42}"""
+        val stored =
+            mapOf(
+                """"Pull","ref":$ref""" to Route.Pull(pull),
+                """"Talk","ref":$ref""" to Route.Pull(pull, PullView(PullTab.Activity)),
+                """"Diff","ref":$ref,"target":{"path":"a.kt","line":3}""" to
+                    Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
+                """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
+                """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
+            )
+
+        for ((text, expected) in stored) {
+            val route = json.decodeFromString(serializer, """{"type":"dev.clomie.octavo.Route.${text.drop(1)}}""")
+            assertEquals(expected, (route as? Route.Former)?.current ?: route)
+        }
     }
 
     private fun storedName(route: Route): String =
