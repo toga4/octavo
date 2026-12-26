@@ -40,6 +40,7 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.post.CommentsHeader
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostEditor
@@ -70,7 +71,7 @@ fun IssueRoute(
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -101,7 +102,7 @@ fun IssueRoute(
         onBack = onBack,
         onOpenRepository = onOpenRepository,
         onOpen = onOpen,
-        onOpenInBrowser = onOpenInBrowser,
+        onShare = onShare,
         actions = actions,
         modifier = modifier,
     )
@@ -117,7 +118,7 @@ fun IssueScreen(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
@@ -140,7 +141,7 @@ fun IssueScreen(
     ) {
         if (showsIssue) {
             val edit = issue?.body?.editableBody?.let { { onEdit(it) } }
-            TitleBar(state.ref, onBack, edit, onOpenRepository, onOpenInBrowser)
+            TitleBar(state.ref, issue?.title, onBack, edit, onOpenRepository, onShare)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {

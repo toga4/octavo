@@ -40,7 +40,7 @@ internal fun JobHeader(
     onPerform: (JobAction) -> Unit,
     onBack: () -> Unit,
     onOpenRun: () -> Unit,
-    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -78,7 +78,7 @@ internal fun JobHeader(
         if (page?.canRerun == true && !state.progress.isChanging) {
             GlyphButton(Glyph.Reload, "このジョブを再実行", onClick = { onPerform(JobAction.Rerun) })
         }
-        MoreMenu(onOpenRun, onOpenInBrowser)
+        MoreMenu(onOpenRun, onShare)
     }
 }
 
@@ -87,13 +87,13 @@ private enum class MoreItem(
     val glyph: Glyph,
 ) {
     Run("実行の全体を見る", Glyph.Tasks),
-    Browser("ブラウザで開く", Glyph.External),
+    Share("共有", Glyph.Share),
 }
 
 @Composable
 private fun MoreMenu(
     onOpenRun: () -> Unit,
-    onOpenInBrowser: () -> Unit,
+    onShare: () -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
@@ -105,7 +105,7 @@ private fun MoreMenu(
             onSelect = {
                 when (it) {
                     MoreItem.Run -> onOpenRun()
-                    MoreItem.Browser -> onOpenInBrowser()
+                    MoreItem.Share -> onShare()
                 }
             },
         )

@@ -124,6 +124,7 @@ class FileScreens {
             onOpenHistory = {},
             onOpenCommit = {},
             onOpenInBrowser = {},
+            onShare = {},
             onCopy = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = Instant.parse("2026-12-26T09:00:00Z"),

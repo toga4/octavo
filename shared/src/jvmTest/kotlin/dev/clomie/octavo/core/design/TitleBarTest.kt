@@ -34,10 +34,11 @@ class TitleBarTest {
                     OctavoTheme {
                         TitleBar(
                             IssueRef("toga4", name, 42),
+                            title = null,
                             onBack = {},
                             onEdit = {},
                             onOpenRepository = { opened += name },
-                            onOpenInBrowser = {},
+                            onShare = {},
                             Modifier.width(360.dp),
                         )
                     }

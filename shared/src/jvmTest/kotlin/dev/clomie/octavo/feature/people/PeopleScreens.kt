@@ -29,7 +29,7 @@ class PeopleScreens {
         group: PeopleGroup = PeopleGroup.Followers,
         darkTheme: Boolean = true,
     ) = renderScreen(name, darkTheme) {
-        PeopleScreen("hana-k", group, onBack = {}, onOpenInBrowser = {}) {
+        PeopleScreen("hana-k", group, onBack = {}, onShare = {}) {
             PeopleList(state, onRefresh = {}, onReadMore = {})
         }
     }

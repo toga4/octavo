@@ -85,6 +85,7 @@ class JobScreens {
             onBack = {},
             onOpenRun = {},
             onOpenInBrowser = {},
+            onShare = {},
             clock =
                 object : Clock {
                     override fun now() = START + 171.seconds

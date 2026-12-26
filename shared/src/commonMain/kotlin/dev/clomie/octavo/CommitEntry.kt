@@ -63,6 +63,7 @@ private fun CommitEntry(
             }
         },
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
     )

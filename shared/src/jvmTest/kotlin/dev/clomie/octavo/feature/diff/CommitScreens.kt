@@ -108,6 +108,7 @@ class CommitScreens {
             onBack = {},
             onOpen = {},
             onOpenInBrowser = {},
+            onShare = {},
             onCopy = {},
             markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
             now = TalkSamples.now,

@@ -423,6 +423,7 @@ class PullTalksTest {
                     onOpenChecks = {},
                     onOpenCommits = {},
                     onOpenInBrowser = {},
+                    onShare = {},
                     onCopy = {},
                     actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                     modifier = Modifier.background(OctavoTheme.colors.background),

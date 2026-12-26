@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.platform
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -91,6 +92,21 @@ class AndroidPlatform(
                 .map { it.activityInfo.packageName }
         // 既定が無いと、OS はアプリを選ぶ画面を返す
         return default?.activityInfo?.packageName?.takeIf { it in installed } ?: installed.firstOrNull()
+    }
+
+    override fun share(link: SharedLink) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+        // このアプリも共有された URL を開けるため、送り先に並べない
+        val toOwn = Intent(send).setPackage(context.packageName)
+        val own =
+            context.packageManager
+                .queryIntentActivities(toOwn, PackageManager.ResolveInfoFlags.of(0))
+                .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
+        send.putExtra(Intent.EXTRA_TEXT, link.url).putExtra(Intent.EXTRA_TITLE, link.title)
+        start(
+            Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, own.toTypedArray()),
+            "送れるアプリが無い",
+        )
     }
 
     override fun copyText(text: String) {

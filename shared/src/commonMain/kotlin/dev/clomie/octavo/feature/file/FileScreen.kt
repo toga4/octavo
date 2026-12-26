@@ -31,12 +31,14 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -52,6 +54,7 @@ fun FileRoute(
     onOpenCommit: (RepositoryRef, sha: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -82,6 +85,7 @@ fun FileRoute(
         onOpenHistory,
         onOpenCommit = { onOpenCommit(state.place.repository, it) },
         onOpenInBrowser,
+        onShare,
         onCopy,
         actions,
         modifier,
@@ -99,6 +103,7 @@ fun FileScreen(
     onOpenHistory: (CodePlace) -> Unit,
     onOpenCommit: (sha: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -106,7 +111,7 @@ fun FileScreen(
 ) {
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, openInBrowser)
+        FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -141,7 +146,7 @@ private fun FileHeader(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenInBrowser: () -> Unit,
+    onShare: (SharedLink) -> Unit,
 ) {
     val colors = OctavoTheme.colors
     Column {
@@ -174,7 +179,7 @@ private fun FileHeader(
                 )
             }
             GlyphButton(Glyph.History, "コミットの履歴", onOpenHistory, glyphSize = 17.dp)
-            GlyphButton(Glyph.External, "ブラウザで開く", onOpenInBrowser, glyphSize = 17.dp)
+            ShareButton(SharedLink(state.webUrl, state.place.name), onShare)
         }
         PathText(
             state.place.path,

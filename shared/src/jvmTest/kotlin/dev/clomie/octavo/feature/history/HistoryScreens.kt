@@ -59,7 +59,7 @@ class HistoryScreens {
             onOpenRepository = {},
             onOpenCommit = {},
             onOpenCode = {},
-            onOpenInBrowser = {},
+            onShare = {},
             now = Instant.parse("2026-12-26T12:00:00Z"),
             zone = TimeZone.UTC,
         )

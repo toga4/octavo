@@ -15,19 +15,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.platform.SharedLink
 
 /**
- * PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・ブラウザで開くボタン。
+ * PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・共有のボタン。
  *
  * 題名と本文を直せなければ [onEdit] は null。
  */
 @Composable
 fun TitleBar(
     ref: ItemRef,
+    /** まだ読んでいなければ null */
+    title: String?,
     onBack: () -> Unit,
     onEdit: (() -> Unit)?,
     onOpenRepository: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -37,7 +40,7 @@ fun TitleBar(
             Text(" #${ref.number}", style = PlaceStyle, color = OctavoTheme.colors.subtle, maxLines = 1)
         }
         if (onEdit != null) GlyphButton(Glyph.Edit, "題名と本文を編集", onEdit, glyphSize = 16.dp)
-        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(ref.url) }, glyphSize = 17.dp)
+        ShareButton(SharedLink(ref.url, "${title ?: ref.repository} #${ref.number}"), onShare)
     }
 }
 

@@ -62,7 +62,7 @@ private fun RepositoryEntry(
             viewModel { RepositoryViewModel(route.ref, container.repositoryApi, container.pinnedRepositories) },
         tab = route.tab,
         onBack = navigator::back,
-        onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
     ) { tab, head ->
         when (tab) {
             RepositoryTab.Code -> {
@@ -152,6 +152,7 @@ private fun FileEntry(
         onOpenCommit = { repository, sha -> navigator.open(Route.RepositoryCommit(repository, sha)) },
         onOpenHistory = { navigator.open(Route.History(it)) },
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
     )
@@ -173,7 +174,7 @@ private fun HistoryEntry(
             // 根でなければ、ファイルかフォルダーかを、開いてから確かめる
             navigator.open(if (place.path.isEmpty()) GitHubLink.Folder(place) else GitHubLink.File(place))
         },
-        onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
     )
 }
 
@@ -220,6 +221,7 @@ private fun ReleaseEntry(
         onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
         onOpenChanges = { previous -> navigator.open(Route.Comparison(route.ref.repository, previous, route.ref.tag)) },
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
     )
@@ -246,6 +248,7 @@ private fun RunEntry(
             },
         onBack = navigator::back,
         onOpen = navigator::open,
+        onShare = container.platform::share,
         onCopy = container.platform::copyText,
     )
 }
@@ -264,5 +267,6 @@ private fun JobEntry(
         onBack = navigator::back,
         onOpenRun = { navigator.openOrReturn(Route.Run(it)) },
         onOpenInBrowser = container.platform::openInBrowser,
+        onShare = container.platform::share,
     )
 }

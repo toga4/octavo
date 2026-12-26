@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.platform.DownloadService
 import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.platform.SharedLink
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandler
 import kotlinx.io.IOException
@@ -27,6 +28,7 @@ class FakePlatform(
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
+    val shared = mutableListOf<SharedLink>()
 
     override fun useImageLoader(create: (PlatformContext) -> ImageLoader) = Unit
 
@@ -34,6 +36,10 @@ class FakePlatform(
 
     override fun openInBrowser(url: String) {
         opened += url
+    }
+
+    override fun share(link: SharedLink) {
+        shared += link
     }
 
     override fun copyText(text: String) {

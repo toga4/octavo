@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
@@ -36,6 +37,7 @@ import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.moreRow
+import dev.clomie.octavo.core.platform.SharedLink
 
 /** 利用者のフォロワーとフォロー中の人か、organization のメンバー */
 @Composable
@@ -45,9 +47,9 @@ fun PeopleRoute(
     group: PeopleGroup,
     viewModel: @Composable (PeopleGroup) -> PeopleViewModel,
     onBack: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
-) = PeopleScreen(login, group, onBack, onOpenInBrowser, modifier) { shown ->
+) = PeopleScreen(login, group, onBack, onShare, modifier) { shown ->
     val people = viewModel(shown)
     val state by people.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { people.refresh(byUser = false) }
@@ -60,7 +62,7 @@ fun PeopleScreen(
     login: String,
     group: PeopleGroup,
     onBack: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (PeopleGroup) -> Unit,
 ) {
@@ -76,12 +78,7 @@ fun PeopleScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            GlyphButton(
-                Glyph.External,
-                "ブラウザで開く",
-                { onOpenInBrowser(tabs.selected.urlOf(login)) },
-                glyphSize = 17.dp,
-            )
+            ShareButton(SharedLink(tabs.selected.urlOf(login), "$login: ${tabs.selected.label}"), onShare)
         }
         TabStrip(
             tabs = groups.map { TabItem(it, it.label, count = null) },

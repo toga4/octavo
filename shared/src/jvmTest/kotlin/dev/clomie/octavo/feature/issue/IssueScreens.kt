@@ -116,7 +116,7 @@ class IssueScreens {
             onBack = {},
             onOpenRepository = {},
             onOpen = {},
-            onOpenInBrowser = {},
+            onShare = {},
             actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = now,
         )

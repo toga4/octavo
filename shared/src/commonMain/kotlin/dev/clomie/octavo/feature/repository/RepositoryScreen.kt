@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
@@ -30,6 +31,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.platform.SharedLink
 
 /** リポジトリの中のタブ。できたものだけを並べる */
 enum class RepositoryTab(
@@ -53,7 +55,7 @@ fun RepositoryRoute(
     /** 初めに見せるタブ */
     tab: RepositoryTab,
     onBack: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
@@ -64,7 +66,7 @@ fun RepositoryRoute(
         onRetry = viewModel::refresh,
         viewModel::togglePin,
         onBack,
-        onOpenInBrowser,
+        onShare,
         modifier,
         tab,
         content,
@@ -78,7 +80,7 @@ fun RepositoryScreen(
     onRetry: () -> Unit,
     onTogglePin: () -> Unit,
     onBack: () -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
     initialTab: RepositoryTab = RepositoryTab.Code,
@@ -97,12 +99,7 @@ fun RepositoryScreen(
                     isFilled = state.isPinned,
                 )
             }
-            GlyphButton(
-                Glyph.External,
-                "ブラウザで開く",
-                onClick = { onOpenInBrowser(tabs.selected.urlIn(state.ref)) },
-                glyphSize = 17.dp,
-            )
+            ShareButton(SharedLink(tabs.selected.urlIn(state.ref), "${state.ref}"), onShare)
         }
         TabStrip(
             tabs = RepositoryTab.entries.map { TabItem(it, it.label, count = null) },

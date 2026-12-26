@@ -259,8 +259,8 @@ abstract class RepositoryAppTest {
             waitForOne(hasContentDescription("src の履歴"))
             onNodeWithContentDescription("src の履歴").performClick()
             waitForOne(hasText("木を開けるようにする"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
-            assertEquals(listOf("https://github.com/toga4/octavo/commits/main/src"), platform.opened)
+            onNodeWithContentDescription("共有").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/commits/main/src"), platform.shared.map { it.url })
 
             onNodeWithContentDescription("この時点のコードを見る").performClick()
 
@@ -289,8 +289,11 @@ abstract class RepositoryAppTest {
             onNodeWithText("バージョン").performScrollTo().performClick()
 
             waitForOne(hasText("ファイル"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
-            assertEquals(listOf("https://github.com/toga4/octavo/releases/tag/v0.1.202"), platform.opened)
+            onNodeWithContentDescription("共有").performClick()
+            assertEquals(
+                listOf("https://github.com/toga4/octavo/releases/tag/v0.1.202"),
+                platform.shared.map { it.url },
+            )
         }
 
     /** リンクからコミットを開き、親のコミットへ移って戻る */
@@ -319,9 +322,9 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("0123456"))
             onNodeWithContentDescription("戻る").performClick()
             waitForOne(hasText("行の色を切り出す"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
+            onNodeWithContentDescription("共有").performClick()
 
-            assertEquals(listOf("https://github.com/toga4/octavo/commit/abc1234"), platform.opened)
+            assertEquals(listOf("https://github.com/toga4/octavo/commit/abc1234"), platform.shared.map { it.url })
         }
 
     /** コミットの Checks の行から、失敗の原因を見て、差分のその行へ移る */
@@ -386,8 +389,8 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/actions")
 
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
-            assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.opened)
+            onNodeWithContentDescription("共有").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.shared.map { it.url })
         }
 
     /** Issue の一覧のリンクから、そのリポジトリに新しい Issue を作り、できた Issue の画面を開く */

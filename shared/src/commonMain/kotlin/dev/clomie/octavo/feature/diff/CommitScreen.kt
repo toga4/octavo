@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenNavDisplay
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
@@ -48,6 +49,7 @@ import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -58,6 +60,7 @@ fun CommitRoute(
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -67,7 +70,7 @@ fun CommitRoute(
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
         }
-    CommitScreen(state, viewModel::perform, onBack, onOpen, onOpenInBrowser, onCopy, markdownActions, modifier)
+    CommitScreen(state, viewModel::perform, onBack, onOpen, onOpenInBrowser, onShare, onCopy, markdownActions, modifier)
 }
 
 /** コミットの画面から移る先 */
@@ -97,6 +100,7 @@ fun CommitScreen(
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -117,6 +121,7 @@ fun CommitScreen(
                     onBack,
                     onOpen,
                     onOpenInBrowser,
+                    onShare,
                     onCopy,
                     onOpenFiles = { showsFiles = true },
                 ) {
@@ -156,6 +161,7 @@ private fun CommitBody(
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     onOpenFiles: () -> Unit,
     heading: @Composable () -> Unit,
@@ -166,7 +172,7 @@ private fun CommitBody(
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
-        CommitBar(state, onBack, onOpen, onOpenInBrowser, onCopy)
+        CommitBar(state, onBack, onOpen, onShare, onCopy)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
         Box(Modifier.weight(1f)) {
@@ -193,7 +199,7 @@ private fun CommitBar(
     state: DiffUiState,
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
 ) {
     Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -206,9 +212,17 @@ private fun CommitBar(
             )
             if (state.subject is DiffSubject.Commit) CommitNumber(state.headCommit, onCopy)
         }
-        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.subject.url) }, glyphSize = 17.dp)
+        ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare)
     }
 }
+
+/** 差分を読むまでは、題名の代わりにリポジトリの名前を使う */
+private val DiffUiState.shareTitle: String
+    get() =
+        when (subject) {
+            is DiffSubject.Comparison -> "${subject.before}...${subject.after}"
+            else -> title.ifEmpty { "${subject.repository}" }
+        }
 
 /** コミットの番号。押すと、省かない番号をコピーする */
 @Composable

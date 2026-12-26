@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +36,7 @@ class FileScreenTest {
     private var state by mutableStateOf(FileUiState(place).show(OpenedFile(place, "c0ffee", isTag = false, 9, code)))
     private val performed = mutableListOf<FileAction>()
     private val copied = mutableListOf<String>()
-    private val opened = mutableListOf<String>()
+    private val shared = mutableListOf<SharedLink>()
     private val commits = mutableListOf<String>()
 
     /** 行を指す URL から開いたら、その行を選んで見せる */
@@ -63,14 +64,14 @@ class FileScreenTest {
             state = state.copy(selection = LineRange(3, 4))
             onNodeWithContentDescription("この行の URL をコピーする").performClick()
             onNodeWithContentDescription("この行のコードをコピーする").performClick()
-            onNodeWithContentDescription("ブラウザで開く").performClick()
+            onNodeWithContentDescription("共有").performClick()
 
             assertEquals(
                 listOf("https://github.com/toga4/octavo/blob/c0ffee/a.kt#L3-L4", "line 3\nline 4"),
                 copied,
             )
             // ブラウザでは、見ているブランチのまま開く
-            assertEquals(listOf("https://github.com/toga4/octavo/blob/main/a.kt#L3-L4"), opened)
+            assertEquals(listOf("https://github.com/toga4/octavo/blob/main/a.kt#L3-L4"), shared.map { it.url })
         }
 
     /** 名前を押すと、定義と参照元を探す。名前でない所と、行を選んでいる間は、行を選ぶ */
@@ -137,7 +138,8 @@ class FileScreenTest {
                     onOpenRepository = {},
                     onOpenHistory = {},
                     onOpenCommit = { commits += it },
-                    onOpenInBrowser = { opened += it },
+                    onOpenInBrowser = {},
+                    onShare = { shared += it },
                     onCopy = { copied += it },
                     MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                 )

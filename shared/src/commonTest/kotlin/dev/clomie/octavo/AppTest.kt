@@ -167,9 +167,9 @@ abstract class AppTest {
 
             onNodeWithText("差分を読みやすくする").performClick()
             waitForOne(hasText("本文の文章"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
+            onNodeWithContentDescription("共有").performClick()
 
-            assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.opened)
+            assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.shared.map { it.url })
         }
 
     @Test
@@ -552,9 +552,10 @@ abstract class AppTest {
             waitForOne(hasText("In progress"))
             onNodeWithText("#7").performClick()
             waitForOne(hasText("親の Issue"))
-            onNodeWithContentDescription("ブラウザで開く").performClick()
+            onNodeWithContentDescription("共有").performClick()
 
-            assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.opened)
+            assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.shared.map { it.url })
+            assertEquals(listOf("親の Issue #7"), platform.shared.map { it.title })
         }
 
     /** 一覧から Issue を作り、その画面を開く。書いている間は、下のタブを隠す */

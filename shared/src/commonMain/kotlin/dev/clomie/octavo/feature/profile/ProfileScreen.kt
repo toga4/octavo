@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
@@ -36,6 +37,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.repository.RepositorySummaryRow
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -50,6 +52,7 @@ fun ProfileRoute(
     onOpenSettings: (() -> Unit)?,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -83,6 +86,7 @@ fun ProfileRoute(
         onOpenSettings,
         onOpenRepository,
         onOpenInBrowser,
+        onShare,
         actions,
         modifier,
         activityState?.value,
@@ -102,6 +106,7 @@ fun ProfileScreen(
     onOpenSettings: (() -> Unit)?,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     /** 概要の終わりに続ける活動。organization では null */
@@ -121,13 +126,13 @@ fun ProfileScreen(
     Column(modifier.fillMaxSize()) {
         if (profile == null) {
             // どのタブがあるかは、利用者か organization かが分かるまで決まらない
-            TopBar(state, initialTab, onBack, onOpenSettings, onOpenInBrowser)
+            TopBar(state, initialTab, onBack, onOpenSettings, onShare)
             HorizontalDivider(color = OctavoTheme.colors.line)
             overview()
         } else {
             val tabs =
                 rememberTabPagerState(profile.tabs, initialTab.takeIf { it in profile.tabs } ?: ProfileTab.Overview)
-            TopBar(state, tabs.selected, onBack, onOpenSettings, onOpenInBrowser)
+            TopBar(state, tabs.selected, onBack, onOpenSettings, onShare)
             TabStrip(
                 tabs = profile.tabs.map { TabItem(it, it.label, profile.count(it)) },
                 state = tabs,
@@ -199,7 +204,7 @@ private fun TopBar(
     tab: ProfileTab,
     onBack: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
-    onOpenInBrowser: (String) -> Unit,
+    onShare: (SharedLink) -> Unit,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.padding(start = if (onBack == null) 14.dp else 0.dp, end = 4.dp).heightIn(min = 40.dp),
@@ -213,7 +218,7 @@ private fun TopBar(
         modifier = Modifier.weight(1f),
     )
     state.url(tab)?.let { url ->
-        GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(url) }, glyphSize = 17.dp)
+        ShareButton(SharedLink(url, state.login.orEmpty()), onShare)
     }
     if (onOpenSettings != null) GlyphButton(Glyph.Settings, "設定", onOpenSettings)
 }

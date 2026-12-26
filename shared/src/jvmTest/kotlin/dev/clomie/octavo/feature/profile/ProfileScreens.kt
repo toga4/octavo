@@ -99,6 +99,7 @@ class ProfileScreens {
             onOpenSettings = {}.takeIf { isOwn },
             onOpenRepository = {},
             onOpenInBrowser = {},
+            onShare = {},
             MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
             now = NOW,
         ) { tab, _ -> Text(tab.name) }
