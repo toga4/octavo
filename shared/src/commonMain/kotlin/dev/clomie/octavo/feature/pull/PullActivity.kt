@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.ActivityBar
+import dev.clomie.octavo.core.post.CommentField
 import dev.clomie.octavo.core.post.CommentsFilter
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.Writing
@@ -104,7 +105,7 @@ internal fun PullActivityState.rememberSending(
     return { if (filter != null || writing.to == Recipient.Whole) onArrive() }
 }
 
-/** アクティビティのタブ。会話と、コミットやラベルの付け外しなどの出来事を並べる */
+/** アクティビティのタブ。会話と、コミットやラベルの付け外しなどの出来事を並べる。その下に、コメントを書く欄を置く */
 @Composable
 internal fun PullActivity(
     activity: PullActivityState,
@@ -133,40 +134,43 @@ internal fun PullActivity(
     val isTarget = { talk: Talk -> talk.isTargetOf(writing.to) }
     val target = if (filter == null) rows.indexOf(isTarget) else shown.indexOfFirst(isTarget)
     KeepItemVisible(activity.lazy, if (target < 0) target else PullActivityState.FIRST + target)
-    LazyColumn(
-        state = activity.lazy,
-        contentPadding = PaddingValues(bottom = 12.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        item(key = "filters", contentType = "filters") {
-            ActivityBar(
-                timeline.order,
-                onArrange = { order ->
-                    timelineActions.onArrange(order)
-                    activity.keepTop()
-                },
-            ) { TalkFilters(talks, filter, activity::toggle) }
-        }
-        val item: @Composable (Talk) -> Unit = { talk ->
-            Column {
-                TalkItem(
-                    talk,
-                    onOpenDiff = { onOpenDiff(DiffPlace(it)) },
-                    writing::start,
-                    onPerform,
-                    actions,
-                    now,
-                    Modifier.padding(horizontal = 14.dp),
-                )
-                HorizontalDivider(color = OctavoTheme.colors.line)
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = activity.lazy,
+            contentPadding = PaddingValues(bottom = 12.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            item(key = "filters", contentType = "filters") {
+                ActivityBar(
+                    timeline.order,
+                    onArrange = { order ->
+                        timelineActions.onArrange(order)
+                        activity.keepTop()
+                    },
+                ) { TalkFilters(talks, filter, activity::toggle) }
+            }
+            val item: @Composable (Talk) -> Unit = { talk ->
+                Column {
+                    TalkItem(
+                        talk,
+                        onOpenDiff = { onOpenDiff(DiffPlace(it)) },
+                        writing::start,
+                        onPerform,
+                        actions,
+                        now,
+                        Modifier.padding(horizontal = 14.dp),
+                    )
+                    HorizontalDivider(color = OctavoTheme.colors.line)
+                }
+            }
+            if (filter == null) {
+                val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
+                timelineItems(rows, ref, now, rowActions, item)
+            } else {
+                items(shown, key = { it.id }, contentType = { "talk" }) { item(it) }
             }
         }
-        if (filter == null) {
-            val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
-            timelineItems(rows, ref, now, rowActions, item)
-        } else {
-            items(shown, key = { it.id }, contentType = { "talk" }) { item(it) }
-        }
+        if (writing.to == null) CommentField(onClick = { writing.start(Recipient.Whole) })
     }
 }
 

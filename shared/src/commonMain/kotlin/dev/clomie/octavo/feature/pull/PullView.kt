@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -10,13 +11,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.HeaderFrame
+import dev.clomie.octavo.core.design.HeaderShape
+import dev.clomie.octavo.core.design.TabPagerState
+import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.DiffPlace
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.Writing
+import kotlinx.coroutines.flow.drop
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.nullable
 
 /** PR の画面のタブ */
 enum class PullTab(
@@ -31,42 +40,89 @@ enum class PullTab(
 @Serializable
 data class PullView(
     val tab: PullTab = PullTab.Overview,
-    /** 差分のタブで見せる場所。見せ終えたら null に戻す */
+    /** 差分のタブで見せる場所 */
     val place: DiffPlace? = null,
-    /** 会話やリンクから移ったときの、移る前のタブ。「戻る」で、画面を閉じずに戻る */
-    val origin: PullTab? = null,
-) {
-    /** ここから [next] へ移る */
-    internal fun moveTo(next: PullView) = next.copy(origin = if (next.tab == tab) origin else tab)
+)
 
-    internal fun goBack() = PullView(origin ?: tab)
-}
+/** 会話やリンクから、[from] のタブを離れて [to] へ移ったこと */
+@Serializable
+internal data class PullMove(
+    val from: PullTab,
+    val to: PullTab,
+)
 
 /** 見ているタブと、その移り変わり */
 @Stable
 internal class PullViewState(
-    view: MutableState<PullView>,
+    val tabs: TabPagerState<PullTab>,
+    place: MutableState<DiffPlace?>,
+    move: MutableState<PullMove?>,
 ) {
-    var view by view
+    /** 差分のタブで見せる場所。見せ終えたら null に戻す */
+    var place by place
         private set
+    private var move by move
 
-    val canGoBack: Boolean get() = view.origin != null
+    /** 行へのコメントを書いている間の見出しの形。差分のタブが決める */
+    private var diffShape by mutableStateOf(HeaderShape.Whole)
+
+    /** 「戻る」で、画面を閉じずに、移る前のタブに戻る */
+    val canGoBack: Boolean get() = move?.to == tabs.target
 
     fun moveTo(next: PullView) {
-        view = view.moveTo(next)
-    }
-
-    /** タブを押して切り替える。「戻る」では、前のタブに戻らない */
-    fun select(tab: PullTab) {
-        view = PullView(tab)
+        if (next.tab != tabs.target) move = PullMove(tabs.target, next.tab)
+        place = next.place
+        tabs.select(next.tab)
     }
 
     fun goBack() {
-        view = view.goBack()
+        move?.let { tabs.select(it.from) }
+        forgetMove()
     }
 
-    fun placeShown() {
-        view = view.copy(place = null)
+    /** 利用者がタブを押すかスライドして移ったら、その後で同じタブに来ても、「戻る」で前のタブに戻らない */
+    suspend fun followUser() = snapshotFlow { tabs.settled }.drop(1).collect { if (it != move?.to) forgetMove() }
+
+    /** 今の見出しの形。会話への入力欄は、どのタブでも開いている */
+    fun shapeWith(writing: Writing): HeaderShape =
+        when {
+            writing.to != null -> HeaderShape.Tabs
+            tabs.target == PullTab.Diff -> diffShape
+            else -> HeaderShape.Whole
+        }
+
+    fun diffTab(
+        header: CollapsingHeaderState,
+        writing: Writing,
+        actions: MarkdownActions,
+    ): DiffTab {
+        val place = place
+        return DiffTab(
+            frame = { shape, content ->
+                DisposableEffect(shape) {
+                    diffShape = shape
+                    onDispose { diffShape = HeaderShape.Whole }
+                }
+                content()
+            },
+            place,
+            onShowPlace = {
+                // 指で送ったときと同じ形にして、見せる場所を広く取る
+                if (place?.position != null) header.foldHeading()
+                placeShown()
+            },
+            writing,
+            actions,
+        )
+    }
+
+    private fun placeShown() {
+        place = null
+    }
+
+    private fun forgetMove() {
+        move = null
+        place = null
     }
 }
 
@@ -77,8 +133,13 @@ internal fun rememberPullViewState(
     requested: PullView?,
     onShow: () -> Unit,
 ): PullViewState {
-    val view = rememberSerializable(stateSerializer = PullView.serializer()) { mutableStateOf(initial) }
-    val state = remember(view) { PullViewState(view) }
+    val tabs = rememberTabPagerState(PullTab.entries, initial.tab)
+    val place =
+        rememberSerializable(stateSerializer = DiffPlace.serializer().nullable) { mutableStateOf(initial.place) }
+    val move =
+        rememberSerializable(stateSerializer = PullMove.serializer().nullable) { mutableStateOf<PullMove?>(null) }
+    val state = remember(tabs, place, move) { PullViewState(tabs, place, move) }
+    LaunchedEffect(state) { state.followUser() }
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(state, requested) {
         if (requested == null) return@LaunchedEffect
@@ -96,11 +157,12 @@ internal fun rememberPullViewState(
 
 /** 差分のタブの中身に渡すもの。中身は、別の機能が描く */
 class DiffTab(
-    /** 画面の見出しとタブ */
+    /** 中身を囲み、行へのコメントを書いている間の、見出しの形を伝える */
     val frame: HeaderFrame,
     val place: DiffPlace?,
     /** [place] を見せ終えたら呼ぶ */
     val onShowPlace: () -> Unit,
-    /** 会話への入力欄。ほかのタブと共有する */
+    /** 会話への入力欄と、会話の文でできる操作。ほかのタブと共有する */
     val writing: Writing,
+    val talkActions: MarkdownActions,
 )

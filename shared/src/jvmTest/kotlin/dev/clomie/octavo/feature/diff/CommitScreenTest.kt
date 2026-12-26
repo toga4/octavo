@@ -143,41 +143,47 @@ class CommitScreenTest {
     private fun ComposeUiTest.showCommit(picker: CommitPicker? = null) =
         setContent {
             OctavoTheme {
-                CommitScreen(
-                    state,
-                    onPerform = { action ->
-                        when (action) {
-                            is DiffAction.Show -> {
-                                state = state.copy(target = action.target)
+                val panels = rememberDiffPanelState()
+                DiffLayers(panels, panel = { panels.Files(it.range, state, ::perform) }) {
+                    CommitScreen(
+                        state,
+                        ::perform,
+                        onOpen = { pages += it },
+                        onOpenInBrowser = { opened += it },
+                        onCopy = { copied += it },
+                        onOpenFiles = { panels.open(DiffPanel.Files) },
+                        markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+                        picker = picker,
+                        frame = { shape, content ->
+                            if (picker == null) {
+                                CommitFrame(
+                                    state,
+                                    onBack = {},
+                                    onOpen = { pages += it },
+                                    onShare = {},
+                                    onCopy = { copied += it },
+                                    content,
+                                )
+                            } else {
+                                PlainFrame(shape, content)
                             }
-
-                            DiffAction.TargetShown -> {
-                                state = state.copy(target = null)
-                            }
-
-                            else -> {}
-                        }
-                    },
-                    onOpen = { pages += it },
-                    onOpenInBrowser = { opened += it },
-                    onCopy = { copied += it },
-                    markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
-                    picker = picker,
-                    frame = { isWriting, content ->
-                        if (picker == null) {
-                            CommitFrame(
-                                state,
-                                onBack = {},
-                                onOpen = { pages += it },
-                                onShare = {},
-                                onCopy = { copied += it },
-                                content,
-                            )
-                        } else {
-                            PlainFrame(isWriting, content)
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
         }
+
+    private fun perform(action: DiffAction) {
+        when (action) {
+            is DiffAction.Show -> {
+                state = state.copy(target = action.target)
+            }
+
+            DiffAction.TargetShown -> {
+                state = state.copy(target = null)
+            }
+
+            else -> {}
+        }
+    }
 }

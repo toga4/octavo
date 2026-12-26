@@ -4,8 +4,10 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.github.PullRequestRef
+import kotlinx.serialization.Serializable
 
 /** PR の差分のうち、見るコミットの範囲。1 つだけなら、[oldest] と [newest] は同じになる */
+@Serializable
 data class CommitRange(
     val newest: String,
     val oldest: String = newest,
@@ -13,9 +15,6 @@ data class CommitRange(
     val previous: String? = null,
 ) {
     val isSingle: Boolean get() = newest == oldest
-
-    fun subjectIn(pull: PullRequestRef): DiffSubject =
-        if (isSingle) DiffSubject.Commit(pull.repository, newest, pull) else DiffSubject.Range(pull, this)
 
     companion object {
         internal val Saver: Saver<CommitRange?, *> =
@@ -25,6 +24,14 @@ data class CommitRange(
             )
     }
 }
+
+/** [pull] の中で、この範囲の差分。null なら、すべての変更になる */
+internal fun CommitRange?.subjectIn(pull: PullRequestRef): DiffSubject =
+    when {
+        this == null -> DiffSubject.Pull(pull)
+        isSingle -> DiffSubject.Commit(pull.repository, newest, pull)
+        else -> DiffSubject.Range(pull, this)
+    }
 
 /** PR のコミットと、その中で見ている範囲 */
 class PickedCommits(

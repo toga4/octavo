@@ -7,7 +7,10 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.core.timeline.TimelineViewModel
 import dev.clomie.octavo.feature.diff.CommitsViewModel
+import dev.clomie.octavo.feature.diff.DiffPanelState
+import dev.clomie.octavo.feature.diff.DiffPanels
 import dev.clomie.octavo.feature.diff.DiffRoute
+import dev.clomie.octavo.feature.diff.rememberDiffPanelState
 import dev.clomie.octavo.feature.pull.DiffTab
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
@@ -23,6 +26,7 @@ internal fun PullEntry(
     container: AppContainer,
     navigator: Navigator,
 ) {
+    val panels = rememberDiffPanelState()
     PullRoute(
         viewModel =
             viewModel {
@@ -51,7 +55,16 @@ internal fun PullEntry(
         initialView = route.view,
         requestedView = navigator.requestedView,
         onShowView = navigator::viewShown,
-    ) { DiffTabContent(route.ref, it, container, navigator) }
+        layers = { content ->
+            DiffPanels(
+                panels,
+                route.ref,
+                viewModelOf = { diffViewModel(it, target = null, container) },
+                container.platform::copyText,
+                content,
+            )
+        },
+    ) { DiffTabContent(route.ref, it, panels, container, navigator) }
 }
 
 /** 1 つの PR の画面では、どのタブも同じ会話を見せる */
@@ -65,6 +78,7 @@ private fun talkViewModel(
 private fun DiffTabContent(
     pull: PullRequestRef,
     tab: DiffTab,
+    panels: DiffPanelState,
     container: AppContainer,
     navigator: Navigator,
 ) = DiffRoute(
@@ -73,9 +87,11 @@ private fun DiffTabContent(
     talkViewModel = talkViewModel(pull, container),
     viewModelOf = { subject -> diffViewModel(subject, target = null, container) },
     frame = tab.frame,
+    panels = panels,
     place = tab.place,
     onShowPlace = tab.onShowPlace,
     writing = tab.writing,
+    talkActions = tab.talkActions,
     onOpenReview = { navigator.open(Route.Review(pull, it)) },
     onOpenPage = { navigator.open(it, pull.repository) },
     onOpenInBrowser = container.platform::openInBrowser,

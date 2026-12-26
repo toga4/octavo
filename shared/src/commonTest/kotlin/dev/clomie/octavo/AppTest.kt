@@ -2,7 +2,6 @@ package dev.clomie.octavo
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.isSelectable
@@ -355,7 +354,7 @@ abstract class AppTest {
             waitForIdle()
 
             // 小さい画面では、会話の数と会話が同時に入らない
-            val list = onNode(hasScrollToNodeAction())
+            val list = onNode(isVerticalList())
             list.performScrollToNode(hasText("定数にしませんか?"))
             onNodeWithText("解決").performScrollTo().performClick()
             waitForOne(hasText("アクティビティ") and !hasText("1"))

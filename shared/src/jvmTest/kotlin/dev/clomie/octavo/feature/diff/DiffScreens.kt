@@ -299,19 +299,5 @@ class DiffScreens {
     private fun Screen(
         state: DiffUiState,
         talks: TalkUiState = DiffSamples.talks(),
-    ) = DiffScreen(
-        state,
-        talks,
-        rememberWriting(opened = null, sentTo = null, onFinish = {}),
-        CommitSamples.wholePull,
-        PlainFrame,
-        onPerform = {},
-        onPerformTalk = {},
-        onReloadTalks = {},
-        onOpenReview = {},
-        onOpenInBrowser = {},
-        onCopy = {},
-        markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
-        now = TalkSamples.now,
-    )
+    ) = DiffStage(state, talks, onPerform = {}, now = TalkSamples.now)
 }

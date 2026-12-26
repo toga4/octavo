@@ -8,7 +8,6 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -35,6 +34,7 @@ import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.Change
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
+import dev.clomie.octavo.isVerticalList
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,7 +103,7 @@ class IssueScreenTest {
     fun sendsCommentAndShowsIt() =
         runComposeUiTest {
             showIssue()
-            onNode(hasScrollToIndexAction()).performScrollToIndex(20)
+            onNode(isVerticalList()).performScrollToIndex(20)
 
             onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
@@ -126,7 +126,7 @@ class IssueScreenTest {
             val said = List(60) { TimelineEntry.Said(post(it + 1)) }
             state = state.copy(timeline = oldest.copy(list = PagedList(said.take(10), nextPage = 2), totalCount = 20))
             showIssue()
-            onNode(hasScrollToIndexAction()).performScrollToIndex(5)
+            onNode(isVerticalList()).performScrollToIndex(5)
 
             onNodeWithText("コメントを書く").performClick()
             onNodeWithContentDescription("コメント").performTextInput("直しました")
@@ -149,7 +149,7 @@ class IssueScreenTest {
             showIssue()
             assertEquals(emptyList(), performed)
 
-            onNode(hasScrollToIndexAction()).performScrollToIndex(22)
+            onNode(isVerticalList()).performScrollToIndex(22)
             waitForIdle()
             assertEquals(listOf<IssueAction>(IssueAction.ReadMore), performed)
 

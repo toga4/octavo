@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -26,7 +27,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class CollapsingHeaderTest {
     private lateinit var header: CollapsingHeaderState
-    private var isWriting by mutableStateOf(false)
+    private var shape by mutableStateOf(HeaderShape.Whole)
     private var headingHeight by mutableStateOf(HEADING.dp)
     private var rowCount = 50
 
@@ -74,11 +75,26 @@ class CollapsingHeaderTest {
     fun restoresAfterWriting() =
         runComposeUiTest {
             show()
-            isWriting = true
+            shape = HeaderShape.Tabs
             waitForIdle()
             assertEquals(0, tabsTop())
 
-            isWriting = false
+            shape = HeaderShape.Whole
+            waitForIdle()
+            assertEquals(BAR + HEADING, tabsTop())
+        }
+
+    /** 入力欄を広げている間は、中身だけを見せる */
+    @Test
+    fun hidesWhileExpanded() =
+        runComposeUiTest {
+            show()
+            shape = HeaderShape.Hidden
+            waitForIdle()
+            onNodeWithTag("tabs").assertIsNotDisplayed()
+            assertEquals(0, rowTop())
+
+            shape = HeaderShape.Whole
             waitForIdle()
             assertEquals(BAR + HEADING, tabsTop())
         }
@@ -88,19 +104,13 @@ class CollapsingHeaderTest {
     fun scrollsContentWhileWriting() =
         runComposeUiTest {
             show()
-            isWriting = true
+            shape = HeaderShape.Tabs
             waitForIdle()
 
             drag(-100)
-            assertEquals(
-                TABS - 100,
-                onNodeWithTag("row-0")
-                    .fetchSemanticsNode()
-                    .positionOnScreen.y
-                    .roundToInt(),
-            )
+            assertEquals(TABS - 100, rowTop())
 
-            isWriting = false
+            shape = HeaderShape.Whole
             waitForIdle()
             assertEquals(BAR + HEADING, tabsTop())
         }
@@ -146,7 +156,7 @@ class CollapsingHeaderTest {
                     heading = { Box(Modifier.fillMaxWidth().height(headingHeight).testTag("heading")) },
                     tabs = { Box(Modifier.fillMaxWidth().height(TABS.dp).testTag("tabs")) },
                     Modifier.size(300.dp, 600.dp),
-                    isWriting,
+                    { shape },
                 ) {
                     LazyColumn(Modifier.testTag("content")) {
                         items(List(rowCount) { it }) { Box(Modifier.fillMaxWidth().height(200.dp).testTag("row-$it")) }
@@ -178,6 +188,12 @@ class CollapsingHeaderTest {
         onNodeWithTag("tabs")
             .fetchSemanticsNode()
             .positionInRoot.y
+            .roundToInt()
+
+    private fun ComposeUiTest.rowTop() =
+        onNodeWithTag("row-0")
+            .fetchSemanticsNode()
+            .positionOnScreen.y
             .roundToInt()
 
     private companion object {

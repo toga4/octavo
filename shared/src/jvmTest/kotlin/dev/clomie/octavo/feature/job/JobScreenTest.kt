@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +29,7 @@ import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.isVerticalList
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,7 +67,7 @@ class JobScreenTest {
             waitForOne(hasText("Error: 1 つ目"))
             onNodeWithText("Error: 1 つ目").performTouchInput { longClick() }
 
-            repeat(5) { onNode(hasScrollToNodeAction()).performTouchInput { swipeUp() } }
+            repeat(5) { onNode(isVerticalList()).performTouchInput { swipeUp() } }
             state = state.move(1)
             waitForOne(hasText("Error: 2 つ目"))
             state = state.toggleStep(1)

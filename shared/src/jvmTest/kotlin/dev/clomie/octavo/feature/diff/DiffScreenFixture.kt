@@ -6,10 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
@@ -20,10 +18,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.talk.TalkAction
+import dev.clomie.octavo.isVerticalList
 
 /** 差分の画面を、状態を持つ偽の ViewModel とつないで動かす。画面を操作するテストの土台 */
 @OptIn(ExperimentalTestApi::class)
@@ -152,25 +148,19 @@ abstract class DiffScreenFixture {
             val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
             remember { dispatcher.addInput(back) }
             OctavoTheme {
-                DiffScreen(
+                DiffStage(
                     state,
                     talks,
-                    rememberWriting(talks.opened, talks.sentTo) { talkActions += TalkAction.DraftCleared },
-                    CommitSamples.wholePull,
-                    PlainFrame,
                     ::perform,
+                    Modifier.padding(bottom = bottomInset),
                     onPerformTalk = { talkActions += it },
                     onReloadTalks = { talkLoadCount++ },
-                    onOpenReview = {},
-                    onOpenInBrowser = {},
                     onCopy = { copied += it },
-                    markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
-                    modifier = Modifier.padding(bottom = bottomInset),
                 )
             }
         }
 
-    protected fun ComposeUiTest.list() = onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+    protected fun ComposeUiTest.list() = onNode(isVerticalList())
 
     protected companion object {
         /** 題名の行と区切り線の下 */

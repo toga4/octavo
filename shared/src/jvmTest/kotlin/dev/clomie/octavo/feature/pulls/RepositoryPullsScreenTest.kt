@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -20,6 +19,7 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemListing
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.isVerticalList
 import kotlin.test.Test
 import kotlin.time.Instant
 
@@ -33,7 +33,7 @@ class RepositoryPullsScreenTest {
     fun keepsPositionAfterComingBack() =
         runComposeUiTest {
             show()
-            onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+            onNode(isVerticalList()).performScrollToIndex(40)
             onNodeWithText("PR 41").assertIsDisplayed()
 
             isShown = false
@@ -49,7 +49,7 @@ class RepositoryPullsScreenTest {
     fun startsFromTopWithNewFilter() =
         runComposeUiTest {
             show()
-            onNode(hasScrollToIndexAction()).performScrollToIndex(40)
+            onNode(isVerticalList()).performScrollToIndex(40)
 
             listing = ItemListing(ItemFilter(ItemState.All), list = null)
             waitForIdle()
@@ -66,7 +66,7 @@ class RepositoryPullsScreenTest {
             listing = listing.copy(total = 6877)
             show()
 
-            onNode(hasScrollToIndexAction()).performScrollToIndex(50)
+            onNode(isVerticalList()).performScrollToIndex(50)
 
             onNodeWithText("1000 件まで", substring = true).assertIsDisplayed()
         }

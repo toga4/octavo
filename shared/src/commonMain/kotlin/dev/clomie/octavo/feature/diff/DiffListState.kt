@@ -8,6 +8,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.clomie.octavo.core.design.HorizontalOffset
@@ -18,9 +19,10 @@ import dev.clomie.octavo.core.settings.LineDisplay
 internal class DiffListState(
     val lazy: LazyListState,
     lineDisplay: MutableState<LineDisplay>,
+    /** ファイルのパスごとの、横に送った量 */
+    private val offsets: MutableMap<String, HorizontalOffset>,
 ) {
     var lineDisplay by lineDisplay
-    private val offsets = mutableMapOf<String, HorizontalOffset>()
 
     /** 範囲のつまみを引いている間の状態 */
     val drag = HandleDrag()
@@ -54,5 +56,12 @@ internal class DiffListState(
 internal fun rememberDiffListState(initialLineDisplay: LineDisplay): DiffListState {
     val lazy = rememberLazyListState()
     val lineDisplay = rememberSaveable { mutableStateOf(initialLineDisplay) }
-    return remember(lazy, lineDisplay) { DiffListState(lazy, lineDisplay) }
+    val offsets = rememberSaveable(saver = OffsetsSaver) { mutableMapOf() }
+    return remember(lazy, lineDisplay, offsets) { DiffListState(lazy, lineDisplay, offsets) }
 }
+
+private val OffsetsSaver =
+    mapSaver<MutableMap<String, HorizontalOffset>>(
+        save = { offsets -> offsets.mapValues { it.value.value }.filterValues { it > 0 } },
+        restore = { saved -> saved.mapValues { HorizontalOffset(it.value as Float) }.toMutableMap() },
+    )

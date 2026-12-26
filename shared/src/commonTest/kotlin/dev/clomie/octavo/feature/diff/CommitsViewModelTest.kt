@@ -41,4 +41,35 @@ class CommitsViewModelTest : ViewModelTest() {
                     ?.map { it.sha },
             )
         }
+
+    /** 差分のタブを見せるたびには読まず、新しい push があったときだけ読み直す */
+    @Test
+    fun readsOnlyNewCommits() =
+        runTest {
+            val commits = mutableListOf(commitNode("old"), commitNode("head"))
+            var count = 0
+            val gitHub =
+                fakeGitHub {
+                    count++
+                    commitsResponse(*commits.toTypedArray())
+                }
+            val viewModel = CommitsViewModel(PullRequestRef("toga4", "octavo", 42), PullHistoryApi(gitHub))
+
+            for (head in listOf("", "head", "head")) {
+                viewModel.show(head)
+                advanceUntilIdle()
+            }
+            assertEquals(1, count)
+
+            commits += commitNode("next")
+            viewModel.show("next")
+            advanceUntilIdle()
+            assertEquals(2, count)
+            assertEquals(
+                "next",
+                viewModel.state.value.commits
+                    ?.first()
+                    ?.sha,
+            )
+        }
 }

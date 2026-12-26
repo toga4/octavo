@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.design.HeaderFrame
+import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -18,9 +19,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
 /** 差分の上に置く見出しの代わりに、同じ高さの空きを置く */
-internal val PlainFrame: HeaderFrame = { _, content ->
+internal val PlainFrame: HeaderFrame = { shape, content ->
     Column {
-        Spacer(Modifier.height(41.dp))
+        if (shape != HeaderShape.Hidden) Spacer(Modifier.height(41.dp))
         Box(Modifier.weight(1f)) { content() }
     }
 }

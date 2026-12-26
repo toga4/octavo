@@ -14,5 +14,7 @@ fun RefreshBox(
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    /** false なら、引いても読み直さない */
+    isEnabled: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
-) = PullToRefreshBox(isRefreshing, onRefresh, modifier.fillMaxSize(), content = content)
+) = PullToRefreshBox(isRefreshing, onRefresh, modifier.fillMaxSize(), enabled = isEnabled, content = content)
