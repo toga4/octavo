@@ -89,7 +89,8 @@ fun ChecksScreen(
     onOpenLog: (Check) -> Unit,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
-    initialOpen: Set<CheckGroup> = emptySet(),
+    /** 初めから開いておくワークフロー */
+    initialOpen: Set<String> = emptySet(),
     clock: Clock = Clock.System,
 ) {
     val checks = state.checks
@@ -154,81 +155,69 @@ private fun CheckList(
     state: ChecksUiState,
     checks: Checks,
     now: Instant,
-    initialOpen: Set<CheckGroup>,
+    initialOpen: Set<String>,
     onPerform: (ChecksAction) -> Unit,
     onOpenDiff: (DiffPosition) -> Unit,
     onOpenLog: (Check) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(initialOpen) }
+    val toggle = { key: String -> open = if (key in open) open - key else open + key }
     LazyColumn(state = rememberLazyListState(), modifier = Modifier.fillMaxSize()) {
-        items(checks.failed, key = { "failed:${it.id}" }) { check ->
-            FailedItem(
-                check = check,
-                cause = state.causes[check.id],
-                isSelected = check.id in state.selected,
-                canRerun = checks.canRerun(check) && !state.progress.isChanging,
-                onPerform = onPerform,
-                onOpenDiff = onOpenDiff,
-                onOpenLog = onOpenLog,
-            )
-            HorizontalDivider(color = OctavoTheme.colors.line)
+        checks.byWorkflow().forEach { workflow ->
+            val key = workflow.name ?: OTHERS
+            item(key = "workflow:$key") {
+                WorkflowHeader(workflow, key in open, onToggle = { toggle(key) })
+                HorizontalDivider(color = OctavoTheme.colors.line)
+            }
+            items(workflow.failed, key = { "failed:${it.id}" }) { check ->
+                FailedItem(
+                    check = check,
+                    cause = state.causes[check.id],
+                    isSelected = check.id in state.selected,
+                    canRerun = checks.canRerun(check) && !state.progress.isChanging,
+                    onPerform = onPerform,
+                    onOpenDiff = onOpenDiff,
+                    onOpenLog = onOpenLog,
+                )
+                HorizontalDivider(color = OctavoTheme.colors.line)
+            }
+            items(workflow.running, key = { "running:${it.id}" }) { check ->
+                RunningItem(check, state.previousDurationOf(check), now, Modifier.opensLog(check, onOpenLog))
+                HorizontalDivider(color = OctavoTheme.colors.line)
+            }
+            if (key in open) finished(workflow.finished, now, showsAge = false, onOpenLog)
         }
-        items(checks.running, key = { "running:${it.id}" }) { check ->
-            RunningItem(check, state.previousDurationOf(check), now, Modifier.opensLog(check, onOpenLog))
-            HorizontalDivider(color = OctavoTheme.colors.line)
+        if (checks.superseded.isNotEmpty()) {
+            item(key = "superseded") {
+                SupersededHeader(checks.superseded.size, SUPERSEDED in open, onToggle = { toggle(SUPERSEDED) })
+                HorizontalDivider(color = OctavoTheme.colors.line)
+            }
+            if (SUPERSEDED in open) finished(checks.superseded, now, showsAge = true, onOpenLog)
         }
-        groups(checks, now, open, onOpenLog) { group -> open = if (group in open) open - group else open + group }
         if (checks.isEmpty) item(key = "empty") { NoChecks() }
     }
 }
+
+private fun LazyListScope.finished(
+    checks: List<Check>,
+    now: Instant,
+    showsAge: Boolean,
+    onOpenLog: (Check) -> Unit,
+) {
+    items(checks, key = { "finished:${it.id}" }) {
+        FinishedItem(it, now, showsAge, Modifier.opensLog(it, onOpenLog))
+    }
+    item { HorizontalDivider(color = OctavoTheme.colors.line) }
+}
+
+private val Checks.isEmpty: Boolean
+    get() = failed.isEmpty() && running.isEmpty() && passed.isEmpty() && skipped.isEmpty() && superseded.isEmpty()
 
 /** 押すと、[check] のログを開く */
 private fun Modifier.opensLog(
     check: Check,
     onOpenLog: (Check) -> Unit,
 ) = clickable(enabled = check.hasPage, onClickLabel = "ログを開く", role = Role.Button) { onOpenLog(check) }
-
-private val Checks.isEmpty: Boolean
-    get() = failed.isEmpty() && running.isEmpty() && passed.isEmpty() && skipped.isEmpty() && superseded.isEmpty()
-
-/** 折りたたんだまとまり */
-enum class CheckGroup(
-    val label: String,
-) {
-    Passed("成功"),
-    Skipped("スキップ"),
-    Superseded("古い結果"),
-}
-
-private fun Checks.of(group: CheckGroup) =
-    when (group) {
-        CheckGroup.Passed -> passed
-        CheckGroup.Skipped -> skipped
-        CheckGroup.Superseded -> superseded
-    }
-
-private fun LazyListScope.groups(
-    checks: Checks,
-    now: Instant,
-    open: Set<CheckGroup>,
-    onOpenLog: (Check) -> Unit,
-    onToggle: (CheckGroup) -> Unit,
-) {
-    CheckGroup.entries.filter { checks.of(it).isNotEmpty() }.forEach { group ->
-        val items = checks.of(group)
-        item(key = "group:$group") {
-            Column {
-                GroupHeader(group.label, items.size, group in open, onToggle = { onToggle(group) })
-                HorizontalDivider(color = OctavoTheme.colors.line)
-            }
-        }
-        if (group in open) {
-            items(items, key = { "${group.name}:${it.id}" }) {
-                FinishedItem(it, now, showsAge = group == CheckGroup.Superseded, Modifier.opensLog(it, onOpenLog))
-            }
-        }
-    }
-}
 
 @Composable
 private fun NoChecks() {
@@ -243,3 +232,9 @@ private fun NoChecks() {
 }
 
 private const val SHA_LENGTH = 7
+
+/** GitHub Actions ではないチェックのまとまり */
+private const val OTHERS = ""
+
+/** 古い結果のまとまり。ワークフローの名前には改行が入らないため、重ならない */
+internal const val SUPERSEDED = "\n"

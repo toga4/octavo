@@ -32,7 +32,7 @@ class ChecksScreens {
     fun failedWhileSameRunIsRunning() = render("checks-failed-same-run", failedState(runningRun = RUN))
 
     @Test
-    fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
+    fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = setOf(WORKFLOW, SUPERSEDED))
 
     /** 失敗したジョブだけか、すべてのジョブかを選んで再実行する */
     @Test
@@ -55,14 +55,14 @@ class ChecksScreens {
 
     @Test
     fun lightOpened() =
-        render("checks-light-opened", failedState(), darkTheme = false, initialOpen = CheckGroup.entries.toSet())
+        render("checks-light-opened", failedState(), darkTheme = false, initialOpen = setOf(WORKFLOW, SUPERSEDED))
 
     @Test
     fun allPassed() =
         render(
             "checks-passed",
             state(Checks(SHA, emptyList(), emptyList(), passes(9, required = 3), skips(2), emptyList())),
-            initialOpen = setOf(CheckGroup.Passed),
+            initialOpen = setOf(WORKFLOW),
         )
 
     @Test
@@ -85,6 +85,37 @@ class ChecksScreens {
                     ),
             ),
         )
+
+    /** 失敗したワークフローを先に並べ、成功したものは 1 行にまとめる */
+    @Test
+    fun severalWorkflows() = render("checks-workflows", severalState)
+
+    @Test
+    fun severalWorkflowsLight() =
+        render("checks-workflows-light", severalState, darkTheme = false, initialOpen = setOf("Docs", ""))
+
+    private val severalState: ChecksUiState
+        get() {
+            val state = failedState()
+            val checks = state.checks!!
+            return state.copy(
+                checks =
+                    checks.copy(
+                        failed = checks.failed.map { if (it.name == "smoke") it.copy(workflow = "Preview") else it },
+                        running = checks.running.map { it.copy(workflow = "Preview") },
+                        passed =
+                            checks.passed +
+                                passes(3).map { it.copy(id = "docs/${it.id}", workflow = "Docs") } +
+                                passes(1).map {
+                                    it.copy(id = "long", workflow = "A workflow with a very long name to be cut off")
+                                } +
+                                passes(2).map { it.copy(id = "app/${it.id}", workflow = null) },
+                        skipped =
+                            checks.skipped +
+                                skips(1).map { it.copy(id = "nightly", workflow = "Nightly") },
+                    ),
+            )
+        }
 
     @Test
     fun empty() =
@@ -146,7 +177,7 @@ class ChecksScreens {
         name: String,
         state: ChecksUiState,
         darkTheme: Boolean = true,
-        initialOpen: Set<CheckGroup> = emptySet(),
+        initialOpen: Set<String> = emptySet(),
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         ChecksScreen(
