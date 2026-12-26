@@ -102,14 +102,14 @@ class StoredFormatTest {
                 read(
                     "display.json",
                     serializer<DisplaySettings>(),
-                    """{"lineDisplay":"Wrap","codeSize":11,"showsTalks":true,"logDisplay":"Scroll"}""",
+                    """{"lineDisplay":"Wrap","codeSize":11,"showsTalks":true,"logDisplay":"Scroll","showsJobGraph":true}""",
                     default = DisplaySettings(),
                 )
 
             assertEquals(DisplaySettings(LineDisplay.Scroll, 13, showsTalks = true), settings)
             assertEquals(DisplaySettings(LineDisplay.Wrap, 9), wrapped)
             assertEquals(DisplaySettings(showsTalks = false), withoutTalks)
-            assertEquals(DisplaySettings(logDisplay = LineDisplay.Scroll), withLog)
+            assertEquals(DisplaySettings(logDisplay = LineDisplay.Scroll, showsJobGraph = true), withLog)
         }
 
     @Test

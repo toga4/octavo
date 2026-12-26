@@ -1,0 +1,131 @@
+package dev.clomie.octavo.feature.run
+
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.actions.TestRun
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.github.JobRef
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class JobGraphViewTest {
+    private var state by mutableStateOf(RunUiState(TestRun))
+    private val actions = mutableListOf<RunAction>()
+    private val opened = mutableListOf<RunPage>()
+
+    /** 続いて並ぶ行の端を押しても、隣の行のログを開かない */
+    @Test
+    fun opensLogOfTappedRow() =
+        runComposeUiTest {
+            show("jobs: { check: { uses: ./a.yaml }, end: { needs: check } }", "check / lint", "check / test")
+
+            onNodeWithText("lint").performTouchInput { click(Offset(centerX, bottom - 1)) }
+            onNodeWithText("test").performTouchInput { click(Offset(centerX, top + 1)) }
+
+            assertEquals(
+                listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 0)), RunPage.JobLog(JobRef(TestRun, 1))),
+                opened,
+            )
+            // GitHub がまだ作っていないジョブには、ログが無い
+            val _ = onNodeWithText("end").assertHasNoClickAction()
+        }
+
+    @Test
+    fun unfoldsLongBox() =
+        runComposeUiTest {
+            val file = "jobs: { test: { strategy: { matrix: { n: [1] } } }, end: { needs: test } }"
+            show(file, *Array(9) { "test (n$it)" })
+            onAllNodesWithText("n8").assertCountEquals(0)
+
+            onNodeWithText("ほか 9").performClick()
+            onNodeWithText("n8").assertIsDisplayed()
+
+            onNodeWithText("畳む").performClick()
+            onAllNodesWithText("n8").assertCountEquals(0)
+        }
+
+    /** 全画面の図から移った画面を閉じたときは、実行の画面に戻る */
+    @Test
+    fun closesFullScreenWhenOpeningLog() =
+        runComposeUiTest {
+            show("jobs: { build: {}, end: { needs: build } }", "build")
+
+            onNodeWithContentDescription("全画面で見る").performClick()
+            onAllNodesWithContentDescription("閉じる").assertCountEquals(1)
+            onAllNodesWithText("build")[1].performClick()
+
+            assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 0))), opened)
+            onAllNodesWithContentDescription("閉じる").assertCountEquals(0)
+        }
+
+    @Test
+    fun switchesBetweenListAndGraph() =
+        runComposeUiTest {
+            show("jobs: { build: {}, end: { needs: build } }", "build")
+            onNodeWithContentDescription("一覧で見る").performClick()
+
+            state = state.copy(showsGraph = false)
+            onAllNodesWithText("end").assertCountEquals(0)
+            onNodeWithContentDescription("流れ図で見る").performClick()
+
+            assertEquals(listOf<RunAction>(RunAction.ShowGraph(false), RunAction.ShowGraph(true)), actions)
+        }
+
+    /** 図を選んでいても、図を作れない実行は一覧で見せる */
+    @Test
+    fun showsListWithoutPlan() =
+        runComposeUiTest {
+            show("name: CI", "build", "lint")
+
+            onNodeWithText("lint").performClick()
+
+            assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 1))), opened)
+            onAllNodesWithContentDescription("一覧で見る").assertCountEquals(0)
+        }
+
+    private fun ComposeUiTest.show(
+        file: String,
+        vararg jobs: String,
+    ) {
+        state =
+            RunUiState(
+                TestRun,
+                run = testRun(*jobs, state = RunState.Running),
+                plan = readJobPlan(file),
+                showsGraph = true,
+            )
+        setContent {
+            OctavoTheme {
+                RunScreen(
+                    state,
+                    onPerform = { actions += it },
+                    onRefresh = {},
+                    onBack = {},
+                    onOpen = { opened += it },
+                    onCopy = {},
+                    modifier = Modifier.size(412.dp, 915.dp),
+                )
+            }
+        }
+    }
+}

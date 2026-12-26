@@ -38,27 +38,73 @@ class RunScreens {
     fun rerunMenu() = renderScreen("run-rerun", interact = { press(x = 306f, y = 20f) }) { Screen(failedState) }
 
     @Test
-    fun running() =
-        render(
-            "run-running",
-            RunUiState(
+    fun running() = render("run-running", runningState)
+
+    private val runningState =
+        RunUiState(
+            REF,
+            run =
+                run(
+                    RunState.Running,
+                    listOf(
+                        job("format", 0, 21),
+                        job("lint", 0, 70),
+                        job("test (android)", 10, null, currentStep = "Run ./gradlew connectedCheck"),
+                        job("test (common)", 10, 99),
+                        job("build", 10, null, currentStep = "Assemble APK"),
+                    ),
+                    startedAt = NOW - 192.seconds,
+                ),
+            pull = PULL.copy(state = PullState.Draft),
+        )
+
+    @Test
+    fun graph() = render("run-graph", failedState.copy(plan = PLAN, showsGraph = true))
+
+    @Test
+    fun graphLight() = render("run-graph-light", failedState.copy(plan = PLAN, showsGraph = true), darkTheme = false)
+
+    /** 一覧にも、流れ図へ切り替えるボタンを出す */
+    @Test
+    fun listWithPlan() = render("run-list-plan", failedState.copy(plan = PLAN))
+
+    /** 前のジョブを待っている release は、GitHub がまだ返さない */
+    @Test
+    fun graphRunning() = render("run-graph-running", runningState.copy(plan = PLAN, showsGraph = true))
+
+    @Test
+    fun graphOfManyJobs() = render("run-graph-many", manyState)
+
+    @Test
+    fun graphFullScreen() =
+        renderScreen("run-graph-full", interact = { press(x = 354f, y = 199f) }) { Screen(manyState.copy(pull = PULL)) }
+
+    /** 長い行列と、列を飛ばす依存 */
+    private val manyState: RunUiState
+        get() {
+            val names = listOf("ubuntu", "macos", "windows")
+            val tests =
+                names.flatMapIndexed { index, os ->
+                    (1..5).map {
+                        val state = if (index == 1 && it > 3) RunState.Failed else RunState.Passed
+                        job("test ($os, $it/5)", 40, 120 + it, state)
+                    }
+                }
+            return RunUiState(
                 REF,
                 run =
                     run(
-                        RunState.Running,
-                        listOf(
-                            job("format", 0, 21),
-                            job("lint", 0, 70),
-                            job("test (android)", 10, null, currentStep = "Run ./gradlew connectedCheck"),
-                            job("test (common)", 10, 99),
-                            job("build", 10, null, currentStep = "Assemble APK"),
-                            job("release", null, null, RunState.Queued),
-                        ),
-                        startedAt = NOW - 192.seconds,
+                        RunState.Failed,
+                        listOf(job("plan", 0, 12), job("lint", 0, 40)) + tests +
+                            listOf("format", "types", "docs").map { job("check / $it", 14, 60) } +
+                            job("a-job-with-a-very-long-name-that-does-not-fit", 14, 80) +
+                            job("package", 130, 190, RunState.Skipped) +
+                            job("all required jobs", 191, 192, RunState.Failed),
                     ),
-                pull = PULL.copy(state = PullState.Draft),
-            ),
-        )
+                plan = MANY_PLAN,
+                showsGraph = true,
+            )
+        }
 
     @Test
     fun waiting() =
@@ -247,6 +293,42 @@ class RunScreens {
         val NOW = Instant.parse("2026-01-10T00:00:00Z")
         val START = NOW - 22.minutes
         val REF = RunRef(RepositoryRef("toga4", "octavo"), 5000)
+        val PLAN =
+            readJobPlan(
+                """
+                jobs:
+                  format: {}
+                  lint: {}
+                  test:
+                    needs: format
+                    strategy: { matrix: { target: [android, common] } }
+                  build:
+                    needs: format
+                  release:
+                    needs: [lint, test, build]
+                """.trimIndent(),
+            )
+        val MANY_PLAN =
+            readJobPlan(
+                """
+                jobs:
+                  plan: {}
+                  lint: {}
+                  test:
+                    needs: plan
+                    strategy: { matrix: { os: [ubuntu, macos, windows], group: [1, 2, 3, 4, 5] } }
+                  check:
+                    needs: plan
+                    uses: ./.github/workflows/check.yaml
+                  a-job-with-a-very-long-name-that-does-not-fit:
+                    needs: plan
+                  package:
+                    needs: [test, check]
+                  gate:
+                    name: all required jobs
+                    needs: [plan, lint, test, check, a-job-with-a-very-long-name-that-does-not-fit, package]
+                """.trimIndent(),
+            )
         val PULL =
             RunPull(
                 PullRequestRef("toga4", "octavo", 42),

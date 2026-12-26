@@ -1,13 +1,12 @@
 package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.core.pick.Choice
-import it.krzeminski.snakeyaml.engine.kmp.api.LoadSettings
-import it.krzeminski.snakeyaml.engine.kmp.api.lowlevel.Compose
-import it.krzeminski.snakeyaml.engine.kmp.exceptions.YamlEngineException
-import it.krzeminski.snakeyaml.engine.kmp.nodes.MappingNode
+import dev.clomie.octavo.core.yaml.entries
+import dev.clomie.octavo.core.yaml.get
+import dev.clomie.octavo.core.yaml.readYaml
+import dev.clomie.octavo.core.yaml.text
+import dev.clomie.octavo.core.yaml.texts
 import it.krzeminski.snakeyaml.engine.kmp.nodes.Node
-import it.krzeminski.snakeyaml.engine.kmp.nodes.ScalarNode
-import it.krzeminski.snakeyaml.engine.kmp.nodes.SequenceNode
 
 /** 手動で実行できるワークフロー */
 data class ManualWorkflow(
@@ -65,26 +64,15 @@ internal fun readManualWorkflow(
     file: String,
     text: String,
 ): ManualWorkflow? {
-    val root =
-        try {
-            Compose(LoadSettings()).compose(text)
-        } catch (_: YamlEngineException) {
-            return null
-        }
+    val root = readYaml(text)
     val trigger = root["on"] ?: return null
     val event = "workflow_dispatch"
-    val inputs =
-        when (trigger) {
-            is ScalarNode -> if (trigger.value == event) emptyList() else return null
-            is SequenceNode -> if (trigger.value.any { it.text == event }) emptyList() else return null
-            is MappingNode -> if (event in trigger.keys) trigger[event]["inputs"].entries else return null
-            else -> return null
-        }
+    if (event !in trigger.texts && trigger.entries.none { it.first == event }) return null
     return ManualWorkflow(
         file,
         // 名前を付けていなければ、GitHub はファイルのパスで呼ぶ
         root["name"]?.text ?: ".github/workflows/$file",
-        inputs.map { (name, definition) -> readInput(name, definition) },
+        trigger[event]["inputs"].entries.map { (name, definition) -> readInput(name, definition) },
     )
 }
 
@@ -111,8 +99,7 @@ private fun readInput(
             }
 
             "choice" -> {
-                WorkflowInput.Kind
-                    .Options((definition["options"] as? SequenceNode)?.value.orEmpty().mapNotNull { it.text })
+                WorkflowInput.Kind.Options(definition["options"].texts)
             }
 
             else -> {
@@ -120,14 +107,3 @@ private fun readInput(
             }
         },
 )
-
-/** YAML の `1.10` や `on` を、数や真偽の値に直さず、書いてあるとおりに読む */
-private val Node.text: String? get() = (this as? ScalarNode)?.value
-
-private val Node?.entries: List<Pair<String, Node>>
-    get() =
-        (this as? MappingNode)?.value.orEmpty().mapNotNull { (key, value) -> key.text?.let { it to value } }
-
-private val Node.keys: List<String> get() = entries.map { it.first }
-
-private operator fun Node?.get(key: String): Node? = entries.firstOrNull { it.first == key }?.second

@@ -1,4 +1,4 @@
-package dev.clomie.octavo.core.markdown
+package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,9 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
-import dev.clomie.octavo.core.design.OctavoTheme
 
 /** 画像や図を、全画面で見せる */
 @Composable

@@ -62,6 +62,7 @@ enum class Glyph(
     File("M6 3h8l5 5v13H6zM14 3v5h5"),
     Files("M5 3.2v13a2 2 0 0 0 2 2h4M5 8.2h6M14 5.2h6v6h-6zM14 15.2h6v5h-6z"),
     Filter("M4 6h16l-6 7.5v6.5l-4-2v-4.5z"),
+    Flow("M3.5 5.5h6v5h-6zM14.5 5.5h6v5h-6zM14.5 14.5h6v5h-6zM9.5 8h5M12 8v9h2.5"),
     Forbidden("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM6 6l12 12"),
     Forward("M4 12h15M13 6l6 6-6 6"),
     Heading("M6 5v14M18 5v14M6 12h12"),

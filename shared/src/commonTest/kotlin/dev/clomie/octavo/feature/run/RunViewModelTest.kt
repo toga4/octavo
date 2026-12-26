@@ -17,6 +17,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -38,6 +39,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -55,6 +57,7 @@ class RunViewModelTest : ViewModelTest() {
     private var onRead: (path: String) -> Unit = {}
     private var gates = emptyList<String>()
     private val downloads = FakeDownloadService()
+    private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
     private val sent = mutableListOf<Pair<String, String>>()
     private val requests = mutableListOf<String>()
 
@@ -289,6 +292,65 @@ class RunViewModelTest : ViewModelTest() {
             assertEquals(count, requests.size)
         }
 
+    /** 図は、GitHub がまだ作っていないジョブも見せる。ファイルは、何度読み直しても 1 回だけ読む */
+    @Test
+    fun readsPlanOnce() =
+        runTest {
+            run = runResponse("in_progress", conclusion = null)
+            val viewModel = loaded()
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            val graph = state.plan!!.toGraph(state.run!!)!!
+
+            assertEquals(listOf(listOf("lint", "build"), listOf("release")), graph.columns.map { it.map(JobBox::id) })
+            assertEquals(
+                RunState.Queued,
+                graph.boxes
+                    .last()
+                    .rows
+                    .single()
+                    .state,
+            )
+            assertEquals(
+                listOf("definition 7be20d1:.github/workflows/ci.yaml"),
+                requests.filter { it.startsWith("definition") },
+            )
+        }
+
+    /** このイベントは、PR のコミットではなく、既定のブランチのワークフローで動く */
+    @Test
+    fun readsPlanOfTargetFromDefaultBranch() =
+        runTest {
+            run = runResponse(event = "pull_request_target")
+
+            assertTrue(loaded().state.value.plan != null)
+
+            assertTrue("definition HEAD:.github/workflows/ci.yaml" in requests)
+        }
+
+    @Test
+    fun hidesPlanOfRunWithoutFile() =
+        runTest {
+            run = runResponse(event = "dynamic", path = "dynamic/dependabot/dependabot-updates")
+
+            assertNull(loaded().state.value.plan)
+
+            assertEquals(emptyList(), requests.filter { it.startsWith("definition") })
+        }
+
+    @Test
+    fun keepsGraphForNextRun() =
+        runTest {
+            val viewModel = loaded()
+            viewModel.perform(RunAction.ShowGraph(true))
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.showsGraph)
+            assertTrue(loaded().state.value.showsGraph)
+        }
+
     private suspend fun TestScope.loaded(): RunViewModel {
         val gitHub =
             fakeRestGitHub { request, body ->
@@ -305,15 +367,14 @@ class RunViewModelTest : ViewModelTest() {
                     answer(path, body)
                 }
             }.first
-        val causeApi = CauseApi(gitHub, testDispatcher())
         val viewModel =
             RunViewModel(
                 TestRun,
-                RunApi(gitHub),
+                RunApi(gitHub, testDispatcher()),
                 ActionsApi(gitHub),
                 FileDownloader(gitHub, downloads, this),
-                causeApi,
-                ChecksApi(gitHub, causeApi),
+                ChecksApi(gitHub, CauseApi(gitHub, testDispatcher())),
+                settings,
             )
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
@@ -329,6 +390,7 @@ class RunViewModelTest : ViewModelTest() {
                 "associatedPullRequests" in body -> "pull"
                 "files(first" in body -> "files"
                 "annotationLevel" in body -> "notices"
+                "expression" in body -> "definition ${DefinitionPlace.find(body)?.groupValues?.get(1)}"
                 else -> path
             }
         onRead(path)
@@ -337,6 +399,10 @@ class RunViewModelTest : ViewModelTest() {
             when (requests.last()) {
                 "pull" -> {
                     PULL
+                }
+
+                "definition 7be20d1:.github/workflows/ci.yaml", "definition HEAD:.github/workflows/ci.yaml" -> {
+                    DEFINITION
                 }
 
                 "files" -> {
@@ -379,6 +445,9 @@ class RunViewModelTest : ViewModelTest() {
             )}}}}}"""
         val FILES =
             """{"data": {"repository": {"pullRequest": {"files": ${nodes("""{"path": "ui/DiffLine.kt"}""")}}}}}"""
+        val DefinitionPlace = Regex(""""at":"([^"]+)"""")
+        const val DEFINITION =
+            """{"data": {"repository": {"object": {"text": "jobs:\n  lint: {}\n  build: {}\n  release:\n    needs: [lint, build]"}}}}"""
         val NOTICES =
             """{"data": {"nodes": [null, {"annotations": ${nodes(
                 """{"annotationLevel": "WARNING", "message": "古い"}""",

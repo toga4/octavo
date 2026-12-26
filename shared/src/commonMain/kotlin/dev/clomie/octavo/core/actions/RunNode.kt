@@ -17,6 +17,8 @@ class RunNode(
     private val status: String? = null,
     private val conclusion: String? = null,
     val event: String,
+    /** `.github/workflows/ci.yaml` のような、ワークフローのファイルの場所。Dependabot などの実行では、ファイルではない */
+    private val path: String? = null,
     @SerialName("head_branch") val branch: String? = null,
     @SerialName("head_sha") val sha: String,
     @SerialName("run_started_at") val startedAt: Instant,
@@ -25,6 +27,14 @@ class RunNode(
     @SerialName("triggering_actor") private val actor: UserNode? = null,
 ) {
     val state: RunState get() = RunState.of(status, conclusion)
+
+    /** 実行したワークフローのファイルを指す、`コミット:パス` の形の Git の式。ファイルから始めたものでなければ null */
+    val definition: String?
+        get() =
+            path?.takeIf { it.startsWith(".github/workflows/") && '@' !in it }?.let {
+                // このイベントだけは、PR のコミットではなく、既定のブランチのファイルを使う
+                "${if (event == "pull_request_target") "HEAD" else sha}:$it"
+            }
 
     fun toActor(): Actor = actor?.toActor() ?: Actor.Ghost
 }

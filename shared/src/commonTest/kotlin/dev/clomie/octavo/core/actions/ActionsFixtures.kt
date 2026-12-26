@@ -12,9 +12,11 @@ internal fun runResponse(
     attempt: Int = 1,
     branch: String = "wrap-long-lines",
     startedAt: String = "2026-01-01T00:00:00Z",
+    event: String = "pull_request",
+    path: String = ".github/workflows/ci.yaml",
 ) = """{"id": ${TestRun.id}, "name": "CI", "run_number": 207, "run_attempt": $attempt,
     "display_title": "長い行の見せ方を選べるようにする", "status": "$status", "conclusion": ${conclusion?.let { "\"$it\"" }},
-    "event": "pull_request", "head_branch": "$branch", "head_sha": "7be20d1", "run_started_at": "$startedAt",
+    "event": "$event", "path": "$path", "head_branch": "$branch", "head_sha": "7be20d1", "run_started_at": "$startedAt",
     "updated_at": "2026-01-01T00:05:00Z",
     "triggering_actor": {"login": "toga4", "avatar_url": "https://avatars.example.com/u/1?v=4", "type": "User"}}"""
 

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.actions.Gate
 import dev.clomie.octavo.core.actions.Job
-import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.CauseReader
 import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
@@ -15,6 +14,8 @@ import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.SharedRead
@@ -33,18 +34,20 @@ class RunViewModel(
     private val api: RunApi,
     private val actionsApi: ActionsApi,
     private val downloader: FileDownloader,
-    causeApi: CauseApi,
     checksApi: ChecksApi,
+    private val settings: JsonFile<DisplaySettings>,
     initialAttempt: Int? = null,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(RunUiState(ref, initialAttempt))
+    private val mutableState =
+        MutableStateFlow(RunUiState(ref, initialAttempt, showsGraph = settings.state.value.showsJobGraph))
     val state: StateFlow<RunUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
-    /** 実行するコミットは回によらず同じなので、PR は 1 回だけ探す */
+    /** 実行するコミットは回によらず同じなので、PR とワークフローのファイルは 1 回だけ読む */
     private val pull = SharedRead(viewModelScope) { api.pull(state.mapNotNull { it.run }.first()) }
+    private val plan = SharedRead(viewModelScope) { api.plan(state.mapNotNull { it.run }.first()) }
     private val changedPaths =
         SharedRead(viewModelScope) {
             pull
@@ -55,13 +58,16 @@ class RunViewModel(
     private val causes =
         CauseReader(
             tasks,
-            read = { causeApi.find(ref.repository, it, changedPaths::get) },
+            read = { checksApi.cause(ref.repository, it, changedPaths::get) },
             onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
         )
 
     init {
         viewModelScope.launch {
             downloader.states.collect { downloads -> mutableState.update { it.copy(downloads = downloads) } }
+        }
+        viewModelScope.launch {
+            settings.state.collect { display -> mutableState.update { it.copy(showsGraph = display.showsJobGraph) } }
         }
     }
 
@@ -82,6 +88,7 @@ class RunViewModel(
             is RunAction.Cancel -> cancel(action.isForced)
             is RunAction.Review -> review(action)
             is RunAction.Download -> tasks.runAlongside { downloader.download(action.file) }
+            is RunAction.ShowGraph -> showGraph(action.isShown)
             is RunAction.CancelDownload -> downloader.cancel(action.file.key)
         }
     }
@@ -89,10 +96,14 @@ class RunViewModel(
     private suspend fun reload() {
         val run = api.load(ref, state.value.attempt)
         mutableState.update { it.show(run) }
-        // PR と注意は、読めなくても画面を使える
+        // PR・依存・注意は、読めなくても画面を使える
         tasks.readAlongside(onFailure = {}) {
             val found = pull.get()
             mutableState.update { it.copy(pull = found) }
+        }
+        tasks.readAlongside(onFailure = {}) {
+            val found = plan.get()
+            mutableState.update { it.copy(plan = found) }
         }
         tasks.readAlongside(onFailure = {}) {
             val notices = api.notices(run.jobs)
@@ -106,6 +117,9 @@ class RunViewModel(
         val gates = if (run.isWaiting) actionsApi.gates(ref) else emptyList()
         mutableState.update { it.copy(gates = gates) }
     }
+
+    private fun showGraph(isShown: Boolean) =
+        tasks.runAlongside { settings.update { it.copy(showsJobGraph = isShown) } }
 
     private fun showAttempt(number: Int) {
         mutableState.update { it.copy(attempt = number.takeIf { n -> n != it.run?.lastAttempt }) }
@@ -157,6 +171,11 @@ sealed interface RunAction {
         val number: Int,
     ) : RunAction
 
+    /** ジョブを、一覧か流れ図で見せる */
+    data class ShowGraph(
+        val isShown: Boolean,
+    ) : RunAction
+
     data class RerunFailed(
         val withDebugLog: Boolean,
     ) : RunAction
@@ -197,6 +216,10 @@ data class RunUiState(
     val attempt: Int? = null,
     val run: Run? = null,
     val pull: RunPull? = null,
+    /** ワークフローのファイルに書いた、ジョブの依存。読めないか、図にするものが無ければ null */
+    val plan: JobPlan? = null,
+    /** ジョブを流れ図で見せる。図を作れなければ、一覧で見せる */
+    val showsGraph: Boolean = false,
     val notices: List<RunNotice> = emptyList(),
     /** 最後の回の成果物。前の回を見ているときは空 */
     val artifacts: List<Artifact> = emptyList(),
