@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -18,9 +19,9 @@ class NavigatorTest {
     fun opensRepositoryOverItem() {
         navigator.open(issue)
 
-        navigator.openRepository(octavo)
+        navigator.openRepository(octavo, RepositoryTab.Issues)
 
-        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo)), backStack)
+        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Issues)), backStack)
     }
 
     @Test
@@ -39,8 +40,27 @@ class NavigatorTest {
         navigator.open(releases)
         navigator.open(issue)
 
-        navigator.openRepository(octavo)
+        navigator.openRepository(octavo, RepositoryTab.Issues)
 
         assertEquals(listOf<NavKey>(releases), backStack)
+    }
+
+    /** ファイルの URL がフォルダーを指していたら、ファイルの画面を残さずに、リポジトリの画面で開く */
+    @Test
+    fun replacesFileWithFolder() {
+        val folder = CodePlace(octavo, "main", "docs")
+        navigator.open(issue)
+        navigator.open(GitHubLink.File(folder))
+
+        navigator.replaceWithFolder(folder)
+
+        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Code, folder)), backStack)
+    }
+
+    @Test
+    fun opensRepositoryLink() {
+        navigator.open(GitHubLink.Folder(CodePlace(octavo)))
+
+        assertEquals(listOf<NavKey>(Route.Repository(octavo)), backStack)
     }
 }

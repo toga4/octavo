@@ -1,0 +1,199 @@
+package dev.clomie.octavo.feature.file
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.code.Revision
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LineDisplayButton
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+
+@Composable
+fun FileRoute(
+    viewModel: FileViewModel,
+    onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
+    /** 開いたものがフォルダーだった */
+    onOpenFolder: (CodePlace) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    markdownRenderers: MarkdownRenderers,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
+    LaunchedEffect(state.folder) { state.folder?.let { currentOnOpenFolder(it) } }
+    val actions =
+        remember(viewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = viewModel::load, markdownRenderers)
+        }
+    FileScreen(
+        state,
+        viewModel::perform,
+        onReload = {
+            actions.retry()
+            viewModel.load()
+        },
+        onBack,
+        onOpenRepository,
+        onOpenInBrowser,
+        onCopy,
+        actions,
+        modifier,
+    )
+}
+
+/** 1 つのファイル。元の文か、整えた文書か、画像を見せる */
+@Composable
+fun FileScreen(
+    state: FileUiState,
+    onPerform: (FileAction) -> Unit,
+    onReload: () -> Unit,
+    onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
+    onOpenInBrowser: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    actions: MarkdownActions,
+    modifier: Modifier = Modifier,
+) {
+    val openInBrowser = { onOpenInBrowser(state.place.url(state.selection)) }
+    Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        FileHeader(state, onPerform, onBack, onOpenRepository, openInBrowser)
+        HorizontalDivider(color = OctavoTheme.colors.line)
+        state.progress.error?.let { ErrorRow(it, onReload) }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            FileBody(state, onPerform, openInBrowser, onCopy, actions)
+            if (state.progress.isLoading) {
+                GlyphIcon(
+                    Glyph.Running,
+                    "読み込み中",
+                    Modifier.align(Alignment.Center),
+                    size = 24.dp,
+                    tint = OctavoTheme.colors.subtle,
+                )
+            }
+        }
+        state.selection?.let { selection ->
+            SelectionBar(
+                selection,
+                onCopyLink = { onCopy(state.permalink()) },
+                onCopyCode = { onCopy(state.selectedCode()) },
+                onClose = { onPerform(FileAction.ClearSelection) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FileHeader(
+    state: FileUiState,
+    onPerform: (FileAction) -> Unit,
+    onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
+    onOpenInBrowser: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Column {
+        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
+            ) {
+                RepositoryName(state.place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
+                state.place.revision?.let { name ->
+                    val revision = Revision(name)
+                    GlyphIcon(revision.glyph, null, size = 12.dp, tint = colors.subtle)
+                    Text(
+                        revision.label,
+                        style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
+                        color = colors.subtle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+            }
+            if (state.hasViews) ViewButton(state, onPerform)
+            if (state.view == FileView.Source && state.file?.code != null) {
+                LineDisplayButton(
+                    state.display.fileDisplay,
+                    onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
+                )
+            }
+            GlyphButton(Glyph.External, "ブラウザで開く", onOpenInBrowser, glyphSize = 17.dp)
+        }
+        PathText(
+            state.place.path,
+            OctavoTheme.type.heading,
+            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp),
+        )
+    }
+}
+
+/** 整えた見せ方と、元の文を切り替える */
+@Composable
+private fun ViewButton(
+    state: FileUiState,
+    onPerform: (FileAction) -> Unit,
+) {
+    val (glyph, label, next) =
+        when {
+            state.view == FileView.Preview -> Triple(Glyph.Code, "元の文を見る", FileView.Source)
+            state.file?.imageUrl != null -> Triple(Glyph.Picture, "画像を見る", FileView.Preview)
+            else -> Triple(Glyph.File, "整えて見る", FileView.Preview)
+        }
+    GlyphButton(glyph, label, onClick = { onPerform(FileAction.SelectView(next)) }, glyphSize = 17.dp)
+}
+
+/** 選んだ行に使う操作 */
+@Composable
+private fun SelectionBar(
+    selection: LineRange,
+    onCopyLink: () -> Unit,
+    onCopyCode: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    Column(Modifier.background(colors.surface)) {
+        HorizontalDivider(color = colors.line)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
+        ) {
+            Text("$selection", style = OctavoTheme.type.code(13.sp), modifier = Modifier.weight(1f))
+            GlyphButton(Glyph.Link, "この行の URL をコピーする", onCopyLink, glyphSize = 17.dp)
+            GlyphButton(Glyph.Copy, "この行のコードをコピーする", onCopyCode, glyphSize = 17.dp)
+            GlyphButton(Glyph.Close, "選ぶのをやめる", onClose, glyphSize = 17.dp)
+        }
+    }
+}

@@ -33,7 +33,8 @@ class DocumentApi(
         commit: String,
     ): Document? {
         val path = listOf("repos", root.repository.owner, root.repository.name, "readme")
-        val html = optional { gitHub.text(path, mapOf("ref" to commit), GitHubClient.HTML) } ?: return null
+        val html =
+            optional { gitHub.read(path, mapOf("ref" to commit), GitHubClient.HTML).decodeToString() } ?: return null
         // 根のほか、`.github` か `docs` のフォルダーに置いてあることがある
         return read(html, root.at(DataPath.find(html)?.groupValues?.get(1) ?: "README.md"), commit)
     }

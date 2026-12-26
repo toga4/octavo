@@ -122,23 +122,16 @@ class GitHubClient(
         return readingResponse { GitHubJson.decodeFromString(deserializer, response) }
     }
 
-    /** REST API が [accept] の形式で返す文を、そのまま返す */
-    suspend fun text(
+    /** REST API が [accept] の形式で返す中身を、文字に直さずに返す */
+    suspend fun read(
         path: List<String>,
         query: Map<String, String>,
         accept: String,
-    ): String =
-        send(HttpMethod.Get, path) {
-            query.forEach { (name, value) -> parameter(name, value) }
-            headers[HttpHeaders.Accept] = accept
-        }
-
-    /** [place] のファイルの中身を、文字に直さずに返す */
-    suspend fun fileBytes(place: CodePlace): ByteArray {
+    ): ByteArray {
         val reply =
-            call(http, HttpMethod.Get, place.contentsPath) {
-                place.contentsQuery.forEach { (name, value) -> parameter(name, value) }
-                headers[HttpHeaders.Accept] = RAW
+            call(http, HttpMethod.Get, path) {
+                query.forEach { (name, value) -> parameter(name, value) }
+                headers[HttpHeaders.Accept] = accept
             }
         failUnlessSuccess(reply.status, reply.text)
         return reply.bytes

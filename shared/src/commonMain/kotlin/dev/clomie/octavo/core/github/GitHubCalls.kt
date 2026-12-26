@@ -96,17 +96,3 @@ suspend fun <T> allPages(load: suspend (page: Int) -> List<T>): List<T> {
 
 /** REST API が 1 回で返す件数の上限 */
 const val REST_PAGE_SIZE = 100
-
-/** [place] のファイルを、[accept] の形式で返す */
-suspend fun GitHubClient.file(
-    place: CodePlace,
-    accept: String = GitHubClient.RAW,
-): String = text(place.contentsPath, place.contentsQuery, accept)
-
-/** REST API でファイルを読む場所 */
-internal val CodePlace.contentsPath: List<String>
-    get() = listOf("repos", repository.owner, repository.name, "contents") + path.split('/')
-
-/** REST API で読む版。指定しなければ、既定のブランチになる */
-internal val CodePlace.contentsQuery: Map<String, String>
-    get() = listOfNotNull(revision?.let { "ref" to it }).toMap()

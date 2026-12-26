@@ -1,8 +1,12 @@
 package dev.clomie.octavo
 
+import coil3.ImageLoader
 import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.code.DocumentApi
+import dev.clomie.octavo.core.code.RefApi
+import dev.clomie.octavo.core.code.RepositoryImages
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
@@ -22,7 +26,9 @@ import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
+import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
+import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issue.OriginalApi
@@ -80,6 +86,10 @@ class AppContainer(
     val checksApi = ChecksApi(gitHub, causeApi)
     val repositoriesApi = RepositoriesApi(gitHub)
     val repositoryApi = RepositoryApi(gitHub)
+    val codeApi = CodeApi(gitHub)
+    val fileApi = FileApi(gitHub)
+    val documentApi = DocumentApi(gitHub)
+    val refApi = RefApi(gitHub)
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
@@ -112,6 +122,12 @@ class AppContainer(
 
     /** リポジトリの一覧の上に固定したもの */
     val pinnedRepositories = savedFile("pinned-repositories.json", PinnedRepositories())
+
+    init {
+        platform.useImageLoader { context ->
+            ImageLoader.Builder(context).components { add(RepositoryImages(gitHub)) }.build()
+        }
+    }
 
     private inline fun <reified T> savedFile(
         name: String,

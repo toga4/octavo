@@ -15,20 +15,18 @@ class DocumentSource(
  * 画像は、文書と同じコミットのものを見せる。ページの中の場所 (`#見出し`) へのリンクは変えない。
  */
 internal fun List<HtmlNode>.resolveLinks(source: DocumentSource): List<HtmlNode> {
-    val links = source.place.url().toSegments()
-    val images =
-        source.place
-            .copy(revision = source.commit)
-            .rawUrl
-            .toSegments()
+    val links = LinkBase(source.place) { it.url() }
+    val images = LinkBase(source.place.copy(revision = source.commit)) { it.rawUrl }
 
     fun resolve(nodes: List<HtmlNode>): List<HtmlNode> =
         nodes.map { node ->
             if (node !is HtmlNode.Element) return@map node
+            // GitHub は、リンクの無い画像を、画像そのものへのリンクで囲む
+            val linksToImage = node.find { it.tag == "img" }?.attributes?.get("src") == node.attributes["href"]
             val attributes =
                 node.attributes.mapValues { (name, value) ->
                     when (name) {
-                        "href" -> links.resolve(value)
+                        "href" -> (if (linksToImage) images else links).resolve(value)
                         "src", "srcset" -> images.resolve(value.trim())
                         else -> value
                     }
@@ -38,34 +36,40 @@ internal fun List<HtmlNode>.resolveLinks(source: DocumentSource): List<HtmlNode>
     return resolve(this)
 }
 
-private fun String.toSegments() = removePrefix(ORIGIN).split('/')
+/** 相対パスをたどり始める場所 */
+private class LinkBase(
+    place: CodePlace,
+    urlOf: (CodePlace) -> String,
+) {
+    private val root = urlOf(place.at("")).toSegments()
+    private val folder = urlOf(place).toSegments().dropLast(1)
 
-/** この URL のファイルに書いてある [link] の行き先 */
-private fun List<String>.resolve(link: String): String {
-    if (link.isEmpty() || link.startsWith("#") || link.startsWith("//") || Scheme.containsMatchIn(link)) return link
-    val path = link.substringBefore('#').substringBefore('?')
-    // `/` で始まるパスは、リポジトリの根からたどる
-    val root = subList(0, REVISION_END)
-    val segments = (if (path.startsWith("/")) root else dropLast(1)).toMutableList()
-    for (part in path.split('/')) {
-        when (part) {
-            "", "." -> {}
+    /** ファイルに書いてある [link] の行き先 */
+    fun resolve(link: String): String {
+        val isAbsolute = link.startsWith("//") || Scheme.containsMatchIn(link)
+        if (link.isEmpty() || link.startsWith("#") || isAbsolute) return link
+        val path = link.substringBefore('#').substringBefore('?')
+        // `/` で始まるパスは、リポジトリの根からたどる
+        val segments = (if (path.startsWith("/")) root else folder).toMutableList()
+        for (part in path.split('/')) {
+            when (part) {
+                "", "." -> {}
 
-            ".." -> {
-                segments.removeLastOrNull()
-            }
+                ".." -> {
+                    if (segments.size > root.size) segments.removeAt(segments.lastIndex)
+                }
 
-            else -> {
-                segments += part
+                else -> {
+                    segments += part
+                }
             }
         }
+        return ORIGIN + segments.joinToString("/") + link.substring(path.length)
     }
-    return ORIGIN + segments.joinToString("/") + link.substring(path.length)
+
+    private fun String.toSegments() = removePrefix(ORIGIN).split('/')
 }
 
 private const val ORIGIN = "https://github.com/"
-
-/** `所有者/名前/blob/版` の数。版の名前に含む `/` は、URL の中では区切りと見分けられない */
-private const val REVISION_END = 4
 
 private val Scheme = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")

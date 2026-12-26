@@ -3,8 +3,10 @@ package dev.clomie.octavo
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -94,7 +96,19 @@ sealed interface Route : NavKey {
     data class Repository(
         val ref: RepositoryRef,
         /** 初めに見せるタブ */
-        val tab: RepositoryTab = RepositoryTab.Actions,
+        val tab: RepositoryTab = RepositoryTab.Code,
+        /** コードのタブで初めに見せる場所。null なら、既定のブランチの根 */
+        val target: CodePlace? = null,
+    ) : Route
+
+    /** リポジトリの中の 1 つのファイル */
+    @Serializable
+    data class File(
+        val place: CodePlace,
+        /** 読むコミット。null なら、[place] の版が今指すコミット */
+        val commit: String? = null,
+        /** 初めに選んで見せる行 */
+        val lines: LineRange? = null,
     ) : Route
 
     @Serializable

@@ -26,6 +26,7 @@ internal fun rememberImageRequest(
  * 本文の画像の取得。画像を元の大きさで読み、[maxSize] より大きい画像だけを縮める。
  *
  * 画像のホストには、GitHub のトークンを送らない。Coil は、アプリの [dev.clomie.octavo.core.github.GitHubClient] とは別の通信を使う。
+ * リポジトリの中の画像だけは、[dev.clomie.octavo.core.code.RepositoryImages] が GitHub の API から読む。
  */
 internal fun imageRequest(
     context: PlatformContext,

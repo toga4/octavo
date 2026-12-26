@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
@@ -41,6 +42,8 @@ internal class Navigator(
             is GitHubLink.Issue -> open(Route.Issue(link.ref))
             is GitHubLink.Listing -> open(Route.Repository(link.repository, link.kind.tab))
             is GitHubLink.Release -> open(Route.Release(link.ref))
+            is GitHubLink.File -> open(Route.File(link.place, lines = link.lines))
+            is GitHubLink.Folder -> openFolder(link.place)
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
@@ -52,8 +55,20 @@ internal class Navigator(
             is RunPage.Pull -> open(page.ref)
             is RunPage.Commit -> openInPull(Route.Commit(page.pull, page.sha))
             is RunPage.Diff -> openInPull(Route.Diff(page.pull, page.position))
+            is RunPage.File -> open(Route.File(page.place, page.place.revision, page.lines))
             is RunPage.Web -> onOpenInBrowser(page.url)
         }
+
+    private fun openFolder(place: CodePlace) {
+        val isRoot = place == CodePlace(place.repository)
+        open(Route.Repository(place.repository, RepositoryTab.Code, place.takeUnless { isRoot }))
+    }
+
+    /** ファイルとして開いた場所がフォルダーだったため、ファイルの画面の代わりに、フォルダーを開く */
+    fun replaceWithFolder(place: CodePlace) {
+        back()
+        openFolder(place)
+    }
 
     /** ジョブを開く。戻ると、同じ実行の画面が出るようにする */
     private fun openJob(ref: JobRef) {
@@ -70,7 +85,7 @@ internal class Navigator(
     /** リポジトリの画面を開く。その画面から来ていたら、そこへ戻る */
     fun openRepository(
         ref: RepositoryRef,
-        tab: RepositoryTab = RepositoryTab.Actions,
+        tab: RepositoryTab,
     ) {
         val before = backStack.getOrNull(backStack.lastIndex - 1)
         if (before is Route.Repository && before.ref == ref) back() else open(Route.Repository(ref, tab))

@@ -97,12 +97,65 @@ abstract class RepositoryAppTest {
             onNodeWithText("toga4/octavo").performClick()
             waitForOne(hasContentDescription("一覧の上に固定する"))
             onNodeWithContentDescription("一覧の上に固定する").performClick()
+            onNodeWithText("Actions").performClick()
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
             onNodeWithText("長い行の見せ方を選べるようにする").performClick()
             waitForOne(hasText("lint"))
             repeat(2) { onNodeWithContentDescription("戻る").performClick() }
 
             waitForOne(hasContentDescription("上に固定している"))
+        }
+
+    /** リポジトリのリンクから木を開き、フォルダーの中のファイルを開いて、行の URL をコピーする */
+    @Test
+    fun opensFileInTree() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            path.endsWith("/readme") -> {
+                                """<div data-path="README.md"><p>自分用のアプリ</p></div>"""
+                            }
+
+                            "on Blob" in body -> {
+                                code("""{"byteSize": 9, "isTruncated": false, "text": "a()\nb()"}""")
+                            }
+
+                            "folder0" in body -> {
+                                FOLDER
+                            }
+
+                            "on Tree" in body -> {
+                                code(
+                                    """{"entries": [{"name": "src", "type": "tree", "mode": 16384}]}""",
+                                )
+                            }
+
+                            else -> {
+                                REPOSITORY
+                            }
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            setContent { App(container) }
+            container.openLink("https://github.com/toga4/octavo")
+
+            waitForOne(hasText("自分用のアプリ"))
+            onNodeWithText("src").performClick()
+            waitForOne(hasText("App.kt"))
+            onNodeWithText("App.kt").performClick()
+            waitForOne(hasText("b()"))
+            onNodeWithText("b()").performClick()
+            waitForOne(hasText("L2"))
+            onNodeWithContentDescription("この行の URL をコピーする").performClick()
+
+            assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("App.kt"))
         }
 
     @Test
@@ -301,6 +354,15 @@ abstract class RepositoryAppTest {
             """{"data": {"repository": {"name": "octavo",
               "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null},
               "viewerPermission": "ADMIN"}}}"""
+        const val FOLDER =
+            """{"data": {"repository": {"folder0": {"entries": [
+              {"name": "App.kt", "type": "blob", "mode": 33188}, {"name": "a.md", "type": "blob", "mode": 33188}]}}}}"""
+
+        /** ファイルかフォルダーを、既定のブランチで見つけた応答 */
+        fun code(content: String) =
+            """{"data": {"repository": {"defaultBranchRef": {"name": "main"},
+              "content0": $content, "commit0": {"oid": "c0ffee"}}}}"""
+
         val BRANCHES = """{"data": {"repository": {"refs": ${nodes("""{"name": "wide"}""")}}}}"""
         const val WORKFLOWS =
             """{"workflows": [{"id": 1, "name": "Release", "path": ".github/workflows/release.yaml",

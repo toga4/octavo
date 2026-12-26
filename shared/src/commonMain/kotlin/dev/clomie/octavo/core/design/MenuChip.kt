@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -27,6 +28,8 @@ fun MenuChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isChosen: Boolean = true,
+    /** 何を選ぶかを表すアイコン */
+    glyph: Glyph? = null,
 ) {
     val colors = OctavoTheme.colors
     Row(
@@ -45,11 +48,14 @@ fun MenuChip(
                 .heightIn(min = 30.dp)
                 .padding(horizontal = 10.dp),
     ) {
+        glyph?.let { GlyphIcon(it, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f) }
         Text(
             label,
             style = OctavoTheme.type.label,
             color = if (isChosen) colors.text else colors.subtle,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
         GlyphIcon(Glyph.Down, null, size = 11.dp, strokeWidth = 3f)
     }

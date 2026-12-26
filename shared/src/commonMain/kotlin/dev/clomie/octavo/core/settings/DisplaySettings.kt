@@ -13,6 +13,8 @@ data class DisplaySettings(
     val showsTalks: Boolean = true,
     /** Actions のログの、長い行の見せ方。最後に選んだものを、次に開いたログでも使う */
     val logDisplay: LineDisplay = LineDisplay.Wrap,
+    /** リポジトリのファイルの、長い行の見せ方。最後に選んだものを、次に開いたファイルでも使う */
+    val fileDisplay: LineDisplay = LineDisplay.Wrap,
     /** Actions の実行のジョブを、流れ図で見せる。最後に選んだ見せ方を、次に開いた実行でも使う */
     val showsJobGraph: Boolean = false,
 ) {

@@ -11,8 +11,12 @@ import coil3.request.Options
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.fileBytes
+import dev.clomie.octavo.core.github.optional
 import io.ktor.http.decodeURLPart
 import okio.Buffer
+import okio.ByteString.Companion.encodeUtf8
+import okio.ByteString.Companion.toByteString
 
 /**
  * リポジトリの中の画像を、GitHub の API で読む。
@@ -29,27 +33,41 @@ class RepositoryImages(
         imageLoader: ImageLoader,
     ): Fetcher? {
         val place = placeOf(data.toString()) ?: return null
-        return object : Fetcher {
-            override suspend fun fetch(): FetchResult =
-                SourceFetchResult(
-                    ImageSource(Buffer().write(gitHub.fileBytes(place)), options.fileSystem),
-                    mimeType = null,
-                    DataSource.NETWORK,
-                )
-        }
+        return Fetcher { fetch(place, options) }
+    }
+
+    /**
+     * 読めなければ null を返し、URL をそのまま読む部品に任せる。
+     *
+     * `/` を含む名前のブランチを指す URL からは、画像の場所が分からない。
+     * Git LFS に置いた画像は、API からは、置き場所を書いた文だけが返る。
+     */
+    private suspend fun fetch(
+        place: CodePlace,
+        options: Options,
+    ): FetchResult? {
+        val bytes = optional { gitHub.fileBytes(place) }?.toByteString() ?: return null
+        if (bytes.startsWith(LfsPointer)) return null
+        val source = ImageSource(Buffer().write(bytes), options.fileSystem)
+        return SourceFetchResult(source, mimeType = null, DataSource.NETWORK)
     }
 
     companion object {
+        private val LfsPointer = "version https://git-lfs.github.com/spec/".encodeUtf8()
         private val ImageUrl =
-            Regex(
-                """https://github\.com/([\w-]+)/([\w.-]+)/(?:raw/([^/?#]+)/([^?#]+)|blob/([^/?#]+)/([^?#]+)\?raw=(?:true|1))""",
-            )
+            Regex("""https://github\.com/([\w-]+)/([\w.-]+)/(?:raw/([^?#]+)|blob/([^?#]+)\?raw=(?:true|1))""")
 
         /** [url] がリポジトリの中のファイルを指していれば、その場所 */
         internal fun placeOf(url: String): CodePlace? {
-            val (owner, name, raw, rawPath, blob, blobPath) = ImageUrl.matchEntire(url)?.destructured ?: return null
-            val path = (rawPath + blobPath).decodeURLPart()
-            return CodePlace(RepositoryRef(owner, name), (raw + blob).decodeURLPart(), path)
+            val (owner, name, raw, blob) = ImageUrl.matchEntire(url)?.destructured ?: return null
+            val place = (raw + blob).decodeURLPart()
+            val path = place.substringAfter('/', "").ifEmpty { return null }
+            return CodePlace(RepositoryRef(owner, name), place.substringBefore('/'), path)
         }
     }
 }
+
+/** アプリが画像として見せるファイルかどうか */
+fun isImagePath(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in ImageExtensions
+
+private val ImageExtensions = setOf("png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "avif")

@@ -30,17 +30,22 @@ import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.rememberTabPagerState
+import dev.clomie.octavo.core.github.RepositoryRef
 
 /** リポジトリの中のタブ。できたものだけを並べる */
 enum class RepositoryTab(
     internal val label: String,
     /** GitHub の Web で同じ内容を見せる場所 */
-    internal val path: String,
+    private val path: String,
 ) {
+    Code("コード", ""),
     Issues("Issue", "issues"),
     Pulls("PR", "pulls"),
     Actions("Actions", "actions"),
     Releases("Releases", "releases"),
+    ;
+
+    internal fun urlIn(repository: RepositoryRef) = "https://github.com/$repository/$path".removeSuffix("/")
 }
 
 @Composable
@@ -77,7 +82,7 @@ fun RepositoryScreen(
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
-    initialTab: RepositoryTab = RepositoryTab.Actions,
+    initialTab: RepositoryTab = RepositoryTab.Code,
     content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
@@ -103,7 +108,7 @@ fun RepositoryScreen(
             GlyphButton(
                 Glyph.External,
                 "ブラウザで開く",
-                onClick = { onOpenInBrowser("https://github.com/${state.ref}/${tabs.selected.path}") },
+                onClick = { onOpenInBrowser(tabs.selected.urlIn(state.ref)) },
                 glyphSize = 17.dp,
             )
         }

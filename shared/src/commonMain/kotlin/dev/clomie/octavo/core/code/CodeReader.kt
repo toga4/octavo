@@ -25,21 +25,24 @@ class FoundCode<T>(
 /**
  * [place] にあるものの、[fields] の項目を読む。空のリポジトリなら null を返す。
  *
+ * [commit] があれば、その時点のものを読む。無ければ、版の名前が今指すコミットを読む。
  * ブランチの名前は `/` を含むことがあるため、`/blob/feature/x/a.kt` のような URL からは、名前とパスの境目が分からない。
  * [CodePlace.revision] を短い名前とみなし、境目を後ろへずらした場所も一緒に調べて、初めに見つかったものを返す。
  */
 suspend inline fun <reified T> GitHubClient.findCode(
     place: CodePlace,
     fields: String,
-): FoundCode<T>? = findCode(place, fields, serializer<T>())
+    commit: String? = null,
+): FoundCode<T>? = findCode(place, fields, commit, serializer<T>())
 
 @PublishedApi
 internal suspend fun <T> GitHubClient.findCode(
     place: CodePlace,
     fields: String,
+    commit: String?,
     deserializer: DeserializationStrategy<T>,
 ): FoundCode<T>? {
-    val places = place.candidates()
+    val places = if (commit == null) place.candidates() else listOf(place)
     val arguments = places.indices.joinToString("") { ", ${'$'}content$it: String!, ${'$'}commit$it: String!" }
     val objects =
         places.indices.joinToString(" ") {
@@ -54,25 +57,28 @@ internal suspend fun <T> GitHubClient.findCode(
             put("owner", place.repository.owner)
             put("repo", place.repository.name)
             places.forEachIndexed { index, candidate ->
-                val revision = candidate.revision ?: "HEAD"
+                val revision = commit ?: candidate.revision ?: "HEAD"
                 put("content$index", "$revision:${candidate.path}")
                 put("commit$index", "$revision^{commit}")
             }
         }.complete().repository
-    val branch = repository["defaultBranchRef"] ?: JsonNull
-    for ((index, candidate) in places.withIndex()) {
-        val content = repository["content$index"]?.takeIf { it != JsonNull } ?: continue
-        val commit = repository["commit$index"]?.takeIf { it != JsonNull } ?: continue
-        val name = candidate.revision ?: branch.read<BranchNode>().name
-        return FoundCode(
-            candidate.copy(revision = name),
-            commit.read<CommitNode>().oid,
-            GitHubJson.decodeFromJsonElement(deserializer, content),
-        )
-    }
-    if (branch == JsonNull) return null
+    val branch = repository.present("defaultBranchRef")
+    val found =
+        places.withIndex().firstNotNullOfOrNull { (index, candidate) ->
+            val content = repository.present("content$index")
+            val oid = repository.present("commit$index")?.read<CommitNode>()?.oid
+            if (content == null || oid == null) return@firstNotNullOfOrNull null
+            FoundCode(
+                candidate.copy(revision = candidate.revision ?: branch?.read<BranchNode>()?.name),
+                oid,
+                GitHubJson.decodeFromJsonElement(deserializer, content),
+            )
+        }
+    if (found != null || branch == null) return found
     throw GitHubException.Refused("${place.revision.orEmpty()} に ${place.path.ifEmpty { "ファイル" }} が無い")
 }
+
+private fun JsonObject.present(name: String): JsonElement? = this[name]?.takeIf { it != JsonNull }
 
 /** 版の名前とパスの境目を、後ろへずらした場所。既定のブランチを指すか、パスが無ければ、ずらさない */
 private fun CodePlace.candidates(): List<CodePlace> {
