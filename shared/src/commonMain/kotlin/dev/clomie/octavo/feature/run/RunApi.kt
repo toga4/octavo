@@ -16,8 +16,11 @@ import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
@@ -43,6 +46,8 @@ data class Run(
     /** この回が始まった時刻 */
     val startedAt: Instant,
     val jobs: List<Job>,
+    /** ワークフローのファイルを指す、`コミット:パス` の形の Git の式。無ければ null */
+    val definition: String? = null,
 ) {
     /** 最後の回が終わっていて、動かし直せる */
     val canRerun: Boolean get() = !state.isActive && attempt == lastAttempt
@@ -96,6 +101,7 @@ data class Artifact(
 
 class RunApi(
     private val gitHub: GitHubClient,
+    private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) {
     /** [attempt] 回目の実行を読む。null なら、最後の回を読む */
     suspend fun load(
@@ -120,6 +126,7 @@ class RunApi(
                 branch = run.branch,
                 startedAt = run.startedAt,
                 jobs = jobs.await(),
+                definition = run.definition,
             )
         }
 
@@ -148,6 +155,21 @@ class RunApi(
             PullState.of(node.state, node.isDraft),
             isLatest = node.headRefOid == run.sha,
         )
+    }
+
+    /** [run] のワークフローのファイルに書いた、ジョブの依存。ファイルが無いか、図にするものが無ければ null を返す */
+    suspend fun plan(run: Run): JobPlan? {
+        val definition = run.definition ?: return null
+        val text =
+            gitHub
+                .graphql<DefinitionData>(DEFINITION_QUERY) {
+                    put("owner", run.ref.repository.owner)
+                    put("repo", run.ref.repository.name)
+                    put("at", definition)
+                }.complete()
+                .repository.`object`
+                ?.text
+        return text?.let { withContext(computation) { readJobPlan(it) } }
     }
 
     /** [jobs] に付いた注意。失敗したジョブの失敗は、原因として見せるため除く */
@@ -203,6 +225,14 @@ class RunApi(
             }
         """
 
+        const val DEFINITION_QUERY = """
+            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}at: String!) {
+              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+                object(expression: ${'$'}at) { ... on Blob { text } }
+              }
+            }
+        """
+
         const val NOTICES_QUERY = """
             query(${'$'}ids: [ID!]!) {
               nodes(ids: ${'$'}ids) {
@@ -252,6 +282,22 @@ private class PullNode(
     val isDraft: Boolean,
     val headRefName: String,
     val headRefOid: String,
+)
+
+@Serializable
+private class DefinitionData(
+    val repository: DefinitionRepository,
+)
+
+@Serializable
+private class DefinitionRepository(
+    val `object`: DefinitionNode? = null,
+)
+
+@Serializable
+private class DefinitionNode(
+    /** 文字のファイルでなければ null */
+    val text: String? = null,
 )
 
 @Serializable

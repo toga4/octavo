@@ -56,7 +56,7 @@ class FailureFinder(
         changedPaths: SharedRead<List<String>>,
     ): Cause? =
         try {
-            api.cause(ref, check, changedPaths::get)
+            api.cause(ref.repository, check, changedPaths::get)
         } catch (_: GitHubException) {
             null
         }

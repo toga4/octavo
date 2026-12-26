@@ -2,7 +2,7 @@ package dev.clomie.octavo.core.settings
 
 import kotlinx.serialization.Serializable
 
-/** コードの見せ方の設定 */
+/** 画面の見せ方の設定 */
 @Serializable
 data class DisplaySettings(
     /** 差分を開いたときの、長い行の見せ方 */
@@ -13,6 +13,8 @@ data class DisplaySettings(
     val showsTalks: Boolean = true,
     /** Actions のログの、長い行の見せ方。最後に選んだものを、次に開いたログでも使う */
     val logDisplay: LineDisplay = LineDisplay.Wrap,
+    /** Actions の実行のジョブを、流れ図で見せる。最後に選んだ見せ方を、次に開いた実行でも使う */
+    val showsJobGraph: Boolean = false,
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 

@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.optional
@@ -77,10 +78,10 @@ class ChecksApi(
 
     /** 失敗した [check] の原因。[changedPaths] で、PR の差分の中の場所と結び付ける */
     suspend fun cause(
-        ref: PullRequestRef,
+        repository: RepositoryRef,
         check: Check,
         changedPaths: suspend () -> Collection<String>,
-    ): Cause? = causes.find(ref.repository, check, changedPaths)
+    ): Cause? = causes.find(repository, check, changedPaths)
 
     private companion object {
         const val CHECKS_QUERY = """

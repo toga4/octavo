@@ -9,11 +9,19 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.checks.CausePlace
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -26,6 +34,7 @@ import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.core.time.rememberNow
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** 実行の画面から移る先 */
 sealed interface RunPage {
@@ -89,6 +98,9 @@ fun RunScreen(
 ) {
     val run = state.run
     val now by rememberNow(clock, isTicking = run?.state?.isActive == true)
+    // 計画と実行は、読み直すまで変わらない。1 秒ごとの時刻の更新では、図を作り直さない
+    val graph = remember(run, state.plan) { run?.let { state.plan?.toGraph(it) } }
+    val openLog = { job: Job -> onOpen(RunPage.JobLog(job.ref)) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         RunHeader(state, onPerform, onBack, onOpen)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
@@ -96,14 +108,14 @@ fun RunScreen(
             if (run != null) {
                 LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "heading") { RunHeading(run, state.pull, now, onOpen) }
-                    items(run.jobs, key = { "job:${it.ref.id}" }) { job ->
-                        val waits =
-                            state.gates
-                                .takeIf { job.state == RunState.Waiting }
-                                ?.singleOrNull()
-                                ?.environment
-                        JobItem(run, job, now, onOpen = { onOpen(RunPage.JobLog(job.ref)) }, waitsFor = waits) {
-                            if (job.state == RunState.Failed) FailureDetail(state, job, onPerform, onOpen)
+                    if (graph != null) {
+                        item(key = "jobs") { JobsHeading(graph, run, state.showsGraph, now, openLog, onPerform) }
+                    }
+                    if (graph != null && state.showsGraph) {
+                        item(key = "graph") { JobGraphItem(graph, now, openLog) }
+                    } else {
+                        items(run.jobs, key = { "job:${it.ref.id}" }) {
+                            ListedJob(state, run, it, now, onPerform, onOpen)
                         }
                     }
                     if (state.notices.isNotEmpty()) {
@@ -136,6 +148,62 @@ fun RunScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             HandBar(state.handoff, optional = Handoff.Part.Notes, onHand = { onCopy(it.toMessage()) })
         }
+    }
+}
+
+/** 一覧のジョブ 1 つ。失敗したジョブには、原因を続ける */
+@Composable
+private fun ListedJob(
+    state: RunUiState,
+    run: Run,
+    job: Job,
+    now: Instant,
+    onPerform: (RunAction) -> Unit,
+    onOpen: (RunPage) -> Unit,
+) {
+    val waits =
+        state.gates
+            .takeIf { job.state == RunState.Waiting }
+            ?.singleOrNull()
+            ?.environment
+    JobItem(run, job, now, onOpen = { onOpen(RunPage.JobLog(job.ref)) }, waitsFor = waits) {
+        if (job.state == RunState.Failed) FailureDetail(state, job, onPerform, onOpen)
+    }
+}
+
+/** ジョブの数と、一覧と流れ図を切り替えるボタン */
+@Composable
+private fun JobsHeading(
+    graph: JobGraph,
+    run: Run,
+    showsGraph: Boolean,
+    now: Instant,
+    onOpen: (Job) -> Unit,
+    onPerform: (RunAction) -> Unit,
+) {
+    val tint = OctavoTheme.colors.subtle
+    var isFullScreen by rememberSaveable { mutableStateOf(false) }
+    // 図には、GitHub がまだ作っていないジョブも並ぶ
+    ListHeading("ジョブ", if (showsGraph) graph.boxes.sumOf { it.rows.size } else run.jobs.size) {
+        if (showsGraph) {
+            GlyphButton(Glyph.Expand, "全画面で見る", { isFullScreen = true }, size = 36.dp, glyphSize = 16.dp, tint = tint)
+        }
+        val (glyph, description) = if (showsGraph) Glyph.Bullets to "一覧で見る" else Glyph.Flow to "流れ図で見る"
+        GlyphButton(
+            glyph,
+            description,
+            { onPerform(RunAction.ShowGraph(!showsGraph)) },
+            size = 36.dp,
+            glyphSize = 16.dp,
+            tint = tint,
+        )
+    }
+    if (isFullScreen) {
+        val open = { job: Job ->
+            isFullScreen = false
+            onOpen(job)
+        }
+        JobGraphDialog(graph, now, open, onClose = { isFullScreen = false })
     }
 }
 

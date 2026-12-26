@@ -48,7 +48,7 @@ class ChecksViewModel(
     private val causes =
         CauseReader(
             tasks,
-            read = { api.cause(ref, it, changedPaths::get) },
+            read = { api.cause(ref.repository, it, changedPaths::get) },
             onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
         )
     private var isReadingDurations = false

@@ -302,7 +302,10 @@ class ChecksApiTest {
                     logAnswer = { log },
                 )
 
-            val cause = api.cause(ChecksPull, check(job("x", "FAILURE", jobId = 11))) { api.changedPaths(ChecksPull) }
+            val cause =
+                api.cause(ChecksPull.repository, check(job("x", "FAILURE", jobId = 11))) {
+                    api.changedPaths(ChecksPull)
+                }
 
             assertEquals(listOf("error: boom at B.kt:3"), cause?.lines)
             assertNull(cause?.place)
@@ -382,7 +385,7 @@ class ChecksApiTest {
             val api = api(checksResponse(), logAnswer = { log })
 
             val cause =
-                api.cause(ChecksPull, check(job("lint", "FAILURE", jobId = 11))) {
+                api.cause(ChecksPull.repository, check(job("lint", "FAILURE", jobId = 11))) {
                     throw GitHubException.Refused("rate limited")
                 }
 
@@ -415,7 +418,7 @@ class ChecksApiTest {
 
     private suspend fun cause(node: String): Cause? {
         val api = api(checksResponse(), logAnswer = { log })
-        return api.cause(ChecksPull, check(node)) {
+        return api.cause(ChecksPull.repository, check(node)) {
             changedCalls++
             changed
         }

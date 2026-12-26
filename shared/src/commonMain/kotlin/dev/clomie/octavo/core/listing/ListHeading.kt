@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,8 @@ fun ListHeading(
     label: String,
     count: Int,
     modifier: Modifier = Modifier,
+    /** 右の端に置くボタン */
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = OctavoTheme.colors
     Column(modifier) {
@@ -33,10 +36,11 @@ fun ListHeading(
                     .fillMaxWidth()
                     .background(colors.surface)
                     .heightIn(min = 32.dp)
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 12.dp, end = 4.dp),
         ) {
             Text(label, style = OctavoTheme.type.label)
-            Text("$count", style = OctavoTheme.type.body, color = colors.subtle)
+            Text("$count", Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
+            actions()
         }
         HorizontalDivider(color = colors.line)
     }

@@ -96,8 +96,8 @@ internal fun RunEntry(
                     container.runApi,
                     container.actionsApi,
                     container.downloader,
-                    container.causeApi,
                     container.checksApi,
+                    container.displaySettings,
                     route.attempt,
                 )
             },

@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.FullScreenDialog
 import dev.clomie.octavo.core.design.OctavoTheme
 
 /** Mermaid の図。押すと全画面で拡大する。描けなければ、元の文を見せる */
