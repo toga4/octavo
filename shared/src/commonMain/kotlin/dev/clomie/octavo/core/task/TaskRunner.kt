@@ -19,6 +19,16 @@ data class Progress(
 )
 
 /**
+ * 進み具合が [before] から [after] に変わったときの、送り終えた変更の数。
+ *
+ * 続けて変わる途中の状態は画面に届かないことがあるため、別の ViewModel が読み直すきっかけを、数で残す。
+ */
+fun Int.countChange(
+    before: Progress,
+    after: Progress,
+): Int = if (before.isChanging && !after.isChanging) this + 1 else this
+
+/**
  * GitHub や端末のファイルとのやり取りを実行し、進み具合を [onProgress] に渡す。
  *
  * 読み込みと変更は 1 つずつ実行する。変更より前に始めた読み込みの結果で、変更した後の状態を上書きしない。

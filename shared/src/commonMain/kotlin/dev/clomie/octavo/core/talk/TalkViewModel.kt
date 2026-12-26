@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
+import dev.clomie.octavo.core.task.countChange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -145,11 +146,8 @@ data class TalkUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
 ) {
-    /** 続けて変わる途中の状態は画面に届かないことがあるため、変更が終わったことを、数でも残す */
-    internal fun show(progress: Progress): TalkUiState {
-        val isFinished = this.progress.isChanging && !progress.isChanging
-        return copy(progress = progress, changeCount = if (isFinished) changeCount + 1 else changeCount)
-    }
+    internal fun show(progress: Progress) =
+        copy(progress = progress, changeCount = changeCount.countChange(this.progress, progress))
 
     internal fun show(loaded: TalkList): TalkUiState {
         val found = loaded.talks.mapNotNull { talk -> talk.place?.let { talk.id to it.position } }.toMap()

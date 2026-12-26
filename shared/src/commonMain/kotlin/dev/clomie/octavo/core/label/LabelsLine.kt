@@ -90,8 +90,13 @@ fun LabelChips(
     maxLines = 1,
     modifier = modifier,
 ) {
-    labels.forEach { LabelChip(it, OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp) }
+    labels.forEach { SmallLabelChip(it) }
 }
+
+/** 小さいラベル。一覧の行と、文の間に並べるときに使う */
+@Composable
+fun SmallLabelChip(label: Label) =
+    LabelChip(label, OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp)
 
 /** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */
 @Composable

@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
+import dev.clomie.octavo.core.task.countChange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +42,7 @@ class PullViewModel(
     private val mutableState = MutableStateFlow(PullUiState(ref))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { pull -> mutableState.update { it.show(pull) } }
@@ -151,10 +152,15 @@ data class PullUiState(
     val reviewerChoices: Choices<Candidate> = Choices(),
     val labelChoices: Choices<Label> = Choices(),
     val progress: Progress = Progress(),
+    /** 送り終えた変更の数。増えたらタイムラインを読み直す */
+    val changeCount: Int = 0,
 ) {
     val error: String? get() = progress.error ?: pull?.error
 
     internal val isCheckingMerge: Boolean get() = pull?.merge?.isChecking == true
+
+    internal fun show(progress: Progress) =
+        copy(progress = progress, changeCount = changeCount.countChange(this.progress, progress))
 
     internal fun show(pull: Pull) = copy(pull = pull, merging = merging.follow(this.pull, pull))
 }

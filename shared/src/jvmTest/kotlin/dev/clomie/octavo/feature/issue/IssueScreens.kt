@@ -17,6 +17,9 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineSamples
+import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -62,6 +65,15 @@ class IssueScreens {
             issue.copy(assignees = emptyList(), labels = emptyList(), parent = null, pulls = emptyList()),
         )
 
+    /** 出来事の間にコメントを挟む */
+    @Test
+    fun timeline() =
+        render(
+            "issue-timeline",
+            issue.copy(parent = null, pulls = emptyList(), subIssues = emptyList()),
+            timeline = TimelineUiState(TimelineSamples.inIssue),
+        )
+
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
     @Test
     fun plain() =
@@ -86,6 +98,7 @@ class IssueScreens {
         name: String,
         issue: Issue,
         darkTheme: Boolean = true,
+        timeline: TimelineUiState = TimelineUiState(emptyList()),
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
@@ -96,6 +109,8 @@ class IssueScreens {
                     labelChoices = Choices(labels, isSearching = false),
                     originalChoices = Choices(originals, isSearching = false),
                 ),
+            timeline = timeline,
+            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
             onRefresh = {},
             onPerform = {},
             onBack = {},

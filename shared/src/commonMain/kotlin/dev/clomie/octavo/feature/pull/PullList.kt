@@ -30,19 +30,24 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.CommentsHeader
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkItem
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.isTargetOf
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.core.timeline.rowsWith
+import dev.clomie.octavo.core.timeline.timelineItems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
 
-/** 見せる会話の範囲 */
-internal enum class TalkRange { All, Unresolved }
+/** 本文の下に見せるもの。[All] は、会話のほかに、コミットなどの出来事も含む */
+internal enum class TalkRange { All, Comments, Unresolved }
 
-/** 概要の画面の、見ている位置と、見せる会話の範囲 */
+/** 概要の画面の、見ている位置と、本文の下に見せるもの */
 @Stable
 internal class PullListState(
     val lazy: LazyListState,
@@ -62,8 +67,8 @@ internal class PullListState(
         scope.launch { lazy.animateScrollToItem(0) }
     }
 
-    fun showAllTalks() {
-        range = TalkRange.All
+    fun showComments() {
+        range = TalkRange.Comments
         scope.launch { showTalks() }
     }
 
@@ -88,12 +93,28 @@ internal fun rememberPullListState(): PullListState {
     return remember(lazy, range, scope) { PullListState(lazy, range, scope) }
 }
 
+/**
+ * 新しい文を送るときに呼ぶ関数を返す。文が加わると、いちばん上に来た会話を見せる。
+ *
+ * 「すべて」の会話は、返信しても元の所に残るため、送らない。
+ */
+@Composable
+internal fun PullListState.rememberSending(
+    talks: TalkUiState,
+    writing: Writing,
+): () -> Unit {
+    val onArrive = rememberArrival(talks.talks.orEmpty().sumOf { it.posts.size }) { showTalks() }
+    return { if (range != TalkRange.All || writing.to == Recipient.Whole) onArrive() }
+}
+
 /** 題名から本文まで ([top]) の下に、会話を続けて並べる */
 @Composable
 internal fun PullList(
     list: PullListState,
     pull: Pull?,
     talks: TalkUiState,
+    timeline: TimelineUiState,
+    timelineActions: TimelineActions,
     writing: Writing,
     onOpenDiff: (DiffPosition) -> Unit,
     onPerform: (TalkAction) -> Unit,
@@ -102,7 +123,13 @@ internal fun PullList(
     top: @Composable (Pull) -> Unit,
 ) {
     val shown = talks.of(list.range).orEmpty()
-    val target = shown.indexOfFirst { it.isTargetOf(writing.to) }
+    // 返信のたびにコミットとの前後が変わらないように、会話は、書き始めた日時の所に置く
+    val rows =
+        remember(timeline, talks.talks) {
+            timeline.rowsWith(talks.talks.orEmpty(), idOf = { it.id }, startOf = { it.posts.first().createdAt })
+        }
+    val isTarget = { talk: Talk -> talk.isTargetOf(writing.to) }
+    val target = if (list.range == TalkRange.All) rows.indexOf(isTarget) else shown.indexOfFirst(isTarget)
     KeepItemVisible(list.lazy, if (target < 0) target else PullListState.HEADER + 1 + target)
     LazyColumn(state = list.lazy, contentPadding = PaddingValues(bottom = 12.dp), modifier = Modifier.fillMaxSize()) {
         if (pull == null) return@LazyColumn
@@ -110,7 +137,7 @@ internal fun PullList(
         stickyHeader(key = "talks", contentType = "talks") {
             CommentsHeader(onWrite = { writing.start(Recipient.Whole) }) { TalkTabs(talks, list) }
         }
-        items(shown, key = { it.id }, contentType = { "talk" }) { talk ->
+        val item: @Composable (Talk) -> Unit = { talk ->
             Column {
                 TalkItem(
                     talk,
@@ -124,12 +151,18 @@ internal fun PullList(
                 HorizontalDivider(color = OctavoTheme.colors.line)
             }
         }
+        if (list.range == TalkRange.All) {
+            timelineItems(rows, pull.ref, now, timelineActions, item)
+        } else {
+            items(shown, key = { it.id }, contentType = { "talk" }) { item(it) }
+        }
     }
 }
 
 private fun TalkUiState.of(range: TalkRange): List<Talk>? =
     when (range) {
-        TalkRange.All -> talks
+        TalkRange.All -> null
+        TalkRange.Comments -> talks
         TalkRange.Unresolved -> unresolved
     }
 
@@ -149,7 +182,8 @@ private fun TalkTabs(
     TabStrip(
         tabs =
             listOf(
-                TabItem(TalkRange.All, "すべて", talks.talks?.size, Glyph.Talk, colors.subtle),
+                TabItem(TalkRange.All, "すべて", count = null),
+                TabItem(TalkRange.Comments, "コメント", talks.talks?.size, Glyph.Talk, colors.subtle),
                 TabItem(TalkRange.Unresolved, "未解決", unresolved, Glyph.Talk, tint),
             ),
         selected = list.range,

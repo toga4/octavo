@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
+import dev.clomie.octavo.core.task.countChange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,7 +41,7 @@ class IssueViewModel(
     private val mutableState = MutableStateFlow(IssueUiState(ref))
     val state: StateFlow<IssueUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
 
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { issue -> mutableState.update { it.copy(issue = issue) } }
@@ -182,8 +183,13 @@ data class IssueUiState(
     val labelChoices: Choices<Label> = Choices(),
     /** Duplicate にするときに選ぶ、元の Issue の候補 */
     val originalChoices: Choices<RelatedIssue> = Choices(),
+    /** 送り終えた変更の数。増えたらタイムラインを読み直す */
+    val changeCount: Int = 0,
 ) {
     val error: String? get() = progress.error ?: issue?.error
+
+    internal fun show(progress: Progress) =
+        copy(progress = progress, changeCount = changeCount.countChange(this.progress, progress))
 
     internal fun tasksOf(target: EditableBody): List<MarkdownTask>? =
         issue

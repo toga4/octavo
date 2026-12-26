@@ -28,9 +28,15 @@ import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.timeline.Activity
+import dev.clomie.octavo.core.timeline.ActivityKind
+import dev.clomie.octavo.core.timeline.Change
+import dev.clomie.octavo.core.timeline.TimelineActions
+import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
@@ -63,6 +69,32 @@ class IssueScreenTest {
     private var state by mutableStateOf(IssueUiState(issue.ref, issue))
     private val performed = mutableListOf<IssueAction>()
     private val opened = mutableListOf<ItemRef>()
+    private var timeline by mutableStateOf(TimelineUiState(emptyList()))
+
+    /** 出来事の間に、コメントを日時の順に挟む */
+    @Test
+    fun showsTimeline() =
+        runComposeUiTest {
+            state = IssueUiState(issue.ref, issue.copy(subIssues = emptyList(), comments = listOf(post(1))))
+            showIssue()
+            timeline =
+                TimelineUiState(
+                    listOf(ActivityKind.Locked to -1, ActivityKind.Unlocked to 1).map { (kind, hours) ->
+                        val at = Instant.parse("2026-01-01T00:00:00Z") + hours.hours
+                        Activity("$kind", at, actor = null, listOf(Change(kind)))
+                    },
+                )
+
+            val tops =
+                listOf(ActivityKind.Unlocked.text, "本文 1", ActivityKind.Locked.text).map {
+                    onNodeWithText(it).fetchSemanticsNode().positionInRoot.y
+                }
+            assertEquals(tops.sorted(), tops)
+
+            onNodeWithText("コメント 1").performClick()
+            onNodeWithText("本文 1").assertIsDisplayed()
+            onNodeWithText(ActivityKind.Locked.text).assertDoesNotExist()
+        }
 
     /** 新しいコメントは上に並ぶ。途中まで送っていても、送った後に先頭を見せる */
     @Test
@@ -152,6 +184,9 @@ class IssueScreenTest {
             OctavoTheme {
                 IssueScreen(
                     state = state,
+                    timeline = timeline,
+                    timelineActions =
+                        TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},

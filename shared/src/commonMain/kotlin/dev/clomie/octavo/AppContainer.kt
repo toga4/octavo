@@ -28,6 +28,7 @@ import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
+import dev.clomie.octavo.core.timeline.TimelineApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.file.BlameApi
@@ -88,6 +89,7 @@ class AppContainer(
     val recheckApi = RecheckApi(gitHub)
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)
+    val timelineApi = TimelineApi(gitHub)
     val issuesApi = IssuesApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
