@@ -75,6 +75,7 @@ internal fun ReleaseEntry(
                 ReleaseViewModel(route.ref, container.releaseApi, container.releaseChangesApi, container.downloader)
             },
         onBack = navigator::back,
+        onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Releases) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
@@ -113,7 +114,10 @@ internal fun JobEntry(
     navigator: Navigator,
 ) {
     JobRoute(
-        viewModel = viewModel { JobViewModel(route.ref, container.jobApi, container.actionsApi) },
+        viewModel =
+            viewModel {
+                JobViewModel(route.ref, container.jobApi, container.actionsApi, container.displaySettings)
+            },
         onBack = navigator::back,
         onOpenRun = navigator::openRunOfJob,
         onOpenInBrowser = container.platform::openInBrowser,

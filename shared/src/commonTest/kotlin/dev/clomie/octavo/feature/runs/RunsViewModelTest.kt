@@ -116,6 +116,7 @@ class RunsViewModelTest : ViewModelTest() {
             assertFalse(viewModel.state.value.isLoading)
         }
 
+    /** 止めたワークフローは、使えるものの後ろに並べる */
     @Test
     fun findsWorkflows() =
         runTest {
@@ -124,7 +125,7 @@ class RunsViewModelTest : ViewModelTest() {
             viewModel.perform(RunsAction.FindWorkflows(""))
             advanceUntilIdle()
             assertEquals(
-                listOf("CI" to true, "Nightly" to false),
+                listOf("CI" to true, "Audit" to false, "Nightly" to false),
                 viewModel.state.value.workflows.items
                     .map { it.name to it.isActive },
             )
@@ -241,7 +242,8 @@ class RunsViewModelTest : ViewModelTest() {
     private companion object {
         const val HANA = """{"__typename": "User", "id": "u1", "login": "hana-k", "name": "Hana", "avatarUrl": null}"""
         const val WORKFLOWS =
-            """{"total_count": 2, "workflows": [{"id": 7, "name": "CI", "path": ".github/workflows/ci.yaml", "state": "active"},
+            """{"total_count": 3, "workflows": [{"id": 9, "name": "Audit", "path": ".github/workflows/audit.yaml", "state": "disabled_inactivity"},
+            {"id": 7, "name": "CI", "path": ".github/workflows/ci.yaml", "state": "active"},
             {"id": 8, "name": "Nightly", "path": ".github/workflows/nightly.yaml", "state": "disabled_manually"}]}"""
     }
 }

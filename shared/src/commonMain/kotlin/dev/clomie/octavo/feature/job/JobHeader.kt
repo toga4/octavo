@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SearchField
@@ -81,6 +82,7 @@ internal fun JobHeader(
             }
         }
         if (state.log is LogState.Found) {
+            LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
             GlyphButton(Glyph.Search, "ログの中を探す", onClick = { onPerform(JobAction.Search("")) })
         }
         if (page?.canRerun == true && !state.progress.isChanging) {

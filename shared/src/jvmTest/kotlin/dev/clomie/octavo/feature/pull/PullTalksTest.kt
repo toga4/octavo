@@ -327,6 +327,7 @@ class PullTalksTest {
                         if (it == TalkAction.DraftCleared) state = state.copy(sentTo = null)
                     },
                     onBack = {},
+                    onOpenRepository = {},
                     onOpenDiff = { opened += it },
                     onOpenReview = {},
                     onOpenChecks = {},

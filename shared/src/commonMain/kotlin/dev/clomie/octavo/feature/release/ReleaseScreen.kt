@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.release
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.listing.ListHeading
@@ -42,6 +43,7 @@ import kotlin.time.Instant
 fun ReleaseRoute(
     viewModel: ReleaseViewModel,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -61,6 +63,7 @@ fun ReleaseRoute(
             viewModel.refresh(byUser = true)
         },
         onBack,
+        onOpenRepository,
         onOpenInBrowser,
         actions,
         modifier,
@@ -74,6 +77,7 @@ fun ReleaseScreen(
     onPerform: (ReleaseAction) -> Unit,
     onRefresh: () -> Unit,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -83,14 +87,7 @@ fun ReleaseScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-            Text(
-                "${state.ref.repository}",
-                Modifier.weight(1f),
-                style = OctavoTheme.type.body,
-                color = OctavoTheme.colors.subtle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(Modifier.weight(1f)) { RepositoryName(state.ref.repository, onOpenRepository) }
             GlyphButton(
                 Glyph.External,
                 "ブラウザで開く",

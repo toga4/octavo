@@ -1,35 +1,64 @@
 package dev.clomie.octavo.core.design
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.RepositoryRef
 
-/** PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・ブラウザで開くボタン。直せなければ [onEdit] は null */
+/**
+ * PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・ブラウザで開くボタン。
+ *
+ * リポジトリの名前を押すと、その画面を開く。題名と本文を直せなければ [onEdit] は null。
+ */
 @Composable
 fun TitleBar(
     ref: ItemRef,
     onBack: () -> Unit,
     onEdit: (() -> Unit)?,
+    onOpenRepository: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
-        Text(
-            "${ref.owner}/${ref.repo} #${ref.number}",
-            style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
-            color = OctavoTheme.colors.subtle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            RepositoryName(ref.repository, onOpenRepository, Modifier.weight(1f, fill = false))
+            Text(" #${ref.number}", style = PlaceStyle, color = OctavoTheme.colors.subtle, maxLines = 1)
+        }
         if (onEdit != null) GlyphButton(Glyph.Edit, "題名と本文を編集", onEdit, glyphSize = 16.dp)
         GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(ref.url) }, glyphSize = 17.dp)
     }
 }
+
+/** 画面の上に出す、リポジトリの名前。押すと、その画面を開く */
+@Composable
+fun RepositoryName(
+    ref: RepositoryRef,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Text(
+    "$ref",
+    style = PlaceStyle,
+    color = OctavoTheme.colors.subtle,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier =
+        modifier
+            .clickable(onClickLabel = "リポジトリを開く", role = Role.Button, onClick = onOpen)
+            .heightIn(min = 40.dp)
+            .wrapContentHeight(),
+)
+
+private val PlaceStyle: TextStyle
+    @Composable get() = OctavoTheme.type.body.copy(fontSize = 12.5.sp)

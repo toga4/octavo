@@ -57,6 +57,7 @@ import kotlin.time.Instant
 fun IssueRoute(
     viewModel: IssueViewModel,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
@@ -77,6 +78,7 @@ fun IssueRoute(
         },
         onPerform = viewModel::perform,
         onBack = onBack,
+        onOpenRepository = onOpenRepository,
         onOpen = onOpen,
         onOpenInBrowser = onOpenInBrowser,
         actions = actions,
@@ -90,6 +92,7 @@ fun IssueScreen(
     onRefresh: () -> Unit,
     onPerform: (IssueAction) -> Unit,
     onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
@@ -112,7 +115,8 @@ fun IssueScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         if (showsIssue) {
-            TitleBar(state.ref, onBack, issue?.body?.editableBody?.let { { onEdit(it) } }, onOpenInBrowser)
+            val edit = issue?.body?.editableBody?.let { { onEdit(it) } }
+            TitleBar(state.ref, onBack, edit, onOpenRepository, onOpenInBrowser)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {

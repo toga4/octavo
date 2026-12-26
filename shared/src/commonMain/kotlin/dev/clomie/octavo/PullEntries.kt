@@ -34,6 +34,7 @@ internal fun PullEntry(
             },
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
+        onOpenRepository = { navigator.openRepository(route.ref.repository) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },

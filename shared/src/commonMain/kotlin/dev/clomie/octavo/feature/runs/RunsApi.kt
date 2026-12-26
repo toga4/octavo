@@ -70,6 +70,8 @@ class RunsApi(
                     mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
                 ).workflows
         }.map { Workflow(it.id, it.name, it.path.substringAfterLast('/'), isActive = it.state == "active") }
+            // 止めたワークフローを選ぶことは少ない
+            .sortedByDescending { it.isActive }
 
     /** 名前が [word] に合うブランチ */
     suspend fun branches(
