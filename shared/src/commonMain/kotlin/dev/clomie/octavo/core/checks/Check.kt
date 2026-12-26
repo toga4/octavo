@@ -61,14 +61,14 @@ sealed interface CheckSource {
     data object Status : CheckSource
 }
 
-/** PR と、その最新のコミットのチェック */
-data class PullChecks(
-    /** 自分が作った PR か */
+/** [ChecksSubject] のチェック */
+data class SubjectChecks(
+    /** 自分が作った PR か。コミットでは false */
     val isMine: Boolean,
     val checks: Checks,
 )
 
-/** PR の最新のコミットのチェックを、結果ごとに分けたもの。数え方は [CheckResults] に従う */
+/** 1 つのコミットのチェックを、結果ごとに分けたもの。数え方は [CheckResults] に従う */
 data class Checks(
     val sha: String?,
     val failed: List<Check>,

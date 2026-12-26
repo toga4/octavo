@@ -825,6 +825,14 @@
    "h": 915,
    "title": "囲みの種類を選ぶ",
    "is_interactive": true
+  },
+  "CiCommit.dc.html": {
+   "x": 12300,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "Checks (コミット)",
+   "is_interactive": true
   }
  },
  "order": [
@@ -909,6 +917,7 @@
   "File.dc.html",
   "FileDocument.dc.html",
   "Commit.dc.html",
+  "CiCommit.dc.html",
   "Profile.dc.html",
   "ProfileOwn.dc.html",
   "ProfileOrganization.dc.html",

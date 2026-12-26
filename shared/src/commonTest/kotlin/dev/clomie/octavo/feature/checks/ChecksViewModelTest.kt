@@ -6,8 +6,12 @@ import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.ChecksPull
+import dev.clomie.octavo.core.checks.ChecksSubject
+import dev.clomie.octavo.core.checks.CommitSubject
+import dev.clomie.octavo.core.checks.PullSubject
 import dev.clomie.octavo.core.checks.appCheck
 import dev.clomie.octavo.core.checks.checksResponse
+import dev.clomie.octavo.core.checks.commitChecksResponse
 import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
@@ -111,6 +115,32 @@ class ChecksViewModelTest : ViewModelTest() {
                 viewModel.state.value.causes.values
                     .map { ((it as CauseState.Found).cause.place)?.position }
             assertEquals(setOf<DiffPosition?>(DiffPosition("ui/diff/DiffLine.kt", line = 26), null), places.toSet())
+        }
+
+    /** PR に含まれないコミットでも、原因をそのコミットの差分の行と結び付ける */
+    @Test
+    fun readsCauseOfCommit() =
+        runTest {
+            checks = commitChecksResponse(job("lint", "FAILURE", jobId = 11))
+            writeNotes("a.kt")
+            val viewModel = viewModel(CommitSubject)
+            viewModel.refresh(byUser = false)
+            val lint =
+                viewModel.state
+                    .first { it.checks != null }
+                    .checks!!
+                    .failed
+                    .single()
+
+            viewModel.perform(ChecksAction.Show(lint))
+            viewModel.perform(ChecksAction.Select(lint.id))
+            val state = viewModel.state.first { it.causes[lint.id] is CauseState.Found }
+
+            val cause = (state.causes.getValue(lint.id) as CauseState.Found).cause
+            assertEquals(DiffPosition("ui/diff/DiffLine.kt", line = 26), cause.place?.position)
+            // PR に書いたコメントは、混ぜない
+            assertEquals(emptyList(), state.handoff.notes)
+            assertEquals(listOf("lint"), state.handoff.failures.map { it.name })
         }
 
     @Test
@@ -356,7 +386,7 @@ class ChecksViewModelTest : ViewModelTest() {
         }
     }
 
-    private suspend fun viewModel(): ChecksViewModel {
+    private suspend fun viewModel(subject: ChecksSubject = PullSubject): ChecksViewModel {
         val gitHub =
             fakeRestGitHub { request, body ->
                 val kind = kindOf(request, body)
@@ -365,7 +395,7 @@ class ChecksViewModelTest : ViewModelTest() {
                 answer(kind)
             }.first
         val api = ChecksApi(gitHub, CauseApi(gitHub, testDispatcher()))
-        return ChecksViewModel(ChecksPull, api, ActionsApi(gitHub), notes)
+        return ChecksViewModel(subject, api, ActionsApi(gitHub), notes)
     }
 
     /** 要求の種類。`requests` に残して、読み込みの回数を数える */
@@ -390,6 +420,7 @@ class ChecksViewModelTest : ViewModelTest() {
             kind == "graphql:base" -> respond(BASE_CHECKS)
             kind == "graphql:checks" -> respond(queuedChecks.removeFirstOrNull() ?: checks)
             kind.endsWith("/annotations") -> respond(annotationsOf(kind))
+            kind.endsWith("/commits/7be20d1") -> respond("""{"files": [{"filename": "ui/diff/DiffLine.kt"}]}""")
             kind.endsWith("/logs") -> status(HttpStatusCode.Gone, "expired")
             else -> error("想定しない要求: $kind")
         }

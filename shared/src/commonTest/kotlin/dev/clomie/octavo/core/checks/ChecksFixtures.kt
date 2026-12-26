@@ -4,6 +4,21 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.nodes
 
 internal val ChecksPull = PullRequestRef("toga4", "octavo", 42)
+internal val PullSubject = ChecksSubject.Pull(ChecksPull)
+internal val CommitSubject = ChecksSubject.Commit(ChecksPull.repository, "7be20d1")
+
+/** 1 つのコミットのチェックを読む問い合わせへの応答 */
+internal fun commitChecksResponse(
+    vararg checks: String,
+    next: String? = null,
+) = """{"data": {"repository": {"object": {"oid": "7be20d1", "id": "commit-1",
+    "statusCheckRollup": {"contexts": ${nodes(*checks, next = next)}}}}}}"""
+
+/** 1 つ目の親のチェックを読む問い合わせへの応答 */
+internal fun parentChecksResponse(vararg checks: String): String {
+    val parent = """{"statusCheckRollup": {"contexts": ${nodes(*checks)}}}"""
+    return """{"data": {"repository": {"object": {"parents": ${nodes(parent)}}}}}"""
+}
 
 /** 最新のコミットのチェックを返す、CI の結果の画面の問い合わせへの応答 */
 internal fun checksResponse(

@@ -48,6 +48,7 @@ class CommitScreenTest {
 
             onNodeWithText("長い行の見せ方を選べるようにする").performClick()
             onNodeWithText("差分の行の高さをそろえる").performClick()
+            onNodeWithText("lint").performClick()
             onNodeWithText("/octavo").performClick()
             onNodeWithText("7be20d1").performClick()
 
@@ -55,6 +56,7 @@ class CommitScreenTest {
                 listOf(
                     CommitPage.Pull(DiffSamples.ref),
                     CommitPage.Commit("93f5a81d0e6b47be20d1"),
+                    CommitPage.Checks,
                     CommitPage.Repository,
                 ),
                 pages,

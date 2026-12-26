@@ -17,11 +17,12 @@ import kotlinx.coroutines.supervisorScope
  * コメントと一緒にコピーするために使う。読めなくてもコメントはコピーできるため、GitHub の失敗は見せず、失敗したチェックは無いものとする。
  */
 class FailureFinder(
-    private val ref: PullRequestRef,
+    ref: PullRequestRef,
     private val api: ChecksApi,
     private val scope: CoroutineScope,
     private val onFound: (List<FailedCheck>) -> Unit,
 ) {
+    private val subject = ChecksSubject.Pull(ref)
     private var finding: Job? = null
 
     /** 前に始めた、まだ終わっていない読み込みはやめる */
@@ -40,9 +41,9 @@ class FailureFinder(
     }
 
     private suspend fun read(): List<FailedCheck> {
-        val failed = api.load(ref).checks.failed
+        val failed = api.load(subject).checks.failed
         return supervisorScope {
-            val changedPaths = SharedRead(this) { api.changedPaths(ref) }
+            val changedPaths = SharedRead(this) { api.changedPaths(subject) }
             failed
                 .mapIndexed { index, check ->
                     async { check.toFailedCheck(if (index < MAX_CAUSES) causeOf(check, changedPaths) else null) }
@@ -56,7 +57,7 @@ class FailureFinder(
         changedPaths: SharedRead<List<String>>,
     ): Cause? =
         try {
-            api.cause(ref.repository, check, changedPaths::get)
+            api.cause(subject.repository, check, changedPaths::get)
         } catch (_: GitHubException) {
             null
         }

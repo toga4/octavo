@@ -74,6 +74,9 @@ fun CommitRoute(
 sealed interface CommitPage {
     data object Repository : CommitPage
 
+    /** 見ているコミットの、CI の結果 */
+    data object Checks : CommitPage
+
     data class Pull(
         val ref: PullRequestRef,
     ) : CommitPage
@@ -265,7 +268,8 @@ private fun CommitFacts(
                     commit.checks.isPassed -> colors.added
                     else -> colors.subtle
                 }
-            ChecksLine(commit.checks, tint, failure = colors.removed)
+            val onOpenChecks = { onOpen(CommitPage.Checks) }
+            ChecksLine(commit.checks, tint, failure = colors.removed, Modifier.clickable(onClick = onOpenChecks))
         }
         pulls.forEach { pull ->
             FactRow(

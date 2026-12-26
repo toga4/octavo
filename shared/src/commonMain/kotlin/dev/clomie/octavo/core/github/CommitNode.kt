@@ -106,13 +106,22 @@ private fun nextChecksQuery(fields: String) =
 @Serializable
 class CheckedCommitNode(
     val id: String,
+    /** 問い合わせに `oid` を足したときの、コミットの SHA */
+    val oid: String? = null,
     private val statusCheckRollup: CommitNode.Rollup? = null,
 ) {
-    /** すべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む */
-    suspend fun allChecks(gitHub: GitHubClient): List<CheckNode> =
+    /**
+     * すべてのチェック。1 ページに収まらなければ、[gitHub] から続きも読む。
+     *
+     * 最初のページを読んだ問い合わせの項目に合わせて、続きの [fields] を渡す。
+     */
+    suspend fun allChecks(
+        gitHub: GitHubClient,
+        fields: String = CheckNode.FIELDS,
+    ): List<CheckNode> =
         contexts.all { after ->
             gitHub
-                .graphql<CheckedCommitData>(CHECKED_COMMIT_QUERY) {
+                .graphql<CheckedCommitData>(nextCommitChecksQuery(fields)) {
                     put("id", id)
                     put("after", after)
                 }.complete()
@@ -127,6 +136,10 @@ class CheckedCommitNode(
     companion object {
         const val FIELDS =
             "id statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } } }"
+
+        /** CI の結果の画面用 */
+        const val DETAIL_FIELDS =
+            "id statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} } } }"
     }
 }
 
@@ -135,13 +148,14 @@ private class CheckedCommitData(
     val node: CheckedCommitNode,
 )
 
-private const val CHECKED_COMMIT_QUERY = """
+private fun nextCommitChecksQuery(fields: String) =
+    """
     query(${'$'}id: ID!, ${'$'}after: String!) {
       node(id: ${'$'}id) {
         ... on Commit {
           id
           statusCheckRollup {
-            contexts(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } }
+            contexts(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $fields } }
           }
         }
       }

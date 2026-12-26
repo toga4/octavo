@@ -8,7 +8,6 @@ import dev.clomie.octavo.feature.diff.CommitRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.diff.NoteTools
-import dev.clomie.octavo.feature.repository.RepositoryTab
 
 /** PR のコミットの一覧から開く、1 つのコミットの画面 */
 @Composable
@@ -29,7 +28,7 @@ internal fun CommitEntry(
     route: Route.RepositoryCommit,
     container: AppContainer,
     navigator: Navigator,
-) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), target = null, container, navigator)
+) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), route.target, container, navigator)
 
 @Composable
 private fun CommitEntry(
@@ -38,14 +37,16 @@ private fun CommitEntry(
     container: AppContainer,
     navigator: Navigator,
 ) {
+    val repository = subject.repository
     CommitRoute(
         viewModel = diffViewModel(subject, target, container),
         onBack = navigator::back,
         onOpen = { page ->
             when (page) {
-                CommitPage.Repository -> navigator.openRepository(subject.repository, RepositoryTab.Code)
+                CommitPage.Repository -> navigator.openOrReturn(Route.Repository(repository))
+                CommitPage.Checks -> navigator.openOrReturn(Route.CommitChecks(repository, subject.sha))
                 is CommitPage.Pull -> navigator.open(page.ref)
-                is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(subject.repository, page.sha))
+                is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(repository, page.sha))
             }
         },
         onOpenInBrowser = container.platform::openInBrowser,

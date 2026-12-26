@@ -17,6 +17,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.jobsResponse
 import dev.clomie.octavo.core.actions.runResponse
+import dev.clomie.octavo.core.checks.commitChecksResponse
+import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.release.ASSETS
 import dev.clomie.octavo.core.release.releaseNode
 import dev.clomie.octavo.core.release.releaseResponse
@@ -320,6 +322,54 @@ abstract class RepositoryAppTest {
             onNodeWithContentDescription("ブラウザで開く").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/commit/abc1234"), platform.opened)
+        }
+
+    /** コミットの Checks の行から、失敗の原因を見て、差分のその行へ移る */
+    @Test
+    fun opensChecksOfCommit() =
+        runComposeUiTest {
+            val patch = """@@ -25,2 +25,3 @@\n val a = 1\n+val hanging = 2\n val b = 3"""
+            val file =
+                """{"filename": "ui/DiffLine.kt", "status": "modified", "additions": 1, "deletions": 0, "patch": "$patch"}"""
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val path = request.url.encodedPath
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            path.endsWith("/commits/abc1234") -> {
+                                commitFilesResponse("abc1234", "行の色を切り出す", file)
+                            }
+
+                            path.endsWith("/annotations") -> {
+                                """[{"path": "ui/DiffLine.kt", "start_line": 26, "annotation_level": "failure",
+                                    "message": "長すぎる"}]"""
+                            }
+
+                            "messageBodyHTML" in body -> {
+                                commitResponse(message = "色を決める所を分ける。")
+                            }
+
+                            "oid id statusCheckRollup" in body -> {
+                                commitChecksResponse(job("lint", "FAILURE", jobId = 11))
+                            }
+
+                            else -> {
+                                """{"data": {"repository": {"object": null}}}"""
+                            }
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/commit/abc1234")
+            waitForOne(hasText("色を決める所を分ける。"))
+
+            onNodeWithText("lint").performScrollTo().performClick()
+            waitForOne(hasText("長すぎる"))
+            onNodeWithText("DiffLine.kt:26").performClick()
+
+            waitForOne(hasText("val hanging = 2"))
         }
 
     @Test

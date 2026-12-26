@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -69,7 +70,7 @@ fun ChecksRoute(
         onOpenLog = { check ->
             val source = check.source
             if (source is CheckSource.ActionsJob) {
-                onOpenJob(source.refIn(state.ref.repository))
+                onOpenJob(source.refIn(state.subject.repository))
             } else {
                 check.url?.let(onOpenInBrowser)
             }
@@ -138,7 +139,7 @@ private fun Header(
         Text("Checks", style = OctavoTheme.type.heading)
         Text(
             listOfNotNull(
-                "#${state.ref.number}",
+                (state.subject as? ChecksSubject.Pull)?.let { "#${it.ref.number}" },
                 checks?.sha?.takeWhole(SHA_LENGTH),
                 startedAt?.let { (now - it).toAgoText() },
             ).joinToString(" · "),

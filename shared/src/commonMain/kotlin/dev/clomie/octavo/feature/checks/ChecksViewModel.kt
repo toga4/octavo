@@ -9,9 +9,9 @@ import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.github.CheckNode
-import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.notes.Note
@@ -32,23 +32,23 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 class ChecksViewModel(
-    private val ref: PullRequestRef,
+    private val subject: ChecksSubject,
     private val api: ChecksApi,
     private val actionsApi: ActionsApi,
     private val notes: JsonFile<Notes>,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(ChecksUiState(ref))
+    private val mutableState = MutableStateFlow(ChecksUiState(subject))
     val state: StateFlow<ChecksUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
-    /** PR が変更したファイル。複数の原因が同じ答えを使う */
-    private val changedPaths = SharedRead(viewModelScope) { api.changedPaths(ref) }
+    /** 変更したファイル。複数の原因が同じ答えを使う */
+    private val changedPaths = SharedRead(viewModelScope) { api.changedPaths(subject) }
     private val causes =
         CauseReader(
             tasks,
-            read = { api.cause(ref.repository, it, changedPaths::get) },
+            read = { api.cause(subject.repository, it, changedPaths::get) },
             onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
         )
     private var isReadingDurations = false
@@ -56,8 +56,10 @@ class ChecksViewModel(
     override val isChangingItself: Boolean get() = state.value.run { hasRunning && progress.error == null }
 
     init {
-        viewModelScope.launch {
-            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(ref)) } }
+        if (subject is ChecksSubject.Pull) {
+            viewModelScope.launch {
+                notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(subject.ref)) } }
+            }
         }
     }
 
@@ -93,7 +95,7 @@ class ChecksViewModel(
     }
 
     private suspend fun reload() {
-        val (isMine, checks) = api.load(ref)
+        val (isMine, checks) = api.load(subject)
         val failed = checks.failed.map { it.id }
         mutableState.update {
             it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(failed.toSet()))
@@ -101,12 +103,12 @@ class ChecksViewModel(
         if (checks.running.isNotEmpty()) readDurations()
     }
 
-    /** 実行中のチェックの進み具合を見積もるために、ベースブランチのチェックの所要時間を 1 回だけ読む */
+    /** 実行中のチェックの進み具合を見積もるために、前に動いたときの所要時間を 1 回だけ読む */
     private fun readDurations() {
         if (isReadingDurations) return
         isReadingDurations = true
         tasks.readAlongside(onFailure = {}) {
-            val durations = api.previousDurations(ref)
+            val durations = api.previousDurations(subject)
             mutableState.update { it.copy(previousDurations = durations) }
         }
     }
@@ -114,7 +116,7 @@ class ChecksViewModel(
     private fun rerun(check: Check) {
         val job = check.source as? CheckSource.ActionsJob ?: return
         tasks.change {
-            actionsApi.rerunJob(job.refIn(ref.repository))
+            actionsApi.rerunJob(job.refIn(subject.repository))
             reloadUntil({ state.value.hasRunning }, ::reload)
         }
     }
@@ -126,7 +128,7 @@ class ChecksViewModel(
                 .orEmpty()
         if (runs.isEmpty()) return
         tasks.change {
-            runs.forEach { actionsApi.rerunFailedJobs(RunRef(ref.repository, it)) }
+            runs.forEach { actionsApi.rerunFailedJobs(RunRef(subject.repository, it)) }
             reloadUntil({ state.value.hasRunning }, ::reload)
         }
     }
@@ -164,18 +166,18 @@ sealed interface ChecksAction {
 }
 
 data class ChecksUiState(
-    val ref: PullRequestRef,
+    val subject: ChecksSubject,
     val checks: Checks? = null,
     /** 失敗したチェックの [Check.id] ごとの原因 */
     val causes: Map<String, CauseState> = emptyMap(),
-    /** ベースブランチのチェックにかかった時間 */
+    /** 前に動いたときに、チェックごとにかかった時間 */
     val previousDurations: Map<Pair<String?, String>, Duration> = emptyMap(),
     /** コピーすると印を付けた、失敗したチェックの [Check.id] */
     val selected: Set<String> = emptySet(),
     val progress: Progress = Progress(),
     /** 自分が作った PR か。ほかの人の PR のコメントは、レビューで送る */
     val isMine: Boolean = false,
-    /** この PR に書いた、自分のコメント */
+    /** PR に書いた、自分のコメント */
     val notes: List<Note> = emptyList(),
     /** この画面でコピーしたコメントの [Note.id] */
     val handedNotes: Set<Int> = emptySet(),
@@ -185,7 +187,7 @@ data class ChecksUiState(
     /**
      * 実行中の [check] が前に成功したときにかかった時間。分からなければ null。
      *
-     * 同じコミットでやり直す前の結果と、ベースブランチの結果のどちらも、成功したものだけを使う。
+     * 同じコミットでやり直す前の結果と、ベースブランチか親のコミットの結果のどちらも、成功したものだけを使う。
      * 途中で失敗した結果の所要時間は、短すぎるため。
      */
     fun previousDurationOf(check: Check): Duration? =
