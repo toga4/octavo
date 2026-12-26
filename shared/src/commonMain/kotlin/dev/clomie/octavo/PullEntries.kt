@@ -35,7 +35,6 @@ internal fun PullEntry(
                     container.pullApi,
                     container.reviewerApi,
                     container.labelApi,
-                    container.notes,
                 )
             },
         talkViewModel = talkViewModel(route.ref, container),
@@ -43,7 +42,6 @@ internal fun PullEntry(
             viewModel { TimelineViewModel(route.ref, container.timelineApi, container.displaySettings) },
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
         onOpenItem = navigator::open,

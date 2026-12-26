@@ -73,9 +73,9 @@ class PullSwipeTest {
             onNodeWithText("概要").assertIsSelected()
 
             flickLeft()
-            onTab(PullTab.Activity).assertIsSelected()
-            flickLeft()
             onTab(PullTab.Diff).assertIsSelected()
+            flickHeadingLeft()
+            onTab(PullTab.Activity).assertIsSelected()
 
             goBack()
             assertEquals(1, closedCount)
@@ -90,9 +90,9 @@ class PullSwipeTest {
             waitForIdle()
             onTab(PullTab.Diff).assertIsSelected()
 
-            flickRight()
+            flickHeadingLeft()
             onTab(PullTab.Activity).assertIsSelected()
-            flickLeft()
+            flickRight()
             onTab(PullTab.Diff).assertIsSelected()
 
             goBack()
@@ -194,7 +194,7 @@ class PullSwipeTest {
             onNode(isVerticalList()).performScrollToIndex(TalkSamples.inDiff.size)
             onNodeWithText("コメントを書く").performClick()
             onField().performTextInput("直しました")
-            onAllNodes(hasText("返信")).onFirst().performTouchInput { slide(center, -100f) }
+            onAllNodes(hasText("返信")).onFirst().performTouchInput { slide(center, 100f) }
             waitForIdle()
             onTab(PullTab.Diff).assertIsSelected()
             onField().assertIsDisplayed()
@@ -264,6 +264,12 @@ class PullSwipeTest {
 
     /** 行番号の列から、右へ払う。コードを送った量によらず、タブが動く */
     private fun ComposeUiTest.flickRight() = flick(Offset(10f, BODY_Y), 100f)
+
+    /** ファイルの見出しから、左へ払う。コードの上からでは、コードを送る */
+    private fun ComposeUiTest.flickHeadingLeft() {
+        onAllNodes(hasText("DiffLine.kt", substring = true)).onFirst().performTouchInput { slide(center, -100f) }
+        waitForIdle()
+    }
 
     private fun ComposeUiTest.flickLeft() = flick(Offset(400f, BODY_Y), -100f)
 

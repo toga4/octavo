@@ -103,7 +103,7 @@ private val MergeLook.description: String?
 /**
  * マージのボタン。できないときも押せて、押すと理由を見せる。
  *
- * ルールを bypass できるときは、左に鍵を出す。自分の PR では、[modifier] の幅いっぱいに広げる。ほかの人の PR では、レビューのボタンに場所を譲るため、アイコンだけにする。
+ * ルールを bypass できるときは、左に鍵を出す。
  */
 @Composable
 internal fun MergeButton(
@@ -130,30 +130,21 @@ internal fun MergeButton(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
-                    .then(if (pull.isMine) Modifier.weight(1f) else Modifier)
+                    .weight(1f)
                     .clickable(enabled = enabled, role = Role.Button) { onPerform(MergeAction.Press) }
                     .semantics(mergeDescendants = true) {
                         contentDescription = "マージ"
                         look.description?.let { stateDescription = it }
                     }.heightIn(min = 42.dp)
                     .padding(
-                        start =
-                            if (status.canBypass) {
-                                4.dp
-                            } else if (pull.isMine) {
-                                15.dp
-                            } else {
-                                13.dp
-                            },
-                        end = if (pull.isMine) 17.dp else 13.dp,
+                        start = if (status.canBypass) 4.dp else 15.dp,
+                        end = 17.dp,
                     ).alpha(if (look == MergeLook.Blocked) 0.6f else 1f),
         ) {
             val content = look.content(colors)
             val glyph = if (look == MergeLook.Reserved) Glyph.Clock else Glyph.Merge
             GlyphIcon(glyph, null, size = 17.dp, tint = content, strokeWidth = 2.2f)
-            if (pull.isMine) {
-                Text("マージ", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)
-            }
+            Text("マージ", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)
         }
     }
 }

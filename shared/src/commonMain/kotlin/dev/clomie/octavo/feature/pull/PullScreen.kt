@@ -53,7 +53,6 @@ fun PullRoute(
     timelineViewModel: TimelineViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
-    onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
@@ -106,7 +105,6 @@ fun PullRoute(
         onPerformTalk = talkViewModel::perform,
         onBack = onBack,
         onOpenRepository = onOpenRepository,
-        onOpenReview = onOpenReview,
         onOpenChecks = onOpenChecks,
         onOpenRecheck = onOpenRecheck,
         onOpenInBrowser = onOpenInBrowser,
@@ -122,7 +120,7 @@ fun PullRoute(
     )
 }
 
-/** PR の見出しと、概要・アクティビティ・差分のタブ。差分のタブの中身は [diff] で描く */
+/** PR の見出しと、概要・差分・アクティビティのタブ。差分のタブの中身は [diff] で描く */
 @Composable
 fun PullScreen(
     state: PullUiState,
@@ -134,7 +132,6 @@ fun PullScreen(
     onPerformTalk: (TalkAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
-    onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -163,7 +160,7 @@ fun PullScreen(
                 PullError(state, talks, onRefresh)
             } else {
                 val progress = listOf(state.progress, talks.progress, timeline.progress)
-                PullRefreshBox(view.tabs.selected, progress, onRefresh, Modifier.weight(1f)) {
+                PullRefreshBox(view.tabs.target, progress, onRefresh, Modifier.weight(1f)) {
                     PullHeader(
                         header,
                         state,
@@ -191,7 +188,6 @@ fun PullScreen(
                             onRefresh,
                             onPerform,
                             onPerformTalk,
-                            onOpenReview,
                             onOpenChecks,
                             onOpenInBrowser,
                             actions,
@@ -233,7 +229,6 @@ private fun PullPages(
     onRefresh: () -> Unit,
     onPerform: (PullAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
-    onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
@@ -251,7 +246,6 @@ private fun PullPages(
                         state,
                         isWriting = writing.to != null,
                         onPerform,
-                        onOpenReview,
                         onOpenChecks,
                         onOpenTalk = {
                             activity.show(TalkFilter.Unresolved)

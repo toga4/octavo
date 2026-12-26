@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPagerState
@@ -50,7 +51,8 @@ internal fun PullHeader(
     content: @Composable () -> Unit,
 ) {
     val pull = state.pull
-    val tab = tabs.selected
+    // 離れたタブへ移る間に、通り過ぎるタブのボタンを見せない
+    val tab = tabs.target
     CollapsingHeader(
         header,
         bar = {
@@ -70,19 +72,8 @@ internal fun PullHeader(
         tabs = {
             Column {
                 val colors = OctavoTheme.colors
-                val left = unresolved?.takeIf { it > 0 }
                 TabStrip(
-                    listOf(
-                        TabItem(PullTab.Overview, PullTab.Overview.label, count = null),
-                        TabItem(
-                            PullTab.Activity,
-                            PullTab.Activity.label,
-                            left,
-                            Glyph.Talk.takeIf { left != null },
-                            colors.removed,
-                        ),
-                        TabItem(PullTab.Diff, PullTab.Diff.label, pull?.changedFiles),
-                    ),
+                    PullTab.entries.map { it.toItem(unresolved, pull?.changedFiles, colors) },
                     state = tabs,
                     modifier = Modifier.padding(horizontal = 14.dp),
                 )
@@ -93,6 +84,26 @@ internal fun PullHeader(
         content = content,
     )
 }
+
+private fun PullTab.toItem(
+    unresolved: Int?,
+    changedFiles: Int?,
+    colors: OctavoColors,
+): TabItem<PullTab> =
+    when (this) {
+        PullTab.Overview -> {
+            TabItem(this, label, count = null)
+        }
+
+        PullTab.Diff -> {
+            TabItem(this, label, changedFiles)
+        }
+
+        PullTab.Activity -> {
+            val left = unresolved?.takeIf { it > 0 }
+            TabItem(this, label, left, Glyph.Talk.takeIf { left != null }, colors.removed)
+        }
+    }
 
 @Composable
 private fun Heading(

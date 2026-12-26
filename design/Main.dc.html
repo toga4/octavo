@@ -202,7 +202,7 @@ function segs(t) {
 // PR のコミット。新しい順に並べる
 const COMMITS = [['行の色とタップの処理を切り出す', 'hana-k', '7be20d1', '+24 −9', '3 時間'], ['長い行の見せ方を設定で選べるようにする', 'toga4', 'c93f5a8', '+822 −76', '5 時間'], ["Merge branch 'main' into line-display", 'toga4', '5d1e0aa', '', '6 時間'], ['DiffLine の引数を LineDisplay に置き換える', 'toga4', '1d0e6b4', '+20 −3', '1 日']];
 // 見出しの下のタブ。left は、未解決の会話の数
-const tabsOf = (now, left, files, to) => ['概要', 'アクティビティ', '差分'].map((label, i) => ({ label, left: i === 1 && left > 0, n: ['', left || '', files][i], c: i === 1 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
+const tabsOf = (now, left, files, to) => ['概要', '差分', 'アクティビティ'].map((label, i) => ({ label, left: i === 2 && left > 0, n: ['', files, left || ''][i], c: i === 2 ? 'var(--dlt)' : 'var(--sub)', on: now === i, tx: now === i ? 'var(--tx)' : 'var(--sub)', bar: now === i ? 'var(--tx)' : 'transparent', ...to(i) }));
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
@@ -274,7 +274,7 @@ class Component extends DCLogic {
     return {
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 5.5h11V17h-1M15.5 17H11l-4 3.5V17H4V5.5M3 3l18 18' },
       choosing: this.props.commits === 'open', commits: COMMITS.map(([title, by, sha, change, time]) => ({ title, by, sha, change, time, ...AV[by] })),
-      tabs: tabsOf(2, left, pr.total, (i) => ({ href: [pr.overview, pr.activity, '#'][i] })),
+      tabs: tabsOf(1, left, pr.total, (i) => ({ href: [pr.overview, '#', pr.activity][i] })),
       files, pr: { ...pr, av: AV[pr.by] }, stale: st.stale ?? this.props.stale === 'yes', renew: () => set({ stale: false }), themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
       wrapLabel: wrap ? '折返し' : '横送り',

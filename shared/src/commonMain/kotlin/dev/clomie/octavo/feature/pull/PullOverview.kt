@@ -27,7 +27,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
-import dev.clomie.octavo.core.notes.ReviewButton
 import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlinx.coroutines.launch
 
@@ -38,15 +37,27 @@ internal fun PullOverview(
     /** 会話への入力欄を開いている。ボタンを隠して、場所を譲る */
     isWriting: Boolean,
     onPerform: (PullAction) -> Unit,
-    onOpenReview: (commit: String) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
 ) = Column(Modifier.fillMaxSize()) {
     val pull = state.pull ?: return@Column
-    Description(pull, state, onPerform, onOpenChecks, onOpenTalk, onOpenInBrowser, actions, Modifier.weight(1f))
-    if (!isWriting) PullButtons(pull, state, onOpenReview, onPerform)
+    // 下に置くものが無ければ、本文の終わりを、端末のナビゲーションバーの上まで送れるようにする
+    val bottom =
+        if (isWriting || pull.hasButtons) WindowInsets() else WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+    Description(
+        pull,
+        state,
+        bottom,
+        onPerform,
+        onOpenChecks,
+        onOpenTalk,
+        onOpenInBrowser,
+        actions,
+        Modifier.weight(1f),
+    )
+    if (!isWriting && pull.hasButtons) PullButtons(pull, state, onPerform)
 }
 
 /** 本文まで。マージできない理由は、その上に重ねる */
@@ -54,6 +65,8 @@ internal fun PullOverview(
 private fun Description(
     pull: Pull,
     state: PullUiState,
+    /** 終わりに空ける余白 */
+    bottom: WindowInsets,
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
@@ -64,7 +77,13 @@ private fun Description(
     val scroll = rememberScrollState()
     // 理由の吹き出しの影が、下のボタンを暗くしないように切る
     Box(modifier.fillMaxSize().clipToBounds()) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = 6.dp, bottom = 12.dp)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .windowInsetsPadding(bottom)
+                .padding(top = 6.dp, bottom = 12.dp),
+        ) {
             PullFacts(pull, state, onPerform, onOpenChecks)
             Column(Modifier.padding(horizontal = 14.dp)) {
                 MarkdownView(
@@ -94,21 +113,19 @@ private fun Description(
     }
 }
 
-/** 概要の下のボタンか、マージを確かめる表示。できることが無ければ、何も置かない */
+/** 概要の下のボタンか、マージを確かめる表示 */
 @Composable
 private fun PullButtons(
     pull: Pull,
     state: PullUiState,
-    onOpenReview: (commit: String) -> Unit,
     onPerform: (PullAction) -> Unit,
 ) {
-    if (pull.nextChange == null && pull.merge == null && pull.isMine) return
     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
         HorizontalDivider(color = OctavoTheme.colors.line)
         if (state.merging.step == Merging.Step.Confirming) {
             MergeConfirmation(pull, state.merging, state.progress.isChanging, onPerform)
         } else {
-            Buttons(pull, state, onOpenReview, onPerform)
+            Buttons(pull, state, onPerform)
         }
     }
 }
@@ -122,12 +139,14 @@ private val Pull.nextChange: PullChange?
             PullState.Open, PullState.Merged -> null
         }.takeIf { canUpdate }
 
-/** 自分の PR ではマージのボタンを、ほかの人の PR ではレビューのボタンを、残りの幅いっぱいに広げる */
+/** 下に置くボタンがある */
+private val Pull.hasButtons: Boolean get() = nextChange != null || merge != null
+
+/** マージのボタンを、残りの幅いっぱいに広げる。無ければ、状態を変えるボタンを広げる */
 @Composable
 private fun Buttons(
     pull: Pull,
     state: PullUiState,
-    onOpenReview: (commit: String) -> Unit,
     onPerform: (PullAction) -> Unit,
 ) {
     val isChanging = state.progress.isChanging
@@ -138,12 +157,11 @@ private fun Buttons(
         pull.nextChange?.let { next ->
             OutlinedPillButton(
                 onClick = { onPerform(PullAction.ChangeState(next)) },
-                modifier = if (pull.isMine && pull.merge == null) Modifier.weight(1f) else Modifier,
+                modifier = if (pull.merge == null) Modifier.weight(1f) else Modifier,
                 enabled = !isChanging,
             ) {
-                // ほかの人の PR では、レビューのボタンに場所を譲る
-                GlyphIcon(next.glyph, if (pull.isMine) null else next.label, strokeWidth = 2.2f)
-                if (pull.isMine) Text(next.label)
+                GlyphIcon(next.glyph, null, strokeWidth = 2.2f)
+                Text(next.label)
             }
         }
         pull.merge?.let {
@@ -153,11 +171,8 @@ private fun Buttons(
                 state.merging,
                 enabled = !isChanging,
                 onPerform,
-                if (pull.isMine) Modifier.weight(1f) else Modifier,
+                Modifier.weight(1f),
             )
-        }
-        if (!pull.isMine) {
-            ReviewButton(state.noteCount, onClick = { onOpenReview(pull.headCommit) }, Modifier.weight(1f))
         }
     }
 }

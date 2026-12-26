@@ -28,7 +28,7 @@ import dev.clomie.octavo.feature.pull.PullTab
 import dev.clomie.octavo.feature.pull.PullUiState
 import dev.clomie.octavo.feature.pull.PullView
 
-/** PR の見出しと、アクティビティと差分のタブ、差分から開くパネルを合わせた画面。[diff] が 1 つのコミットの差分なら、その画面を見せる */
+/** PR の見出しと、差分とアクティビティのタブ、差分から開くパネルを合わせた画面。[diff] が 1 つのコミットの差分なら、その画面を見せる */
 @Composable
 internal fun PullDiffStage(
     diff: DiffUiState,
@@ -52,7 +52,6 @@ internal fun PullDiffStage(
         onPerformTalk = onPerformTalk,
         onBack = onBack,
         onOpenRepository = {},
-        onOpenReview = {},
         onOpenChecks = {},
         onOpenRecheck = {},
         onOpenInBrowser = {},

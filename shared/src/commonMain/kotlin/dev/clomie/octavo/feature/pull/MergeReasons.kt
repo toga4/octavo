@@ -125,14 +125,7 @@ internal fun BoxScope.MergeReasons(
 ) {
     val status = pull.merge ?: return
     val onClose = { onPerform(MergeAction.Leave) }
-    // マージのボタンを指す。自分の PR では、ボタンが画面の幅いっぱいに広がる
-    val tail =
-        when {
-            pull.isMine -> null
-            status.canBypass -> 55.dp
-            else -> 23.dp
-        }
-    Balloon("マージできない理由", tail, onClose, modifier) {
+    Balloon("マージできない理由", onClose, modifier) {
         status.blockers.forEach { blocker ->
             val reason = blocker.toReason(pull)
             ReasonRow(

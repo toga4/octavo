@@ -11,12 +11,9 @@ import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
-import dev.clomie.octavo.core.notes.Notes
-import dev.clomie.octavo.core.notes.unhanded
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -33,11 +30,10 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
 class PullViewModel(
-    private val ref: PullRequestRef,
+    ref: PullRequestRef,
     private val api: PullApi,
     private val reviewerApi: ReviewerApi,
     private val labelApi: LabelApi,
-    private val notes: JsonFile<Notes>,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullUiState(ref))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
@@ -60,11 +56,6 @@ class PullViewModel(
         }
 
     init {
-        viewModelScope.launch {
-            notes.state.collect { saved ->
-                mutableState.update { it.copy(noteCount = saved.of(ref).unhanded().size) }
-            }
-        }
         viewModelScope.launch {
             state.map { it.isCheckingMerge }.distinctUntilChanged().collectLatest { if (it) refreshUntilChecked() }
         }
@@ -146,8 +137,6 @@ class PullViewModel(
 data class PullUiState(
     val ref: PullRequestRef,
     val pull: Pull? = null,
-    /** この PR に書いて、まだコピーしていないコメントの数 */
-    val noteCount: Int = 0,
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),
     val labelChoices: Choices<Label> = Choices(),

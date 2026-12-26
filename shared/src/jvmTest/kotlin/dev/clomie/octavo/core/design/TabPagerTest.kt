@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
@@ -76,6 +77,43 @@ class TabPagerTest {
             onNodeWithText("タブ a").assertIsNotSelected()
             onNodeWithText("本文 c").assertExists()
             assertEquals(2, state.pager.currentPage)
+        }
+
+    /** 通り過ぎるだけのタブを組み立てると、その中身の読み込みが始まる */
+    @Test
+    fun skipsTabsOnTheWay() =
+        runComposeUiTest {
+            val composed = mutableSetOf<String>()
+            setContent {
+                state = rememberTabPagerState(listOf("a", "b", "c"), initial = "a")
+                OctavoTheme {
+                    TabPager(state, Modifier.testTag("pager").size(412.dp, 300.dp)) {
+                        SideEffect { composed += it }
+                        Text("本文 $it")
+                    }
+                }
+            }
+
+            runOnIdle { state.select("c") }
+            waitForIdle()
+            assertEquals(setOf("a", "c"), composed)
+
+            // 移った後は、間のタブも、これまでどおりに見られる
+            onNodeWithTag("pager").performTouchInput { swipeRight() }
+            waitForIdle()
+            onNodeWithText("本文 b").assertExists()
+
+            // 移っている途中で、通り過ぎるはずだったタブを選び直しても見られる
+            runOnIdle { state.select("a") }
+            waitForIdle()
+            mainClock.autoAdvance = false
+            runOnIdle { state.select("c") }
+            mainClock.advanceTimeBy(100)
+            runOnIdle { state.select("b") }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertEquals("b", state.settled)
+            onNodeWithText("本文 b").assertExists()
         }
 
     /** 画面を作り直すときと同じく、保存した値を渡して、組み立て直す */

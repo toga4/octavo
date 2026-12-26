@@ -11,10 +11,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -51,11 +53,36 @@ class TabPagerState<T> internal constructor(
     /** [TabPager] が画面にある */
     internal var isShown = false
 
+    /** 離れたタブを選んで移る間に、通り過ぎるだけのページ */
+    private var passed by mutableStateOf(IntRange.EMPTY)
+
     fun select(tab: T) {
         val page = tabs.indexOf(tab)
-        // 本文を隠している間は、動かすページが無く、動きが始まらない
-        if (isShown) scope.launch { pager.animateScrollToPage(page) } else pager.requestScrollToPage(page)
+        if (isShown) {
+            scope.launch { moveTo(page) }
+        } else {
+            // 動かすページが無く、動きが始まらない
+            pager.requestScrollToPage(page)
+        }
     }
+
+    private suspend fun moveTo(page: Int) {
+        val between = minOf(pager.currentPage, page) + 1..<maxOf(pager.currentPage, page)
+        passed = between
+        try {
+            pager.animateScrollToPage(page)
+        } finally {
+            // 動いている間に別のタブを選んだら、その動きが決めた範囲を残す
+            if (passed === between) passed = IntRange.EMPTY
+        }
+    }
+
+    /**
+     * [page] の中身を組み立てる。
+     *
+     * Pager は、隣のタブも先に組み立てることがある。見る前に、読み込みや「戻る」の受け取りを始めないようにする。
+     */
+    internal fun composes(page: Int): Boolean = abs(position - page) < 1f && page !in passed
 }
 
 /** 画面を作り直しても、選んだタブを復元する */
@@ -70,7 +97,7 @@ fun <T> rememberTabPagerState(
     return remember(tabs, pager, pages, scope) { TabPagerState(tabs, pager, pages, scope) }
 }
 
-/** タブごとの本文を、左右のスライドで切り替える。見えているタブだけを組み立てる */
+/** タブごとの本文を、左右のスライドで切り替える。見えているタブだけを組み立て、離れたタブへ移る間に通り過ぎるタブは組み立てない */
 @Composable
 fun <T> TabPager(
     state: TabPagerState<T>,
@@ -93,9 +120,8 @@ fun <T> TabPager(
         pageNestedScrollConnection =
             remember(state.pager, fling, default) { SidewaysHandoff(state.pager, fling, default) },
     ) { page ->
-        // Pager は、隣のタブも先に組み立てることがある。見る前に、読み込みや「戻る」の受け取りを始めないようにする
-        val isVisible by remember(state, page) { derivedStateOf { abs(state.position - page) < 1f } }
-        if (isVisible) state.pages.SaveableStateProvider(page) { content(state.tabs[page]) }
+        val isComposed by remember(state, page) { derivedStateOf { state.composes(page) } }
+        if (isComposed) state.pages.SaveableStateProvider(page) { content(state.tabs[page]) }
     }
 }
 

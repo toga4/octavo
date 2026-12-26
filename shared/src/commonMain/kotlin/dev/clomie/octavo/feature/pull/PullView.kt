@@ -27,13 +27,13 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.nullable
 
-/** PR の画面のタブ */
+/** PR の画面のタブ。この順に並べる */
 enum class PullTab(
     internal val label: String,
 ) {
     Overview("概要"),
-    Activity("アクティビティ"),
     Diff("差分"),
+    Activity("アクティビティ"),
 }
 
 /** PR の画面のうち、見せるタブと場所 */

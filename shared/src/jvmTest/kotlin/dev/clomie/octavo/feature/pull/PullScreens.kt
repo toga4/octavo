@@ -172,17 +172,16 @@ class PullScreens {
             ),
         )
 
-    /** ほかの人の PR。状態を変えるボタンはアイコンだけにして、レビューのボタンを並べる */
     @Test
     fun others() = render("pull-others", draft.copy(author = hana, isMine = false))
 
+    /** ほかの人の PR を変える権限が無ければ、下にボタンを置かない */
     @Test
-    fun othersWithNotes() =
+    fun othersWithoutPermission() =
         render(
-            "pull-others-notes",
-            draft.copy(state = PullState.Open, author = hana, isMine = false),
+            "pull-others-read-only",
+            draft.copy(state = PullState.Open, author = hana, isMine = false, canUpdate = false),
             darkTheme = false,
-            noteCount = 2,
         )
 
     /** マージできる PR。以降の画面は、この PR から状態を変えて作る */
@@ -360,7 +359,6 @@ class PullScreens {
         name: String,
         pull: Pull,
         darkTheme: Boolean = true,
-        noteCount: Int = 0,
         merging: Merging = Merging(),
         opened: OpenedSource? = null,
         timeline: TimelineUiState = TimelineUiState(emptyList()),
@@ -372,7 +370,6 @@ class PullScreens {
                 PullUiState(
                     pull.ref,
                     pull,
-                    noteCount,
                     merging,
                     candidates,
                     Choices(PullSamples.labels, isSearching = false),
@@ -385,7 +382,6 @@ class PullScreens {
             onPerformTalk = {},
             onBack = {},
             onOpenRepository = {},
-            onOpenReview = {},
             onOpenChecks = {},
             onOpenRecheck = {},
             onOpenInBrowser = {},
