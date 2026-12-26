@@ -126,6 +126,7 @@ fun CommitScreen(
                         showsFiles = false
                     },
                     onToggleView = {},
+                    onShowTree = { onPerform(DiffAction.ShowFileTree(it)) },
                     onClose = { showsFiles = false },
                 )
             }

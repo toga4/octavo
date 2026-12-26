@@ -126,7 +126,7 @@ private fun Toolbar(
     )
 }
 
-/** ファイルツリーを開く。確認済みの数で、進み具合も見せる */
+/** ファイルの一覧を開く。確認済みの数で、進み具合も見せる */
 @Composable
 private fun FilesButton(
     viewedCount: String,
@@ -138,7 +138,7 @@ private fun FilesButton(
         modifier =
             Modifier
                 .clip(CircleShape)
-                .clickable(onClickLabel = "ファイルツリーを開く", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "ファイルの一覧を開く", role = Role.Button, onClick = onClick)
                 .heightIn(min = 40.dp)
                 .padding(start = 13.dp, end = 10.dp),
     ) {

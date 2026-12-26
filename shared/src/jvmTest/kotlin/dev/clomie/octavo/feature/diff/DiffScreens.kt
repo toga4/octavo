@@ -48,9 +48,14 @@ class DiffScreens {
     @Test
     fun filesLight() = renderFiles("diff-files-light", darkTheme = false)
 
+    /** ディレクトリに分けず、差分と同じ順に並べる */
+    @Test
+    fun fileList() = renderFiles("diff-files-list", isTree = false)
+
     private fun renderFiles(
         name: String,
         darkTheme: Boolean = true,
+        isTree: Boolean = true,
     ) {
         val state = DiffSamples.state(DiffSamples.tree)
         renderScreen(name, darkTheme) {
@@ -59,10 +64,12 @@ class DiffScreens {
                     state.copy(
                         files = state.files.map { it.copy(isViewed = "/core/design/" in it.file.path) },
                         notes = DiffSamples.notes,
+                        display = state.display.copy(showsFileTree = isTree),
                     ),
                 treeState = rememberFileTreeState(),
                 onSelect = {},
                 onToggleView = {},
+                onShowTree = {},
                 onClose = {},
             )
         }

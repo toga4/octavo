@@ -435,6 +435,24 @@ class DiffViewModelTest : ViewModelTest() {
             )
         }
 
+    /** 最後に選んだ見せ方を、次に開いた差分でも使う */
+    @Test
+    fun remembersFileTree() =
+        runTest {
+            val viewModel = viewModel(listOf("a.kt"))
+            val _ = viewModel.loaded()
+
+            viewModel.perform(DiffAction.ShowFileTree(isShown = false))
+            val _ = viewModel.state.first { !it.display.showsFileTree }
+
+            assertEquals(
+                false,
+                viewModel(listOf("b.kt"))
+                    .loaded()
+                    .display.showsFileTree,
+            )
+        }
+
     @Test
     fun opensAtInitialTarget() =
         runTest {

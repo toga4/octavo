@@ -52,16 +52,51 @@ class DiffViewModel(
 
     fun perform(action: DiffAction) {
         when (action) {
-            DiffAction.Load -> load()
-            is DiffAction.ToggleKind -> mutableState.update { it.toggle(action.kind) }
-            is DiffAction.ToggleFile -> updateFile(action.path, DiffFileState::toggleOpen)
-            is DiffAction.ToggleViewed -> toggleViewed(action.path)
-            is DiffAction.Show -> show(action.target)
-            DiffAction.TargetShown -> mutableState.update { it.copy(target = null) }
-            is DiffAction.Reveal -> reveal(action.path, action.gap)
-            is DiffAction.SetCodeSize -> setCodeSize(action.size)
-            is DiffAction.ShowTalks -> tasks.runAlongside { settings.update { it.copy(showsTalks = action.isShown) } }
-            is NoteAction -> noteTaking?.perform(action)
+            DiffAction.Load -> {
+                load()
+            }
+
+            is DiffAction.ToggleKind -> {
+                mutableState.update { it.toggle(action.kind) }
+            }
+
+            is DiffAction.ToggleFile -> {
+                updateFile(action.path, DiffFileState::toggleOpen)
+            }
+
+            is DiffAction.ToggleViewed -> {
+                toggleViewed(action.path)
+            }
+
+            is DiffAction.Show -> {
+                show(action.target)
+            }
+
+            DiffAction.TargetShown -> {
+                mutableState.update { it.copy(target = null) }
+            }
+
+            is DiffAction.Reveal -> {
+                reveal(action.path, action.gap)
+            }
+
+            is DiffAction.SetCodeSize -> {
+                setCodeSize(action.size)
+            }
+
+            is DiffAction.ShowTalks -> {
+                tasks.runAlongside { settings.update { it.copy(showsTalks = action.isShown) } }
+            }
+
+            is DiffAction.ShowFileTree -> {
+                tasks.runAlongside {
+                    settings.update { it.copy(showsFileTree = action.isShown) }
+                }
+            }
+
+            is NoteAction -> {
+                noteTaking?.perform(action)
+            }
         }
     }
 

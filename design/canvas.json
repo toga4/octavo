@@ -55,7 +55,7 @@
    "y": 0,
    "w": 412,
    "h": 915,
-   "title": "ファイルツリー",
+   "title": "ファイルの一覧",
    "is_interactive": true
   },
   "Handoff.dc.html": {
@@ -810,6 +810,14 @@
    "title": "定義と参照元",
    "is_interactive": true
   },
+  "FilesList.dc.html": {
+   "x": 3444,
+   "y": 0,
+   "w": 412,
+   "h": 915,
+   "title": "ファイルの一覧 (リスト)",
+   "is_interactive": true
+  },
   "WriteAlert.dc.html": {
    "x": 3936,
    "y": 7000,
@@ -827,6 +835,7 @@
   "Compose.dc.html",
   "Pick.dc.html",
   "Files.dc.html",
+  "FilesList.dc.html",
   "Handoff.dc.html",
   "Review.dc.html",
   "Recheck.dc.html",

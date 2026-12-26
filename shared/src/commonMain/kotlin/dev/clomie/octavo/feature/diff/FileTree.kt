@@ -1,6 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
-/** ファイルツリーに縦に並べる行 */
+/** ファイルの一覧に縦に並べる行 */
 internal sealed interface FileTreeRow {
     /** 入れ子の深さ */
     val depth: Int
@@ -19,8 +19,14 @@ internal sealed interface FileTreeRow {
     data class File(
         val state: DiffFileState,
         override val depth: Int,
+        /** 名前の後に見せる、ファイルのあるディレクトリ。ツリーでは親の行に出ているため、空にする */
+        val directory: String = "",
     ) : FileTreeRow
 }
+
+/** ファイルを、差分と同じ順に並べる */
+internal fun List<DiffFileState>.toListRows(): List<FileTreeRow> =
+    sortedBy { it.file.kind }.map { FileTreeRow.File(it, depth = 0, it.file.directory) }
 
 /**
  * ファイルを、ディレクトリの入れ子に並べる。
@@ -64,4 +70,11 @@ internal fun commonDirectory(
 ): String {
     val common = first.commonPrefixWith(second)
     return common.substring(0, common.lastIndexOf('/') + 1)
+}
+
+/** ディレクトリのパスを、[fits] に合う長さになるまで、初めのディレクトリから省く。最後の 1 つは残す */
+internal fun String.pathTail(fits: (String) -> Boolean): String {
+    if (fits(this)) return this
+    val tails = generateSequence(this) { it.substringAfter('/', "").ifEmpty { null } }.drop(1).map { "…/$it" }
+    return tails.firstOrNull(fits) ?: tails.lastOrNull() ?: this
 }

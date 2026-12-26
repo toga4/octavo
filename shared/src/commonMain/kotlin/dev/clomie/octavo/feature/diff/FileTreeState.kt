@@ -12,7 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.clomie.octavo.core.diff.FileKind
 
-/** ファイルツリーの、見ている位置と、隠しているもの */
+/** ファイルの一覧の、見ている位置と、隠しているもの */
 @Stable
 internal class FileTreeState(
     val lazy: LazyListState,
@@ -31,11 +31,15 @@ internal class FileTreeState(
         closedDirectories = closedDirectories.toggle(directory.path)
     }
 
-    fun rowsOf(files: List<DiffFileState>): List<FileTreeRow> {
-        val shown = files.filter { it.file.kind !in hiddenKinds }
+    /** [isTree] なら、ディレクトリの入れ子に並べる */
+    fun rowsOf(
+        files: List<DiffFileState>,
+        isTree: Boolean,
+    ): List<FileTreeRow> {
         // 種類が 1 つだけなら切り替えるボタンを出さないため、隠さない
         val hasOneKind = files.distinctBy { it.file.kind }.size == 1
-        return (if (hasOneKind) files else shown).toTreeRows(closedDirectories)
+        val shown = if (hasOneKind) files else files.filter { it.file.kind !in hiddenKinds }
+        return if (isTree) shown.toTreeRows(closedDirectories) else shown.toListRows()
     }
 
     private fun <T> Set<T>.toggle(item: T) = if (item in this) this - item else this + item

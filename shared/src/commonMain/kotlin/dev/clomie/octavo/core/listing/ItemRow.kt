@@ -88,10 +88,11 @@ fun ListRow(
                     Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 },
             ).fillMaxWidth()
-            .padding(start = 11.dp, top = 8.dp, end = if (end == null) 12.dp else 2.dp, bottom = 8.dp),
+            .padding(start = 11.dp, end = if (end == null) 12.dp else 2.dp),
 ) {
-    icon()
-    Column(Modifier.weight(1f)) {
+    Box(Modifier.padding(top = 8.dp)) { icon() }
+    // 余白を行の全体に付けると、[end] の高さが足されて、文字の下だけが広く空く
+    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
         title()
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
             Row(

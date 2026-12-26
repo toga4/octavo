@@ -60,6 +60,7 @@ class CommitScreens {
                 treeState = rememberFileTreeState(),
                 onSelect = {},
                 onToggleView = {},
+                onShowTree = {},
                 onClose = {},
             )
         }
