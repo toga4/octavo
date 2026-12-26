@@ -237,8 +237,8 @@ abstract class ProfileAppTest {
             """{"data": {"user": {"starredRepositories": ${nodes(repositorySummaryNode("tanuki/tiles"))}}}}"""
         const val CODE = """{"device_code": "d", "user_code": "ABCD-1234",
             "verification_uri": "https://github.com/login/device", "interval": 1}"""
-        const val MISSING_SCOPE = """{"data": {"followUser": null},
-            "errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
+        const val MISSING_SCOPE =
+            """{"errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
         const val REPOSITORY = """{"data": {"repository": {"name": "wrap", "viewerPermission": "READ",
             "isArchived": false, "owner": {"__typename": "User", "login": "hana-k", "avatarUrl": "https://a/h"}}}}"""
     }

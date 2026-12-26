@@ -16,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runCurrent
@@ -111,6 +112,40 @@ class GitHubClientTest {
 
                 assertEquals("no access", error.message)
             }
+        }
+
+    /** 権限が足りないと、GitHub は `data` を返さない。許可を足してもらってから、同じ変更を送り直す */
+    @Test
+    fun sendsMutationAgainAfterAddingScopes() =
+        runTest {
+            val engine =
+                engine { request ->
+                    val sent = request.headers[HttpHeaders.Authorization]
+                    respond(if (sent == "Bearer token-2") """{"data": {"followUser": {}}}""" else MISSING_SCOPE)
+                }
+            val client = client(engine)
+
+            val change = async { client.mutate("followUser") { put("userId", "U_1") } }
+            session.state.first { it is Session.State.SignedIn && it.needsScopes }
+            session.signIn(Credentials("token-2"))
+            change.await()
+
+            assertEquals(2, engine.requestHistory.size)
+        }
+
+    /** 許可を足さなければ、送り直さずに失敗にする */
+    @Test
+    fun failsMutationWithoutNewScopes() =
+        runTest {
+            val engine = engine { respond(MISSING_SCOPE) }
+            val client = client(engine)
+
+            val change = async { runCatching { client.mutate("followUser") { put("userId", "U_1") } } }
+            session.state.first { it is Session.State.SignedIn && it.needsScopes }
+            session.keepScopes()
+
+            assertIs<GitHubException.MissingScope>(change.await().exceptionOrNull())
+            assertEquals(1, engine.requestHistory.size)
         }
 
     @Test
@@ -324,6 +359,8 @@ class GitHubClientTest {
 
     private companion object {
         const val VIEWER_QUERY = "{ viewer { login } }"
+        const val MISSING_SCOPE =
+            """{"errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
         const val VIEWER = """{"data": {"viewer": {"login": "toga4"}}}"""
         const val REQUESTS = 12
         const val MAX_CONCURRENT = 5
