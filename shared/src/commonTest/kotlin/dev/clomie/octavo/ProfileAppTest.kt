@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.repository.repositorySummaryNode
+import dev.clomie.octavo.feature.people.peopleResponse
 import dev.clomie.octavo.feature.profile.ORGANIZATION_RESPONSE
 import dev.clomie.octavo.feature.profile.calendarResponse
 import dev.clomie.octavo.feature.profile.monthResponse
@@ -38,6 +39,7 @@ abstract class ProfileAppTest {
                     "starredRepositories(" in body -> STARS
                     "contributionCalendar" in body -> calendarResponse("2026-12-20" to 3)
                     "restrictedContributionsCount" in body -> monthResponse()
+                    "followers(first: 50" in body -> peopleResponse("""{"login": "tanuki", "name": "たぬき"}""")
                     "viewerPermission" in body -> REPOSITORY
                     else -> """{"data": {"search": ${found()}}}"""
                 },
@@ -78,6 +80,25 @@ abstract class ProfileAppTest {
             onNodeWithContentDescription("設定").performClick()
 
             waitForOne(hasText("ログアウト"))
+        }
+
+    /** フォロワーの数から一覧を開き、その中の人のページへ移る */
+    @Test
+    fun opensFollower() =
+        runComposeUiTest {
+            val container = AppContainer(platform)
+            showApp(container)
+            waitForOne(hasContentDescription("自分"))
+            container.openLink("https://github.com/hana-k")
+            waitForOne(hasText("花田 花"))
+
+            onNode(hasText("フォロワー", substring = true)).performScrollTo().performClick()
+            waitForOne(hasText("たぬき"))
+            onNodeWithText("たぬき").performClick()
+            waitForOne(hasText("花田 花"))
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasText("たぬき"))
         }
 
     /** 概要の終わりにある活動から、リポジトリへ移る */

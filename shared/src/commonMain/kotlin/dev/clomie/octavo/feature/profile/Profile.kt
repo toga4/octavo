@@ -20,6 +20,8 @@ data class Profile(
     val counts: Counts = Counts(),
     /** ログインしている利用者のページ */
     val isViewer: Boolean = false,
+    /** ログインしている利用者がフォローしている */
+    val isFollowed: Boolean = false,
 ) {
     val isOrganization: Boolean get() = crowd is Crowd.Members
 

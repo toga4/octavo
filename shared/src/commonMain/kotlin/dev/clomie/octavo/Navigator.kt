@@ -45,6 +45,7 @@ internal class Navigator(
             is GitHubLink.Run -> open(Route.Run(link.ref, link.attempt))
             is GitHubLink.Job -> openJob(link.ref)
             is GitHubLink.Profile -> open(Route.Profile(link.login, link.page.tab))
+            is GitHubLink.People -> open(Route.People(link.login, link.group))
             is GitHubLink.Unsupported -> onOpenInBrowser(link.url)
         }
 

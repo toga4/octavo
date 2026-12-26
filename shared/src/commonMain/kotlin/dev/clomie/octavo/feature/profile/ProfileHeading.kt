@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +27,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.text.toShortCount
@@ -54,7 +56,7 @@ internal fun ProfileHeading(
             about.location?.let { Fact(Glyph.Place) { FactText(it) } }
             email?.let { LinkFact(ProfileLink.mail(it)) }
             about.links.forEach { LinkFact(it) }
-            Fact(Glyph.People) { FactText(profile.crowd.label()) }
+            CrowdFact(profile.actor.name, profile.crowd)
         }
         if (profile.organizations.isNotEmpty()) Organizations(profile.organizations)
     }
@@ -66,6 +68,7 @@ private fun ColumnScope.Names(profile: Profile) {
     val login = profile.actor.name
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(profile.name ?: login, style = OctavoTheme.type.title, modifier = Modifier.weight(1f, fill = false))
+        if (profile.isFollowed) GlyphIcon(Glyph.Following, "フォローしている", size = 16.dp, tint = colors.added)
         if (profile.about.isVerified) {
             GlyphIcon(Glyph.Passed, "GitHub が確かめた organization", size = 16.dp, tint = colors.added)
         }
@@ -126,10 +129,31 @@ private fun Fact(
 private fun FactText(text: String) =
     Text(text, style = OctavoTheme.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
-private fun Crowd.label() =
+/** つながる人の数。押すと、その人の一覧を開く */
+@Composable
+private fun CrowdFact(
+    login: String,
+    crowd: Crowd,
+) = Fact(Glyph.People) {
+    val uriHandler = LocalUriHandler.current
+    for ((group, count) in crowd.counts()) {
+        Text(
+            "${group.label} ${count.toShortCount()}",
+            style = OctavoTheme.type.body,
+            modifier =
+                Modifier
+                    .clickable(onClickLabel = "一覧を見る", role = Role.Button) { uriHandler.openUri(group.urlOf(login)) }
+                    .heightIn(min = 30.dp)
+                    .wrapContentHeight()
+                    .padding(end = 6.dp),
+        )
+    }
+}
+
+private fun Crowd.counts(): List<Pair<PeopleGroup, Int>> =
     when (this) {
-        is Crowd.Follows -> "フォロワー ${followers.toShortCount()} · フォロー中 ${following.toShortCount()}"
-        is Crowd.Members -> "メンバー ${count.toShortCount()}"
+        is Crowd.Follows -> listOf(PeopleGroup.Followers to followers, PeopleGroup.Following to following)
+        is Crowd.Members -> listOf(PeopleGroup.Members to count)
     }
 
 @Composable

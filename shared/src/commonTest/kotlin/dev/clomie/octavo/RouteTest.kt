@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -55,6 +56,7 @@ class RouteTest {
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), "c0ffee", LineRange(1, 3)),
             Route.Profile("hana-k"),
             Route.Profile("hana-k", ProfileTab.Stars),
+            Route.People("hana-k", PeopleGroup.Followers),
         )
 
     /** 登録が漏れた画面は、開いたままアプリを離れたときに保存に失敗し、アプリが落ちる */
@@ -77,7 +79,7 @@ class RouteTest {
     fun keepsStoredNames() {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings") +
-                listOf("Repository", "Release", "Run", "Job", "File", "Profile")
+                listOf("Repository", "Release", "Run", "Job", "File", "Profile", "People")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }
