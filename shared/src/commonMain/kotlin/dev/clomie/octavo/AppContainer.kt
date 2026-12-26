@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.code.RepositoryImages
+import dev.clomie.octavo.core.commit.PullHistoryApi
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.github.GitHubClient
@@ -86,6 +87,7 @@ class AppContainer(
     val pullApi = PullApi(gitHub)
     val reviewerApi = ReviewerApi(gitHub)
     val diffApi = DiffApi(gitHub)
+    val pullHistoryApi = PullHistoryApi(gitHub)
     val recheckApi = RecheckApi(gitHub)
     val reviewApi = ReviewApi(gitHub)
     val talkApi = TalkApi(gitHub)

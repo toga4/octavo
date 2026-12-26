@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
@@ -81,10 +82,7 @@ fun SettingsScreen(
 ) {
     val display = state.display
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack)
-            Text("設定", style = OctavoTheme.type.heading)
-        }
+        NamedBar("設定", onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = null) }
         // 低い画面でも、最後の行まで見られるようにする

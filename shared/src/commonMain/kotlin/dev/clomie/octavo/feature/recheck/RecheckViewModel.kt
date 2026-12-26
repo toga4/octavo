@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.recheck
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.commit.PullHistoryApi
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.Notes
@@ -18,7 +19,8 @@ import kotlinx.coroutines.launch
 
 class RecheckViewModel(
     private val ref: PullRequestRef,
-    private val api: RecheckApi,
+    private val history: PullHistoryApi,
+    api: RecheckApi,
     private val notes: JsonFile<Notes>,
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -36,16 +38,13 @@ class RecheckViewModel(
 
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
-        tasks.load(isShown = byUser || state.value.commits == null) {
-            val history = api.load(ref)
+        tasks.load(isShown = byUser || state.value.headCommit == null) {
+            val pull = history.load(ref)
             // 先端が同じなら、調べ終えたコメントは変わらない
-            val isSameHead = !byUser && history.headCommit == state.value.headCommit
-            mutableState.update {
-                it.copy(headCommit = history.headCommit, isMine = history.isMine, commits = history.commits)
-            }
-            if (!history.isMine) return@load
+            val isSameHead = !byUser && pull.headCommit == state.value.headCommit
+            mutableState.update { it.copy(headCommit = pull.headCommit) }
             val rest = state.value.notes.filterNot { isSameHead && it in state.value.traces }
-            val traces = tracer.trace(rest, history)
+            val traces = tracer.trace(rest, pull)
             mutableState.update { it.copy(traces = it.traces + traces) }
         }
 

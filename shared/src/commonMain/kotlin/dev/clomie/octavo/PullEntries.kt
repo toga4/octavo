@@ -4,12 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.talk.TalkViewModel
 import dev.clomie.octavo.core.timeline.TimelineViewModel
+import dev.clomie.octavo.feature.commits.CommitsRoute
+import dev.clomie.octavo.feature.commits.CommitsViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.pull.PullRoute
 import dev.clomie.octavo.feature.pull.PullViewModel
 import dev.clomie.octavo.feature.recheck.RecheckRoute
-import dev.clomie.octavo.feature.recheck.RecheckTab
 import dev.clomie.octavo.feature.recheck.RecheckViewModel
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.review.ReviewRoute
@@ -39,7 +40,7 @@ internal fun PullEntry(
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
-        onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
+        onOpenCommits = { navigator.open(Route.Commits(route.ref)) },
         onOpenItem = navigator::open,
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
@@ -61,6 +62,7 @@ internal fun InPullEntry(
     is Route.Talk -> PullEntry(Route.Pull(route.ref), container, navigator)
     is Route.Checks -> ChecksEntry(route, container, navigator)
     is Route.Recheck -> RecheckEntry(route, container, navigator)
+    is Route.Commits -> CommitsEntry(route, container, navigator)
     is Route.Commit -> CommitEntry(route, container, navigator)
 }
 
@@ -75,7 +77,7 @@ private fun DiffEntry(
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
+        onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
@@ -89,12 +91,27 @@ private fun RecheckEntry(
     navigator: Navigator,
 ) {
     RecheckRoute(
-        viewModel = viewModel { RecheckViewModel(route.ref, container.recheckApi, container.notes) },
+        viewModel =
+            viewModel {
+                RecheckViewModel(route.ref, container.pullHistoryApi, container.recheckApi, container.notes)
+            },
         onBack = navigator::back,
         onOpenCommit = { sha, target -> navigator.open(Route.Commit(route.ref, sha, target)) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onCopy = container.platform::copyText,
-        initialTab = route.tab,
+    )
+}
+
+@Composable
+private fun CommitsEntry(
+    route: Route.Commits,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    CommitsRoute(
+        viewModel = viewModel { CommitsViewModel(route.ref, container.pullHistoryApi) },
+        onBack = navigator::back,
+        onOpenCommit = { navigator.open(Route.Commit(route.ref, it)) },
     )
 }
 
