@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.actions.Gate
+import dev.clomie.octavo.core.actions.RunEvent
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef

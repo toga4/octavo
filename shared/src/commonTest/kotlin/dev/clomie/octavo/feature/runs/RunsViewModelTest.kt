@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.actions.RunEvent
+import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.TestRun
 import dev.clomie.octavo.core.actions.gateResponse
@@ -105,6 +107,70 @@ class RunsViewModelTest : ViewModelTest() {
             )
         }
 
+    /** リンクはワークフローのファイルの名前だけを持つ。一覧をすぐに読み、名前は後から見せる */
+    @Test
+    fun opensLinkedRuns() =
+        runTest {
+            val query = RunQuery("ci.yaml", RunState.Failed, "release", RunEvent.Push, "dependabot[bot]")
+            val viewModel = viewModel(query)
+            assertEquals(
+                "ci.yaml",
+                viewModel.state.value.filter.workflow
+                    ?.name,
+            )
+
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+
+            val conditions = "actor=dependabot[bot] branch=release event=push status=failure"
+            assertEquals(setOf("workflows", "workflows/ci.yaml/runs $conditions"), requests.toSet())
+            assertEquals(Workflow(7, "CI", "ci.yaml", isActive = true), viewModel.state.value.filter.workflow)
+            assertEquals(
+                RunFilter.of(query),
+                viewModel.state.value.filter
+                    .copy(workflow = RunFilter.of(query).workflow),
+            )
+
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+            assertEquals("workflows/7/runs $conditions", requests.last())
+            assertEquals(1, requests.count { it == "workflows" })
+        }
+
+    /** 消したワークフローのリンクでも、何で絞っているかを見せ、絞るのをやめられる */
+    @Test
+    fun opensRunsOfMissingWorkflow() =
+        runTest {
+            val viewModel = viewModel(RunQuery("old.yaml"))
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals("Not Found", viewModel.state.value.progress.error)
+            assertEquals(
+                "old.yaml",
+                viewModel.state.value.filter.workflow
+                    ?.name,
+            )
+
+            viewModel.perform(RunsAction.Filter(RunFilter()))
+            advanceUntilIdle()
+
+            assertNull(viewModel.state.value.progress.error)
+            assertEquals("runs", requests.last())
+        }
+
+    /** 名前を読んでいる間に絞り込みを変えても、変えた条件を元に戻さない */
+    @Test
+    fun keepsChangeWhileNamingWorkflow() =
+        runTest {
+            val viewModel = viewModel(RunQuery("ci.yaml"))
+            viewModel.refresh(byUser = false)
+            viewModel.perform(RunsAction.Filter(RunFilter(state = RunState.Failed)))
+            advanceUntilIdle()
+
+            assertEquals(RunFilter(state = RunState.Failed), viewModel.state.value.filter)
+            assertEquals("runs status=failure", requests.last { it != "workflows" })
+        }
+
     @Test
     fun showsErrorAfterChangingFilter() =
         runTest {
@@ -194,18 +260,25 @@ class RunsViewModelTest : ViewModelTest() {
         }
 
     private suspend fun TestScope.loaded(): RunsViewModel {
+        val viewModel = viewModel()
+        viewModel.refresh(byUser = false)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private suspend fun TestScope.viewModel(query: RunQuery = RunQuery()): RunsViewModel {
         val gitHub =
             fakeRestGitHub { request, body ->
                 val path = request.url.encodedPath
                 val paging = setOf("per_page", "page", "exclude_pull_requests")
-                val query =
+                val conditions =
                     request.url.parameters
                         .entries()
                         .filter { it.key !in paging }
                         .sortedBy { it.key }
                 if (path != "/graphql") {
                     val place = path.removePrefix("/repos/toga4/octavo/actions/")
-                    requests += (listOf(place) + query.map { "${it.key}=${it.value.single()}" }).joinToString(" ")
+                    requests += (listOf(place) + conditions.map { "${it.key}=${it.value.single()}" }).joinToString(" ")
                 }
                 when {
                     "refs(" in body -> {
@@ -226,6 +299,10 @@ class RunsViewModelTest : ViewModelTest() {
                         respond("[$gate]")
                     }
 
+                    "/old.yaml/" in path -> {
+                        status(HttpStatusCode.NotFound, "Not Found")
+                    }
+
                     path.endsWith("/workflows") -> {
                         respond(WORKFLOWS)
                     }
@@ -235,10 +312,7 @@ class RunsViewModelTest : ViewModelTest() {
                     }
                 }
             }.first
-        val viewModel = RunsViewModel(TestRun.repository, RunsApi(gitHub), ActionsApi(gitHub))
-        viewModel.refresh(byUser = false)
-        advanceUntilIdle()
-        return viewModel
+        return RunsViewModel(TestRun.repository, RunsApi(gitHub), ActionsApi(gitHub), query)
     }
 
     private companion object {

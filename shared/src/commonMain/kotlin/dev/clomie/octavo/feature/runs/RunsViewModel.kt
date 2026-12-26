@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.actions.ActionsApi
 import dev.clomie.octavo.core.actions.Gate
+import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
@@ -27,9 +28,11 @@ class RunsViewModel(
     repository: RepositoryRef,
     api: RunsApi,
     private val actionsApi: ActionsApi,
+    /** 初めに絞る条件 */
+    query: RunQuery = RunQuery(),
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(RunsUiState())
+    private val mutableState = MutableStateFlow(RunsUiState(RunFilter.of(query)))
     val state: StateFlow<RunsUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -69,7 +72,23 @@ class RunsViewModel(
     override val isChangingItself: Boolean
         get() = state.value.run { runs?.items?.any { it.state.isActive } == true && progress.error == null }
 
-    override fun refresh(byUser: Boolean) = tasks.load(isShown = byUser) { reader.reload() }
+    override fun refresh(byUser: Boolean) {
+        nameWorkflow()
+        tasks.load(isShown = byUser) { reader.reload() }
+    }
+
+    /** リンクから開いたワークフローの名前を読む。一覧はファイルの名前で読めるため、待たせない */
+    private fun nameWorkflow() {
+        val linked = state.value.filter.workflow
+        if (linked == null || linked.id != null) return
+        // 読めなければ、ファイルの名前のまま見せ、次に一覧を読むときに読み直す
+        tasks.readAlongside(onFailure = {}) {
+            val named = allWorkflows.get().firstOrNull { it.key == linked.key } ?: return@readAlongside
+            mutableState.update { now ->
+                if (now.filter.workflow == linked) now.copy(filter = now.filter.copy(workflow = named)) else now
+            }
+        }
+    }
 
     fun perform(action: RunsAction) {
         when (action) {

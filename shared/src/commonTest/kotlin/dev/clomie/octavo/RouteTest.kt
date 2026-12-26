@@ -1,6 +1,9 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.actions.RunEvent
+import dev.clomie.octavo.core.actions.RunQuery
+import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -60,6 +63,11 @@ class RouteTest {
             Route.Repository(run.repository, RepositoryTab.Releases),
             Route.Repository(run.repository, RepositoryTab.Issues),
             Route.Repository(run.repository, target = CodePlace(run.repository, "main", "src")),
+            Route.Repository(
+                run.repository,
+                RepositoryTab.Actions,
+                runs = RunQuery("ci.yaml", RunState.Failed, "main", RunEvent.Push, "hana-k"),
+            ),
             Route.Release(ReleaseRef(run.repository, "v0.1.202")),
             Route.Run(run),
             Route.Run(run, attempt = 1),
@@ -112,7 +120,10 @@ class RouteTest {
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }
 
-    /** 前の版が保存した PR の場所には、タブが無い。前の版だけにあった画面は、今の画面のタブで見せる */
+    /**
+     * 前の版が保存した PR の場所には、タブが無い。前の版だけにあった画面は、今の画面のタブで見せる。
+     * リポジトリの場所には、実行の一覧を絞る条件が無い。
+     */
     @Test
     fun readsPlacesOfFormerVersions() {
         val ref = """{"owner":"toga4","repo":"octavo","number":42}"""
@@ -124,6 +135,8 @@ class RouteTest {
                     Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
                 """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
                 """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
+                """"Repository","ref":{"owner":"toga4","name":"octavo"},"tab":"Actions"""" to
+                    Route.Repository(run.repository, RepositoryTab.Actions),
             )
 
         for ((text, expected) in stored) {

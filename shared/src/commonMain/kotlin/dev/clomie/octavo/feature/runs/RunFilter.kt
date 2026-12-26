@@ -1,6 +1,9 @@
 package dev.clomie.octavo.feature.runs
 
+import dev.clomie.octavo.core.actions.RunEvent
+import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.NameChoice
@@ -18,65 +21,37 @@ data class RunFilter(
     internal val query: Map<String, String>
         get() =
             listOfNotNull(
-                state?.let { "status" to it.status },
+                state?.let { "status" to it.key },
                 branch?.let { "branch" to it.name },
                 event?.let { "event" to it.key },
                 actor?.let { "actor" to it.actor.name },
             ).toMap()
+
+    companion object {
+        /** リンクが指す条件 */
+        fun of(query: RunQuery) =
+            RunFilter(
+                query.workflow?.let { Workflow(id = null, name = it, file = it, isActive = true) },
+                query.state,
+                query.branch?.let(::NameChoice),
+                query.event,
+                query.actor?.let { ActorChoice(Actor(it, avatarUrl = null, isPerson = !it.endsWith("[bot]"))) },
+            )
+    }
 }
 
 /** ワークフローのファイル 1 つ */
 data class Workflow(
-    val id: Long,
+    /** リンクから開き、まだ読んでいなければ null */
+    val id: Long?,
+    /** まだ読んでいなければ、ファイルの名前 */
     val name: String,
     /** `ci.yaml` のような、ファイルの名前 */
     val file: String,
     /** 人が止めたか、長く動きが無いため GitHub が止めたものは false */
     val isActive: Boolean,
 ) : Choice {
-    override val key get() = "$id"
+    override val key get() = file
 
     override fun matches(word: String) = name.contains(word, ignoreCase = true)
 }
-
-/** ワークフローを始めたできごとのうち、絞り込みで選べるもの */
-enum class RunEvent(
-    /** GitHub での名前 */
-    internal val key: String,
-    internal val label: String = key,
-) {
-    Push("push"),
-    PullRequest("pull_request"),
-    Schedule("schedule", "定期"),
-    Manual("workflow_dispatch", "手動"),
-    Release("release"),
-    MergeGroup("merge_group"),
-    PullRequestTarget("pull_request_target"),
-    WorkflowRun("workflow_run"),
-    RepositoryDispatch("repository_dispatch"),
-    Issues("issues"),
-    IssueComment("issue_comment"),
-    ;
-
-    companion object {
-        /** 一覧の行に出す言葉。push と PR は、ブランチの名前から分かるため出さない */
-        fun wordOf(key: String): String? =
-            when (key) {
-                Push.key, PullRequest.key -> null
-                else -> entries.firstOrNull { it.key == key }?.label ?: key
-            }
-    }
-}
-
-/** REST API の `status` の値 */
-private val RunState.status: String
-    get() =
-        when (this) {
-            RunState.Queued -> "queued"
-            RunState.Running -> "in_progress"
-            RunState.Waiting -> "waiting"
-            RunState.Passed -> "success"
-            RunState.Failed -> "failure"
-            RunState.Cancelled -> "cancelled"
-            RunState.Skipped -> "skipped"
-        }

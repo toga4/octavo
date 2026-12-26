@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.core.actions.RunQuery
+
 /** アプリに渡された URL の開き先 */
 sealed interface GitHubLink {
     data class Pull(
@@ -70,7 +72,6 @@ sealed interface GitHubLink {
         ) {
             Issues("issues"),
             Pulls("pulls"),
-            Actions("actions"),
             Releases("releases"),
         }
     }
@@ -96,6 +97,12 @@ sealed interface GitHubLink {
 
     data class Release(
         val ref: ReleaseRef,
+    ) : InRepository
+
+    /** GitHub Actions の実行の一覧 */
+    data class Runs(
+        val repository: RepositoryRef,
+        val query: RunQuery = RunQuery(),
     ) : InRepository
 
     /** GitHub Actions の 1 回の実行 */

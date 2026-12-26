@@ -155,6 +155,10 @@ private val GitHubLink.InRepository.routes: List<Route>
                 listOf(Route.Release(ref))
             }
 
+            is GitHubLink.Runs -> {
+                listOf(Route.Repository(repository, RepositoryTab.Actions, runs = query))
+            }
+
             is GitHubLink.Run -> {
                 listOf(Route.Run(ref, attempt))
             }
@@ -175,7 +179,6 @@ private val GitHubLink.Listing.Kind.tab
         when (this) {
             GitHubLink.Listing.Kind.Issues -> RepositoryTab.Issues
             GitHubLink.Listing.Kind.Pulls -> RepositoryTab.Pulls
-            GitHubLink.Listing.Kind.Actions -> RepositoryTab.Actions
             GitHubLink.Listing.Kind.Releases -> RepositoryTab.Releases
         }
 

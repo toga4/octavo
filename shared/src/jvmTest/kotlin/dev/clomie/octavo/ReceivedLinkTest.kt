@@ -26,6 +26,8 @@ class ReceivedLinkTest {
             "blob/main/a.kt",
             "tree/main/src",
             "releases/tag/v1",
+            "actions",
+            "actions/workflows/ci.yaml",
             "actions/runs/5000",
             "actions/runs/5000/job/11",
         )
@@ -46,7 +48,7 @@ class ReceivedLinkTest {
     fun leavesOthersToBrowser() {
         val others =
             listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki") +
-                "/toga4/octavo/compare/topic"
+                listOf("/toga4/octavo/compare/topic", "/toga4/octavo/actions/workflows/ci.yaml/badge.svg")
 
         assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
     }

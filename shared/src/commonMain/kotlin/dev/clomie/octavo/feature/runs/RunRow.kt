@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.actions.Gate
+import dev.clomie.octavo.core.actions.RunEvent
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.actions.toLabel

@@ -3,7 +3,8 @@ package dev.clomie.octavo.core.github
 /** [url] の開き先。アプリに対応する画面が無ければ null */
 internal fun parseGitHubLink(url: String): GitHubLink? =
     parsePull(url) ?: parseIssue(url) ?: parseCommit(url) ?: parseComparison(url) ?: parseRun(url)
-        ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url) ?: parseProfile(url)
+        ?: parseRuns(url) ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url)
+        ?: parseProfile(url)
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -120,7 +121,7 @@ private val NewPullQuery = Regex("""\?(?:[^#]*&)?(?:expand|quick_pull)=1""")
 /** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない */
 private val ListingUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(issues|pulls|actions|releases)/?(?:#.*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(issues|pulls|releases)/?(?:#.*)?""",
         RegexOption.IGNORE_CASE,
     )
 

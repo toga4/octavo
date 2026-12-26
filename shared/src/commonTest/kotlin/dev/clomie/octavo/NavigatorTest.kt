@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -39,6 +40,17 @@ class NavigatorTest {
 
         val tabs = listOf(RepositoryTab.Issues, RepositoryTab.Pulls)
         assertEquals(tabs.map<RepositoryTab, NavKey> { Route.Repository(octavo, it) }, backStack)
+    }
+
+    /** 同じリポジトリの一覧を見ていても、別の条件で絞った一覧は、上に重ねる */
+    @Test
+    fun opensLinkedRuns() {
+        val ci = RunQuery("ci.yaml", branch = "main")
+        navigator.open(GitHubLink.Runs(octavo))
+        repeat(2) { navigator.open(GitHubLink.Runs(octavo, ci)) }
+
+        val actions = Route.Repository(octavo, RepositoryTab.Actions)
+        assertEquals(listOf<NavKey>(actions, actions.copy(runs = ci)), backStack)
     }
 
     /** リポジトリの画面から開いた画面では、同じ画面を重ねずに、見ていたタブへ戻る */

@@ -79,7 +79,7 @@ private fun RepositoryEntry(
 
             RepositoryTab.Actions -> {
                 RunsRoute(
-                    viewModel { RunsViewModel(route.ref, container.runsApi, container.actionsApi) },
+                    viewModel { RunsViewModel(route.ref, container.runsApi, container.actionsApi, route.runs) },
                     if (head?.canWrite == true) {
                         viewModel { DispatchViewModel(route.ref, container.dispatchApi, container.runsApi) }
                     } else {

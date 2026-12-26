@@ -1,5 +1,8 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.core.actions.RunEvent
+import dev.clomie.octavo.core.actions.RunQuery
+import dev.clomie.octavo.core.actions.RunState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -151,7 +154,6 @@ class GitHubLinkTest {
         mapOf(
             "issues" to GitHubLink.Listing.Kind.Issues,
             "pulls" to GitHubLink.Listing.Kind.Pulls,
-            "actions" to GitHubLink.Listing.Kind.Actions,
             "releases" to GitHubLink.Listing.Kind.Releases,
         ).forEach { (path, kind) ->
             listOf("", "/", "#content").forEach { rest ->
@@ -164,10 +166,60 @@ class GitHubLinkTest {
         }
     }
 
+    @Test
+    fun findsRuns() {
+        val ci = RunQuery("ci.yaml")
+        mapOf(
+            "actions" to RunQuery(),
+            "actions/" to RunQuery(),
+            "actions#content" to RunQuery(),
+            "actions?query=" to RunQuery(),
+            "actions/workflows/ci.yaml" to ci,
+            "actions/workflows/ci.yaml/?query=#top" to ci,
+            "actions/workflows/%E5%85%AC%E9%96%8B.yml" to RunQuery("公開.yml"),
+            "actions/workflows/ci.yaml?query=branch%3Arelease" to ci.copy(branch = "release"),
+            "actions/workflows/ci.yaml?query=branch:release/1.0" to ci.copy(branch = "release/1.0"),
+            "actions?query=is%3Afailure" to RunQuery(state = RunState.Failed),
+            "actions?query=event%3Aworkflow_dispatch++" to RunQuery(event = RunEvent.Manual),
+            "actions?query=actor%3Adependabot%5Bbot%5D" to RunQuery(actor = "dependabot[bot]"),
+            "actions?query=is%3Asuccess+branch%3A%22feature%2Fa%2Bb%22%20event%3Apush+actor%3Ahana-k" to
+                RunQuery(null, RunState.Passed, "feature/a+b", RunEvent.Push, "hana-k"),
+        ).forEach { (path, query) ->
+            val link = GitHubLink.Runs(RepositoryRef("toga4", "octavo.app"), query)
+            assertEquals(link, GitHubLink.find("https://github.com/toga4/octavo.app/$path"), path)
+        }
+    }
+
+    /** アプリの絞り込みで表せない条件を落として開くと、違うものを見せてしまう */
+    @Test
+    fun leavesOtherRunsToBrowser() {
+        listOf(
+            "actions?query=workflow%3ACI",
+            "actions?query=is%3Acompleted",
+            "actions?query=is%3Asuccess+is%3Afailure",
+            "actions?query=is%3Asuccess+-branch%3Amain",
+            "actions?query=event%3Adeployment",
+            "actions?query=branch%3A",
+            "actions?query=branch%3Arelease%2F*",
+            "actions?query=branch%3A%22main",
+            "actions?query=actor%3A%40me",
+            "actions?query=branch",
+            "actions?query=deploy+branch%3Amain",
+            "actions?query=branch%3Amain&page=2",
+            "actions?page=2",
+            "actions/new",
+            "actions/caches",
+            "actions/workflows/ci.yaml/badge.svg",
+            "actions/workflows/ci.yaml/badge.svg?branch=main",
+            "actions/workflows/dependabot/dependabot-updates",
+        ).map { "https://github.com/toga4/octavo/$it" }
+            .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it), it) }
+    }
+
     /** 本文には、途中で切れた URL も書ける */
     @Test
     fun leavesBrokenUrlsToBrowser() {
-        listOf("releases/tag/100%", "compare/a%...b", "blob/main/%zz", "commits/main/%")
+        listOf("actions?query=branch%main", "releases/tag/100%", "compare/a%...b", "blob/main/%zz", "commits/main/%")
             .map { "https://github.com/toga4/octavo/$it" }
             .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it), it) }
     }
@@ -203,9 +255,7 @@ class GitHubLinkTest {
             "https://github.com/apps/dependabot",
             "https://github.com/advisories/GHSA-0000-0000-0000",
             "https://github.com/toga4/octavo/labels",
-            // 条件の付いた一覧と、ワークフローごとの一覧
-            "https://github.com/toga4/octavo/actions?query=is%3Afailure",
-            "https://github.com/toga4/octavo/actions/workflows/ci.yaml",
+            // 条件の付いた一覧
             "https://github.com/toga4/octavo/releases?page=2",
             "https://github.com/toga4/octavo/releases/latest",
             "https://github.com/toga4/octavo/releases/download/v0.1.202/octavo-0.1.202.apk",
