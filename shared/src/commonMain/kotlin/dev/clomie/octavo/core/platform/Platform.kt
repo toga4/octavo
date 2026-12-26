@@ -42,7 +42,7 @@ interface Platform {
 
     fun copyText(text: String)
 
-    /** ほかのアプリで押した GitHub の PR のリンクを、OS がこのアプリで開くかどうか */
+    /** ほかのアプリで押した GitHub のリンクを、OS がこのアプリで開くかどうか */
     fun opensGitHubLinks(): Boolean
 
     /** [opensGitHubLinks] を利用者が切り替える、OS の設定を開く */

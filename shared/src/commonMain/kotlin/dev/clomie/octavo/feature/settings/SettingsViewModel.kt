@@ -56,7 +56,7 @@ data class SettingsUiState(
     val display: DisplaySettings = DisplaySettings(),
     /** アプリの版 */
     val version: String,
-    /** PR と Issue のリンクを、このアプリで開くかどうか */
+    /** GitHub のリンクを、このアプリで開くかどうか */
     val opensLinks: Boolean = false,
     val progress: Progress = Progress(),
 )
