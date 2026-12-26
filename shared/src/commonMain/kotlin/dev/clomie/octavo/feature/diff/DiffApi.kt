@@ -2,9 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.Hunk
-import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -28,11 +26,15 @@ data class Diff(
     val isMine: Boolean?,
     /** 1 つのコミットの差分で、見出しに見せること。PR の差分と、GitHub が返せなかったときは null */
     val commit: CommitDetail? = null,
+    /** 2 つの版の比較で、見出しに見せること。ほかの差分では null */
+    val comparison: ComparisonDetail? = null,
     val files: List<DiffFile>,
     /** 確認済みにした後に変わっていないファイル */
     val viewedPaths: Set<String>,
     /** GitHub が一度に返せる数を超えて、[files] に含まれないファイルの数 */
     val omittedFiles: Int = 0,
+    /** GitHub が返せる数の上限に達し、[files] に含まれないファイルがあることがある */
+    val isCut: Boolean = false,
 )
 
 data class DiffFile(
@@ -60,6 +62,8 @@ class DiffApi(
     private val gitHub: GitHubClient,
 ) {
     private val commits = CommitApi(gitHub)
+    private val comparisons = ComparisonApi(gitHub)
+    private val generatedFiles = GeneratedFiles(gitHub)
 
     suspend fun load(ref: PullRequestRef): Diff =
         coroutineScope {
@@ -72,7 +76,7 @@ class DiffApi(
             // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
             val readable = entries.take(MAX_PAGES * PAGE_SIZE)
             val changed = readable.map { ChangedPath(it.path, isRemoved = it.changeType == "DELETED") }
-            val generated = async { generatedPaths(ref.repository, pull.headRefOid, pull.baseRefOid, changed) }
+            val generated = async { generatedFiles.find(ref.repository, pull.headRefOid, pull.baseRefOid, changed) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
             Diff(
@@ -103,14 +107,12 @@ class DiffApi(
             while (patches.size == page * PAGE_SIZE && page < MAX_PAGES) {
                 patches += commitPage(repository, commit, ++page).files
             }
-            val files = patches.map { ChangedPath(it.filename, isRemoved = it.status == "removed") }
-            val generated = generatedPaths(repository, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
+            val files = patches.map { ChangedPath(it.filename, isRemoved = it.isRemoved) }
+            val generated =
+                generatedFiles.find(repository, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
             Diff(
                 id = first.nodeId,
-                title =
-                    first.commit.message
-                        .lineSequence()
-                        .first(),
+                title = first.commit.title,
                 headCommit = first.sha,
                 isMine = null,
                 commit = detail.await(),
@@ -118,6 +120,9 @@ class DiffApi(
                 viewedPaths = emptySet(),
             )
         }
+
+    /** 2 つの版を比べた変更 */
+    suspend fun load(subject: DiffSubject.Comparison): Diff = comparisons.load(subject)
 
     /** GitHub の「Viewed」を付け外しする */
     suspend fun setViewed(
@@ -177,78 +182,11 @@ class DiffApi(
             }.complete()
             .repository.pullRequest
 
-    /** [isRemoved] なら、変更前の版にだけある */
-    private class ChangedPath(
-        val path: String,
-        val isRemoved: Boolean,
-    )
-
-    /**
-     * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
-     *
-     * 判定は補助の情報で、読めなくても差分は読めるため、GitHub が返せなければ空にして、ファイル名だけで種類を決める。
-     * 10 MB を超えるファイルは、GitHub が判定を断る。人が書く大きさではないため、生成ファイルとみなす。
-     */
-    private suspend fun generatedPaths(
-        repository: RepositoryRef,
-        head: String,
-        base: String,
-        changed: List<ChangedPath>,
-    ): Set<String> =
-        try {
-            coroutineScope {
-                changed
-                    .groupBy { if (it.isRemoved) base else head }
-                    .flatMap { (commit, files) -> files.map { it.path }.chunked(GENERATED_CHUNK).map { commit to it } }
-                    .map { (commit, paths) -> async { generatedPaths(repository, commit, paths) } }
-                    .awaitAll()
-                    .flatten()
-                    .toSet()
-            }
-        } catch (e: GitHubException.SignedOut) {
-            // ログインが切れたときは、差分の読み込みも同じ理由で失敗するため、ここで隠さない
-            throw e
-        } catch (_: GitHubException) {
-            emptySet()
-        }
-
-    private suspend fun generatedPaths(
-        repository: RepositoryRef,
-        commit: String,
-        paths: List<String>,
-    ): List<String> {
-        val parameters = paths.indices.joinToString("") { ", \$p$it: String!" }
-        val fields = paths.indices.joinToString(" ") { "f$it: file(path: \$p$it) { isGenerated }" }
-        val response =
-            gitHub
-                .graphql<GeneratedData>(
-                    "query(\$owner: String!, \$repo: String!, \$commit: GitObjectID!$parameters) { " +
-                        "repository(owner: \$owner, name: \$repo) { " +
-                        "object(oid: \$commit) { ... on Commit { $fields } } } }",
-                ) {
-                    put("owner", repository.owner)
-                    put("repo", repository.name)
-                    put("commit", commit)
-                    paths.forEachIndexed { index, path -> put("p$index", path) }
-                }
-        val files =
-            response.readable.repository.files
-                .orEmpty()
-        val tooLarge = response.errors.filter { it.type == TOO_LARGE }.mapNotNullTo(mutableSetOf()) { it.field }
-        return paths.filterIndexed { index, _ -> files["f$index"]?.isGenerated == true || "f$index" in tooLarge }
-    }
-
     private companion object {
         const val PAGE_SIZE = 100
 
         /** GitHub は 3000 ファイルまでしか返さない */
         const val MAX_PAGES = 30
-
-        /** 1 回に多く問い合わせると遅いため、分けて並行に問い合わせる */
-        const val GENERATED_CHUNK = 40
-
-        /** GitHub が、10 MB を超えるファイルの判定を断るときのエラーの種類 */
-        const val TOO_LARGE = "UNPROCESSABLE"
 
         const val ENTRIES_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
@@ -266,43 +204,6 @@ class DiffApi(
     }
 }
 
-@Serializable
-private class PatchNode(
-    val filename: String,
-    val status: String,
-    val additions: Int,
-    val deletions: Int,
-    val patch: String? = null,
-    /** ファイルの中身の blob の SHA。実行権限だけを変えたファイルには無い */
-    val sha: String? = null,
-    @SerialName("previous_filename") val previousFilename: String? = null,
-) {
-    /**
-     * 変えた行が無く、GitHub が patch を返さない理由が、中身を変えていないことだけのファイル。
-     *
-     * バイナリも、変えた行の数は 0 で patch が無いが、sha が中身を指すため見分けられる。
-     */
-    private val hasSameContent: Boolean
-        get() = additions + deletions == 0 && (status == "renamed" || sha == null || sha == EMPTY_BLOB)
-
-    fun toFile(isGenerated: Boolean) =
-        DiffFile(
-            path = filename,
-            previousPath = previousFilename,
-            kind = FileKind.of(filename, isGenerated),
-            additions = additions,
-            deletions = deletions,
-            change =
-                when (status) {
-                    "added" -> DiffFile.Change.Added
-                    "removed" -> DiffFile.Change.Removed
-                    "renamed", "copied" -> DiffFile.Change.Moved
-                    else -> DiffFile.Change.Modified
-                },
-            hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
-        )
-}
-
 /** 1 つのコミットの、変えたファイルの 1 ページ */
 @Serializable
 private class CommitPageNode(
@@ -314,17 +215,17 @@ private class CommitPageNode(
 )
 
 @Serializable
-private class MessageNode(
-    val message: String,
-)
+internal class MessageNode(
+    private val message: String,
+) {
+    /** コミットの文の 1 行目 */
+    val title: String get() = message.lineSequence().first()
+}
 
 @Serializable
 private class ParentNode(
     val sha: String,
 )
-
-/** 空のファイルの blob の SHA。どのリポジトリでも同じになる */
-private const val EMPTY_BLOB = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
 
 @Serializable
 private class EntriesData(
@@ -352,19 +253,4 @@ private class EntryNode(
     val path: String,
     val changeType: String,
     val viewerViewedState: String? = null,
-)
-
-@Serializable
-private class GeneratedData(
-    val repository: GeneratedRepositoryNode,
-)
-
-@Serializable
-private class GeneratedRepositoryNode(
-    @SerialName("object") val files: Map<String, FileNode?>? = null,
-)
-
-@Serializable
-private class FileNode(
-    val isGenerated: Boolean,
 )

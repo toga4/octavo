@@ -28,7 +28,7 @@ class TimelineRows<T>(
 class TimelineActions(
     internal val onRetry: () -> Unit,
     internal val onOpenItem: (ItemRef) -> Unit,
-    internal val onOpenCommit: (RelatedCommit) -> Unit,
+    internal val onOpenCode: (RelatedCode) -> Unit,
 )
 
 /** 出来事を読み終えるまでは、後から項目が挟まって位置がずれないように、書いた文も見せない */
@@ -65,7 +65,7 @@ fun <T> LazyListScope.timelineItems(
         when (entry) {
             is TimelineEntry.Happened -> {
                 Column {
-                    ActivityRow(entry.activity, current, now, actions.onOpenItem, actions.onOpenCommit)
+                    ActivityRow(entry.activity, current, now, actions.onOpenItem, actions.onOpenCode)
                     // 続く出来事は、線で区切らずに 1 つのまとまりに見せる
                     if (entries.getOrNull(index + 1) !is TimelineEntry.Happened) {
                         HorizontalDivider(color = OctavoTheme.colors.line)

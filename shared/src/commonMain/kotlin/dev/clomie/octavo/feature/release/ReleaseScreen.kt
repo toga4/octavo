@@ -46,6 +46,7 @@ fun ReleaseRoute(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenCommit: (sha: String) -> Unit,
+    onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -67,6 +68,7 @@ fun ReleaseRoute(
         onBack,
         onOpenRepository,
         onOpenCommit,
+        onOpenChanges,
         onOpenInBrowser,
         actions,
         modifier,
@@ -82,6 +84,7 @@ fun ReleaseScreen(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpenCommit: (sha: String) -> Unit,
+    onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -103,7 +106,9 @@ fun ReleaseScreen(
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (release != null) {
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "heading") { Heading(release, state.changes, onOpenCommit, onOpenInBrowser, now) }
+                    item(key = "heading") {
+                        Heading(release, state.changes, onOpenCommit, onOpenChanges, onOpenInBrowser, now)
+                    }
                     item(key = "body") {
                         Column(Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)) {
                             if (release.body.isNotEmpty()) {
@@ -140,6 +145,7 @@ private fun Heading(
     release: Release,
     changes: ReleaseChanges?,
     onOpenCommit: (sha: String) -> Unit,
+    onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     now: Instant,
 ) {
@@ -166,7 +172,7 @@ private fun Heading(
                     colors.subtle,
                     "${changes.previous} からの変更",
                     "${changes.commits}",
-                    onClick = { onOpenInBrowser(changes.url) },
+                    onClick = { onOpenChanges(changes.previous) },
                 )
             }
         }

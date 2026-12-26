@@ -43,4 +43,45 @@ internal object CommitSamples {
     /** PR のコミットの一覧から開いた */
     fun DiffUiState.inPull(ref: PullRequestRef = DiffSamples.ref) =
         copy(subject = DiffSubject.Commit(ref.repository, SHA, ref))
+
+    /** 2 つのタグの間の変更 */
+    fun comparison(files: List<DiffFile> = DiffSamples.files): DiffUiState =
+        state(files).copy(
+            subject = DiffSubject.Comparison(DiffSamples.ref.repository, "v0.1.335", "v0.1.337"),
+            commit = null,
+            comparison = ComparisonDetail(comparedCommits),
+            title = "",
+        )
+
+    /** force push の前と後 */
+    fun push(files: List<DiffFile> = DiffSamples.files): DiffUiState =
+        comparison(files).copy(
+            subject =
+                DiffSubject.Comparison(
+                    DiffSamples.ref.repository,
+                    before = "9ab44e1c93f5a81d0e6b47be20d1c93f5a81d0e6",
+                    after = SHA,
+                    isDirect = true,
+                    pull = DiffSamples.ref,
+                ),
+            comparison =
+                ComparisonDetail(
+                    listOf(
+                        ComparedCommit(SHA, "行の色とタップの処理を切り出す"),
+                        ComparedCommit("9ab44e1c93f5a81d0e6b", "行の色を切り出す"),
+                    ),
+                    excludesBase = true,
+                ),
+        )
+
+    private val comparedCommits =
+        listOf(
+            "行の色とタップの処理を切り出す",
+            "文字の大きさに下限を決める",
+            "横送りの間も行番号を残し、選んだ行の色と重ならないようにする",
+            "差分の行の高さをそろえる",
+            "選んだ行の番号を、行の外で決める",
+            "長い行の見せ方を設定に足す",
+            "行番号の幅を、桁の数に合わせる",
+        ).mapIndexed { index, title -> ComparedCommit("${index}be20d1c93f5a81d0e6b", title) }
 }

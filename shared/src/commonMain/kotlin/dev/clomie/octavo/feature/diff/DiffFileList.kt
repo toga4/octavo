@@ -52,7 +52,7 @@ internal fun FileList(
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     talkSlot: TalkSlot,
-    commitHeading: @Composable () -> Unit = {},
+    heading: @Composable () -> Unit = {},
 ) {
     val codeSize = state.display.codeSize
     val metrics = rememberCodeMetrics(codeSize)
@@ -82,8 +82,8 @@ internal fun FileList(
                         onPerform(action)
                     }
                     when (section) {
-                        is DiffSection.Commit -> {
-                            item(key = "commit", contentType = "commit") { DisableSelection { commitHeading() } }
+                        is DiffSection.Heading -> {
+                            item(key = "heading", contentType = "heading") { DisableSelection { heading() } }
                         }
 
                         is DiffSection.Kind -> {
@@ -128,12 +128,14 @@ private fun LazyListScope.endOfFiles(
     if (state.headCommit.isNotEmpty() && state.files.isEmpty()) {
         item(key = "empty", contentType = "empty") { EmptyRow() }
     }
-    if (state.omittedFiles > 0) {
-        item(key = "omitted", contentType = "omitted") {
-            DisableSelection {
-                BrowserRow("ほか ${state.omittedFiles} ファイル") { onOpenInBrowser(state.subject.url) }
-            }
+    val rest =
+        when {
+            state.isCut -> "ほかのファイル"
+            state.omittedFiles > 0 -> "ほか ${state.omittedFiles} ファイル"
+            else -> return
         }
+    item(key = "omitted", contentType = "omitted") {
+        DisableSelection { BrowserRow(rest) { onOpenInBrowser(state.subject.url) } }
     }
 }
 

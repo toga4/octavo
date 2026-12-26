@@ -4,8 +4,8 @@ import io.ktor.http.decodeURLPart
 
 /** [url] の開き先。アプリに対応する画面が無ければ null */
 internal fun parseGitHubLink(url: String): GitHubLink? =
-    parsePull(url) ?: parseIssue(url) ?: parseCommit(url) ?: parseRun(url) ?: parseListing(url)
-        ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url) ?: parseProfile(url)
+    parsePull(url) ?: parseIssue(url) ?: parseCommit(url) ?: parseComparison(url) ?: parseRun(url)
+        ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url) ?: parseProfile(url)
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -30,6 +30,16 @@ private fun parseCommit(url: String): GitHubLink? {
     val repository = RepositoryRef(owner, repo)
     if (page.isNotEmpty()) return GitHubLink.CommitChecks(repository, sha)
     return GitHubLink.RepositoryCommit(repository, sha)
+}
+
+private fun parseComparison(url: String): GitHubLink? {
+    val (owner, repo, before, dots, after) = ComparisonUrl.matchEntire(url)?.destructured ?: return null
+    return GitHubLink.Comparison(
+        RepositoryRef(owner, repo),
+        before.decodeURLPart(),
+        after.decodeURLPart(),
+        isDirect = dots == "..",
+    )
 }
 
 private fun parseRun(url: String): GitHubLink? {
@@ -95,6 +105,13 @@ private val IssueUrl =
 private val CommitUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/commit/([0-9a-f]{7,40})(/checks)?/?(?:[?#].*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** ブランチとタグの名前は `/` を含むことがあるが、`..` は含まない。片方の名前だけの URL は、PR を作る画面を開く */
+private val ComparisonUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/compare/([^?#]+?)(\.{2,3})([^?#]+?)/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

@@ -110,7 +110,7 @@ class IssueScreens {
                     originalChoices = Choices(originals, isSearching = false),
                 ),
             timeline = timeline,
-            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCommit = {}),
+            timelineActions = TimelineActions(onRetry = {}, onOpenItem = {}, onOpenCode = {}),
             onRefresh = {},
             onPerform = {},
             onBack = {},

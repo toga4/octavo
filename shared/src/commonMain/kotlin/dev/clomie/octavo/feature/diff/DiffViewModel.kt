@@ -107,6 +107,7 @@ class DiffViewModel(
                     when (subject) {
                         is DiffSubject.Pull -> api.load(subject.ref)
                         is DiffSubject.Commit -> api.load(subject.repository, subject.sha)
+                        is DiffSubject.Comparison -> api.load(subject)
                     }
                 val next = withContext(computation) { LoadedDiff(diff) }
                 loaded = next
@@ -116,8 +117,10 @@ class DiffViewModel(
                         isMine = diff.isMine,
                         headCommit = diff.headCommit,
                         commit = diff.commit,
+                        comparison = diff.comparison,
                         files = next.initialFiles,
                         omittedFiles = diff.omittedFiles,
+                        isCut = diff.isCut,
                         openKinds = initialKinds(diff.files),
                         selection = null,
                     )

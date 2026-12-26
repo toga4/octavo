@@ -110,4 +110,11 @@ class NavigatorTest {
             backStack,
         )
     }
+
+    @Test
+    fun opensComparisonLink() {
+        navigator.open(GitHubLink.Comparison(octavo, "v1", "v2"))
+
+        assertEquals(listOf<NavKey>(Route.Comparison(octavo, "v1", "v2")), backStack)
+    }
 }

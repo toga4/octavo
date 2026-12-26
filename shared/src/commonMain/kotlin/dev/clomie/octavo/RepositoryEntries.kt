@@ -43,6 +43,7 @@ internal fun InRepositoryEntry(
     is Route.Repository -> RepositoryEntry(route, container, navigator)
     is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
     is Route.CommitChecks -> ChecksEntry(route, container, navigator)
+    is Route.Comparison -> ComparisonEntry(route, container, navigator)
     is Route.File -> FileEntry(route, container, navigator)
     is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
@@ -217,6 +218,7 @@ private fun ReleaseEntry(
         onBack = navigator::back,
         onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Releases)) },
         onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
+        onOpenChanges = { previous -> navigator.open(Route.Comparison(route.ref.repository, previous, route.ref.tag)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,

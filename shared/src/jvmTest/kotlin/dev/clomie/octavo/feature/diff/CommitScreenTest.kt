@@ -25,6 +25,7 @@ class CommitScreenTest {
     private var state by mutableStateOf(CommitSamples.state(DiffSamples.large))
     private val pages = mutableListOf<CommitPage>()
     private val copied = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
 
     /** 再確認の画面から、行を指して開く */
     @Test
@@ -56,12 +57,42 @@ class CommitScreenTest {
                 listOf(
                     CommitPage.Pull(DiffSamples.ref),
                     CommitPage.Commit("93f5a81d0e6b47be20d1"),
-                    CommitPage.Checks,
+                    CommitPage.Checks(CommitSamples.SHA),
                     CommitPage.Repository,
                 ),
                 pages,
             )
             assertEquals(listOf(CommitSamples.SHA), copied)
+        }
+
+    /** 比べているコミットを開ける。番号のコピーは、1 つのコミットだけに付ける */
+    @Test
+    fun opensComparedCommits() =
+        runComposeUiTest {
+            state = CommitSamples.push()
+            showCommit()
+
+            onNodeWithText("行の色を切り出す").performClick()
+
+            assertEquals(listOf<CommitPage>(CommitPage.Commit("9ab44e1c93f5a81d0e6b")), pages)
+            onNodeWithContentDescription("コピー", substring = true).assertDoesNotExist()
+        }
+
+    /** 初めの数件の後ろのコミットは、押すと出る。GitHub が返さなかった残りは、ブラウザで見る */
+    @Test
+    fun showsRestOfCommits() =
+        runComposeUiTest {
+            state = CommitSamples.comparison()
+            state = state.copy(comparison = state.comparison?.copy(omittedCommits = 3))
+            showCommit()
+            onNodeWithText("行番号の幅を、桁の数に合わせる").assertDoesNotExist()
+
+            onNodeWithText("ほか 5 件").performClick()
+
+            onNodeWithText("行番号の幅を、桁の数に合わせる").assertExists()
+            assertEquals(emptyList(), opened)
+            onNodeWithText("ほか 3 件").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo/compare/v0.1.335...v0.1.337"), opened)
         }
 
     @Test
@@ -98,7 +129,7 @@ class CommitScreenTest {
                     },
                     onBack = {},
                     onOpen = { pages += it },
-                    onOpenInBrowser = {},
+                    onOpenInBrowser = { opened += it },
                     onCopy = { copied += it },
                     markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                 )

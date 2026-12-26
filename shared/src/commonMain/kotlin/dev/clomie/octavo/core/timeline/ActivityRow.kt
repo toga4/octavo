@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.timeline
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,16 +47,16 @@ internal fun ActivityRow(
     current: ItemRef,
     now: Instant,
     onOpenItem: (ItemRef) -> Unit,
-    onOpenCommit: (RelatedCommit) -> Unit,
+    onOpenCode: (RelatedCode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val main = activity.changes.last()
-    val commit = main.commit
+    val code = main.code
     val open =
-        if (commit == null) {
-            Modifier
-        } else {
-            Modifier.clickable(onClickLabel = "コミットを開く", role = Role.Button) { onOpenCommit(commit) }
+        when (code) {
+            null -> Modifier
+            is RelatedCommit -> Modifier.opens("コミットを開く") { onOpenCode(code) }
+            is RelatedPush -> Modifier.opens("前と後を比べる") { onOpenCode(code) }
         }
     Column(modifier) {
         Row(
@@ -127,7 +129,28 @@ private fun FlowRowScope.ChangeText(change: Change) {
     change.labels.forEach { SmallLabelChip(it) }
     change.people.forEach { Person(it) }
     change.commit?.let { ShaText(it.sha) }
+    if (change.push != null) CompareMark()
 }
+
+/** 押すと、force push の前と後を比べられることを示す印。行のどこを押しても開く */
+@Composable
+private fun CompareMark() =
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .background(OctavoTheme.colors.raised, RoundedCornerShape(10.dp))
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        GlyphIcon(Glyph.File, null, size = 11.dp, strokeWidth = 2.4f)
+        Text("比較", style = OctavoTheme.type.label)
+    }
+
+private fun Modifier.opens(
+    label: String,
+    onClick: () -> Unit,
+) = clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
 
 @Composable
 private fun ShaText(sha: String) =

@@ -51,7 +51,7 @@ import dev.clomie.octavo.core.markdown.MarkdownView
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** [viewModel] は、[DiffSubject.Commit] の差分を読む */
+/** [viewModel] は、[DiffSubject.Commit] か [DiffSubject.Comparison] の差分を読む */
 @Composable
 fun CommitRoute(
     viewModel: DiffViewModel,
@@ -75,7 +75,9 @@ sealed interface CommitPage {
     data object Repository : CommitPage
 
     /** 見ているコミットの、CI の結果 */
-    data object Checks : CommitPage
+    data class Checks(
+        val sha: String,
+    ) : CommitPage
 
     data class Pull(
         val ref: PullRequestRef,
@@ -87,7 +89,7 @@ sealed interface CommitPage {
     ) : CommitPage
 }
 
-/** 1 つのコミットの題名などと、加えた変更。確認済みの印とコメントは付けない */
+/** 1 つのコミットの題名などと、加えた変更。2 つの版の比較も、見出しだけを変えて見せる。確認済みの印とコメントは付けない */
 @Composable
 fun CommitScreen(
     state: DiffUiState,
@@ -117,7 +119,13 @@ fun CommitScreen(
                     onOpenInBrowser,
                     onCopy,
                     onOpenFiles = { showsFiles = true },
-                ) { CommitHeading(state, onOpen, markdownActions, now) }
+                ) {
+                    if (state.subject is DiffSubject.Comparison) {
+                        ComparisonHeading(state, state.subject, onOpen, onOpenInBrowser)
+                    } else {
+                        CommitHeading(state, onOpen, markdownActions, now)
+                    }
+                }
             }
 
             CommitLayer.Files -> {
@@ -172,7 +180,7 @@ private fun CommitBody(
                 onOpenInBrowser,
                 onCopy,
                 talkSlot = { _, _, _ -> },
-                commitHeading = heading,
+                heading = heading,
             )
             if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
             CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
@@ -196,7 +204,7 @@ private fun CommitBar(
                 onOpen = { onOpen(CommitPage.Repository) },
                 Modifier.weight(1f, fill = false),
             )
-            CommitNumber(state.headCommit, onCopy)
+            if (state.subject is DiffSubject.Commit) CommitNumber(state.headCommit, onCopy)
         }
         GlyphButton(Glyph.External, "ブラウザで開く", { onOpenInBrowser(state.subject.url) }, glyphSize = 17.dp)
     }
@@ -245,7 +253,7 @@ private fun CommitHeading(
                 MarkdownView(commit.message, markdownActions, Modifier.padding(top = 2.dp, bottom = 8.dp))
             }
         }
-        if (commit != null) CommitFacts(commit, (state.subject as? DiffSubject.Commit)?.pull, onOpen)
+        if (commit != null && state.subject is DiffSubject.Commit) CommitFacts(commit, state.subject, onOpen)
     }
 }
 
@@ -253,12 +261,12 @@ private fun CommitHeading(
 @Composable
 private fun CommitFacts(
     commit: CommitDetail,
-    openedFrom: PullRequestRef?,
+    subject: DiffSubject.Commit,
     onOpen: (CommitPage) -> Unit,
 ) {
     val colors = OctavoTheme.colors
     // PR の中から開いたときは、戻るとその PR が出る
-    val pulls = commit.pulls.filterNot { openedFrom?.isSameAs(it.ref) == true }
+    val pulls = commit.pulls.filterNot { subject.pull?.isSameAs(it.ref) == true }
     if (commit.checks.isEmpty && pulls.isEmpty() && commit.parents.isEmpty()) return
     FactPanel {
         if (!commit.checks.isEmpty) {
@@ -268,7 +276,7 @@ private fun CommitFacts(
                     commit.checks.isPassed -> colors.added
                     else -> colors.subtle
                 }
-            val onOpenChecks = { onOpen(CommitPage.Checks) }
+            val onOpenChecks = { onOpen(CommitPage.Checks(subject.sha)) }
             ChecksLine(commit.checks, tint, failure = colors.removed, Modifier.clickable(onClick = onOpenChecks))
         }
         pulls.forEach { pull ->

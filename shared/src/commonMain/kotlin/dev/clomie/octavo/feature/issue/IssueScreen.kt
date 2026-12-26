@@ -52,7 +52,7 @@ import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.reaction.ReactionRow
-import dev.clomie.octavo.core.timeline.RelatedCommit
+import dev.clomie.octavo.core.timeline.RelatedCode
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineRows
 import dev.clomie.octavo.core.timeline.TimelineUiState
@@ -69,7 +69,7 @@ fun IssueRoute(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
-    onOpenCommit: (RelatedCommit) -> Unit,
+    onOpenCode: (RelatedCode) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -92,7 +92,7 @@ fun IssueRoute(
     IssueScreen(
         state = state,
         timeline = timeline,
-        timelineActions = TimelineActions(onRetry = { refresh(true) }, onOpen, onOpenCommit),
+        timelineActions = TimelineActions(onRetry = { refresh(true) }, onOpen, onOpenCode),
         onRefresh = {
             actions.retry()
             refresh(true)

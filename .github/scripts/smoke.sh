@@ -12,8 +12,8 @@ adb install octavo.apk
 
 # マニフェストの形を OS が読めることだけを確かめる。どの URL を受け取るかは、ReceivedLinkTest が確かめる
 handlers() { adb shell pm query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1"; }
-for url in https://github.com/toga4/octavo/pull/42 https://github.com/toga4/octavo/pull/42/files; do
-  if [[ $(handlers "$url") != *dev.clomie.octavo* ]]; then exit 1; fi
+for path in pull/42 pull/42/files compare/v0.1.335...v0.1.337; do
+  if [[ $(handlers "https://github.com/toga4/octavo/$path") != *dev.clomie.octavo* ]]; then exit 1; fi
 done
 if [[ $(handlers https://github.com/login/device) == *dev.clomie.octavo* ]]; then exit 1; fi
 

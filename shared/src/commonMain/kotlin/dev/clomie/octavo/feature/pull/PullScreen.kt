@@ -47,7 +47,7 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.TalkViewModel
-import dev.clomie.octavo.core.timeline.RelatedCommit
+import dev.clomie.octavo.core.timeline.RelatedCode
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.core.timeline.TimelineViewModel
@@ -66,7 +66,7 @@ fun PullRoute(
     onOpenChecks: () -> Unit,
     onOpenCommits: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
-    onOpenCommit: (RelatedCommit) -> Unit,
+    onOpenCode: (RelatedCode) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -98,7 +98,7 @@ fun PullRoute(
         talks = talks,
         timeline = timeline,
         timelineActions =
-            TimelineActions(onRetry = { refresh(true) }, onOpenItem, onOpenCommit),
+            TimelineActions(onRetry = { refresh(true) }, onOpenItem, onOpenCode),
         onRefresh = {
             markdownActions.retry()
             refresh(true)

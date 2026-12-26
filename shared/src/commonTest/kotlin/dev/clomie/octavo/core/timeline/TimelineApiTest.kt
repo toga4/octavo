@@ -32,6 +32,10 @@ class TimelineApiTest {
                         fields = """"beforeCommit": {"oid": "9ab44e1aaaa"}, "afterCommit": null""",
                     ),
                     happenedNode(
+                        "BaseRefForcePushedEvent",
+                        fields = """"beforeCommit": {"oid": "9ab44e1aaaa"}, "afterCommit": {"oid": "7be20d1aaaa"}""",
+                    ),
+                    happenedNode(
                         "MergedEvent",
                         fields = """"value": "main", "relatedCommit": {"oid": "d00dfee", $REPOSITORY}""",
                     ),
@@ -46,6 +50,12 @@ class TimelineApiTest {
                     Change(ActivityKind.ReviewRequested, people = list[1].changes.single().people),
                     Change(ActivityKind.Approved),
                     Change(ActivityKind.ForcePushed, before = "9ab44e1"),
+                    Change(
+                        ActivityKind.BaseForcePushed,
+                        before = "9ab44e1",
+                        value = "7be20d1",
+                        push = RelatedPush("9ab44e1aaaa", "7be20d1aaaa", isBase = true),
+                    ),
                     Change(
                         ActivityKind.Merged,
                         value = "main",

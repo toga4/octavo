@@ -13,6 +13,8 @@ data class DiffUiState(
     val subject: DiffSubject,
     /** 1 つのコミットの差分で、見出しに見せること。GitHub が返せなかったときは null */
     val commit: CommitDetail? = null,
+    /** 2 つの版の比較で、見出しに見せること。ほかの差分では null */
+    val comparison: ComparisonDetail? = null,
     val display: DisplaySettings = DisplaySettings(),
     val title: String = "",
     /** 自分が作った PR か。差分を読むまでは null */
@@ -22,6 +24,8 @@ data class DiffUiState(
     val files: List<DiffFileState> = emptyList(),
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,
+    /** GitHub が返せる数の上限に達し、[files] に含まれないファイルがあることがある */
+    val isCut: Boolean = false,
     val progress: Progress = Progress(),
     /** 表示する位置を移す先。移し終えたら null に戻す */
     val target: DiffPosition? = null,

@@ -49,6 +49,38 @@ class CommitScreens {
     @Test
     fun withoutDetail() = render("commit-without-detail", state.copy(commit = null))
 
+    /** 2 つのタグの間の変更。コミットが多いときは、初めの数件だけを見せる */
+    @Test
+    fun comparison() = render("comparison", CommitSamples.comparison())
+
+    @Test
+    fun comparisonLight() = render("comparison-light", CommitSamples.push(), darkTheme = false)
+
+    /** force push の前と後 */
+    @Test
+    fun push() = render("comparison-push", CommitSamples.push())
+
+    /** ファイルが多すぎて、GitHub がすべてを返さない */
+    @Test
+    fun cutComparison() =
+        render("comparison-cut", CommitSamples.comparison(listOf(DiffSamples.files[1])).copy(isCut = true))
+
+    /** 名前が長いときは、残りの幅を分け合う。違いが無いこともある */
+    @Test
+    fun emptyComparison() =
+        render(
+            "comparison-empty",
+            CommitSamples.comparison(emptyList()).copy(
+                subject =
+                    DiffSubject.Comparison(
+                        DiffSamples.ref.repository,
+                        before = "release/2026-01-10-line-display",
+                        after = "feature/keep-line-numbers-while-scrolling",
+                    ),
+                comparison = ComparisonDetail(emptyList()),
+            ),
+        )
+
     @Test
     fun loading() = render("commit-loading", DiffUiState(state.subject, progress = Progress(isLoading = true)))
 
