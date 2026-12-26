@@ -10,14 +10,12 @@ adb shell settings put global hide_error_dialogs 1
 sleep 45
 adb install octavo.apk
 
-# PR のリンクだけを受け取り、ログインの画面などはブラウザに任せる
+# マニフェストの形を OS が読めることだけを確かめる。どの URL を受け取るかは、ReceivedLinkTest が確かめる
 handlers() { adb shell pm query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1"; }
 for url in https://github.com/toga4/octavo/pull/42 https://github.com/toga4/octavo/pull/42/files; do
   if [[ $(handlers "$url") != *dev.clomie.octavo* ]]; then exit 1; fi
 done
-for url in https://github.com/login/device https://github.com/toga4/octavo/pull/42/checks; do
-  if [[ $(handlers "$url") == *dev.clomie.octavo* ]]; then exit 1; fi
-done
+if [[ $(handlers https://github.com/login/device) == *dev.clomie.octavo* ]]; then exit 1; fi
 
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
 sleep 20
