@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
+import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
@@ -31,6 +32,10 @@ class ChecksScreens {
 
     @Test
     fun failedOpened() = render("checks-failed-opened", failedState(), initialOpen = CheckGroup.entries.toSet())
+
+    /** PR に含まれないコミットの結果。PR の番号の代わりに、コミットの番号だけを見せる */
+    @Test
+    fun ofCommit() = render("checks-commit", failedState().copy(subject = ChecksSubject.Commit(ref.repository, SHA)))
 
     /** 自分の PR に書いたコメントがあれば、一緒にコピーするかを選べる */
     @Test
@@ -81,7 +86,8 @@ class ChecksScreens {
         render("checks-empty", state(Checks(null, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())))
 
     @Test
-    fun loading() = render("checks-loading", ChecksUiState(ref, progress = Progress(isLoading = true)))
+    fun loading() =
+        render("checks-loading", ChecksUiState(ChecksSubject.Pull(ref), progress = Progress(isLoading = true)))
 
     @Test
     fun causesInEveryState() {
@@ -239,7 +245,7 @@ class ChecksScreens {
         causes: Map<String, CauseState> = emptyMap(),
         selected: Set<String> = emptySet(),
         previousDurations: Map<Pair<String?, String>, Duration> = emptyMap(),
-    ) = ChecksUiState(ref, checks, causes, previousDurations, selected)
+    ) = ChecksUiState(ChecksSubject.Pull(ref), checks, causes, previousDurations, selected)
 
     private fun check(
         name: String,

@@ -63,7 +63,8 @@ internal class CommitApi(
             node?.toDetail(CheckSummary.of(node.allChecks()))
         }
 
-    private suspend fun DetailNode.allChecks() = CheckedCommitNode(id, statusCheckRollup).allChecks(gitHub)
+    private suspend fun DetailNode.allChecks() =
+        CheckedCommitNode(id, statusCheckRollup = statusCheckRollup).allChecks(gitHub)
 
     private companion object {
         /** 短い番号でも読めるように、`oid` ではなく `expression` で探す */

@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
+import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
@@ -21,7 +22,7 @@ class NavigatorTest {
     fun opensRepositoryOverItem() {
         navigator.open(issue)
 
-        navigator.openRepository(octavo, RepositoryTab.Issues)
+        navigator.openOrReturn(Route.Repository(octavo, RepositoryTab.Issues))
 
         assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Issues)), backStack)
     }
@@ -42,7 +43,7 @@ class NavigatorTest {
         navigator.open(releases)
         navigator.open(issue)
 
-        navigator.openRepository(octavo, RepositoryTab.Issues)
+        navigator.openOrReturn(Route.Repository(octavo, RepositoryTab.Issues))
 
         assertEquals(listOf<NavKey>(releases), backStack)
     }
@@ -83,5 +84,19 @@ class NavigatorTest {
         navigator.open(GitHubLink.Folder(CodePlace(octavo)))
 
         assertEquals(listOf<NavKey>(Route.Repository(octavo)), backStack)
+    }
+
+    /** Checks から原因の行へ移り、その差分から Checks を開き直しても、同じ画面を重ねない */
+    @Test
+    fun returnsToChecksOfCommit() {
+        val checks = Route.CommitChecks(octavo, "abc1234")
+        val commit = Route.RepositoryCommit(octavo, "abc1234")
+        navigator.open(commit)
+        navigator.openOrReturn(checks)
+        navigator.open(commit.copy(target = DiffPosition("a.kt", line = 3)))
+
+        navigator.openOrReturn(checks)
+
+        assertEquals(listOf<NavKey>(commit, checks), backStack)
     }
 }

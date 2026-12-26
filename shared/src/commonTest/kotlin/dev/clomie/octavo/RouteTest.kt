@@ -44,6 +44,8 @@ class RouteTest {
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.History(CodePlace(run.repository, "main", "src")),
             Route.RepositoryCommit(run.repository, "abc1234"),
+            Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
+            Route.CommitChecks(run.repository, "abc1234"),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
             Route.Licenses,
@@ -86,6 +88,7 @@ class RouteTest {
                 listOf(
                     "History",
                     "RepositoryCommit",
+                    "CommitChecks",
                     "Issue",
                     "Settings",
                     "Licenses",

@@ -3,8 +3,6 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.talk.TalkViewModel
-import dev.clomie.octavo.feature.checks.ChecksRoute
-import dev.clomie.octavo.feature.checks.ChecksViewModel
 import dev.clomie.octavo.feature.diff.DiffRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.pull.PullRoute
@@ -35,7 +33,7 @@ internal fun PullEntry(
             },
         talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Pulls) },
+        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
         onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
         onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
@@ -114,22 +112,5 @@ private fun ReviewEntry(
                 )
             },
         onClose = navigator::back,
-    )
-}
-
-@Composable
-private fun ChecksEntry(
-    route: Route.Checks,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    ChecksRoute(
-        viewModel =
-            viewModel { ChecksViewModel(route.ref, container.checksApi, container.actionsApi, container.notes) },
-        onBack = navigator::back,
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
-        onOpenJob = { navigator.open(Route.Job(it)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
     )
 }

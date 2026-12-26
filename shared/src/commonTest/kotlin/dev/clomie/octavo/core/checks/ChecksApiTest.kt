@@ -48,7 +48,7 @@ class ChecksApiTest {
                     ),
                 )
 
-            val checks = api.load(ChecksPull).checks
+            val checks = api.load(PullSubject).checks
 
             assertEquals("7be20d1", checks.sha)
             assertEquals(
@@ -66,7 +66,8 @@ class ChecksApiTest {
     fun readsResponseOfGitHubForRealPull() =
         runTest {
             // toga4/octavo の #18 の問い合わせに、GitHub が実際に返した応答
-            val checks = api(REAL_CHECKS_RESPONSE).load(PullRequestRef("toga4", "octavo", 18)).checks
+            val checks =
+                api(REAL_CHECKS_RESPONSE).load(ChecksSubject.Pull(PullRequestRef("toga4", "octavo", 18))).checks
 
             assertEquals("098c8cc2e8289eea91af783820a165817af8b3b8", checks.sha)
             assertEquals(listOf("apk", "build", "smoke"), checks.passed.map { it.name })
@@ -85,8 +86,8 @@ class ChecksApiTest {
     @Test
     fun tellsWhoMadePull() =
         runTest {
-            assertEquals(true, api(checksResponse()).load(ChecksPull).isMine)
-            assertEquals(false, api(checksResponse(isMine = false)).load(ChecksPull).isMine)
+            assertEquals(true, api(checksResponse()).load(PullSubject).isMine)
+            assertEquals(false, api(checksResponse(isMine = false)).load(PullSubject).isMine)
         }
 
     @Test
@@ -99,7 +100,7 @@ class ChecksApiTest {
                         appCheck("scan", checkRunId = 33),
                         statusContext("deploy"),
                     ),
-                ).load(ChecksPull).checks
+                ).load(PullSubject).checks
 
             assertEquals(
                 mapOf(
@@ -125,7 +126,7 @@ class ChecksApiTest {
                     next = nextChecksResponse(job("failing", "FAILURE", jobId = 12345, runId = 678)),
                 )
 
-            val checks = api.load(ChecksPull).checks
+            val checks = api.load(PullSubject).checks
 
             assertEquals(100, checks.passed.size)
             // 2 ページ目も、再実行とログの読み込みに要る番号を問い合わせる
@@ -146,7 +147,7 @@ class ChecksApiTest {
                     job("d"),
                 )
 
-            val checks = api(checksResponse(*nodes)).load(ChecksPull).checks
+            val checks = api(checksResponse(*nodes)).load(PullSubject).checks
 
             assertEquals(listOf(1, 1, 2), listOf(checks.failed.size, checks.running.size, checks.passed.size))
         }
@@ -164,7 +165,7 @@ class ChecksApiTest {
                             completedAt = "2026-01-01T00:00:00Z",
                         ),
                     ),
-                ).load(ChecksPull).checks
+                ).load(PullSubject).checks
 
             assertEquals(0.seconds, checks.skipped.single().duration)
         }
@@ -186,7 +187,7 @@ class ChecksApiTest {
 
             assertEquals(
                 mapOf<Pair<String?, String>, Duration>(("CI" to "test") to 120.seconds),
-                api.previousDurations(ChecksPull),
+                api.previousDurations(PullSubject),
             )
         }
 
@@ -195,7 +196,7 @@ class ChecksApiTest {
         runTest {
             val api = api(checksResponse(), base = """{"data": {"repository": {"pullRequest": {"baseRef": null}}}}""")
 
-            assertEquals(emptyMap(), api.previousDurations(ChecksPull))
+            assertEquals(emptyMap(), api.previousDurations(PullSubject))
         }
 
     @Test
@@ -207,7 +208,7 @@ class ChecksApiTest {
                     files = listOf(nodes("""{"path": "a.kt"}""", next = "c1"), nodes("""{"path": "b.kt"}""")),
                 )
 
-            assertEquals(listOf("a.kt", "b.kt"), api.changedPaths(ChecksPull))
+            assertEquals(listOf("a.kt", "b.kt"), api.changedPaths(PullSubject))
         }
 
     @Test
@@ -304,7 +305,7 @@ class ChecksApiTest {
 
             val cause =
                 api.cause(ChecksPull.repository, check(job("x", "FAILURE", jobId = 11))) {
-                    api.changedPaths(ChecksPull)
+                    api.changedPaths(PullSubject)
                 }
 
             assertEquals(listOf("error: boom at B.kt:3"), cause?.lines)
@@ -425,7 +426,7 @@ class ChecksApiTest {
     }
 
     private suspend fun check(node: String): Check =
-        api(checksResponse(node)).load(ChecksPull).checks.let { it.failed.single() }
+        api(checksResponse(node)).load(PullSubject).checks.let { it.failed.single() }
 
     private suspend fun api(
         checks: String,

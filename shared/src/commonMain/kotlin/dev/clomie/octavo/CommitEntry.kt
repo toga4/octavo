@@ -29,7 +29,7 @@ internal fun CommitEntry(
     route: Route.RepositoryCommit,
     container: AppContainer,
     navigator: Navigator,
-) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), target = null, container, navigator)
+) = CommitEntry(DiffSubject.Commit(route.repository, route.sha), route.target, container, navigator)
 
 @Composable
 private fun CommitEntry(
@@ -43,7 +43,8 @@ private fun CommitEntry(
         onBack = navigator::back,
         onOpen = { page ->
             when (page) {
-                CommitPage.Repository -> navigator.openRepository(subject.repository, RepositoryTab.Code)
+                CommitPage.Repository -> navigator.openOrReturn(Route.Repository(subject.repository, RepositoryTab.Code))
+                CommitPage.Checks -> navigator.openOrReturn(Route.CommitChecks(subject.repository, subject.sha))
                 is CommitPage.Pull -> navigator.open(page.ref)
                 is CommitPage.Commit -> navigator.open(Route.RepositoryCommit(subject.repository, page.sha))
             }

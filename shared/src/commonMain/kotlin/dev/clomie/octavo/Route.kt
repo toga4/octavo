@@ -102,6 +102,15 @@ sealed interface Route : NavKey {
     data class RepositoryCommit(
         val repository: RepositoryRef,
         val sha: String,
+        /** 初めに見せる場所 */
+        val target: DiffPosition? = null,
+    ) : InRepository
+
+    /** リポジトリの 1 つのコミットの、CI の結果 */
+    @Serializable
+    data class CommitChecks(
+        val repository: RepositoryRef,
+        val sha: String,
     ) : InRepository
 
     /** リポジトリの中のタブ */

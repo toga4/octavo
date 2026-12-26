@@ -7,8 +7,6 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.run.RunPage
@@ -78,19 +76,9 @@ internal class Navigator(
         open(Route.Job(ref))
     }
 
-    /** ジョブの画面から、それを含む実行の画面へ移る。実行の画面から開いていたら、そこへ戻る */
-    fun openRunOfJob(ref: RunRef) {
-        val before = backStack.getOrNull(backStack.lastIndex - 1)
-        if (before is Route.Run && before.ref == ref) back() else open(Route.Run(ref))
-    }
-
-    /** リポジトリの画面を開く。その画面から来ていたら、そこへ戻る */
-    fun openRepository(
-        ref: RepositoryRef,
-        tab: RepositoryTab,
-    ) {
-        val before = backStack.getOrNull(backStack.lastIndex - 1)
-        if (before is Route.Repository && before.ref == ref) back() else open(Route.Repository(ref, tab))
+    /** [route] を開く。同じリポジトリ・実行・コミットの CI の結果を見せる画面から来ていたら、重ねずに、そこへ戻る */
+    fun openOrReturn(route: Route) {
+        if (backStack.getOrNull(backStack.lastIndex - 1)?.isSamePageAs(route) == true) back() else open(route)
     }
 
     /** PR の中の画面を開く。戻ると、同じ PR の概要が出るようにする */
@@ -101,6 +89,14 @@ internal class Navigator(
         open(page)
     }
 }
+
+/** 初めに見せるタブや回が違っても、同じものを見せる画面なら同じとみなす */
+private fun NavKey.isSamePageAs(route: Route): Boolean =
+    when (route) {
+        is Route.Repository -> this is Route.Repository && ref == route.ref
+        is Route.Run -> this is Route.Run && ref == route.ref
+        else -> this == route
+    }
 
 private val GitHubLink.Folder.route: Route
     get() {

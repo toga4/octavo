@@ -42,6 +42,7 @@ internal fun InRepositoryEntry(
 ) = when (route) {
     is Route.Repository -> RepositoryEntry(route, container, navigator)
     is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
+    is Route.CommitChecks -> ChecksEntry(route, container, navigator)
     is Route.File -> FileEntry(route, container, navigator)
     is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
@@ -144,7 +145,7 @@ private fun FileEntry(
                 )
             },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(route.place.repository, RepositoryTab.Code) },
+        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.place.repository, RepositoryTab.Code)) },
         onOpenFolder = navigator::replaceWithFolder,
         onOpenNext = { navigator.open(Route.File(it.place, it.commit, it.lines, it.isBlame, it.line, it.name)) },
         onOpenCommit = { repository, sha -> navigator.open(Route.RepositoryCommit(repository, sha)) },
@@ -165,7 +166,7 @@ private fun HistoryEntry(
     HistoryRoute(
         viewModel = viewModel { HistoryViewModel(route.place, container.historyApi, container.refApi) },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(repository, RepositoryTab.Code) },
+        onOpenRepository = { navigator.openOrReturn(Route.Repository(repository, RepositoryTab.Code)) },
         onOpenCommit = { navigator.open(Route.RepositoryCommit(repository, it)) },
         onOpenCode = { place ->
             // 根でなければ、ファイルかフォルダーかを、開いてから確かめる
@@ -214,7 +215,7 @@ private fun ReleaseEntry(
                 ReleaseViewModel(route.ref, container.releaseApi, container.releaseChangesApi, container.downloader)
             },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openRepository(route.ref.repository, RepositoryTab.Releases) },
+        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Releases)) },
         onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onCopy = container.platform::copyText,
@@ -259,7 +260,7 @@ private fun JobEntry(
                 JobViewModel(route.ref, container.jobApi, container.actionsApi, container.displaySettings)
             },
         onBack = navigator::back,
-        onOpenRun = navigator::openRunOfJob,
+        onOpenRun = { navigator.openOrReturn(Route.Run(it)) },
         onOpenInBrowser = container.platform::openInBrowser,
     )
 }

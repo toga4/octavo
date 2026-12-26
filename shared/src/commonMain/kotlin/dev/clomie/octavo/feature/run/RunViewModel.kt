@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.checks.CauseReader
 import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
+import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.download.RemoteFile
@@ -52,7 +53,7 @@ class RunViewModel(
         SharedRead(viewModelScope) {
             pull
                 .get()
-                ?.let { checksApi.changedPaths(it.ref) }
+                ?.let { checksApi.changedPaths(ChecksSubject.Pull(it.ref)) }
                 .orEmpty()
         }
     private val causes =
