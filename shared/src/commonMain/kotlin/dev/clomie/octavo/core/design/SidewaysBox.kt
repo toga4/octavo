@@ -22,8 +22,10 @@ import androidx.compose.ui.layout.onSizeChanged
  * 行はそれぞれ別の項目なので、行がこの値を共有し、どの行を送ってもすべての行が動くようにする。
  */
 @Stable
-class HorizontalOffset {
-    var value by mutableFloatStateOf(0f)
+class HorizontalOffset(
+    initial: Float = 0f,
+) {
+    var value by mutableFloatStateOf(initial)
         private set
 
     /** いちばん長い行の幅 */
@@ -35,8 +37,10 @@ class HorizontalOffset {
     val scrollable =
         ScrollableState { delta ->
             val previous = value
-            value = (value - delta).coerceIn(0f, max)
-            previous - value
+            val next = value - delta
+            value = next.coerceIn(0f, max)
+            // 差を計算し直すと丸めの誤差が出て、外側のページが、行が端に着いたとみなして勢いを止める
+            if (value == next) delta else previous - value
         }
 
     /** [content] はいちばん長い行の幅、[viewport] は見えている幅 */

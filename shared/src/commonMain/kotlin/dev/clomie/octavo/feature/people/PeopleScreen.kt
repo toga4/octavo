@@ -86,7 +86,7 @@ fun PeopleScreen(
             modifier = Modifier.padding(horizontal = 14.dp),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
-        TabPager(tabs, Modifier.weight(1f), content)
+        TabPager(tabs, Modifier.weight(1f)) { content(it) }
     }
 }
 

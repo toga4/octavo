@@ -100,6 +100,29 @@ class TabPagerTest {
             onNodeWithText("本文 b").assertExists()
         }
 
+    /** 本文を隠している間に選んだタブは、次に見せたときに出る */
+    @Test
+    fun selectsWhileHidden() =
+        runComposeUiTest {
+            var isShown by mutableStateOf(true)
+            setContent {
+                state = rememberTabPagerState(listOf("a", "b", "c"), initial = "a")
+                OctavoTheme { if (isShown) TabPager(state, Modifier.size(412.dp, 300.dp)) { Text("本文 $it") } }
+            }
+            waitForIdle()
+            isShown = false
+            waitForIdle()
+
+            runOnIdle { state.select("c") }
+            waitForIdle()
+            assertEquals("c", state.selected)
+
+            isShown = true
+            waitForIdle()
+            onNodeWithText("本文 c").assertExists()
+            onNodeWithText("本文 a").assertDoesNotExist()
+        }
+
     @Test
     fun movesUnderlineWithPage() =
         runComposeUiTest {
