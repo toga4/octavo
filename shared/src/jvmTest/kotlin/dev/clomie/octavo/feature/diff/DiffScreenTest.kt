@@ -111,7 +111,7 @@ class DiffScreenTest : DiffScreenFixture() {
             runOnIdle { state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber)) }
 
             waitForIdle()
-            assertTrue(top(line.text.trim()) > HEADER_TOP * 2, "行がファイルの見出しに隠れている")
+            assertTrue(top(line.code.text.trim()) > HEADER_TOP * 2, "行がファイルの見出しに隠れている")
             onNodeWithText("Feature100.kt", substring = true).assertExists()
         }
 

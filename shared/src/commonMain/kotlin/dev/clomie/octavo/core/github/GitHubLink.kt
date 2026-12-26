@@ -49,6 +49,18 @@ sealed interface GitHubLink {
         }
     }
 
+    /** リポジトリの中のファイル */
+    data class File(
+        val place: CodePlace,
+        /** URL が指す行 */
+        val lines: LineRange? = null,
+    ) : GitHubLink
+
+    /** リポジトリか、その中のフォルダー */
+    data class Folder(
+        val place: CodePlace,
+    ) : GitHubLink
+
     data class Release(
         val ref: ReleaseRef,
     ) : GitHubLink
@@ -86,6 +98,7 @@ sealed interface GitHubLink {
 
         private fun parse(url: String): GitHubLink? =
             parsePull(url) ?: parseIssue(url) ?: parseRun(url) ?: parseListing(url) ?: parseRelease(url)
+                ?: parseCode(url)
 
         private fun parsePull(url: String): GitHubLink? {
             val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -123,6 +136,43 @@ sealed interface GitHubLink {
             return Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeURLPart()))
         }
 
+        /**
+         * ファイルとフォルダーの URL は、ブランチの名前とパスの境目が分からない。
+         * ここでは最初の `/` で分け、読むときに確かめる。
+         */
+        private fun parseCode(url: String): GitHubLink? {
+            RepositoryUrl.matchEntire(url)?.let { match ->
+                val (owner, repo) = match.destructured
+                if (owner.lowercase() in ReservedNames) return null
+                return Folder(CodePlace(RepositoryRef(owner, repo.removeSuffix(".git"))))
+            }
+            val (owner, repo, kind, rest, fragment) = CodeUrl.matchEntire(url)?.destructured ?: return null
+            val decoded = rest.decodeURLPart()
+            val place =
+                CodePlace(
+                    RepositoryRef(owner, repo),
+                    revision = decoded.substringBefore('/').takeIf { it != "HEAD" },
+                    path = decoded.substringAfter('/', ""),
+                )
+            return if (kind.lowercase() == "tree") Folder(place) else File(place, linesOf(fragment))
+        }
+
+        private fun linesOf(fragment: String): LineRange? {
+            val (first, last) = Lines.matchEntire(fragment)?.destructured ?: return null
+            val start = first.toIntOrNull()?.takeIf { it > 0 } ?: return null
+            val end = last.toIntOrNull()?.takeIf { it > 0 } ?: start
+            return LineRange(minOf(start, end), maxOf(start, end))
+        }
+
+        /** 利用者と organization の名前に使えない、GitHub の画面の名前 */
+        private val ReservedNames =
+            setOf("about", "account", "advisories", "apps", "codespaces", "collections", "contact", "copilot") +
+                setOf("customer-stories", "dashboard", "discussions", "enterprise", "enterprises", "events") +
+                setOf("explore", "features", "issues", "login", "marketplace", "models", "new", "notifications") +
+                setOf("organizations", "orgs", "premium-support", "pulls", "repos", "resources", "search") +
+                setOf("security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars") +
+                setOf("team", "topics", "trending", "users", "watching")
+
         /** URL のすぐ後ろに書いた、文の区切り */
         private const val PUNCTUATION = ".,;:!?"
 
@@ -145,6 +195,20 @@ sealed interface GitHubLink {
                 """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(issues|pulls|actions|releases)/?(?:#.*)?""",
                 RegexOption.IGNORE_CASE,
             )
+
+        private val RepositoryUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/?(?:[?#].*)?""",
+                RegexOption.IGNORE_CASE,
+            )
+        private val CodeUrl =
+            Regex(
+                """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(blob|tree)/([^?#]+?)/?(?:\?[^#]*)?(?:#(.*))?""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        /** 行の中の位置 (`C5`) は読み飛ばす */
+        private val Lines = Regex("""L(\d+)(?:C\d+)?(?:-L(\d+)(?:C\d+)?)?""")
 
         /** タグの名前は `/` を含むことがある */
         private val ReleaseUrl =

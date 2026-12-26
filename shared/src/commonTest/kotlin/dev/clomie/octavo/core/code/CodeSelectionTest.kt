@@ -1,7 +1,6 @@
-package dev.clomie.octavo.feature.diff
+package dev.clomie.octavo.core.code
 
 import dev.clomie.octavo.core.design.DarkOctavoColors
-import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.diff.tabRuns
 import kotlin.test.Test
@@ -23,7 +22,7 @@ class CodeSelectionTest {
         for (original in lines) {
             for (columns in listOf(null, 8, 10, 17)) {
                 val row = rowOf(original)
-                val shown = row.toAnnotatedString(columns, showsEmphasis = false, DarkOctavoColors)
+                val shown = row.toAnnotatedString(columns, DarkOctavoColors)
                 val origins = originsOf(original, row, columns)
                 assertEquals(shown.length, origins.size, "$original を $columns 文字で折り返した")
                 for (start in 0..shown.length) {
@@ -43,7 +42,7 @@ class CodeSelectionTest {
     fun restoresWholeLongLineWithoutEllipsis() {
         val original = "\t" + "a\t".repeat(2000) + "end"
         val row = rowOf(original)
-        val shown = row.toAnnotatedString(columns = 40, showsEmphasis = false, DarkOctavoColors)
+        val shown = row.toAnnotatedString(columns = 40, DarkOctavoColors)
         val origins = originsOf(original, row, columns = 40)
 
         assertEquals(shown.length, origins.size)
@@ -56,8 +55,8 @@ class CodeSelectionTest {
 
     @Test
     fun joinsRowsWithNewline() {
-        val first = rowOf("\ta").toAnnotatedString(columns = null, showsEmphasis = false, DarkOctavoColors)
-        val second = rowOf("b").toAnnotatedString(columns = null, showsEmphasis = false, DarkOctavoColors)
+        val first = rowOf("\ta").toAnnotatedString(columns = null, DarkOctavoColors)
+        val second = rowOf("b").toAnnotatedString(columns = null, DarkOctavoColors)
 
         assertEquals("\ta\nb", listOf(first, second).toSourceText())
     }
@@ -68,17 +67,16 @@ class CodeSelectionTest {
         assertEquals(emptyList(), "no tab".tabRuns())
     }
 
-    private fun rowOf(original: String) =
-        DiffRow.Line(DiffLine(DiffLine.Kind.Context, 1, 1, original), original.expandTabs(), emptyList(), emptyList())
+    private fun rowOf(original: String) = SourceLine(original, original.expandTabs(), emptyList())
 
     /**
      * 画面の 1 文字ごとの、元の文字の位置。足した文字は null で、タブを広げた空白は、どれもそのタブの位置になる。
      *
-     * 折り返しで足した文字は [WrappedText.inserted] が示し、それを取り除くと [DiffRow.Line.shownText] に戻ることを、ここで確かめる。
+     * 折り返しで足した文字は [WrappedText.inserted] が示し、それを取り除くと [SourceLine.shownText] に戻ることを、ここで確かめる。
      */
     private fun originsOf(
         original: String,
-        row: DiffRow.Line,
+        row: SourceLine,
         columns: Int?,
     ): List<Int?> {
         val expanded =

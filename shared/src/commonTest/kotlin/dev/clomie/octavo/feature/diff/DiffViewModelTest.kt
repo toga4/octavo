@@ -253,10 +253,10 @@ class DiffViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = viewModel(listOf("src/Line.kt"))
             val file = viewModel.loaded().files.single()
-            val line = file.content.rows.first { it is DiffRow.Line && it.text == "line 51" } as DiffRow.Line
+            val line = file.content.rows.first { it is DiffRow.Line && it.code.text == "line 51" } as DiffRow.Line
 
             viewModel.perform(NoteAction.SelectLine("src/Line.kt", line))
-            val next = file.content.rows.first { it is DiffRow.Line && it.text == "line 52" }
+            val next = file.content.rows.first { it is DiffRow.Line && it.code.text == "line 52" }
             viewModel.perform(NoteAction.MoveSelection(SelectionEdge.Last, next.key))
             assertEquals(
                 listOf("line 51", "line 52"),

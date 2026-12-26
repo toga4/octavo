@@ -1,5 +1,7 @@
 package dev.clomie.octavo
 
+import coil3.ImageLoader
+import coil3.PlatformContext
 import dev.clomie.octavo.core.formula.ScriptException
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.platform.DownloadService
@@ -23,6 +25,8 @@ class FakePlatform(
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
+
+    override fun useImageLoader(create: (PlatformContext) -> ImageLoader) = Unit
 
     override suspend fun openScriptEngine() = throw ScriptException(UnsupportedOperationException())
 

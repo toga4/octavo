@@ -11,8 +11,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
@@ -122,17 +122,20 @@ class GitHubClient(
         return readingResponse { GitHubJson.decodeFromString(deserializer, response) }
     }
 
-    /** [commit] の時点の [path] の中身を返す */
-    suspend fun fileContent(
-        owner: String,
-        repo: String,
-        path: String,
-        commit: String,
-    ): String =
-        send(HttpMethod.Get, listOf("repos", owner, repo, "contents") + path.split('/')) {
-            parameter("ref", commit)
-            headers[HttpHeaders.Accept] = "application/vnd.github.raw+json"
-        }
+    /** REST API が [accept] の形式で返す中身を、文字に直さずに返す */
+    suspend fun read(
+        path: List<String>,
+        query: Map<String, String>,
+        accept: String,
+    ): ByteArray {
+        val reply =
+            call(http, HttpMethod.Get, path) {
+                query.forEach { (name, value) -> parameter(name, value) }
+                headers[HttpHeaders.Accept] = accept
+            }
+        failUnlessSuccess(reply.status, reply.text)
+        return reply.bytes
+    }
 
     /**
      * REST API の PUT で、GitHub の状態を変え、応答を [deserializer] で読む。
@@ -267,8 +270,10 @@ class GitHubClient(
     private class Reply(
         val status: HttpStatusCode,
         val headers: Headers,
-        val text: String,
-    )
+        val bytes: ByteArray,
+    ) {
+        val text by lazy { bytes.decodeToString() }
+    }
 
     /**
      * 同時に送る要求の数を絞る。
@@ -307,7 +312,7 @@ class GitHubClient(
                         bearerAuth(signedIn.token)
                         configure()
                     }
-                Reply(response.status, response.headers, response.bodyAsText())
+                Reply(response.status, response.headers, response.bodyAsBytes())
             }
         try {
             val reply = request()
@@ -326,6 +331,12 @@ class GitHubClient(
     companion object {
         /** GitHub が勧める、REST API の応答の形式 */
         const val JSON = "application/vnd.github+json"
+
+        /** ファイルの中身を、そのまま返させる形式 */
+        const val RAW = "application/vnd.github.raw+json"
+
+        /** Markdown などを、GitHub の Web と同じ HTML にして返させる形式 */
+        const val HTML = "application/vnd.github.html+json"
         private const val CONNECT_TIMEOUT_MILLIS = 10_000L
         private const val REQUEST_TIMEOUT_MILLIS = 30_000L
         private const val MAX_CONCURRENT_REQUESTS = 5

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.runs
 
 import dev.clomie.octavo.core.actions.RunNode
 import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
@@ -45,6 +46,8 @@ data class RunItem(
 class RunsApi(
     private val gitHub: GitHubClient,
 ) {
+    private val refs = RefApi(gitHub)
+
     /** [filter] に合う実行の、[page] ページ目。新しいものから順に並ぶ */
     suspend fun page(
         repository: RepositoryRef,
@@ -77,14 +80,7 @@ class RunsApi(
     suspend fun branches(
         repository: RepositoryRef,
         word: String,
-    ): List<NameChoice> =
-        gitHub
-            .graphql<BranchesData>(BRANCHES_QUERY) { find(repository, word) }
-            .complete()
-            .repository.refs
-            ?.firstPage()
-            .orEmpty()
-            .map { NameChoice(it.name) }
+    ): List<NameChoice> = refs.branches(repository, word).map(::NameChoice)
 
     /** ワークフローを動かせる人のうち、名前が [word] に合う人 */
     suspend fun people(
@@ -110,13 +106,6 @@ class RunsApi(
     private val RepositoryRef.actionsPath get() = listOf("repos", owner, name, "actions")
 
     private companion object {
-        const val BRANCHES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                refs(refPrefix: "refs/heads/", first: 20, query: ${'$'}word) { ${Nodes.PAGE_INFO} nodes { name } }
-              }
-            }
-        """
         const val PEOPLE_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
@@ -159,21 +148,6 @@ private class WorkflowNode(
     val name: String,
     val path: String,
     val state: String,
-)
-
-@Serializable
-private class BranchesData(
-    val repository: BranchesRepository,
-)
-
-@Serializable
-private class BranchesRepository(
-    val refs: Nodes<RefNode>? = null,
-)
-
-@Serializable
-private class RefNode(
-    val name: String,
 )
 
 @Serializable

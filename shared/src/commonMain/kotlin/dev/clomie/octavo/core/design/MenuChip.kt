@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -27,6 +29,8 @@ fun MenuChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isChosen: Boolean = true,
+    /** 何を選ぶかを表すアイコン */
+    glyph: Glyph? = null,
 ) {
     val colors = OctavoTheme.colors
     Row(
@@ -45,12 +49,19 @@ fun MenuChip(
                 .heightIn(min = 30.dp)
                 .padding(horizontal = 10.dp),
     ) {
+        glyph?.let { GlyphIcon(it, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f) }
         Text(
             label,
             style = OctavoTheme.type.label,
             color = if (isChosen) colors.text else colors.subtle,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // 横に送れる並びに置くため、残りの幅では決められない
+            modifier = Modifier.widthIn(max = MaxLabelWidth),
         )
         GlyphIcon(Glyph.Down, null, size = 11.dp, strokeWidth = 3f)
     }
 }
+
+/** 長いブランチの名前でも、同じ行のほかのボタンが見える幅 */
+private val MaxLabelWidth = 260.dp

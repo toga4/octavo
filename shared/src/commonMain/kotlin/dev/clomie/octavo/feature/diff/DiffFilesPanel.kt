@@ -29,8 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -44,6 +42,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.code.treeGuides
+import dev.clomie.octavo.core.code.treeIndent
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -190,7 +191,7 @@ private fun DirectoryRow(
                 .treeGuides(row.depth, colors.line)
                 .clickable(onClickLabel = if (row.isOpen) "閉じる" else "開く", role = Role.Button, onClick = onClick)
                 .heightIn(min = 26.dp)
-                .padding(start = indentOf(row.depth), end = endSpace(canMark)),
+                .padding(start = treeIndent(row.depth), end = endSpace(canMark)),
     ) {
         GlyphIcon(
             if (row.isOpen) Glyph.Down else Glyph.Next,
@@ -199,43 +200,17 @@ private fun DirectoryRow(
             tint = colors.subtle,
             strokeWidth = 2.6f,
         )
-        DirectoryName(row, Modifier.weight(1f))
+        PathText(
+            row.label,
+            OctavoTheme.type.body.copy(fontSize = 12.5.sp),
+            Modifier.weight(1f),
+            color = if (row.files.all { it.isViewed }) colors.subtle else colors.text,
+        )
         if (!row.isOpen) {
             if (noteCount > 0) NoteCount(noteCount)
             Text("${row.files.size}", style = OctavoTheme.type.meta, color = colors.subtle)
         }
         ChangeCount(row.files.sumOf { it.file.additions }, row.files.sumOf { it.file.deletions }, isMuted = true)
-    }
-}
-
-/** 長いパスでは、見分けやすい末尾の名前を残して、途中を省く */
-@Composable
-private fun DirectoryName(
-    row: FileTreeRow.Directory,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    val style = OctavoTheme.type.body.copy(fontSize = 12.5.sp)
-    val name = row.label.substringAfterLast('/')
-    Row(modifier) {
-        if (name != row.label) {
-            Text(
-                row.label.removeSuffix("/$name"),
-                style = style,
-                color = colors.subtle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Text("/", style = style, color = colors.subtle)
-        }
-        Text(
-            name,
-            style = style,
-            color = if (row.files.all { it.isViewed }) colors.subtle else colors.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -260,7 +235,7 @@ private fun FileRow(
                     .weight(1f)
                     .clickable(onClick = onSelect)
                     .heightIn(min = 29.dp)
-                    .padding(start = indentOf(row.depth)),
+                    .padding(start = treeIndent(row.depth)),
         ) {
             ChangeIcon(file.change)
             Text(
@@ -302,18 +277,5 @@ private fun ChangeIcon(change: DiffFile.Change) {
     }
 }
 
-/** 親のディレクトリの矢印の下へ、縦の線を引く */
-private fun Modifier.treeGuides(
-    depth: Int,
-    color: Color,
-) = drawBehind {
-    repeat(depth) {
-        val x = (indentOf(it) + 6.5.dp).toPx()
-        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-    }
-}
-
 /** 行数の右に空ける幅。確認済みの印があれば、その分を空けて、ディレクトリとファイルの行数の右端をそろえる */
 private fun endSpace(canMark: Boolean): Dp = if (canMark) CHECK_WIDTH else 12.dp
-
-private fun indentOf(depth: Int): Dp = 12.dp + 14.dp * depth

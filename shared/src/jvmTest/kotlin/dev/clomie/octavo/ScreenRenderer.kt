@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -21,11 +24,12 @@ import org.jetbrains.skia.Image
 import java.io.File
 import java.lang.reflect.InvocationTargetException
 import javax.swing.SwingUtilities
+import kotlin.test.assertEquals
 
 /**
  * スマートフォンの大きさ (412 x 915 dp) で画面を描き、`build/screens/<name>.png` に書く。
  *
- * デザインと見比べるための画像で、合否は判定しない。
+ * デザインと見比べるための画像で、見た目の合否は判定しない。ただし、幅が無くて見えない文字があれば失敗させる。
  */
 fun renderScreen(
     name: String,
@@ -37,6 +41,7 @@ fun renderScreen(
     advance(SETTLE_MILLIS)
     interact()
     save(name)
+    assertEquals(emptyList(), hiddenTexts(), "幅が無く、見えない文字")
 }
 
 /**
@@ -64,6 +69,23 @@ class Stage internal constructor(
 
     /** 今の画面を描いて [block] に渡す。画像は、[block] を終えるときに解放する */
     fun <R> frame(block: (Image) -> R): R = scene.render(millis * NANOS_PER_MILLI).use(block)
+
+    /**
+     * 幅が 0 になり、見えない文字。
+     *
+     * 横に送れる並びの中で `weight` を使うなど、置く場所と大きさの決め方が合わないと起きる。
+     */
+    fun hiddenTexts(): List<String> = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.hiddenTexts() }
+
+    private fun SemanticsNode.hiddenTexts(): List<String> {
+        val texts =
+            config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .map { it.text }
+                .filter { it.isNotBlank() }
+        return (if (size.width == 0) texts else emptyList()) + children.flatMap { it.hiddenTexts() }
+    }
 
     /** 画面の [x] と [y] (幅と高さに対する割合) にある点の色 (ARGB) */
     fun colorAt(

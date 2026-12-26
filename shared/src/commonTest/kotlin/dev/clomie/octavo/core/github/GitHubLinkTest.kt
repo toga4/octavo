@@ -128,8 +128,13 @@ class GitHubLinkTest {
     @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
+            "https://github.com/toga4",
+            // 利用者の名前に見えても、リポジトリではない
             "https://github.com/login/device",
-            "https://github.com/toga4/octavo",
+            "https://github.com/settings/profile",
+            "https://github.com/orgs/octavo",
+            "https://github.com/apps/dependabot",
+            "https://github.com/advisories/GHSA-0000-0000-0000",
             "https://github.com/toga4/octavo/labels",
             // 条件の付いた一覧と、ワークフローごとの一覧
             "https://github.com/toga4/octavo/actions?query=is%3Afailure",
@@ -153,5 +158,34 @@ class GitHubLinkTest {
     @Test
     fun ignoresTextWithoutUrl() {
         assertNull(GitHubLink.find("toga4/octavo#42"))
+    }
+
+    @Test
+    fun findsFile() {
+        val file = CodePlace(RepositoryRef("toga4", "octavo.app"), "main", "src/日本語 a.kt")
+        val url = "https://github.com/toga4/octavo.app/blob/main/src/%E6%97%A5%E6%9C%AC%E8%AA%9E%20a.kt"
+        mapOf(
+            url to null,
+            "$url?plain=1#L10" to LineRange(10),
+            "$url#L10-L20" to LineRange(10, 20),
+            "$url#L20C3-L10C5" to LineRange(10, 20),
+            "$url#top" to null,
+        ).forEach { (link, lines) -> assertEquals(GitHubLink.File(file, lines), GitHubLink.of(link), link) }
+        assertEquals(url, file.url())
+        assertEquals("$url#L10-L20", file.url(LineRange(10, 20)))
+    }
+
+    /** `HEAD` は、既定のブランチを指す */
+    @Test
+    fun findsFolder() {
+        val octavo = RepositoryRef("toga4", "octavo.app")
+        mapOf(
+            "https://github.com/toga4/octavo.app" to CodePlace(octavo),
+            "https://github.com/toga4/octavo.app/#readme" to CodePlace(octavo),
+            "https://github.com/toga4/octavo.app.git" to CodePlace(octavo),
+            "https://github.com/toga4/octavo.app/tree/main" to CodePlace(octavo, "main"),
+            "https://github.com/toga4/octavo.app/tree/feature/x/src/" to CodePlace(octavo, "feature", "x/src"),
+            "https://github.com/toga4/octavo.app/tree/HEAD/src" to CodePlace(octavo, path = "src"),
+        ).forEach { (link, place) -> assertEquals(GitHubLink.Folder(place), GitHubLink.of(link), link) }
     }
 }

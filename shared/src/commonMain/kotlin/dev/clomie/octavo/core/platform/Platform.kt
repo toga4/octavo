@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.platform
 
+import coil3.ImageLoader
+import coil3.PlatformContext
 import dev.clomie.octavo.core.formula.ScriptEngine
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.DiagramRenderer
@@ -14,6 +16,9 @@ interface Platform {
     val fileSystem: FileSystem
 
     val downloadService: DownloadService
+
+    /** 画面の画像の読み込みに、[create] が作る [ImageLoader] を使う */
+    fun useImageLoader(create: (PlatformContext) -> ImageLoader)
 
     /** 図を描く部品。無ければ、図の元の文を見せる */
     val diagramRenderer: DiagramRenderer?

@@ -12,6 +12,9 @@ import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.net.toUri
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
@@ -30,6 +33,8 @@ class AndroidPlatform(
     override val downloadService = AndroidDownloadService(context)
     override val diagramRenderer = WebViewDiagramRenderer
     override val dataDirectory = context.filesDir.toOkioPath()
+
+    override fun useImageLoader(create: (PlatformContext) -> ImageLoader) = SingletonImageLoader.setSafe(create)
 
     override suspend fun openScriptEngine() = SandboxScriptEngine.open(context)
 

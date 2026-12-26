@@ -2,7 +2,13 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.feature.code.CodeRoute
+import dev.clomie.octavo.feature.code.CodeViewModel
+import dev.clomie.octavo.feature.file.FileRoute
+import dev.clomie.octavo.feature.file.FileViewModel
 import dev.clomie.octavo.feature.issues.NewIssueViewModel
 import dev.clomie.octavo.feature.issues.RepositoryDraft
 import dev.clomie.octavo.feature.issues.RepositoryIssuesRoute
@@ -38,6 +44,10 @@ internal fun RepositoryEntry(
         onOpenInBrowser = container.platform::openInBrowser,
     ) { tab, head ->
         when (tab) {
+            RepositoryTab.Code -> {
+                CodeTabEntry(route, container, navigator)
+            }
+
             RepositoryTab.Issues -> {
                 IssuesTabEntry(route.ref, container, navigator)
             }
@@ -76,6 +86,50 @@ internal fun RepositoryEntry(
             }
         }
     }
+}
+
+@Composable
+private fun CodeTabEntry(
+    route: Route.Repository,
+    container: AppContainer,
+    navigator: Navigator,
+) = CodeRoute(
+    viewModel {
+        CodeViewModel(route.ref, container.codeApi, container.documentApi, container.refApi, route.target)
+    },
+    onOpenFile = { path, revision, commit ->
+        navigator.open(Route.File(CodePlace(route.ref, revision, path), commit))
+    },
+    onOpenSubmodule = { navigator.open(GitHubLink.Folder(it)) },
+    onCopy = container.platform::copyText,
+    markdownRenderers = container.markdownRenderers,
+)
+
+@Composable
+internal fun FileEntry(
+    route: Route.File,
+    container: AppContainer,
+    navigator: Navigator,
+) {
+    FileRoute(
+        viewModel =
+            viewModel {
+                FileViewModel(
+                    route.place,
+                    route.commit,
+                    route.lines,
+                    container.fileApi,
+                    container.documentApi,
+                    container.displaySettings,
+                )
+            },
+        onBack = navigator::back,
+        onOpenRepository = { navigator.openRepository(route.place.repository, RepositoryTab.Code) },
+        onOpenFolder = navigator::replaceWithFolder,
+        onOpenInBrowser = container.platform::openInBrowser,
+        onCopy = container.platform::copyText,
+        markdownRenderers = container.markdownRenderers,
+    )
 }
 
 @Composable

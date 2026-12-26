@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ファイル</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+
+<header style="flex-shrink: 0; border-bottom: 1px solid var(--ln)">
+<div style="display: flex; align-items: center; padding-right: 4px"><a href="RepoCode.dc.html" aria-label="戻る" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--sub)"><a href="RepoCode.dc.html">toga4/octavo</a><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M7 8.5v7M7 8.5A2.25 2.25 0 1 0 7 4a2.25 2.25 0 0 0 0 4.5zM7 20a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 7 20zM17 8.5A2.25 2.25 0 1 0 17 4a2.25 2.25 0 0 0 0 4.5zM17 8.5c0 3.5-3 4-5 4.3-2 .3-5 .7-5 2.7"></path></svg>main</div>
+<sc-if value="{{hasViews}}" hint-placeholder-val="{{false}}"><button aria-label="{{viewName}}" onClick="{{toggleView}}" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{viewIcon}}"></path></svg></button></sc-if><sc-if value="{{source}}" hint-placeholder-val="{{true}}"><button aria-label="{{wrapName}}" onClick="{{toggleWrap}}" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{wrapIcon}}"></path></svg></button></sc-if><button aria-label="ブラウザで開く" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M13 5h6v6M19 5l-9 9M17 14v5H5V7h5"></path></svg></button></div>
+<h1 style="margin: 0; padding: 0 14px 9px; display: flex; font-size: 15px; font-weight: 600; white-space: nowrap"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sub)">{{folder}}</span><span style="color: var(--sub)">/</span>{{name}}</h1>
+</header>
+<sc-if value="{{source}}" hint-placeholder-val="{{true}}"><div style="flex: 1; min-height: 0; overflow: auto; padding: 4px 0 24px"><div style="width: {{inner}}; min-width: 100%"><sc-for list="{{rows}}" as="r" hint-placeholder-count="14"><button onClick="{{r.tap}}" aria-pressed="{{r.on}}" style="display: flex; width: 100%; text-align: left; font-family: 'M PLUS 1 Code', monospace; font-size: 11px; line-height: 16px; background: {{r.bg}}"><span style="position: sticky; left: 0; flex-shrink: 0; width: 38px; box-sizing: border-box; padding-right: 7px; text-align: right; background: {{r.gbg}}; color: {{r.gtx}}">{{r.no}}</span><span style="flex: 1; min-width: 0; padding: 0 6px 0 {{r.pad}}; text-indent: {{r.ti}}; white-space: {{ws}}; overflow-wrap: anywhere"><sc-for list="{{r.segs}}" as="s" hint-placeholder-count="2"><span style="color: {{s.c}}">{{s.t}}</span></sc-for></span></button></sc-for></div></div></sc-if>
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}"><div style="flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px; font-size: 13.5px; line-height: 1.6"><div style="padding-bottom: 4px; border-bottom: 1px solid var(--ln); font-size: 16px; font-weight: 600">使い方</div><div style="padding: 6px 0">リポジトリを開き、<b>コード</b>のタブを押す。フォルダーは、その場で開く。</div><div style="padding: 6px 0">行を押すと選べる。詳しくは <span style="color: var(--kw); text-decoration: underline">差分の読み方</span> に書く。</div></div></sc-if>
+<sc-if value="{{picked}}" hint-placeholder-val="{{true}}"><div style="flex-shrink: 0; display: flex; align-items: center; padding: 0 4px 0 14px; border-top: 1px solid var(--ln); background: var(--sf)"><span style="flex: 1; font-family: 'M PLUS 1 Code', monospace">{{picked}}</span><button aria-label="この行の URL をコピーする" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700L12 7M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700L12 17"></path></svg></button><button aria-label="この行のコードをコピーする" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button><button aria-label="選ぶのをやめる" onClick="{{clear}}" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"file":{"editor":"enum","options":["code","document"],"default":"code"},"$preview":{"width":412,"height":915}}'>
+// 色の名前と文字を交互に書く。c はコメント、k は予約語、t は型、空は地の文
+const CODE = [['', 'package ', '', 'dev.clomie.octavo.core.code'], [], ['c', '/** 半角の幅を 1、全角の幅を 2 とした、文字列の幅 */'], ['k', 'internal fun ', 't', 'String', '', '.columns(): ', 't', 'Int', '', ' {'], ['k', '    var ', '', 'columns = 0'], ['k', '    for ', '', '(char ', 'k', 'in this', '', ') columns += ', 'k', 'if ', '', '(char.isWide) 2 ', 'k', 'else ', '', '1'], ['k', '    return ', '', 'columns'], ['', '}'], [], ['c', '/** 幅 [columns] に収まるように、単語の区切りで折り返す。字下げは、折り返した行にも付ける */'], ['k', 'internal fun ', '', 'wrapLine(text: ', 't', 'String', '', ', columns: ', 't', 'Int', '', '): ', 't', 'WrappedText', '', ' {'], ['k', '    if ', '', '(text.columns() <= columns) ', 'k', 'return ', 't', 'WrappedText', '', '(text, emptyList())'], ['', '}']];
+const COLOR = { c: 'var(--cm)', k: 'var(--kw)', t: 'var(--ty)', '': 'var(--tx)' };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { from: p.file === 'document' ? 0 : 4, to: p.file === 'document' ? 0 : 6, wrap: true, preview: p.file === 'document' }; }
+  // 1 行を選んでいれば、その行からここまでを選ぶ。範囲を選んでいれば選び直し、同じ 1 行を押したら外す
+  tap(no) {
+    const { from, to } = this.state;
+    if (!from || from !== to) return { from: no, to: no };
+    return no === from ? { from: 0, to: 0 } : { from: Math.min(from, no), to: Math.max(from, no) };
+  }
+  renderVals() {
+    const { from, to, wrap, preview } = this.state, isDocument = this.props.file === 'document';
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', folder: isDocument ? 'docs' : 'shared/src/commonMain/kotlin/dev/clomie/octavo/core/code', name: isDocument ? 'guide.md' : 'LineWrap.kt',
+      hasViews: isDocument, preview, source: !preview, viewName: preview ? '元の文を見る' : '整えて見る', viewIcon: preview ? 'M9 7l-5 5 5 5M15 7l5 5-5 5' : 'M6 3h8l5 5v13H6zM14 3v5h5', toggleView: () => this.setState({ preview: !preview, from: 0, to: 0 }),
+      wrapName: wrap ? '折り返して表示中' : '横に送って表示中', wrapIcon: wrap ? 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4' : 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4', toggleWrap: () => this.setState({ wrap: !wrap }), ws: wrap ? 'pre-wrap' : 'pre', inner: wrap ? 'auto' : '720px',
+      picked: from ? (from === to ? `L${from}` : `L${from}-L${to}`) : '', clear: () => this.setState({ from: 0, to: 0 }),
+      rows: (isDocument ? [['k', '# 使い方'], [], ['', 'リポジトリを開き、**コード**のタブを押す。フォルダーは、その場で開く。']] : CODE).map((segs, i) => {
+        const no = i + 1, on = no >= from && no <= to, indent = (segs[1] || '').match(/^ */)[0].length;
+        return { no, on: String(on), tap: () => this.setState(this.tap(no)), bg: on ? 'var(--mkb)' : 'transparent', gbg: on ? 'var(--mk)' : 'var(--bg)', gtx: on ? 'var(--mkt)' : 'var(--sub)', pad: wrap ? (indent + 2) * 0.5 + 'em' : '0', ti: wrap ? -(indent + 2) * 0.5 + 'em' : '0',
+          segs: segs.length ? segs.flatMap((s, k) => k % 2 ? [] : [{ c: COLOR[s], t: segs[k + 1] }]) : [{ c: 'inherit', t: ' ' }] };
+      }) };
+  }
+}
+</script>
+</body>
+</html>

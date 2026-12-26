@@ -15,6 +15,8 @@ import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.download.FileDownloader
+import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -83,7 +85,7 @@ class RunViewModelTest : ViewModelTest() {
                 state.pageOf(cause.place!!),
             )
             assertEquals(
-                RunPage.Web("https://github.com/toga4/octavo/blob/7be20d1/ui/DiffLine.kt#L26"),
+                RunPage.File(CodePlace(TestRun.repository, "7be20d1", "ui/DiffLine.kt"), LineRange(26)),
                 state.copy(pull = state.pull?.copy(isLatest = false)).pageOf(cause.place),
             )
             val failure = state.handoff.failures.single()

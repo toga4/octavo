@@ -76,7 +76,13 @@ class DiffRowsTest {
         val patch = "@@ -1,2 +1,3 @@\n-val a = \"\"\"b\n+val a = \"\"\"c\n+\"\"\"\n return"
         val rows = DiffRows(fileOf(patch)).build().rows.filterIsInstance<DiffRow.Line>()
 
-        assertEquals(listOf(0 until 6), rows.last().syntax.map { it.start until it.end })
+        assertEquals(
+            listOf(0 until 6),
+            rows
+                .last()
+                .code.syntax
+                .map { it.start until it.end },
+        )
     }
 
     @Test
@@ -88,7 +94,7 @@ class DiffRowsTest {
         // 省いた印の「…」は全角
         assertEquals(3002, long.maxColumns)
         // 切る位置が絵文字の途中でも、絵文字を割らない
-        assertEquals("a".repeat(2999) + "…", (emoji.rows.single() as DiffRow.Line).shownText())
+        assertEquals("a".repeat(2999) + "…", (emoji.rows.single() as DiffRow.Line).code.shownText())
         assertEquals(3001, emoji.maxColumns)
     }
 
@@ -107,9 +113,9 @@ class DiffRowsTest {
 
                 is DiffRow.Line -> {
                     when {
-                        row.line.oldNumber == null -> "+${row.text}"
-                        row.line.newNumber == null -> "-${row.text}"
-                        else -> row.text
+                        row.line.oldNumber == null -> "+${row.code.text}"
+                        row.line.newNumber == null -> "-${row.code.text}"
+                        else -> row.code.text
                     }
                 }
             }

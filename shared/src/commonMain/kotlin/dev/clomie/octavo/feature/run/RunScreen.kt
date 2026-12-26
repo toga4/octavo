@@ -25,7 +25,9 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.JobRef
+import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.notes.HandBar
@@ -55,6 +57,12 @@ sealed interface RunPage {
     data class Diff(
         val pull: PullRequestRef,
         val position: DiffPosition,
+    ) : RunPage
+
+    /** 実行したコミットの時点のファイル */
+    data class File(
+        val place: CodePlace,
+        val lines: LineRange?,
     ) : RunPage
 
     /** アプリに画面が無いもの */
@@ -206,10 +214,9 @@ private fun JobsHeading(
     }
 }
 
-/** 失敗の場所を開く先。実行したコードと行が合う差分が無ければ、GitHub でそのコミットのファイルを開く */
+/** 失敗の場所を開く先。実行したコードと行が合う差分が無ければ、そのコミットのファイルを開く */
 internal fun RunUiState.pageOf(place: CausePlace): RunPage? {
     val run = run ?: return null
     if (place.position != null && pull?.isLatest == true) return RunPage.Diff(pull.ref, place.position)
-    val line = place.line?.let { "#L$it" }.orEmpty()
-    return RunPage.Web("https://github.com/${run.ref.repository}/blob/${run.sha}/${place.path}$line")
+    return RunPage.File(CodePlace(run.ref.repository, run.sha, place.path), place.line?.let { LineRange(it) })
 }

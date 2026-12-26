@@ -25,6 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.code.CodeLayout
+import dev.clomie.octavo.core.code.CodeMetrics
+import dev.clomie.octavo.core.code.CodeSelectionArea
+import dev.clomie.octavo.core.code.hasSelectedText
+import dev.clomie.octavo.core.code.pinchToResize
+import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -192,16 +198,10 @@ private fun DiffFileState.layout(
     listState: DiffListState,
     textSelection: SelectionState,
 ): FileLayout {
-    val gutterWidth = metrics.gutterWidth(content.maxNumber)
-    val isWrapped = listState.lineDisplay == LineDisplay.Wrap
-    return FileLayout(
-        metrics = metrics,
-        gutterWidth = gutterWidth,
-        contentWidth = (content.maxColumns + 1) * metrics.charWidth,
-        columns = if (isWrapped) metrics.columnsIn(width - gutterWidth - 4.dp) else null,
-        offset = if (isWrapped) null else listState.offsetOf(file.path),
-        hooks = LineHooks(listState::measuredLine) { textSelection.hasSelectedText },
-    )
+    val offset = if (listState.lineDisplay == LineDisplay.Wrap) null else listState.offsetOf(file.path)
+    val code =
+        CodeLayout.of(metrics, content.maxNumber, content.maxColumns, width, offset) { textSelection.hasSelectedText }
+    return FileLayout(code, listState::measuredLine)
 }
 
 @Composable
@@ -244,7 +244,7 @@ private fun LazyListScope.fileContent(
                     // 範囲の最後の行の下にコメントが付いても、つまみは行の下の端に置く
                     val measure =
                         if (index == selected.last) {
-                            Modifier.onSizeChanged { layout.hooks.onMeasured(row.key, it.height) }
+                            Modifier.onSizeChanged { layout.onMeasured(row.key, it.height) }
                         } else {
                             Modifier
                         }

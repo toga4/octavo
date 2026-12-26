@@ -657,6 +657,38 @@
    "h": 915,
    "title": "PR を状態で絞る",
    "is_interactive": true
+  },
+  "RepoCode.dc.html": {
+   "x": 8364,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリのコード",
+   "is_interactive": true
+  },
+  "RepoRefs.dc.html": {
+   "x": 8856,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ブランチかタグを選ぶ",
+   "is_interactive": true
+  },
+  "File.dc.html": {
+   "x": 9348,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ファイル",
+   "is_interactive": true
+  },
+  "FileDocument.dc.html": {
+   "x": 9840,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "整えた文書",
+   "is_interactive": true
   }
  },
  "order": [
@@ -733,7 +765,11 @@
   "RunGraphLive.dc.html",
   "RepoIssues.dc.html",
   "RepoPulls.dc.html",
-  "RepoPullsState.dc.html"
+  "RepoPullsState.dc.html",
+  "RepoCode.dc.html",
+  "RepoRefs.dc.html",
+  "File.dc.html",
+  "FileDocument.dc.html"
  ],
  "notes": {
   "row1": {
@@ -790,7 +826,7 @@
    "y": 10940,
    "text": "リポジトリ",
    "kind": "title1",
-   "maxW": 8284
+   "maxW": 10252
   }
  },
  "designSystems": []

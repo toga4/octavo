@@ -7,12 +7,14 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock.Alert
  *
  * GitHub が HTML の形を変えても文が消えないように、知らない要素は、中身をそのまま読む。
  * [expandsReferences] なら、一覧の項目の中の Issue と PR への参照を、題名に置き換えて見せる。
+ * [source] は、リポジトリの中の文書を読むときに渡す。相対パスのリンクをたどるために使う。
  */
 fun readMarkdown(
     html: String,
     expandsReferences: Boolean = true,
+    source: DocumentSource? = null,
 ): List<MarkdownBlock> {
-    val nodes = parseHtml(html)
+    val nodes = parseHtml(html).let { if (source == null) it else it.resolveLinks(source) }
     return readBlocks(if (expandsReferences) nodes.markReferences() else nodes).numberTasks()
 }
 
