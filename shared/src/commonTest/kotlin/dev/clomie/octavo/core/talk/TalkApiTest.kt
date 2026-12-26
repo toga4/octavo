@@ -82,6 +82,7 @@ class TalkApiTest {
                         Reaction(ReactionKind.Rocket, 1, isMine = true),
                     ),
                     canReact = true,
+                    choices = listOf(ReactionKind.ThumbsUp, ReactionKind.Heart, ReactionKind.Rocket),
                 ),
                 talks
                     .single()

@@ -100,6 +100,25 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsReleases() {
+        val repository = RepositoryRef("toga4", "octavo.app")
+        listOf(
+            "https://github.com/toga4/octavo.app/releases",
+            "https://github.com/toga4/octavo.app/releases/",
+        ).forEach { assertEquals(GitHubLink.Releases(repository), GitHubLink.find(it), it) }
+        mapOf(
+            "https://github.com/toga4/octavo.app/releases/tag/v0.1.202" to "v0.1.202",
+            // タグの名前は、`/` や `+` を含むことがある
+            "https://github.com/toga4/octavo.app/releases/tag/ui/v1.0%2Bbuild" to "ui/v1.0+build",
+            "https://github.com/toga4/octavo.app/releases/tag/%E7%89%88-1#files" to "版-1",
+        ).forEach { (url, tag) ->
+            assertEquals(GitHubLink.Release(ReleaseRef(repository, tag)), GitHubLink.find(url), url)
+        }
+        val ref = ReleaseRef(repository, "ui/版 1#a?b")
+        assertEquals(GitHubLink.Release(ref), GitHubLink.find(ref.url))
+    }
+
+    @Test
     fun leavesOtherPagesToBrowser() {
         listOf(
             "https://github.com/login/device",
@@ -108,6 +127,9 @@ class GitHubLinkTest {
             // 条件の付いた一覧と、ワークフローごとの一覧
             "https://github.com/toga4/octavo/actions?query=is%3Afailure",
             "https://github.com/toga4/octavo/actions/workflows/ci.yaml",
+            "https://github.com/toga4/octavo/releases?page=2",
+            "https://github.com/toga4/octavo/releases/latest",
+            "https://github.com/toga4/octavo/releases/download/v0.1.202/octavo-0.1.202.apk",
             "https://github.com/toga4/octavo/pull/42/commits/main",
             "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
             "https://github.com/toga4/octavo/pull/99999999999",

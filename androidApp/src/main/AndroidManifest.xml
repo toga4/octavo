@@ -56,6 +56,8 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/attempts/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/job/[0-9]+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/tag/.+" />
       </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

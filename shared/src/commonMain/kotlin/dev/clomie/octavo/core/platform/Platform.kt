@@ -13,6 +13,8 @@ interface Platform {
     val tokenStore: TokenStore
     val fileSystem: FileSystem
 
+    val downloadService: DownloadService
+
     /** 図を描く部品。無ければ、図の元の文を見せる */
     val diagramRenderer: DiagramRenderer?
 
@@ -31,16 +33,6 @@ interface Platform {
     fun openInBrowser(url: String)
 
     fun copyText(text: String)
-
-    /**
-     * [url] のファイルを、OS のダウンロードの一覧に [name] の名前で保存する。
-     *
-     * 進み具合と終わりは OS が通知で見せるため、アプリを閉じても続く。
-     */
-    fun download(
-        url: String,
-        name: String,
-    )
 
     /** ほかのアプリで押した GitHub の PR のリンクを、OS がこのアプリで開くかどうか */
     fun opensGitHubLinks(): Boolean

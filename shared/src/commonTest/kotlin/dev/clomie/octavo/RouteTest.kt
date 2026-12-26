@@ -5,9 +5,11 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.feature.recheck.RecheckTab
+import dev.clomie.octavo.feature.repository.RepositoryTab
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.descriptors.elementNames
@@ -39,6 +41,8 @@ class RouteTest {
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Settings,
             Route.Repository(run.repository),
+            Route.Repository(run.repository, RepositoryTab.Releases),
+            Route.Release(ReleaseRef(run.repository, "v0.1.202")),
             Route.Run(run),
             Route.Run(run, attempt = 1),
             Route.Job(JobRef(run, 7)),
@@ -64,7 +68,7 @@ class RouteTest {
     fun keepsStoredNames() {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commit", "Issue", "Settings") +
-                listOf("Repository", "Run", "Job")
+                listOf("Repository", "Release", "Run", "Job")
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())
     }

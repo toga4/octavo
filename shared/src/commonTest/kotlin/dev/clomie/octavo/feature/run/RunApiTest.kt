@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.run
 
-import dev.clomie.octavo.FakePlatform
 import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.TestRun
@@ -8,7 +7,6 @@ import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.jobsResponse
 import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
-import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
@@ -197,7 +195,7 @@ class RunApiTest {
                     else -> respond(last)
                 }
             }.first
-        return RunApi(gitHub, FileDownloader(gitHub, FakePlatform { error("使わない") }))
+        return RunApi(gitHub)
     }
 
     private companion object {

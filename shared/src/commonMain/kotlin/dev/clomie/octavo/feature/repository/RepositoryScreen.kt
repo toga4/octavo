@@ -38,11 +38,14 @@ enum class RepositoryTab(
     internal val path: String,
 ) {
     Actions("Actions", "actions"),
+    Releases("Releases", "releases"),
 }
 
 @Composable
 fun RepositoryRoute(
     viewModel: RepositoryViewModel,
+    /** 初めに見せるタブ */
+    tab: RepositoryTab,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -57,7 +60,8 @@ fun RepositoryRoute(
         onBack,
         onOpenInBrowser,
         modifier,
-        content = content,
+        tab,
+        content,
     )
 }
 
@@ -70,9 +74,11 @@ fun RepositoryScreen(
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 初めに見せるタブ */
+    initialTab: RepositoryTab = RepositoryTab.Actions,
     content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
-    val tabs = rememberTabPagerState(RepositoryTab.entries)
+    val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)

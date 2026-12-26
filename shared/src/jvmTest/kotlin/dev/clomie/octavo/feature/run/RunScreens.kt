@@ -15,6 +15,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -99,7 +100,7 @@ class RunScreens {
                     Artifact(2, "screens", 22_400_000, NOW + 20.hours, isExpired = false),
                     Artifact(3, "test-reports-of-a-very-long-matrix-name-ubuntu-latest", 18_000, NOW, isExpired = true),
                 ),
-            downloaded = setOf(1),
+            downloads = mapOf("artifact:1" to DownloadState.Running(7_100_000, 11_600_000)),
             gates = gates.asList(),
         )
 

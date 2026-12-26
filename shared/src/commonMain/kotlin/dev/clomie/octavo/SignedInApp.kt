@@ -8,20 +8,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.design.ScreenNavDisplay
-import dev.clomie.octavo.core.talk.TalkViewModel
-import dev.clomie.octavo.feature.checks.ChecksRoute
-import dev.clomie.octavo.feature.checks.ChecksViewModel
-import dev.clomie.octavo.feature.diff.DiffRoute
-import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
-import dev.clomie.octavo.feature.pull.PullRoute
-import dev.clomie.octavo.feature.pull.PullViewModel
-import dev.clomie.octavo.feature.recheck.RecheckRoute
-import dev.clomie.octavo.feature.recheck.RecheckTab
-import dev.clomie.octavo.feature.recheck.RecheckViewModel
-import dev.clomie.octavo.feature.review.ReviewRoute
-import dev.clomie.octavo.feature.review.ReviewViewModel
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
 
@@ -45,14 +33,10 @@ internal fun SignedInApp(container: AppContainer) {
         when (val route = key as Route) {
             Route.Home -> HomeEntry(container, navigator)
             is Route.Pull -> PullEntry(route, container, navigator)
-            is Route.Diff -> DiffEntry(route, container, navigator)
-            is Route.Review -> ReviewEntry(route, container, navigator)
-            is Route.Talk -> PullEntry(Route.Pull(route.ref), container, navigator)
-            is Route.Checks -> ChecksEntry(route, container, navigator)
-            is Route.Recheck -> RecheckEntry(route, container, navigator)
-            is Route.Commit -> CommitEntry(route, container, navigator)
+            is Route.InPull -> InPullEntry(route, container, navigator)
             is Route.Issue -> IssueEntry(route, container, navigator)
             is Route.Repository -> RepositoryEntry(route, container, navigator)
+            is Route.Release -> ReleaseEntry(route, container, navigator)
             is Route.Run -> RunEntry(route, container, navigator)
             is Route.Job -> JobEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
@@ -70,149 +54,6 @@ private fun HomeEntry(
         navigator::open,
         onOpenRepository = { navigator.open(Route.Repository(it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
-    )
-}
-
-@Composable
-private fun PullEntry(
-    route: Route.Pull,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    PullRoute(
-        viewModel =
-            viewModel {
-                PullViewModel(
-                    route.ref,
-                    container.pullApi,
-                    container.reviewerApi,
-                    container.labelApi,
-                    container.notes,
-                )
-            },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        onBack = navigator::back,
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
-        onOpenCommits = { navigator.open(Route.Recheck(route.ref)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
-    )
-}
-
-@Composable
-private fun DiffEntry(
-    route: Route.Diff,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    DiffRoute(
-        viewModel =
-            viewModel {
-                DiffViewModel(
-                    ref = route.ref,
-                    api = container.diffApi,
-                    checksApi = container.checksApi,
-                    settings = container.displaySettings,
-                    notes = container.notes,
-                    peopleApi = container.peopleApi,
-                    initialTarget = route.target,
-                )
-            },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        onBack = navigator::back,
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
-    )
-}
-
-@Composable
-private fun RecheckEntry(
-    route: Route.Recheck,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    RecheckRoute(
-        viewModel = viewModel { RecheckViewModel(route.ref, container.recheckApi, container.notes) },
-        onBack = navigator::back,
-        onOpenCommit = { sha, target -> navigator.open(Route.Commit(route.ref, sha, target)) },
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
-        onCopy = container.platform::copyText,
-        initialTab = route.tab,
-    )
-}
-
-@Composable
-private fun CommitEntry(
-    route: Route.Commit,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    DiffRoute(
-        viewModel =
-            viewModel {
-                DiffViewModel(
-                    ref = route.ref,
-                    api = container.diffApi,
-                    checksApi = container.checksApi,
-                    settings = container.displaySettings,
-                    notes = container.notes,
-                    peopleApi = container.peopleApi,
-                    commit = route.sha,
-                    initialTarget = route.target,
-                )
-            },
-        talkViewModel = viewModel { TalkViewModel(route.ref, container.talkApi, container.peopleApi) },
-        onBack = navigator::back,
-        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
-        onOpenRecheck = { navigator.open(Route.Recheck(route.ref, RecheckTab.Notes)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
-    )
-}
-
-@Composable
-private fun ReviewEntry(
-    route: Route.Review,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    ReviewRoute(
-        viewModel =
-            viewModel {
-                ReviewViewModel(
-                    route.ref,
-                    route.commit,
-                    container.reviewApi,
-                    container.notes,
-                    container.reviewDrafts,
-                    container.peopleApi,
-                )
-            },
-        onClose = navigator::back,
-    )
-}
-
-@Composable
-private fun ChecksEntry(
-    route: Route.Checks,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    ChecksRoute(
-        viewModel =
-            viewModel { ChecksViewModel(route.ref, container.checksApi, container.actionsApi, container.notes) },
-        onBack = navigator::back,
-        onOpenDiff = { navigator.open(Route.Diff(route.ref, it)) },
-        onOpenJob = { navigator.open(Route.Job(it)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onCopy = container.platform::copyText,
     )
 }
 

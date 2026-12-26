@@ -34,7 +34,7 @@ class Component extends DCLogic {
   constructor(p) { super(p); this.state = { x: -92, y: 60, s: 1.45, from: null, copied: false }; }
   renderVals() {
     const { x, y, s, from, copied } = this.state, fit = 388 / 426;
-    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', at: `translate(${x}px, ${y}px) scale(${s})`, icon: copied ? 'M5 12.500l4.500 4.500L19 7.500' : 'M9 9h11v11H9zM5 15H4V4h11v1', copy: () => this.setState({ copied: true }),
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', at: `translate(${x}px, ${y}px) scale(${s})`, icon: copied ? 'M5 12l4.5 4.5L19 7' : 'M9 9h11v11H9zM5 15H4V4h11v1', copy: () => this.setState({ copied: true }),
       down: (e) => this.setState({ from: [e.clientX - x, e.clientY - y] }), move: (e) => from && this.setState({ x: e.clientX - from[0], y: e.clientY - from[1] }), up: () => this.setState({ from: null }),
       zoom: () => this.setState(s > fit ? { s: fit, x: 12, y: (915 - 533 * fit) / 2 } : { s: 1.45, x: -92, y: 60 }) };
   }
