@@ -12,6 +12,8 @@ data class DisplaySettings(
     val codeSize: Int = 11,
     /** 差分の中に、PR の会話を見せる */
     val showsTalks: Boolean = true,
+    /** 差分のファイルを、ディレクトリのツリーで見せる。最後に選んだ見せ方を、次に開いた差分でも使う */
+    val showsFileTree: Boolean = true,
     /** Actions のログの、長い行の見せ方。最後に選んだものを、次に開いたログでも使う */
     val logDisplay: LineDisplay = LineDisplay.Wrap,
     /** リポジトリのファイルの、長い行の見せ方。最後に選んだものを、次に開いたファイルでも使う */

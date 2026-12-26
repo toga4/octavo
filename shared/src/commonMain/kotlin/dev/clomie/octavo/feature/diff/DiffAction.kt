@@ -42,6 +42,11 @@ sealed interface DiffAction {
     data class ShowTalks(
         val isShown: Boolean,
     ) : DiffAction
+
+    /** ファイルの一覧を、ディレクトリのツリーで見せるか、1 段のリストで見せる */
+    data class ShowFileTree(
+        val isShown: Boolean,
+    ) : DiffAction
 }
 
 /** 自分のコメントの操作 */

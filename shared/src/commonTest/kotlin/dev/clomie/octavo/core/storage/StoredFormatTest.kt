@@ -116,7 +116,7 @@ class StoredFormatTest {
                     "display.json",
                     serializer<DisplaySettings>(),
                     """{"lineDisplay":"Wrap","codeSize":11,"showsTalks":true,"logDisplay":"Scroll",""" +
-                        """"fileDisplay":"Scroll","showsJobGraph":true}""",
+                        """"fileDisplay":"Scroll","showsJobGraph":true,"showsFileTree":false}""",
                     default = DisplaySettings(),
                 )
 
@@ -125,7 +125,12 @@ class StoredFormatTest {
             assertEquals(DisplaySettings(showsTalks = false), withoutTalks)
             val scrolled = LineDisplay.Scroll
             assertEquals(
-                DisplaySettings(logDisplay = scrolled, fileDisplay = scrolled, showsJobGraph = true),
+                DisplaySettings(
+                    showsFileTree = false,
+                    logDisplay = scrolled,
+                    fileDisplay = scrolled,
+                    showsJobGraph = true,
+                ),
                 withLog,
             )
         }

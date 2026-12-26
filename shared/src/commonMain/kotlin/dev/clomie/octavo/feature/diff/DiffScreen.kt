@@ -201,6 +201,7 @@ private fun PanelContent(
                 onClose()
             },
             onToggleView = { onPerform(DiffAction.ToggleViewed(it)) },
+            onShowTree = { onPerform(DiffAction.ShowFileTree(it)) },
             onClose = onClose,
         )
     }

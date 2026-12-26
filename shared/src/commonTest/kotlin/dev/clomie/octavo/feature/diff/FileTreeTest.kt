@@ -65,6 +65,27 @@ class FileTreeTest {
         assertEquals(listOf("Line.kt", "List.kt"), closed.files.map { it.file.name })
     }
 
+    /** リストは、差分と同じく種類ごとに分けた順にし、どのディレクトリかを見せる */
+    @Test
+    fun listsFilesInOrderOfDiff() {
+        val rows = filesOf("app/AppTest.kt", "app/diff/Line.kt", "app/App.kt", "README.md").toListRows()
+
+        assertEquals("Line.kt\nApp.kt\nREADME.md\nAppTest.kt", rows.toText())
+        assertEquals(listOf("app/diff", "app", "", "app"), rows.map { (it as FileTreeRow.File).directory })
+    }
+
+    /** 初めの方はどのファイルも同じことが多いため、見分けやすい終わりの方を残す */
+    @Test
+    fun keepsTailOfLongPath() {
+        fun tail(length: Int) = "app/src/ui/diff".pathTail { it.length <= length }
+
+        assertEquals("app/src/ui/diff", tail(15))
+        assertEquals("…/src/ui/diff", tail(14))
+        assertEquals("…/ui/diff", tail(12))
+        assertEquals("…/diff", tail(0))
+        assertEquals("app", "app".pathTail { false })
+    }
+
     @Test
     fun findsCommonDirectory() {
         assertEquals("src/diff/", commonDirectory("src/diff/Line.kt", "src/diff/List.kt"))
@@ -80,7 +101,7 @@ class FileTreeTest {
                 DiffFile(
                     path = path,
                     previousPath = null,
-                    kind = FileKind.Source,
+                    kind = FileKind.of(path, isGenerated = false),
                     additions = 0,
                     deletions = 0,
                     change = DiffFile.Change.Modified,
