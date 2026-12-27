@@ -18,11 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.notes.NoteAnchor
 import dev.clomie.octavo.core.post.Writing
@@ -77,7 +78,8 @@ fun DiffScreen(
 
             true -> HeaderShape.Hidden
         }
-    frame(shape) {
+    val find = rememberFindControl(state, onPerform)
+    frame(shape, find) {
         Column(modifier.fillMaxSize()) {
             state.progress.error?.let { ErrorRow(it, onReload) }
             talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
@@ -99,7 +101,7 @@ fun DiffScreen(
                         now,
                     )
                     if (anchor == null && writing.to == null) {
-                        FloatingActions(state, talks, listState, onPerform, onReload, onOpenPanel, onOpenReview)
+                        FloatingActions(state, talks, find, listState, onPerform, onReload, onOpenPanel, onOpenReview)
                     }
                 }
             }
@@ -164,6 +166,7 @@ private fun DiffList(
 private fun BoxScope.FloatingActions(
     state: DiffUiState,
     talks: TalkUiState,
+    find: FindControl?,
     listState: DiffListState,
     onPerform: (DiffAction) -> Unit,
     onReload: () -> Unit,
@@ -172,6 +175,10 @@ private fun BoxScope.FloatingActions(
 ) {
     if (state.isOlderThan(talks.headCommit) && !state.progress.isLoading) {
         NewCommitButton(onReload, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+    }
+    if (find != null && state.found.isOpen) {
+        DiffMover(find, Modifier.align(Alignment.BottomEnd))
+        return
     }
     DiffToolbar(
         state,

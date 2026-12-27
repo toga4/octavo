@@ -59,6 +59,9 @@ class CommitScreens {
     @Test
     fun withoutDetail() = render("commit-without-detail", state.copy(commit = null))
 
+    @Test
+    fun finding() = render("commit-find", state.finding("line"))
+
     /** 2 つのタグの間の変更。コミットが多いときは、初めの数件だけを見せる */
     @Test
     fun comparison() = render("comparison", CommitSamples.comparison())
@@ -123,11 +126,11 @@ class CommitScreens {
             markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
             now = TalkSamples.now,
             picker = picker,
-            frame = { shape, content ->
+            frame = { shape, find, content ->
                 if (picker == null) {
-                    CommitFrame(state, onBack = {}, onOpen = {}, onShare = {}, onCopy = {}, content)
+                    CommitFrame(state, find, onBack = {}, onOpen = {}, onShare = {}, onCopy = {}, content)
                 } else {
-                    PlainFrame(shape, content)
+                    PlainFrame(shape, find, content)
                 }
             },
         )

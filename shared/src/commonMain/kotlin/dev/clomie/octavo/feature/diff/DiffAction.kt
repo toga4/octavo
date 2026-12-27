@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.find.FindAction
 
 /** 差分の画面でできる操作 */
 sealed interface DiffAction {
@@ -32,6 +33,16 @@ sealed interface DiffAction {
     data class Reveal(
         val path: String,
         val gap: DiffRow.Gap,
+    ) : DiffAction
+
+    /** 差分の中を探す */
+    data class Find(
+        val action: FindAction,
+    ) : DiffAction
+
+    /** 探している間に、画面の一番上に見えている場所が変わった */
+    data class ShowTop(
+        val place: RowPlace?,
     ) : DiffAction
 
     data class SetCodeSize(

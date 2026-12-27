@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.mention.PeopleApi
@@ -270,6 +271,72 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals(setOf(FileKind.Source, FileKind.Test), state.openKinds)
             assertEquals(listOf(true, true), state.files.map { it.isOpen })
         }
+
+    /** 画面に並ぶ順に探し、閉じたファイルの中で見つけたら、そこへ移るときに開く */
+    @Test
+    fun findsInFoldedFiles() =
+        runTest {
+            val viewModel = viewModel(listOf("src/LineTest.kt", "src/Line.kt"))
+            viewModel.loaded()
+
+            viewModel.perform(DiffAction.Find(FindAction.Search("LINE 51")))
+            val found = viewModel.state.first { it.found.isDone }.found
+            assertEquals(listOf("src/Line.kt", "src/LineTest.kt"), found.hits.map { it.place.path })
+            assertEquals(RowPlace("src/Line.kt", "null-51"), found.shown?.place)
+            assertEquals(setOf(FileKind.Source), viewModel.state.value.openKinds)
+
+            viewModel.perform(DiffAction.Find(FindAction.Move(1)))
+            assertEquals(setOf(FileKind.Source, FileKind.Test), viewModel.state.value.openKinds)
+        }
+
+    /** 見ている行から後ろの、最初の 1 つから見せる */
+    @Test
+    fun findsFromTopOfScreen() =
+        runTest {
+            val viewModel = viewModel(listOf("src/A.kt", "src/B.kt"))
+            viewModel.loaded()
+
+            for ((top, first) in listOf(null to 0, RowPlace("src/A.kt", "52-52") to 2, RowPlace("src/B.kt") to 5)) {
+                viewModel.perform(DiffAction.ShowTop(top))
+                viewModel.perform(DiffAction.Find(FindAction.Search("line")))
+                assertEquals(
+                    first,
+                    viewModel.state
+                        .first { it.found.isDone }
+                        .found.current,
+                )
+                viewModel.perform(DiffAction.Find(FindAction.Close))
+            }
+        }
+
+    /** 省いた行を開くと、その中も探す。見せている所は動かさない */
+    @Test
+    fun findsInRevealedLines() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+            viewModel.loaded()
+            viewModel.perform(DiffAction.Find(FindAction.Search("line 5")))
+            val before = viewModel.state.first { it.found.isDone }.found
+
+            viewModel.perform(DiffAction.Reveal("src/Line.kt", DiffRow.Gap(1, hidden = null)))
+            val after = viewModel.state.first { it.found.hits.size > before.hits.size }.found
+
+            assertEquals(before.shown to before.serial, after.shown to after.serial)
+        }
+
+    /** 読んでいない差分があれば、見つけた数に「+」を付ける */
+    @Test
+    fun tellsUnreadFiles() {
+        val file = DiffFile("a.bin", null, FileKind.Source, 0, 0, DiffFile.Change.Modified, hunks = null)
+        val state = DiffUiState(DiffSubject.Pull(ref))
+
+        fun with(file: DiffFile) = state.copy(files = listOf(DiffFileState(file, DiffRowList(emptyList()))))
+        assertFalse(state.hasUnread)
+        assertFalse(with(file.copy(hunks = emptyList())).hasUnread)
+        assertFalse(with(file.copy(path = "a.png")).hasUnread)
+        assertTrue(with(file).hasUnread)
+        assertTrue(state.copy(omittedFiles = 1).hasUnread)
+    }
 
     @Test
     fun savesNoteOnSelectedLines() =

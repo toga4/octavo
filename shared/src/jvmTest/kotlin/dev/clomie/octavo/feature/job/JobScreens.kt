@@ -30,7 +30,7 @@ class JobScreens {
 
     @Test
     fun searching() {
-        render("job-search", failedState.search("test"))
+        render("job-search", failedState.finding("test"))
     }
 
     @Test
@@ -205,5 +205,5 @@ class JobScreens {
 internal fun JobUiState.move(distance: Int): JobUiState = show(marks.move(distance))
 
 /** [word] を探し、最初に見つけた所を見せる */
-internal fun JobUiState.search(word: String): JobUiState =
+internal fun JobUiState.finding(word: String): JobUiState =
     show(marks.copy(word = word, hits = foundLog?.search(word).orEmpty(), isDone = true, current = -1).move(1))

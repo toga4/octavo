@@ -23,6 +23,12 @@ class DiffScreens {
     fun light() = render("diff-light", state, darkTheme = false)
 
     @Test
+    fun finding() = render("diff-find", state.finding("line"))
+
+    @Test
+    fun findingLight() = render("diff-find-light", state.finding("line"), darkTheme = false)
+
+    @Test
     fun scroll() = render("diff-scroll", state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)))
 
     @Test

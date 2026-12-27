@@ -27,6 +27,9 @@ import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Instant
@@ -39,6 +42,8 @@ internal fun PullHeader(
     tabs: TabPagerState<PullTab>,
     /** 未解決の会話の数。まだ読んでいなければ null */
     unresolved: Int?,
+    /** 今のタブの中を探す操作 */
+    find: () -> FindControl?,
     shape: () -> HeaderShape,
     onBack: () -> Unit,
     /** 題名と本文を直す */
@@ -57,6 +62,11 @@ internal fun PullHeader(
     CollapsingHeader(
         header,
         bar = {
+            val finder = find()
+            if (finder?.finding?.isOpen == true) {
+                FindBar(finder)
+                return@CollapsingHeader
+            }
             // 自分のコメントがどう直ったかは、自分の PR でだけ確かめる。ほかの人の PR へのコメントは、会話で追える
             val canRecheck = tab == PullTab.Diff && pull?.isMine == true
             TitleBar(
@@ -67,7 +77,10 @@ internal fun PullHeader(
                 onOpenRepository,
                 onShare,
                 showsTitle = header.isHeadingHidden,
-            ) { if (canRecheck) RecheckButton(onOpenRecheck) }
+            ) {
+                if (canRecheck) RecheckButton(onOpenRecheck)
+                finder?.let { FindButton(it) }
+            }
         },
         heading = { if (pull != null) Heading(pull, state, onCopy, onPerform, now) },
         tabs = {

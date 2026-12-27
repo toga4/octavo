@@ -923,6 +923,14 @@
    "title": "PR の 1 つのコミットの変更",
    "is_interactive": true
   },
+  "MainFind.dc.html": {
+   "x": 5904,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "差分の中を探す",
+   "is_interactive": true
+  },
   "TalkFolded.dc.html": {
    "x": 5412,
    "y": 1400,
@@ -1042,6 +1050,7 @@
   "Recheck.dc.html",
   "Commits.dc.html",
   "CommitInPull.dc.html",
+  "MainFind.dc.html",
   "Scroll.dc.html",
   "Light.dc.html",
   "Ci.dc.html",

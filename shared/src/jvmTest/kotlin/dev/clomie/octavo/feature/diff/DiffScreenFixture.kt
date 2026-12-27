@@ -34,6 +34,9 @@ abstract class DiffScreenFixture {
     protected val moves = mutableListOf<NoteAction.MoveSelection>()
     protected val copied = mutableListOf<String>()
 
+    /** 探している間に伝わった、画面の一番上の場所 */
+    protected var topPlace: RowPlace? = null
+
     /** 差分と会話を読み直した回数 */
     protected var loadCount = 0
     protected var talkLoadCount = 0
@@ -72,6 +75,10 @@ abstract class DiffScreenFixture {
 
             is DiffAction.ShowTalks -> {
                 state = state.copy(display = state.display.copy(showsTalks = action.isShown))
+            }
+
+            is DiffAction.ShowTop -> {
+                topPlace = action.place
             }
 
             is NoteAction -> {

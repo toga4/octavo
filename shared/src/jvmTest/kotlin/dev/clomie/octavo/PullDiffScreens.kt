@@ -11,6 +11,7 @@ import dev.clomie.octavo.feature.diff.CommitSamples
 import dev.clomie.octavo.feature.diff.DiffSamples
 import dev.clomie.octavo.feature.diff.DiffUiState
 import dev.clomie.octavo.feature.diff.NoteAction
+import dev.clomie.octavo.feature.diff.finding
 import dev.clomie.octavo.feature.diff.select
 import kotlin.test.Test
 
@@ -35,6 +36,10 @@ class PullDiffScreens {
     /** 行を選ぶと、書いている間は、見出しをタブだけにする */
     @Test
     fun noting() = render("pull-diff-note") { press(ROW_X, ROW_Y) }
+
+    /** 探している間は、題名を隠し、検索欄とタブを残す */
+    @Test
+    fun finding() = render("pull-diff-find", initial.finding("rowColor"))
 
     @Test
     fun commit() = render("pull-diff-commit", with(CommitSamples) { state().inPull() })

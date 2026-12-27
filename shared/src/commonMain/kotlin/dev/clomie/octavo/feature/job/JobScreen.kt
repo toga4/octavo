@@ -52,6 +52,7 @@ import dev.clomie.octavo.core.find.FindKind
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.FindScroll
 import dev.clomie.octavo.core.find.ShowFound
+import dev.clomie.octavo.core.find.rememberFindControl
 import dev.clomie.octavo.core.find.rememberFindScroll
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.platform.SharedLink
@@ -114,10 +115,11 @@ fun JobScreen(
     val scroll = rememberFindScroll()
     ShowFound(state.marks, scroll, list) { state.marks.shown?.let { sections.itemOf(it.place) } }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        val find = rememberFindControl(state.marks, "Search logs") { onPerform(JobAction.Find(it)) }
         if (state.marks.isOpen) {
-            FindBar(state.marks, hint = "Search logs", onFind = { onPerform(JobAction.Find(it)) })
+            FindBar(find)
         } else {
-            JobHeader(state, now, onPerform, onBack, onOpenRun, onShare = { onShare(state.shared) })
+            JobHeader(state, find, now, onPerform, onBack, onOpenRun, onShare = { onShare(state.shared) })
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
@@ -150,8 +152,7 @@ fun JobScreen(
                 }
             }
             FindMover(
-                state.marks,
-                onFind = { onPerform(JobAction.Find(it)) },
+                find,
                 Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
                 if (state.marks.isOpen) FindKind.Match else FindKind.Error,
             )

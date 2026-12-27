@@ -144,7 +144,7 @@ class FileScreenTest {
             state = opened(List(50) { "line" } + (LONG + NEEDLE + LONG) + List(50) { "line" })
             show()
 
-            state = state.find(NEEDLE)
+            state = state.finding(NEEDLE)
 
             waitForOne(isLineOf(NEEDLE))
             waitForIdle()
@@ -163,7 +163,7 @@ class FileScreenTest {
                 )
             show()
 
-            state = state.find(NEEDLE)
+            state = state.finding(NEEDLE)
 
             waitForOne(isLineOf(NEEDLE))
             waitForIdle()
@@ -182,10 +182,10 @@ class FileScreenTest {
             show()
             onNodeWithContentDescription("Next match").assertDoesNotExist()
             onNodeWithContentDescription("Find in file").performClick()
-            state = state.find("line 2")
+            state = state.finding("line 2")
 
             onNodeWithContentDescription("Next match").performClick()
-            state = state.find("nowhere")
+            state = state.finding("nowhere")
             onNodeWithText("0/0").assertIsDisplayed()
 
             assertEquals(

@@ -36,6 +36,7 @@ import dev.clomie.octavo.waitForCondition
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** 一覧の位置を動かす操作・パネルの開閉・書きかけの文を確かめる */
@@ -71,6 +72,25 @@ class DiffScreenTest : DiffScreenFixture() {
 
             onNodeWithText("Feature200.kt").assertDoesNotExist()
             assertEquals(position, top("module200/src/main"))
+        }
+
+    /** 遠くのファイルで見つけた言葉も、閉じているファイルを開いて見せる。画面の一番上の場所を、探している間だけ伝える */
+    @Test
+    fun showsFoundRow() =
+        runComposeUiTest {
+            state = state.copy(files = state.files.map { it.copy(isOpen = false) })
+            showDiff()
+            waitForIdle()
+            assertEquals(null, topPlace)
+
+            state = state.finding("id = 200,")
+
+            waitForOne(hasText("id = 200, name = \"項目 1\"", substring = true))
+            onNodeWithText("id = 200, name = \"項目 1\"", substring = true).assertIsDisplayed()
+            waitForIdle()
+            assertNotEquals("module1/src/main/kotlin/Feature1.kt", checkNotNull(topPlace).path)
+            onNodeWithContentDescription("Files", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithContentDescription("Next match").assertIsDisplayed()
         }
 
     @Test

@@ -81,7 +81,7 @@ class JobScreenTest {
         runComposeUiTest {
             show()
             onNodeWithContentDescription("Search logs").performClick()
-            state = state.search("")
+            state = state.finding("")
             waitForIdle()
 
             onNodeWithContentDescription("Search logs").performTextInput("つ目")
@@ -117,7 +117,7 @@ class JobScreenTest {
             show()
             waitForOne(hasText("Error: 1 つ目"))
 
-            state = state.search(NEEDLE)
+            state = state.finding(NEEDLE)
             waitForIdle()
 
             val layout = layoutOf(WIDE_LINE)

@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.color
+import dev.clomie.octavo.core.find.FindMarks
 import dev.clomie.octavo.core.find.Highlight
 
 /** 1 つのファイルの行に共通する見せ方 */
@@ -43,6 +44,8 @@ class FileLayout(
 fun CodeLine(
     row: DiffRow.Line,
     layout: FileLayout,
+    /** 探している言葉に付ける色 */
+    marks: FindMarks?,
     isSelected: Boolean,
     /** 行を押したとき。行を選べない差分では null */
     onClick: (() -> Unit)?,
@@ -52,11 +55,12 @@ fun CodeLine(
     val kind = row.line.kind
     val limit = layout.code.columns
     val text =
-        remember(row, limit, isSelected, colors) {
+        remember(row, limit, marks, isSelected, colors) {
+            val changed = if (isSelected) emptyList() else row.emphasis.map { Highlight(it, kind.emphasis(colors)) }
             row.code.toAnnotatedString(
                 if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
                 colors.syntax,
-                if (isSelected) emptyList() else row.emphasis.map { Highlight(it, kind.emphasis(colors)) },
+                changed + marks?.highlightsIn(row.code.findableText, colors).orEmpty(),
             )
         }
     NumberedLine(

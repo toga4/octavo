@@ -47,7 +47,7 @@ const ROWS = [[18, ' ', '@Composable'], [19, ' ', 'internal fun DiffLine('], [20
 class Component extends DCLogic {
   renderVals() {
     const look = { '+': ['var(--ad)', 'var(--adt)'], '-': ['var(--dl)', 'var(--dlt)'], ' ': ['transparent', 'var(--sub)'] };
-    return { topButtons: ['Share'], themeClass: this.props.theme === 'light' ? 'lt' : 'dk', v: this.props.kind === 'tags' ? TAGS : PUSH,
+    return { topButtons: [{ glyph: 'Search', says: 'Find in diff' }, 'Share'], themeClass: this.props.theme === 'light' ? 'lt' : 'dk', v: this.props.kind === 'tags' ? TAGS : PUSH,
       rows: ROWS.map(([no, sign, text]) => ({ no, sign: sign === ' ' ? ' ' : sign, text, bg: look[sign][0], tx: look[sign][1] })) };
   }
 }

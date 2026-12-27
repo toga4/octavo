@@ -166,6 +166,7 @@ fun PullScreen(
                         state,
                         view.tabs,
                         talks.unresolved?.size,
+                        find = { view.find },
                         shape = { view.shapeWith(writing) },
                         onBack = if (view.canGoBack) view::goBack else onBack,
                         onEdit = { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) },
@@ -236,7 +237,7 @@ private fun PullPages(
     diff: @Composable (DiffTab) -> Unit,
 ) {
     // 行へのコメントの欄は、差分と一緒に動く。書いている間は、コードを横に送る指で、欄が画面の外へ出ないようにする
-    val isNoting = writing.to == null && view.shapeWith(writing) != HeaderShape.Whole
+    val isNoting = writing.to == null && view.shapeWith(writing) in setOf(HeaderShape.Tabs, HeaderShape.Hidden)
     TabPager(view.tabs, isSwipeable = !isNoting) { tab ->
         when (tab) {
             PullTab.Overview -> {

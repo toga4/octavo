@@ -84,6 +84,24 @@ class CollapsingHeaderTest {
             assertEquals(BAR + HEADING, tabsTop())
         }
 
+    /** 探している間は、下へ送っていても、上のバーとタブを残す */
+    @Test
+    fun keepsBarWhileFinding() =
+        runComposeUiTest {
+            show()
+            drag(-300)
+            shape = HeaderShape.Bar
+            waitForIdle()
+            onNodeWithTag("heading").assertIsNotDisplayed()
+            assertEquals(BAR, tabsTop())
+            drag(-100)
+            assertEquals(BAR, tabsTop())
+
+            shape = HeaderShape.Whole
+            waitForIdle()
+            assertEquals(0, tabsTop())
+        }
+
     /** 入力欄を広げている間は、中身だけを見せる */
     @Test
     fun hidesWhileExpanded() =

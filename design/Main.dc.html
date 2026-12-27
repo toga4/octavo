@@ -20,6 +20,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </helmet>
 <div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
 
+<sc-if value="{{finding}}" hint-placeholder-val="{{false}}"><dc-import name="SearchBar" joined="yes" hint="Find in diff" word="{{find}}" type="{{look}}" close="{{unlook}}" hint-size="100%,42px"></dc-import></sc-if>
 <sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><dc-import name="TopBar" back="Home.dc.html" place="{{pr.at}}" buttons="{{topButtons}}" hint-size="100%,40px"></dc-import>
 <div style="flex-shrink: 0; padding: 0 12px">
 <h1 style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 600">{{pr.title}}</h1>
@@ -83,6 +84,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </div>
 </div>
 
+<sc-if value="{{hits}}" hint-placeholder-val="{{false}}"><div style="position: absolute; right: 12px; bottom: 18px; z-index: 4"><dc-import name="FindMover" at="{{hits.at}}" all="{{hits.all}}" move="{{hits.move}}" hint-size="126px,42px"></dc-import></div></sc-if>
 <sc-if value="{{composing}}" hint-placeholder-val="{{false}}">
 <div style="flex-shrink: 0; background: var(--rs); border-radius: 14px 14px 0 0; padding: 0 10px 12px 12px">
 <div style="display: flex; align-items: center; gap: 8px; min-height: 38px; margin-right: -10px">
@@ -112,7 +114,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
 const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else|export|function|const|if)$/;
 const A = [
@@ -198,6 +200,23 @@ function segs(t) {
 const COMMITS = [['行の色とタップの処理を切り出す', 'hana-k', '7be20d1', '+24 −9', '3h'], ['長い行の見せ方を設定で選べるようにする', 'toga4', 'c93f5a8', '+822 −76', '5h'], ["Merge branch 'main' into line-display", 'toga4', '5d1e0aa', '', '6h'], ['DiffLine の引数を LineDisplay に置き換える', 'toga4', '1d0e6b4', '+20 −3', '1d']];
 // 見出しの下のタブ。left は、未解決の会話の数
 const tabsOf = (now, left, files, to) => ['Overview', 'Files changed', 'Activity'].map((label, i) => ({ label, on: now === i, n: ['', files, left || ''][i], talks: i === 2 && left > 0, ...to(i) }));
+// 画面の中を探した結果。行ごとの [色, 文字] の並びを、見つけた語で分けて色を付ける。今見せている 1 つは濃く塗る
+const spot = (lines, word, at) => {
+  let n = 0;
+  const rows = lines.map((segs) => {
+    const text = segs.map((s) => s.t).join('').toLowerCase(), hits = [];
+    for (let i = word ? text.indexOf(word.toLowerCase()) : -1; i >= 0; i = text.indexOf(word.toLowerCase(), i + word.length)) hits.push([i, i + word.length, n++]);
+    let from = 0;
+    return segs.flatMap((s) => {
+      const start = from, end = (from += s.t.length), cuts = [start, ...hits.flatMap(([a, b]) => [a, b]).filter((x) => x > start && x < end), end];
+      return cuts.slice(1).map((to, k) => {
+        const hit = hits.find(([a, b]) => cuts[k] >= a && to <= b), t = s.t.slice(cuts[k] - start, to - start);
+        return !hit ? { ...s, t } : hit[2] === at ? { c: 'var(--bg)', t, b: 'var(--kw)' } : { ...s, t, b: 'color-mix(in srgb, var(--kw) 23%, transparent)' };
+      });
+    });
+  });
+  return { rows, all: n };
+};
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
@@ -206,6 +225,7 @@ class Component extends DCLogic {
       sel: compose ? { f: 'a', a: 9, b: 11 } : null,
       pick: this.props.start === 'pick' ? { f: 'a', i: 11, k: 6, t: 'rowColor' } : null,
       draft: this.props.start === 'pick' ? '選んだ行でも、追加か削除かが分かるように ' : compose ? '色の決定とタップの処理は、行ごとの Modifier に切り出して。' : '',
+      word: this.props.find === 'yes' ? 'line' : null, at: 0,
       notes: compose || this.props.pr === 'asked' ? [] : [{ id: 1, f: 'a', a: 17, b: 17, text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' }]
     };
   }
@@ -232,6 +252,8 @@ class Component extends DCLogic {
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     };
     const shows = st.shows ?? this.props.talks !== 'hide', talks = pr.talks.map((k) => talkOf(this, k)), left = talks.filter((k) => k.left).length + (pr.mine ? ELSEWHERE : 0);
+    const lines = pr.files.flatMap((f) => f.rows.map(([, sign, text], i) => [f.id + ':' + i, sign === '@' ? [] : segs(text.trimStart()).map((g) => ({ ...g, b: 'transparent' }))]));
+    const found = spot(lines.map((l) => l[1]), st.word, st.at), foundAt = Object.fromEntries(lines.map(([id], i) => [id, found.rows[i]]));
     const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
       return {
@@ -247,7 +269,7 @@ class Component extends DCLogic {
           const hunk = sign === '@', base = sign === '+' ? 'var(--ad)' : sign === '-' ? 'var(--dl)' : hunk ? 'var(--sf)' : 'var(--bg)';
           return {
             isCode: true, id: f.id + ':' + i, head: on && i === sel.a, foot: on && i === sel.b, dragHead: drag('a', f.rows), dragFoot: drag('b', f.rows),
-            no, sign: sign === '-' ? '−' : hunk ? '↕' : sign, segs: hunk ? [{ t: text, c: 'var(--sub)', bg: 'transparent' }] : segs(text.trimStart()).map((g, k) => {
+            no, sign: sign === '-' ? '−' : hunk ? '↕' : sign, segs: hunk ? [{ t: text, c: 'var(--sub)', bg: 'transparent' }] : st.word ? foundAt[f.id + ':' + i].map((g) => ({ ...g, bg: g.b })) : segs(text.trimStart()).map((g, k) => {
               const picked = !!pick && pick.f === f.id && pick.i === i && pick.k === k;
               return { ...g, on: picked, bg: picked ? 'color-mix(in srgb, var(--kw) 45%, transparent)' : 'transparent', copy: (e) => { e.stopPropagation(); clear(); },
                 press: () => { if (LEAF(g.t)) this.timer = setTimeout(() => { this.held = true; set({ pick: { f: f.id, i, k, t: g.t } }); }, 400); }, release: () => clearTimeout(this.timer) };
@@ -267,7 +289,9 @@ class Component extends DCLogic {
     const cur = sel && pr.files.find((f) => f.id === sel.f);
     const c = st.notes.length, done = Object.values(st.viewed).filter(Boolean).length;
     return { change: () => {},
-      topButtons: [pr.mine && { text: 'Recheck', href: 'Recheck.dc.html' }, 'Share'],
+      topButtons: [pr.mine && { text: 'Recheck', href: 'Recheck.dc.html' }, { glyph: 'Search', says: 'Find in diff', press: () => set({ word: '', at: 0 }) }, 'Share'],
+      finding: st.word !== null, find: st.word ?? '', look: (t) => set({ word: t, at: 0 }), unlook: () => set({ word: null }),
+      hits: st.word ? { at: found.all && st.at + 1, all: found.all, move: (n) => set({ at: (st.at + n + found.all) % (found.all || 1) }) } : null,
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 5.5h11V17h-1M15.5 17H11l-4 3.5V17H4V5.5M3 3l18 18' },
       choosing: this.props.commits === 'open', commits: COMMITS.map(([title, by, sha, change, time]) => ({ title, by, sha, change, time, ...AV[by] })),
       tabs: tabsOf(1, left, pr.total, (i) => ({ href: [pr.overview, '#', pr.activity][i] })),
@@ -276,7 +300,7 @@ class Component extends DCLogic {
       wrapLabel: wrap ? 'Scroll long lines' : 'Wrap long lines',
       wrapIcon: wrap ? 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4' : 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4',
       toggleWrap: () => set({ wrap: !wrap }), progress: done + '/' + pr.total, cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
-      composing: !!sel, idle: !sel, draft: st.draft, type: (e) => set({ draft: e.target.value }),
+      composing: !!sel, idle: !sel && st.word === null, draft: st.draft, type: (e) => set({ draft: e.target.value }),
       selLabel: sel ? this.range(cur.rows, sel.a, sel.b) : '',
       stop: (e) => e.stopPropagation(), word: pick ? pick.t : '', insert: () => set({ draft: st.draft + pick.t + ' ', pick: null }),
       addBg: st.draft.trim() ? 'var(--mk)' : 'var(--rs)', addTx: st.draft.trim() ? 'var(--mkt)' : 'var(--sub)',

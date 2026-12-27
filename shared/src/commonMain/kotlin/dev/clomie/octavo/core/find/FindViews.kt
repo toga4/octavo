@@ -18,19 +18,25 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.PartialCount
+
+/** 上のバーの虫眼鏡 */
+@Composable
+fun FindButton(
+    find: FindControl,
+    modifier: Modifier = Modifier,
+) = GlyphButton(Glyph.Search, find.hint, { find.onFind(FindAction.Search("")) }, modifier, glyphSize = 17.dp)
 
 /** 画面の一番上のバーに代わる、検索欄 */
 @Composable
 fun FindBar(
-    finding: Finding<*>,
-    hint: String,
-    onFind: (FindAction) -> Unit,
+    find: FindControl,
     modifier: Modifier = Modifier,
 ) = SearchBar(
-    finding.word.orEmpty(),
-    hint,
-    onChange = { onFind(FindAction.Search(it)) },
-    onClose = { onFind(FindAction.Close) },
+    find.finding.word.orEmpty(),
+    find.hint,
+    onChange = { find.onFind(FindAction.Search(it)) },
+    onClose = { find.onFind(FindAction.Close) },
     modifier,
 )
 
@@ -46,11 +52,11 @@ enum class FindKind(
 /** 前と次へ順に移るボタンと、何番目かの数。探していなければ、移る先があるときだけ見せる */
 @Composable
 fun FindMover(
-    finding: Finding<*>,
-    onFind: (FindAction) -> Unit,
+    find: FindControl,
     modifier: Modifier = Modifier,
     kind: FindKind = FindKind.Match,
 ) {
+    val finding = find.finding
     if (finding.hits.isEmpty() && (finding.word.isNullOrEmpty() || !finding.isDone)) return
     val colors = OctavoTheme.colors
     Row(
@@ -62,16 +68,16 @@ fun FindMover(
                 .background(colors.text)
                 .heightIn(min = 42.dp),
     ) {
-        MoveButton(Glyph.Up, "Previous ${kind.label}", finding, onClick = { onFind(FindAction.Move(-1)) })
+        MoveButton(Glyph.Up, "Previous ${kind.label}", finding, onClick = { find.onFind(FindAction.Move(-1)) })
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(kind.glyph, kind.label, size = 12.dp, tint = colors.background, strokeWidth = 3.6f)
             Text(
-                "${finding.current + 1}/${finding.hits.size}",
+                "${finding.current + 1}/${PartialCount(finding.hits.size, find.hasMore)}",
                 style = OctavoTheme.type.label.copy(fontSize = 13.sp),
                 color = colors.background,
             )
         }
-        MoveButton(Glyph.Down, "Next ${kind.label}", finding, onClick = { onFind(FindAction.Move(1)) })
+        MoveButton(Glyph.Down, "Next ${kind.label}", finding, onClick = { find.onFind(FindAction.Move(1)) })
     }
 }
 

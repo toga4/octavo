@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.find.ShowFound
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk
@@ -59,6 +60,10 @@ internal fun FileList(
     val metrics = rememberCodeMetrics(codeSize)
     val sections = rememberSections(state, talks)
     ShowTarget(state.target, sections, listState.lazy, onShow = { onPerform(DiffAction.TargetShown) })
+    ShowFound(state.found, listState.findScroll, listState.lazy) {
+        state.found.shown?.let { sections.itemOf(it.place) }
+    }
+    if (state.found.isOpen) ReportTop(sections, listState.lazy, onShow = { onPerform(DiffAction.ShowTop(it)) })
     KeepSelectionVisible(state.selection, sections, listState)
     KeepItemVisible(listState.lazy, sections.indexOfTalk { it.isTargetOf(writingTo) } ?: -1)
     val handles = rememberRangeHandles(listState, state.selection, sections)
@@ -216,7 +221,9 @@ private fun DiffFileState.layout(
 ): FileLayout {
     val offset = if (listState.lineDisplay == LineDisplay.Wrap) null else listState.offsetOf(file.path)
     val code =
-        CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset) { textSelection.hasSelectedText }
+        CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset, listState.findScroll) {
+            textSelection.hasSelectedText
+        }
     return FileLayout(code, listState::measuredLine)
 }
 
@@ -253,7 +260,7 @@ private fun LazyListScope.fileContent(
     }
     val rows = file.content.rows
     val selected = state.selection?.takeIf { it.path == path }?.let(file.content::indicesOf) ?: IntRange.EMPTY
-    items(rows.size, key = { "$path:${rows[it].key}" }, contentType = { rows[it]::class }) { index ->
+    items(rows.size, key = { rowItemKey(path, rows[it].key) }, contentType = { rows[it]::class }) { index ->
         when (val row = rows[index]) {
             is DiffRow.Line -> {
                 Column {
@@ -265,7 +272,14 @@ private fun LazyListScope.fileContent(
                             Modifier
                         }
                     val onSelect = { actions.onPerform(NoteAction.SelectLine(path, row)) }
-                    CodeLine(row, layout, index in selected, onSelect.takeIf { actions.canSelect }, measure)
+                    CodeLine(
+                        row,
+                        layout,
+                        state.found.marksAt(RowPlace(path, row.key)),
+                        index in selected,
+                        onSelect.takeIf { actions.canSelect },
+                        measure,
+                    )
                     DisableSelection { CommentsBelow(section, row, layout, actions) }
                 }
             }
