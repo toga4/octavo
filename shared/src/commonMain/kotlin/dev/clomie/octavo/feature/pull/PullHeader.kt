@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
@@ -32,7 +33,6 @@ import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.item.ItemMarks
-import dev.clomie.octavo.core.item.ItemMenu
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Instant
 
@@ -79,7 +79,7 @@ internal fun PullHeader(
                 onOpenRepository,
                 onShare,
                 showsTitle = header.isHeadingHidden,
-                more = { if (pull != null) ItemMenu(pull.controls, { onPerform(PullAction.Control(it)) }) },
+                more = { if (pull != null) MoreMenu(moreItems(pull, state, onPerform)) },
             ) {
                 if (canRecheck) RecheckButton(onOpenRecheck)
                 finder?.let { FindButton(it) }

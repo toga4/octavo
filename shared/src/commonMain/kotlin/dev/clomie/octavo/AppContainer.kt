@@ -26,9 +26,7 @@ import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.reference.ReferenceApi
-import dev.clomie.octavo.core.relation.RelatedIssueApi
-import dev.clomie.octavo.core.relation.RelatedPullApi
-import dev.clomie.octavo.core.relation.RelationApi
+import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.release.ReleaseApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -46,6 +44,7 @@ import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issue.IssueChoiceApis
+import dev.clomie.octavo.feature.issue.IssueMoveApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.issues.NewIssueApi
@@ -130,12 +129,11 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
-    private val relatedIssueApi = RelatedIssueApi(gitHub)
-    private val relationApi = RelationApi(gitHub)
+    private val relationApis = RelationApis(gitHub)
     private val controlApi = ItemControlApi(gitHub)
-    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relatedIssueApi, relationApi, controlApi)
+    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relationApis, controlApi)
     val issueChoiceApis =
-        IssueChoiceApis(attributeApis, relatedIssueApi, RelatedPullApi(gitHub), relationApi, controlApi, peopleApi)
+        IssueChoiceApis(attributeApis, relationApis, controlApi, IssueMoveApi(gitHub), peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =

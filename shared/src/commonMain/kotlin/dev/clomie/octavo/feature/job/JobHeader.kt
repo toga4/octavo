@@ -1,23 +1,18 @@
 package dev.clomie.octavo.feature.job
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
-import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
-import dev.clomie.octavo.core.design.MenuChoice
+import dev.clomie.octavo.core.design.MoreItem
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
@@ -50,7 +45,9 @@ internal fun JobHeader(
             if (page?.canRerun == true && !state.progress.isChanging) {
                 GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })
             }
-            MoreMenu(onOpenRun, onShare)
+            MoreMenu(
+                listOf(MoreItem("View run", Glyph.Tasks, onOpenRun), MoreItem("Share", Glyph.Share, onShare)),
+            )
         },
     ) { if (page != null) JobTitle(page, now) }
 }
@@ -78,34 +75,4 @@ private fun RowScope.JobTitle(
         color = colors.subtle,
         maxLines = 1,
     )
-}
-
-private enum class MoreItem(
-    val label: String,
-    val glyph: Glyph,
-) {
-    Run("View run", Glyph.Tasks),
-    Share("Share", Glyph.Share),
-}
-
-@Composable
-private fun MoreMenu(
-    onOpenRun: () -> Unit,
-    onShare: () -> Unit,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-    Box {
-        GlyphButton(Glyph.More, "More", onClick = { isOpen = true }, strokeWidth = 3f)
-        ChoiceMenu(
-            isOpen,
-            MoreItem.entries.map { MenuChoice(it, it.label) { GlyphIcon(it.glyph, null) } },
-            onClose = { isOpen = false },
-            onSelect = {
-                when (it) {
-                    MoreItem.Run -> onOpenRun()
-                    MoreItem.Share -> onShare()
-                }
-            },
-        )
-    }
 }

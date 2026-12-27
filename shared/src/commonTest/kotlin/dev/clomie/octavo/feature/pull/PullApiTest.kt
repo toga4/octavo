@@ -112,6 +112,19 @@ class PullApiTest {
             assertEquals(shown, controls("TRIAGE"))
         }
 
+    /** 取り消せるのは、書き込み権限があり、マージした PR だけである */
+    @Test
+    fun readsWhetherRevertible() =
+        runTest {
+            suspend fun canRevert(
+                state: String,
+                permission: String = "WRITE",
+            ) = load { pullResponse(state = state, merge = MergeAnswer(permission = permission)) }.canRevert
+
+            assertEquals(listOf(true, false, false), listOf("MERGED", "OPEN", "CLOSED").map { canRevert(it) })
+            assertEquals(false, canRevert("MERGED", permission = "READ"))
+        }
+
     @Test
     fun readsPullWithoutLabels() =
         runTest {

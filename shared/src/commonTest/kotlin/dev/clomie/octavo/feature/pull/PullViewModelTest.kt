@@ -16,8 +16,7 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
-import dev.clomie.octavo.core.relation.RelatedIssueApi
-import dev.clomie.octavo.core.relation.RelationApi
+import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -191,6 +190,20 @@ class PullViewModelTest : ViewModelTest() {
             assertEquals(listOf(issue), done.pull?.closingIssues)
         }
 
+    /** 作った PR は、その画面を開くまで残す */
+    @Test
+    fun opensRevert() =
+        runTest {
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(PullAction.Revert)
+            val done = viewModel.state.first { it.revert != null && it.progress == Progress() }
+            assertEquals(done.ref.copy(number = 43), done.revert)
+
+            viewModel.perform(PullAction.RevertOpened)
+            assertEquals(null, viewModel.state.value.revert)
+        }
+
     private fun person(login: String) = Actor(login, avatarUrl = null, isPerson = true)
 
     private fun PullViewModel.shownReviewers() =
@@ -213,7 +226,7 @@ class PullViewModelTest : ViewModelTest() {
                         mutations++
                         sent.await()
                         change(body)
-                        """{"data":{}}"""
+                        """{"data": {"result": {"revertPullRequest": {"number": 43}}}}"""
                     }
 
                     // 依頼の取り消しは REST API で送る
@@ -252,8 +265,7 @@ class PullViewModelTest : ViewModelTest() {
                 PullChoiceApis(
                     ReviewerApi(gitHub),
                     AttributeApis(gitHub),
-                    RelatedIssueApi(gitHub),
-                    RelationApi(gitHub),
+                    RelationApis(gitHub),
                     ItemControlApi(gitHub),
                 ),
             )

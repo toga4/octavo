@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -28,11 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ChoicePill
@@ -45,12 +40,12 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorSize
-import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
 import dev.clomie.octavo.core.post.TitleField
 import dev.clomie.octavo.core.post.WritingPanel
+import dev.clomie.octavo.core.repository.RepositoryLabel
 
 /** 新しい Issue の題名と本文を書く。閉じても、書きかけは端末に残る */
 @Composable
@@ -177,24 +172,8 @@ private fun RepositoryButton(
             hint = REPOSITORY,
             menuWidth,
             onClose = { isOpen = false },
-        ) { RepositoryRow(it.repository) }
+        ) { RepositoryLabel(it.repository, Modifier.weight(1f)) }
     }
-}
-
-@Composable
-private fun RowScope.RepositoryRow(repository: RepositoryRef) {
-    val subtle = OctavoTheme.colors.subtle
-    GlyphIcon(Glyph.Repository, null, size = 15.dp, tint = subtle, strokeWidth = 2.2f)
-    Text(
-        buildAnnotatedString {
-            withStyle(SpanStyle(color = subtle, fontWeight = FontWeight.Normal)) { append("${repository.owner}/") }
-            append(repository.name)
-        },
-        style = OctavoTheme.type.label,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
 }
 
 /** 雛形の一覧。選ぶと、本文を雛形に入れ替える */

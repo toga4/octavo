@@ -40,7 +40,7 @@ internal fun issueResponse(
     )},
       "manuallyLinkedPulls": ${nodes("""{"id": "pull"}""")},
       "viewerCanUpdateMetadata": $canUpdate,
-      "viewerCanSubscribe": true, "viewerSubscription": "UNSUBSCRIBED", "locked": true, "activeLockReason": "TOO_HEATED",
+      "viewerCanDelete": $canUpdate, "viewerCanSubscribe": true, "viewerSubscription": "UNSUBSCRIBED", "locked": true, "activeLockReason": "TOO_HEATED",
       "isPinned": true,
       "blockedBy": ${nodes(relatedNode("blocker", number = 8, title = "先に閉じる"))},
       "blocking": ${nodes()}

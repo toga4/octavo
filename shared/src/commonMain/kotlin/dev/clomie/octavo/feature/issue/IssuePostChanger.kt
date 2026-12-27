@@ -10,7 +10,15 @@ internal class IssuePostChanger(
     private val changes: InstantChanges<Issue>,
     private val timeline: IssueTimelineReader,
 ) {
-    fun toggleTask(
+    fun perform(
+        state: IssueUiState,
+        action: IssueAction.ChangePost,
+    ) = when (action) {
+        is IssueAction.ToggleTask -> toggleTask(state, action)
+        is IssueAction.SetReaction -> setReaction(state, action)
+    }
+
+    private fun toggleTask(
         state: IssueUiState,
         action: IssueAction.ToggleTask,
     ) {
@@ -23,11 +31,14 @@ internal class IssuePostChanger(
         }
     }
 
-    fun setReaction(
-        issue: Issue,
+    private fun setReaction(
+        state: IssueUiState,
         action: IssueAction.SetReaction,
-    ) = change(issue, action.subjectId, { it.copy(reactions = it.reactions.set(action.kind, action.isOn)) }) {
-        api.setReaction(action.subjectId, action.kind, action.isOn)
+    ) {
+        val issue = state.issue ?: return
+        change(issue, action.subjectId, { it.copy(reactions = it.reactions.set(action.kind, action.isOn)) }) {
+            api.setReaction(action.subjectId, action.kind, action.isOn)
+        }
     }
 
     private fun change(

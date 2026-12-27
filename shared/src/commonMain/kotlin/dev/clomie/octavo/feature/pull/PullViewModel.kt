@@ -5,10 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.AttributeEditor
-import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.cancel
-import dev.clomie.octavo.core.github.request
 import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.item.ItemControlEditor
 import dev.clomie.octavo.core.markdown.tasks
@@ -17,8 +14,7 @@ import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
-import dev.clomie.octavo.core.relation.RelatedIssueApi
-import dev.clomie.octavo.core.relation.RelationApi
+import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -38,8 +34,7 @@ import kotlin.time.Duration.Companion.seconds
 class PullChoiceApis(
     val reviewers: ReviewerApi,
     val attributes: AttributeApis,
-    val issues: RelatedIssueApi,
-    val relations: RelationApi,
+    val relations: RelationApis,
     val controls: ItemControlApi,
 )
 
@@ -58,13 +53,13 @@ class PullViewModel(
 
     private val merges = MergePerformer(mutableState, api, tasks, changes)
 
-    private val reviewerFinder =
-        ChoiceFinder(viewModelScope, search = { word -> choices.reviewers.candidates(ref, word) }) { found ->
+    private val reviewers =
+        ReviewerEditor(ref, choices.reviewers, viewModelScope, changes) { found ->
             mutableState.update { it.copy(reviewerChoices = found) }
         }
 
     private val issueFinder =
-        ChoiceFinder(viewModelScope, search = { word -> choices.issues.candidates(ref, word) }) { found ->
+        ChoiceFinder(viewModelScope, search = { word -> choices.relations.issues.candidates(ref, word) }) { found ->
             mutableState.update { it.copy(issueChoices = found) }
         }
 
@@ -108,10 +103,11 @@ class PullViewModel(
             is PullAction.ChangeState -> changeState(pull, action.change)
             is PullAction.ToggleTask -> toggleTask(pull, action.index)
             is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)
-            is PullAction.FindReviewers -> reviewerFinder.find(action.word)
-            is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
+            is PullAction.Review -> reviewers.perform(pull, action)
             is PullAction.Attribute -> attributes.perform(pull.id, action.action)
             is PullAction.Control -> controls.perform(pull.id, action.action)
+            PullAction.Revert -> revert(pull)
+            PullAction.RevertOpened -> mutableState.update { it.copy(revert = null) }
             is PullAction.FindIssues -> issueFinder.find(action.word)
             is PullAction.SetClosingIssue -> setClosingIssue(pull, action.issue, action.isOn)
             is MergeAction -> merges.perform(pull, action)
@@ -141,18 +137,11 @@ class PullViewModel(
         isOn: Boolean,
     ) = changes.perform({ it.copy(reactions = it.reactions.set(kind, isOn)) }) { api.setReaction(pull, kind, isOn) }
 
-    /** GitHub は、頼めない相手への依頼を無視し、チームへの依頼をメンバーへの依頼に置き換えることがあるため、送った後に読み直す */
-    private fun setReviewer(
-        pull: Pull,
-        reviewer: Actor,
-        isRequested: Boolean,
-    ) = changes.perform(
-        { shown ->
-            val reviewers = shown.reviewers
-            shown.copy(reviewers = if (isRequested) reviewers.request(reviewer) else reviewers.cancel(reviewer))
-        },
-        reloadsAfter = true,
-    ) { if (isRequested) choices.reviewers.request(pull, reviewer) else choices.reviewers.cancel(pull, reviewer) }
+    private fun revert(pull: Pull) =
+        tasks.change {
+            val revert = api.revert(pull)
+            mutableState.update { it.copy(revert = revert) }
+        }
 
     private fun setClosingIssue(
         pull: Pull,
@@ -163,7 +152,7 @@ class PullViewModel(
             val others = shown.closingIssues.filterNot { it.id == issue.id }
             shown.copy(closingIssues = others + listOfNotNull(issue.takeIf { isOn }))
         },
-    ) { choices.relations.setClosingPull(issue.id, pull.id, isOn) }
+    ) { choices.relations.links.setClosingPull(issue.id, pull.id, isOn) }
 
     private companion object {
         val CHECK_INTERVAL = 2.seconds
@@ -179,6 +168,8 @@ data class PullUiState(
     val attributeChoices: AttributeChoices = AttributeChoices(),
     /** マージすると閉じる Issue の候補 */
     val issueChoices: Choices<RelatedIssue> = Choices(),
+    /** 変更を取り消すために作った PR。その画面を開くまで残す */
+    val revert: PullRequestRef? = null,
     val progress: Progress = Progress(),
     /** 送り終えた変更の数。増えたらタイムラインを読み直す */
     val changeCount: Int = 0,

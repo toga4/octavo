@@ -31,6 +31,9 @@ sealed interface IssueAction {
         val word: String,
     ) : Find
 
+    /** Issue を移せるリポジトリを探す */
+    data object FindTargets : Find
+
     /** コメントと出来事の並び順を変える */
     data class Arrange(
         val order: ActivityOrder,
@@ -39,18 +42,21 @@ sealed interface IssueAction {
     /** コメントと出来事の一覧の、最後が画面に入った */
     data object ReadMore : IssueAction
 
+    /** 本文かコメントを、書き直さずに変える */
+    sealed interface ChangePost : IssueAction
+
     /** 本文かコメントの [post] の [index] 番目のチェックボックスを切り替える */
     data class ToggleTask(
         val post: Post,
         val index: Int,
-    ) : IssueAction
+    ) : ChangePost
 
     /** 本文かコメントの [subjectId] に、自分の [kind] を付けるか、外す */
     data class SetReaction(
         val subjectId: String,
         val kind: ReactionKind,
         val isOn: Boolean,
-    ) : IssueAction
+    ) : ChangePost
 
     /** コメントを付ける */
     data class Send(
@@ -108,6 +114,16 @@ sealed interface IssueAction {
         val pull: RelatedPull,
         val isOn: Boolean,
     ) : Relate
+
+    /** Issue を、今の場所から無くす。終わると [IssueUiState.departure] が決まる */
+    sealed interface Remove : IssueAction
+
+    /** 別のリポジトリへ移す */
+    data class Transfer(
+        val target: TransferTarget,
+    ) : Remove
+
+    data object Delete : Remove
 
     /** 題名と本文か、コメントを書き換える */
     data class Edit(

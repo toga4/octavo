@@ -22,6 +22,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.listing.PagedList
@@ -191,6 +192,28 @@ class IssueScreenTest {
 
             assertEquals(IssueAction.SetStatus(duplicate, original), performed.last())
             onNodeWithContentDescription("Find by title or number").assertDoesNotExist()
+        }
+
+    /** 移す先を選んだだけでは送らず、もう一度押してから送る。閉じて開き直すと、選ぶ所から始める */
+    @Test
+    fun transfersAfterConfirming() =
+        runComposeUiTest {
+            val target = TransferTarget("sample-api-id", RepositoryRef("toga4", "sample-api"))
+            state =
+                state.copy(
+                    issue = issue.copy(canTransfer = true),
+                    targetChoices = Choices(listOf(target), isSearching = false),
+                )
+            showIssue()
+
+            repeat(2) {
+                onNodeWithContentDescription("More").performClick()
+                onNodeWithText("Transfer issue").performClick()
+                onNodeWithText("toga4/sample-api").performClick()
+                assertEquals(it, performed.count { action -> action is IssueAction.Transfer })
+                onNodeWithText("Transfer to toga4/sample-api").performClick()
+                assertEquals(IssueAction.Transfer(target), performed.last())
+            }
         }
 
     @Test

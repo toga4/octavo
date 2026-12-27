@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +27,7 @@ import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
@@ -50,6 +53,8 @@ fun IssueRoute(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    /** Issue が今の場所から無くなった。移した先があれば、代わりに開く */
+    onLeave: (destination: IssueRef?) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
@@ -58,6 +63,8 @@ fun IssueRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val currentOnLeave by rememberUpdatedState(onLeave)
+    LaunchedEffect(state.departure) { state.departure?.let { currentOnLeave(it.destination) } }
     val actions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = viewModel::renewImages, markdownRenderers)

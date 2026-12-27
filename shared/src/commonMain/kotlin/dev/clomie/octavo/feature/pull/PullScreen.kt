@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -86,6 +87,13 @@ fun PullRoute(
     // ラベルやレビュアーのほか、会話と同じ入力欄で直す題名も、変えると出来事になる
     LaunchedEffect(timelineViewModel, state.changeCount, talks.changeCount) {
         if (state.changeCount + talks.changeCount > 0) timelineViewModel.reload()
+    }
+    val currentOnOpenItem by rememberUpdatedState(onOpenItem)
+    LaunchedEffect(viewModel, state.revert) {
+        state.revert?.let {
+            viewModel.perform(PullAction.RevertOpened)
+            currentOnOpenItem(it)
+        }
     }
     val markdownActions =
         remember(viewModel, talkViewModel, onCopy, markdownRenderers) {

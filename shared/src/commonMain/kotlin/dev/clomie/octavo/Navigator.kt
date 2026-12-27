@@ -74,6 +74,12 @@ internal class Navigator(
             is RunPage.Web -> onOpenInBrowser(page.url)
         }
 
+    /** 見ていたものが無くなったため、前の画面に戻る。[destination] があれば、代わりに開く */
+    fun leave(destination: ItemRef?) {
+        back()
+        if (destination != null) open(destination)
+    }
+
     /** ファイルとして開いた場所がフォルダーだったため、ファイルの画面の代わりに、フォルダーを開く */
     fun replaceWithFolder(place: CodePlace) {
         back()
