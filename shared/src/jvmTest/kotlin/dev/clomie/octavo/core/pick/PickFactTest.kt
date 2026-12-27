@@ -38,6 +38,7 @@ class PickFactTest {
     private var choices by mutableStateOf(Choices(listOf("aoi", "hana", "ren").map(::Name), isSearching = false))
     private val searched = mutableListOf<String>()
     private var isSingle = false
+    private var fixed: String? = null
     private var canPick = true
 
     /** 続けて選べるように、開いたままにし、選んでも並びを変えない */
@@ -141,6 +142,19 @@ class PickFactTest {
             onNodeWithText("hana").assertDoesNotExist()
         }
 
+    /** 外せないものは、押しても変わらない */
+    @Test
+    fun keepsFixedChoice() =
+        runComposeUiTest {
+            fixed = "ren"
+            open()
+
+            onNodeWithText("ren").performClick()
+
+            assertEquals(listOf("ren"), picked)
+            onNodeWithContentDescription("Linked by the description").assertExists()
+        }
+
     /** 変えられない属性は、押しても開かない。値が無ければ、足すこともできない */
     @Test
     fun keepsFactThatCannotChange() =
@@ -164,13 +178,20 @@ class PickFactTest {
                         onFind = { searched += it },
                         onPick = { picked = if (it.key in picked) picked - it.key else picked + it.key },
                         isSingle = isSingle,
+                        stateOf = {
+                            when (it.key) {
+                                fixed -> PickState.Fixed
+                                in picked -> PickState.Picked
+                                else -> PickState.None
+                            }
+                        },
                     )
                 val facts =
                     listOf(
                         PickFact(
                             Glyph.Tag,
                             "Labels",
-                            hasValue = picked.isNotEmpty(),
+                            hasLine = picked.isNotEmpty(),
                             pick.takeIf { canPick },
                             item = { Text(it.key) },
                         ) {},

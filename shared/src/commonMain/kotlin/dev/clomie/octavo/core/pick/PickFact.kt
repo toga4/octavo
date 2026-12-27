@@ -38,23 +38,26 @@ import dev.clomie.octavo.core.design.Text
  *
  * 値があれば [PickFactLines] が 1 行で並べる。まだ無ければ行を並べず、[AddFactLine] から選ぶ。
  * 値の無い行で、本文が下へ押し出されないようにするためである。
+ * 親の Issue のように、押すと開く行を別に並べるものは、値があっても [hasLine] を false にし、[AddFactLine] から変える。
  */
 class PickFact<T : Choice>(
     val glyph: Glyph,
     val name: String,
-    /** 並べる値がある */
-    val hasValue: Boolean,
+    /** 1 行に並べる値がある */
+    val hasLine: Boolean,
     /** 変えられないときは null */
     val pick: Pick<T>?,
     /** 一覧の項目の描き方 */
     val item: @Composable RowScope.(T) -> Unit,
+    /** 検索欄に薄く見せる文 */
+    val hint: String = "Find by name",
     /** アイコンの色。null なら、ほかの行と同じにする */
     val tint: Color? = null,
     /** 値だけでは何の行か分からない */
     val showsName: Boolean = false,
     /** [content] に並べるものの間 */
     val gap: Dp = 11.dp,
-    val content: @Composable FlowRowScope.() -> Unit,
+    val content: @Composable FlowRowScope.() -> Unit = {},
 )
 
 /** [AddFactLine] で選んでいる属性 */
@@ -88,14 +91,14 @@ class FactAdding {
 fun rememberFactAdding(): FactAdding = remember { FactAdding() }
 
 /** 並べる行か、足せる属性がある */
-fun List<PickFact<*>>.isNotBlank(): Boolean = any { it.hasValue || it.pick != null }
+fun List<PickFact<*>>.isNotBlank(): Boolean = any { it.hasLine || it.pick != null }
 
-/** [facts] のうち、値のあるものを並べる */
+/** [facts] のうち、並べる値のあるものを並べる */
 @Composable
 fun PickFactLines(
     facts: List<PickFact<*>>,
     adding: FactAdding,
-) = facts.filter { it.hasValue && !adding.holds(it) }.forEach { PickFactLine(it) }
+) = facts.filter { it.hasLine && !adding.holds(it) }.forEach { PickFactLine(it) }
 
 /**
  * 左端にアイコンを置き、その右で値を折り返す行。
@@ -127,7 +130,7 @@ private fun <T : Choice> PickFactLine(
             if (pick != null) PickMark(pick, "Choose ${fact.name.lowercase()}")
         }
         if (pick != null) {
-            PickMenu(isOpen, pick, HINT, width, onClose = { isOpen = false }, item = fact.item)
+            PickMenu(isOpen, pick, fact.hint, width, onClose = { isOpen = false }, item = fact.item)
         }
     }
 }
@@ -145,14 +148,14 @@ private fun PickMark(
     }
 }
 
-/** [facts] のうち、まだ値の無いものを選ぶ行。押すと属性の一覧を開き、続けて、選んだ属性の候補を同じ所に開く */
+/** [facts] のうち、行を並べていないものを選ぶ行。押すと属性の一覧を開き、続けて、選んだ属性の候補を同じ所に開く */
 @Composable
 fun AddFactLine(
     facts: List<PickFact<*>>,
     adding: FactAdding,
     modifier: Modifier = Modifier,
 ) {
-    val addable = facts.filter { it.pick != null && !it.hasValue }
+    val addable = facts.filter { it.pick != null && !it.hasLine }
     if (addable.isEmpty() && !adding.isOpen) return
     val colors = OctavoTheme.colors
     MeasuredBox(modifier) { width ->
@@ -190,8 +193,7 @@ private fun <T : Choice> FactChoices(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    fact.pick?.let { PickList(it, HINT, fact.item, onClose, modifier) }
+    fact.pick?.let { PickList(it, fact.hint, fact.item, onClose, modifier) }
 }
 
-private const val HINT = "Find by name"
 private val LineHeight = 35.dp

@@ -14,6 +14,10 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelatedPullApi
+import dev.clomie.octavo.core.relation.RelationApi
+import dev.clomie.octavo.core.relation.relatedNode
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.task.Progress
@@ -82,11 +86,11 @@ class IssueViewModelTest : ViewModelTest() {
             val issue = viewModel.load()
             val duplicate = issue.statusChoices.single { it.isDuplicate }
 
-            viewModel.perform(IssueAction.FindOriginals(""))
+            viewModel.perform(IssueAction.FindIssues(""))
             val original =
                 viewModel.state
-                    .first { !it.originalChoices.isSearching }
-                    .originalChoices.items
+                    .first { !it.issueChoices.isSearching }
+                    .issueChoices.items
                     .single()
             repeat(2) {
                 viewModel.perform(IssueAction.SetStatus(duplicate, original))
@@ -454,7 +458,13 @@ class IssueViewModelTest : ViewModelTest() {
             IssueRef("toga4", "octavo", 12),
             IssueApi(gitHub),
             TimelineApi(gitHub),
-            IssueChoiceApis(AttributeApis(gitHub), OriginalApi(gitHub), PeopleApi(gitHub)),
+            IssueChoiceApis(
+                AttributeApis(gitHub),
+                RelatedIssueApi(gitHub),
+                RelatedPullApi(gitHub),
+                RelationApi(gitHub),
+                PeopleApi(gitHub),
+            ),
             settings,
         )
     }

@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.relation.relatedNode
+import dev.clomie.octavo.core.relation.relatedPullNode
 import dev.clomie.octavo.nodes
 
 /** Issue の応答。担当者・ラベル・親・PR・sub-issue が 1 つずつある */
@@ -15,7 +17,7 @@ internal fun issueResponse(
     duplicateOf: String? = null,
 ): String =
     """
-    {"data": {"repository": {"issue": {
+    {"data": {"repository": {"viewerPermission": "WRITE", "issue": {
       "id": "issue", "number": 12, "title": "$title", "state": "$state",
       "stateReason": ${stateReason?.let { "\"$it\"" }},
       $REPOSITORY,
@@ -33,18 +35,17 @@ internal fun issueResponse(
         """{"id": "child", "number": 13, "title": "1 件を開く", "state": "CLOSED", "stateReason": "COMPLETED", $REPOSITORY}""",
     )},
       "closedByPullRequestsReferences": ${nodes(
-        """{"number": 42, "title": "一覧の行を直す", "state": "OPEN", "isDraft": true, $REPOSITORY}""",
-    )}
+        relatedPullNode("pull", number = 42, title = "一覧の行を直す", isDraft = true),
+        relatedPullNode("typed", number = 43, title = "本文に書いてつないだ PR"),
+    )},
+      "manuallyLinkedPulls": ${nodes("""{"id": "pull"}""")},
+      "viewerCanUpdateMetadata": $canUpdate,
+      "blockedBy": ${nodes(relatedNode("blocker", number = 8, title = "先に閉じる"))},
+      "blocking": ${nodes()}
     }}}}
     """
 
 private const val REPOSITORY = """"repository": {"name": "octavo", "owner": {"login": "toga4"}}"""
-
-internal fun relatedNode(
-    id: String,
-    number: Int,
-    title: String,
-): String = """{"id": "$id", "number": $number, "title": "$title", "state": "OPEN", $REPOSITORY}"""
 
 /** 細かい状態の応答。[own] は Issue の状態の名前で、null なら GitHub が状態を付けていない */
 internal fun statusResponse(
@@ -58,6 +59,7 @@ internal fun statusResponse(
         "id": "issue", "viewerCanSetStatus": $canSetStatus, "status": ${own?.let(Statuses::getValue)},
         "parent": {"id": "parent", "status": ${Statuses.getValue("Todo")}},
         "duplicateOf": {"id": "original", "status": ${Statuses.getValue("In review")}},
+        "blockedBy": ${nodes("""{"id": "blocker", "status": ${Statuses.getValue("In progress")}}""")},
         "subIssues": ${nodes("""{"id": "child", "status": ${Statuses.getValue("Done")}}""")}
       }
     }}}

@@ -33,8 +33,7 @@ internal fun PullEntry(
                 PullViewModel(
                     route.ref,
                     container.pullApi,
-                    container.reviewerApi,
-                    container.attributeApis,
+                    container.pullChoiceApis,
                 )
             },
         talkViewModel = talkViewModel(route.ref, container),

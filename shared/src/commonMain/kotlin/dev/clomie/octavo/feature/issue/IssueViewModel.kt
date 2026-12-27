@@ -16,6 +16,8 @@ import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
@@ -73,6 +75,8 @@ class IssueViewModel(
             onSent = ::readEvents,
         )
 
+    private val relations = RelationEditor(choices.relations, changes, onSent = ::readEvents)
+
     private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
 
     private val posts = IssuePostChanger(api, changes, timeline)
@@ -122,6 +126,7 @@ class IssueViewModel(
             is IssueAction.SetReaction -> posts.setReaction(issue, action)
             is IssueAction.Send -> send(issue, action.text)
             is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
+            is IssueAction.Relate -> relations.perform(issue, action)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
@@ -173,8 +178,10 @@ data class IssueUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
     val attributeChoices: AttributeChoices = AttributeChoices(),
-    /** Duplicate にするときに選ぶ、元の Issue の候補 */
-    val originalChoices: Choices<RelatedIssue> = Choices(),
+    /** つなぐ Issue と、元の Issue の候補 */
+    val issueChoices: Choices<RelatedIssue> = Choices(),
+    /** つなぐ PR の候補 */
+    val pullChoices: Choices<RelatedPull> = Choices(),
 ) {
     val error: String? get() = progress.error ?: issue?.error
 

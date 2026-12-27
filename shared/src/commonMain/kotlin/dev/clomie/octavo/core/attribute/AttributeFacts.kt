@@ -55,7 +55,7 @@ private fun assigneesFact(
     return PickFact(
         Glyph.Person,
         "Assignees",
-        hasValue = assignees.isNotEmpty(),
+        hasLine = assignees.isNotEmpty(),
         pick.takeIf { attributes.canSetAssignees },
         item = {
             Avatar(it.actor, size = 22.dp)
@@ -106,7 +106,7 @@ private fun typeFact(
     return PickFact(
         Glyph.Shapes,
         "Type",
-        hasValue = type != null,
+        hasLine = type != null,
         pick.takeIf { attributes.canSetType },
         item = { ChipChoice(it.name, it.color, it.description, Modifier.weight(1f)) },
     ) { if (type != null) LabelChip(type.name, type.color) }
@@ -128,7 +128,7 @@ private fun milestoneFact(
     return PickFact(
         Glyph.Milestone,
         "Milestone",
-        hasValue = milestone != null,
+        hasLine = milestone != null,
         pick.takeIf { attributes.canSetMilestone },
         item = {
             Text(

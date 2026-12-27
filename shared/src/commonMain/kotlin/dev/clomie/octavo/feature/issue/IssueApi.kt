@@ -11,8 +11,6 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
-import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
@@ -27,6 +25,10 @@ import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.setReaction
+import dev.clomie.octavo.core.relation.LinkedNode
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedIssueNode
+import dev.clomie.octavo.core.relation.RelatedPullNode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
@@ -43,8 +45,8 @@ class IssueApi(
         coroutineScope {
             val statuses = async { loadStatuses(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
-            val node = response.readable.repository.issue
-            node.toIssue(ref, statuses.await(), response.error)
+            val repository = response.readable.repository
+            repository.issue.toIssue(ref, statuses.await(), response.error).copy(canSetPulls = repository.canWrite)
         }
 
     /** 細かい状態。public preview の API なので、読めなければ null を返し、開いているか閉じているかだけで見せる */
@@ -119,18 +121,25 @@ class IssueApi(
         const val ISSUE_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
+                viewerPermission
                 issue(number: ${'$'}number) {
                   ${RelatedIssueNode.FIELDS}
+                  viewerCanUpdateMetadata
                   bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
                   ${Attributes.FIELDS} ${Attributes.ISSUE_FIELDS}
                   parent { ${RelatedIssueNode.FIELDS} }
                   duplicateOf { ${RelatedIssueNode.FIELDS} }
+                  blockedBy(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
+                  blocking(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
                   closedByPullRequestsReferences(first: 100, includeClosedPrs: true) {
                     ${Nodes.PAGE_INFO} nodes { ${RelatedPullNode.FIELDS} }
                   }
+                  manuallyLinkedPulls: closedByPullRequestsReferences(
+                    first: 100, includeClosedPrs: true, userLinkedOnly: true
+                  ) { ${Nodes.PAGE_INFO} nodes { id } }
                 }
               }
             }
@@ -145,6 +154,8 @@ class IssueApi(
                   ${IssueWithStatusNode.FIELDS}
                   parent { ${IssueWithStatusNode.FIELDS} }
                   duplicateOf { ${IssueWithStatusNode.FIELDS} }
+                  blockedBy(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
+                  blocking(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
                 }
               }
@@ -160,8 +171,11 @@ private class IssueData(
 
 @Serializable
 private class RepositoryNode(
+    private val viewerPermission: String? = null,
     val issue: IssueNode,
-)
+) {
+    val canWrite: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+}
 
 @Serializable
 private class IssueNode(
@@ -187,8 +201,12 @@ private class IssueNode(
     val viewerCanType: Boolean? = null,
     val parent: RelatedIssueNode? = null,
     val duplicateOf: RelatedIssueNode? = null,
+    val blockedBy: Nodes<RelatedIssueNode>,
+    val blocking: Nodes<RelatedIssueNode>,
     val subIssues: Nodes<RelatedIssueNode>? = null,
     val closedByPullRequestsReferences: Nodes<RelatedPullNode>? = null,
+    val manuallyLinkedPulls: Nodes<LinkedNode>? = null,
+    val viewerCanUpdateMetadata: Boolean? = null,
 ) {
     fun toIssue(
         ref: IssueRef,
@@ -224,9 +242,12 @@ private class IssueNode(
                     canSetType = viewerCanType == true,
                 ),
             parent = parent?.toRelated(statusOf),
-            // PR は、100 件を超えれば並べても読めない。sub-issue は、100 件までしか付けられない
-            pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
+            // ブロックの関係は 50 件まで、sub-issue は 100 件までしか付けられない。PR は、100 件を超えれば並べても読めない
+            blockedBy = blockedBy.firstPage().map { it.toRelated(statusOf) },
+            blocking = blocking.firstPage().map { it.toRelated(statusOf) },
+            pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated(manuallyLinkedPulls) },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
+            canSetRelations = viewerCanUpdateMetadata == true,
             error = error,
         )
     }
@@ -235,26 +256,6 @@ private class IssueNode(
     private fun basicChoices(status: IssueStatus): List<IssueStatus> {
         val canChange = if (status.isClosed) viewerCanReopen else viewerCanClose
         return if (canChange) IssueStatus.Basic.filter { it.isClosed != status.isClosed } else emptyList()
-    }
-}
-
-@Serializable
-private class RelatedPullNode(
-    val number: Int,
-    val title: String,
-    val state: String,
-    val isDraft: Boolean,
-    val repository: RepositoryNameNode,
-) {
-    fun toRelated() =
-        RelatedPull(
-            ref = PullRequestRef(repository.owner.login, repository.name, number),
-            title = title,
-            state = PullState.of(state, isDraft),
-        )
-
-    companion object {
-        const val FIELDS = "number title state isDraft ${RepositoryNameNode.FIELDS}"
     }
 }
 
@@ -270,9 +271,9 @@ private class StatusRepositoryNode(
 ) {
     private val all get() = planningStatuses?.firstPage().orEmpty()
 
-    /** この Issue・親・元の Issue・sub-issue のうち、[id] の状態。GitHub が状態を付けていなければ null */
+    /** この Issue・親・元の Issue・ブロックの関係の Issue・sub-issue のうち、[id] の状態。GitHub が状態を付けていなければ null */
     fun statusOf(id: String): IssueStatus? =
-        (listOfNotNull(issue.own, issue.parent, issue.duplicateOf) + issue.subIssues?.firstPage().orEmpty())
+        (listOfNotNull(issue.own, issue.parent, issue.duplicateOf) + issue.listed)
             .find { it.id == id }
             ?.status
             ?.toStatus(all)
@@ -287,8 +288,11 @@ private class StatusIssueNode(
     private val status: IssueStatusNode? = null,
     val parent: IssueWithStatusNode? = null,
     val duplicateOf: IssueWithStatusNode? = null,
-    val subIssues: Nodes<IssueWithStatusNode>? = null,
+    private val blockedBy: Nodes<IssueWithStatusNode>? = null,
+    private val blocking: Nodes<IssueWithStatusNode>? = null,
+    private val subIssues: Nodes<IssueWithStatusNode>? = null,
 ) {
+    val listed get() = listOfNotNull(blockedBy, blocking, subIssues).flatMap { it.firstPage() }
     val own: IssueWithStatusNode get() = IssueWithStatusNode(id, status)
 }
 

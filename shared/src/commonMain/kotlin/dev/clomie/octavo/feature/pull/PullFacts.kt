@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.Choices
@@ -28,24 +29,56 @@ import dev.clomie.octavo.core.pick.PickFact
 import dev.clomie.octavo.core.pick.PickFactLines
 import dev.clomie.octavo.core.pick.PickState
 import dev.clomie.octavo.core.pick.rememberFactAdding
+import dev.clomie.octavo.core.reference.RelatedLine
+import dev.clomie.octavo.core.relation.FIND_ITEM_HINT
+import dev.clomie.octavo.core.relation.IssueChoice
+import dev.clomie.octavo.core.relation.IssueStatusIcon
+import dev.clomie.octavo.core.relation.RelatedLines
+import dev.clomie.octavo.core.relation.relationPick
 
-/** CI の結果・レビュアーと、担当者やラベルなどの属性 */
+/** CI の結果・レビュアーと、担当者やラベルなどの属性・マージすると閉じる Issue */
 @Composable
 internal fun PullFacts(
     pull: Pull,
     state: PullUiState,
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
+    onOpen: (ItemRef) -> Unit,
 ) = FactPanel {
     val reviewers = reviewersFact(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
     val attributes =
         attributeFacts(pull.attributes, state.attributeChoices, onPerform = { onPerform(PullAction.Attribute(it)) })
-    val facts = listOf(reviewers) + attributes
+    val facts = listOf(reviewers) + attributes + closingIssuesFact(pull, state, onPerform)
     val adding = rememberFactAdding()
     PullChecksLine(pull, onClick = onOpenChecks)
     PickFactLines(facts, adding)
+    RelatedLines(pull.closingIssues) { issue ->
+        RelatedLine(issue.title, issue.ref, pull.ref, onClick = { onOpen(issue.ref) }, relation = "Closes") {
+            IssueStatusIcon(issue.status)
+        }
+    }
     AddFactLine(facts, adding)
 }
+
+/** 「Add」から変える、マージすると閉じる Issue */
+private fun closingIssuesFact(
+    pull: Pull,
+    state: PullUiState,
+    onPerform: (PullAction) -> Unit,
+) = PickFact(
+    Glyph.Issue,
+    "Closing issues",
+    hasLine = false,
+    relationPick(
+        pull.closingIssues,
+        state.issueChoices,
+        onFind = { onPerform(PullAction.FindIssues(it)) },
+        onSet = { issue, isOn -> onPerform(PullAction.SetClosingIssue(issue, isOn)) },
+        isFixed = { it.isLinkedByText },
+    ).takeIf { pull.canSetClosingIssues },
+    item = { IssueChoice(it, pull.ref, Modifier.weight(1f)) },
+    hint = FIND_ITEM_HINT,
+)
 
 /** レビュアーを選ぶ一覧。レビューを終えた人を押すと、もう一度頼む */
 private fun reviewerPick(
@@ -113,7 +146,7 @@ private fun reviewersFact(
     return PickFact(
         Glyph.Reviewer,
         "Reviewers",
-        hasValue = pull.reviewers.isNotEmpty() || pull.isReviewSatisfied != null,
+        hasLine = pull.reviewers.isNotEmpty() || pull.isReviewSatisfied != null,
         pick,
         item = { ReviewerChoice(pull, it) },
         tint =

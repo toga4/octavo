@@ -47,7 +47,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 ### PR の画面
 
 - 1 つの PR を 1 つの画面に収め、「Overview」「Files changed」「Activity」のタブで切り替える。GitHub の Web と同じく、題名・状態・ブランチはタブの上に置き、どのタブでも見せる
-  - Overview: Checks・レビュアー・担当者・ラベル・Milestone と、本文。下に、マージ・Ready・Reopen のボタンを置く。できることが無ければ、何も置かない
+  - Overview: Checks・レビュアー・担当者・ラベル・Milestone・マージすると閉じる Issue と、本文。下に、マージ・Ready・Reopen のボタンを置く。できることが無ければ、何も置かない
   - Files changed: ファイルの差分と、見るコミットを選ぶ行。タブに、変えたファイルの数を添える
   - Activity: 会話と出来事。下に、コメントを書く欄を置く。タブに、未解決の会話の数を赤く添える
 - 中身を下へ送ると、題名と戻るボタンの行を隠し、タブだけを残す。少し上へ戻すと、戻るボタンの行に番号と題名を出す。いちばん上まで戻すと、元の形に戻る
@@ -110,10 +110,14 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 ### Issue
 
-- 1 つの Issue を 1 つの画面に収め、会話の画面を分けない。題名・状態・元の Issue・担当者・ラベル・種類・Milestone・親の Issue・つながっている PR・本文・sub-issue・コメントの順に並べる
+- 1 つの Issue を 1 つの画面に収め、会話の画面を分けない。題名・状態・元の Issue・担当者・ラベル・種類・Milestone・親の Issue・ブロックの関係・つながっている PR・本文・sub-issue・コメントの順に並べる
 - コメントの絞り込み・並び順を変えるボタン・画面の下のコメントを書く欄は、PR の Activity のタブと同じ形にする
 - 担当者からつながっている PR までと sub-issue は、あるものだけを見せる。元の Issue・親・PR・sub-issue は、押すとアプリの中で開く。別のリポジトリのものには、リポジトリの名前を付ける
 - つながっている PR は、マージすると Issue を閉じる PR である。閉じた PR も、PR の一覧と同じアイコンで状態を分けて見せる
+- 「Blocked by」は、この Issue より先に閉じる Issue で、まだ開いているものを赤くする。「Blocking」は、この Issue が閉じるのを待っている Issue である
+- 同じ関係の行が多いと、初めの 3 件だけを並べ、残りは押すと開く
+- 親・sub-issue・ブロックの関係・つながっている PR は、行を押すと開くため、「Add」の一覧から変える。今つながっているものは、一覧の上にチェックを付けて並べ、もう一度押すと外す
+- PR の本文に書いた `Closes #番号` でつながったものは、GitHub の API では外せない。一覧では鍵を付け、押せなくする
 - sub-issue は、閉じた数の割合を棒で示し、棒の行を押すと一覧を畳む。残っているものが目に入るように、閉じたものの題名を薄くする
 - 状態は、GitHub の Draft・Backlog・Todo・In progress・In review・Done・Not planned・Duplicate を、押して選ぶ。Done・Not planned・Duplicate を選ぶと Issue が閉じ、ほかを選ぶと開き直る
 - 一覧の行は、左端に状態のアイコンを、題名の下に担当者・sub-issue の進み具合・つながっている開いた PR・コメントの数を示す

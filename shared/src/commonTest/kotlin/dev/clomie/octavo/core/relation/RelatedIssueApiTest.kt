@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.relation
 
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
@@ -14,11 +14,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class OriginalApiTest {
+class RelatedIssueApiTest {
     private val ref = IssueRef("toga4", "octavo", 12)
     private val sent = mutableListOf<String>()
 
-    /** Duplicate にする Issue 自身は、候補から除く */
+    /** 今見ている Issue 自身は、候補から除く */
     @Test
     fun listsRecentIssues() =
         runTest {
@@ -76,7 +76,7 @@ class OriginalApiTest {
     }
 
     private suspend fun api(response: String) =
-        OriginalApi(
+        RelatedIssueApi(
             fakeGitHub { body ->
                 if ("planningStatuses" in body) {
                     issueStatusesResponse()

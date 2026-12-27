@@ -43,6 +43,9 @@ enum class PickState {
 
     /** 押すと、もう一度頼む */
     Again,
+
+    /** 選んであり、ここでは外せない */
+    Fixed,
 }
 
 /** レビュアーやラベルを選ぶ一覧の内容 */
@@ -140,10 +143,10 @@ private fun PickRow(
     content: @Composable RowScope.() -> Unit,
 ) {
     val press =
-        if (state == PickState.Again) {
-            Modifier.clickable(onClickLabel = "Re-request", role = Role.Button, onClick = onClick)
-        } else {
-            Modifier.toggleable(state == PickState.Picked, role = Role.Checkbox) { onClick() }
+        when (state) {
+            PickState.Again -> Modifier.clickable(onClickLabel = "Re-request", role = Role.Button, onClick = onClick)
+            PickState.Fixed -> Modifier
+            else -> Modifier.toggleable(state == PickState.Picked, role = Role.Checkbox) { onClick() }
         }
     MenuRow(press) {
         content()
@@ -152,6 +155,10 @@ private fun PickRow(
 
             PickState.Picked -> {
                 GlyphIcon(Glyph.Check, null, size = 14.dp, strokeWidth = 3f)
+            }
+
+            PickState.Fixed -> {
+                GlyphIcon(Glyph.Lock, "Linked by the description", size = 15.dp, tint = OctavoTheme.colors.subtle)
             }
 
             PickState.Again -> {

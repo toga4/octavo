@@ -19,7 +19,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 
-/** 別の Issue か PR の題名と番号。[current] と違うリポジトリなら、その名前も見せる */
+/** 別の Issue か PR の題名と番号。[current] と違うリポジトリなら、その名前も見せる。[relation] は、題名の前に置く、関係の名前である */
 @Composable
 fun RelatedLine(
     title: String,
@@ -31,6 +31,7 @@ fun RelatedLine(
     gap: Dp = 11.dp,
     style: TextStyle = OctavoTheme.type.body,
     titleColor: Color = OctavoTheme.colors.text,
+    relation: String? = null,
     icon: @Composable () -> Unit,
 ) {
     Row(
@@ -44,6 +45,7 @@ fun RelatedLine(
                 .then(modifier),
     ) {
         icon()
+        if (relation != null) Text(relation, style = style, color = OctavoTheme.colors.subtle, maxLines = 1)
         Text(
             title,
             style = style,
@@ -61,7 +63,8 @@ fun RelatedLine(
     }
 }
 
-private fun ItemRef.shortNameFrom(current: ItemRef): String =
+/** 番号。[current] と違うリポジトリのものには、リポジトリの名前を付ける */
+fun ItemRef.shortNameFrom(current: ItemRef): String =
     when {
         !owner.equals(current.owner, ignoreCase = true) -> "$owner/$repo#$number"
         !repo.equals(current.repo, ignoreCase = true) -> "$repo#$number"

@@ -21,6 +21,8 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
@@ -91,6 +93,22 @@ class IssueScreens {
             tap("Add")
         }
 
+    /** 閉じるのを待っている Issue は赤くする。同じ関係が多ければ、初めの数件だけを並べる */
+    @Test
+    fun relations() =
+        render(
+            "issue-relations",
+            issue.copy(blockedBy = originals.drop(2), blocking = List(6) { originals[1].copy(id = "$it") }),
+        )
+
+    /** PR の本文でつながったものには鍵を付ける */
+    @Test
+    fun linkingPull() =
+        render("issue-adding-pull", issue) {
+            tap("Add")
+            tap("Pull requests")
+        }
+
     @Test
     fun addingType() =
         render("issue-adding-type", empty) {
@@ -149,7 +167,8 @@ class IssueScreens {
                             labels = Choices(labels, isSearching = false),
                             types = Choices(types, isSearching = false),
                         ),
-                    originalChoices = Choices(originals, isSearching = false),
+                    issueChoices = Choices(originals, isSearching = false),
+                    pullChoices = Choices(pulls, isSearching = false),
                 ),
             timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
             onRefresh = {},
@@ -197,6 +216,19 @@ class IssueScreens {
             Label("4", "とても長い名前のラベルを付けたとき", LabelColor.parse("0e8a16"), "説明も長いため、途中から省いて 1 行に収める"),
         )
 
+    private val pulls =
+        listOf(
+            RelatedPull(
+                "81",
+                PullRequestRef("toga4", "octavo", 81),
+                "検索の結果に見出しを付ける",
+                PullState.Open,
+                isLinkedByText = true,
+            ),
+            RelatedPull("79", PullRequestRef("toga4", "octavo", 79), "検索の結果を、ファイルごとに読む", PullState.Draft),
+            RelatedPull("74", PullRequestRef("toga4", "octavo", 74), "検索の入力欄を足す", PullState.Merged),
+        )
+
     private val types =
         listOf(
             IssueType("1", "Task", LabelColor.parse("9a6700"), "まとまった作業の 1 つ"),
@@ -237,7 +269,9 @@ class IssueScreens {
                     canSetType = true,
                 ),
             parent = child(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
-            pulls = listOf(RelatedPull(PullRequestRef("toga4", "octavo", 81), "検索の結果に見出しを付ける", PullState.Open)),
+            pulls = pulls.take(1),
+            canSetRelations = true,
+            canSetPulls = true,
             subIssues =
                 listOf(
                     child(IssueRef("toga4", "octavo", 82), "見出しの行を足す", statuses[5]),

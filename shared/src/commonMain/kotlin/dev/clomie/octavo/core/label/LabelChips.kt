@@ -31,7 +31,7 @@ fun labelsFact(
     PickFact(
         Glyph.Tag,
         "Labels",
-        hasValue = labels.isNotEmpty(),
+        hasLine = labels.isNotEmpty(),
         pick,
         item = { LabelChoice(it) },
         gap = 5.dp,

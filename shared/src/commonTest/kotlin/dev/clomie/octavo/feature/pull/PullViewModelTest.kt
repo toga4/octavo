@@ -4,14 +4,19 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
+import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
@@ -168,6 +173,23 @@ class PullViewModelTest : ViewModelTest() {
             assertEquals(listOf(label), done.pull?.attributes?.labels)
         }
 
+    @Test
+    fun setsClosingIssue() =
+        runTest {
+            val viewModel = loadedViewModel()
+            val issue = RelatedIssue("issue", IssueRef("toga4", "octavo", 12), "一覧を足す", IssueStatus.Basic.first())
+
+            viewModel.perform(PullAction.SetClosingIssue(issue, isOn = true))
+            assertEquals(
+                listOf(issue),
+                viewModel.state.value.pull
+                    ?.closingIssues,
+            )
+
+            val done = viewModel.state.first { it.progress == Progress() && mutations == 1 }
+            assertEquals(listOf(issue), done.pull?.closingIssues)
+        }
+
     private fun person(login: String) = Actor(login, avatarUrl = null, isPerson = true)
 
     private fun PullViewModel.shownReviewers() =
@@ -226,8 +248,12 @@ class PullViewModelTest : ViewModelTest() {
             PullViewModel(
                 PullRequestRef("toga4", "octavo", 42),
                 PullApi(gitHub),
-                ReviewerApi(gitHub),
-                AttributeApis(gitHub),
+                PullChoiceApis(
+                    ReviewerApi(gitHub),
+                    AttributeApis(gitHub),
+                    RelatedIssueApi(gitHub),
+                    RelationApi(gitHub),
+                ),
             )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }

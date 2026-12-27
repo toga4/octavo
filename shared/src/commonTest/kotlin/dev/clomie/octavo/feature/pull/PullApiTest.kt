@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.relation.relatedNode
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.test.runTest
@@ -16,6 +17,25 @@ import kotlin.test.assertFailsWith
 
 class PullApiTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
+
+    /** 本文の `Closes #番号` でつながった Issue は、手でつないだものと分ける */
+    @Test
+    fun readsClosingIssues() =
+        runTest {
+            val pull =
+                load {
+                    if ("nodes(ids" in it) {
+                        """{"data": {"nodes": []}}"""
+                    } else {
+                        pullResponse(
+                            closingIssues = nodes(relatedNode("a", 5, "選んだ Issue"), relatedNode("b", 6, "書いた Issue")),
+                            manuallyLinkedIssues = nodes("""{"id": "a"}"""),
+                        )
+                    }
+                }
+
+            assertEquals(listOf(5 to false, 6 to true), pull.closingIssues.map { it.ref.number to it.isLinkedByText })
+        }
 
     @Test
     fun readsEveryPageOfChecks() =

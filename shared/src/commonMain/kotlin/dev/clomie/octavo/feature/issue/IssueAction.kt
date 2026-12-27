@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.ActivityOrder
 
 /** Issue の画面での操作 */
@@ -18,8 +20,13 @@ sealed interface IssueAction {
     /** 選ぶ値の候補を探す */
     sealed interface Find : IssueAction
 
-    /** 題名か番号が [word] に合う、元の Issue の候補を探す */
-    data class FindOriginals(
+    /** 題名か番号が [word] に合う、つなぐ Issue の候補を探す */
+    data class FindIssues(
+        val word: String,
+    ) : Find
+
+    /** 題名か番号が [word] に合う、つなぐ PR の候補を探す */
+    data class FindPulls(
         val word: String,
     ) : Find
 
@@ -58,6 +65,37 @@ sealed interface IssueAction {
     data class Attribute(
         val action: AttributeAction,
     ) : IssueAction
+
+    /** ほかの Issue か PR との関係を変える */
+    sealed interface Relate : IssueAction
+
+    /** null なら外す */
+    data class SetParent(
+        val parent: RelatedIssue?,
+    ) : Relate
+
+    data class SetSubIssue(
+        val issue: RelatedIssue,
+        val isOn: Boolean,
+    ) : Relate
+
+    /** [issue] が閉じるまで進められないことにするか、やめる */
+    data class SetBlockedBy(
+        val issue: RelatedIssue,
+        val isOn: Boolean,
+    ) : Relate
+
+    /** [issue] を、この Issue が閉じるまで進められないことにするか、やめる */
+    data class SetBlocking(
+        val issue: RelatedIssue,
+        val isOn: Boolean,
+    ) : Relate
+
+    /** [pull] をマージしたときに、この Issue を閉じるか、やめる */
+    data class SetPull(
+        val pull: RelatedPull,
+        val isOn: Boolean,
+    ) : Relate
 
     /** 題名と本文か、コメントを書き換える */
     data class Edit(
