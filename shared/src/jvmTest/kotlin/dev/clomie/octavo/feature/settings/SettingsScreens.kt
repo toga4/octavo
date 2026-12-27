@@ -13,7 +13,7 @@ class SettingsScreens {
 
     /** 通知を右へ滑らせたときの操作を選んでいる */
     @Test
-    fun choosingSwipe() = render("settings-swipes") { press(x = 330f, y = 197f) }
+    fun choosingSwipe() = render("settings-swipes") { press(x = 330f, y = 242f) }
 
     private fun render(
         name: String,
@@ -26,6 +26,7 @@ class SettingsScreens {
                     version = "0.1.202",
                     opensLinks = true,
                 ),
+            onSelectTheme = {},
             onSelectLineDisplay = {},
             onStepCodeSize = {},
             onSelectCodeTheme = { _, _ -> },

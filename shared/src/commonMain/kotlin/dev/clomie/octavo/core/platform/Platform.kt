@@ -5,6 +5,7 @@ import coil3.PlatformContext
 import dev.clomie.octavo.core.formula.ScriptEngine
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.DiagramRenderer
+import dev.clomie.octavo.core.settings.AppTheme
 import io.ktor.client.engine.HttpClientEngine
 import okio.FileSystem
 import okio.Path
@@ -39,6 +40,13 @@ interface Platform {
      * 実装は、必ずブラウザを指定して開く。
      */
     fun openInBrowser(url: String)
+
+    /**
+     * 端末がアプリの外側に描くもの (ステータスバーのアイコンや、起動したときの画面) を、[theme] に合わせる。
+     *
+     * 端末は、アプリを閉じた後も [theme] を覚えている。
+     */
+    fun useTheme(theme: AppTheme)
 
     /** [link] の送り先を選ぶ、端末の共有シートを開く。ブラウザで見るときも、ここから選べる */
     fun share(link: SharedLink)

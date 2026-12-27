@@ -68,6 +68,11 @@ val verifyWithoutAndroidSdk =
             ":shared:lintKotlin",
             ":shared:detektMainJvm",
             ":shared:detektTestJvm",
+            // 型を調べない規則だけなら、Android のコードにも SDK 無しで動く
+            ":androidApp:detektReleaseSourceSet",
+            ":shared:detektAndroidMainSourceSet",
+            ":shared:detektAndroidHostTestSourceSet",
+            ":shared:detektAndroidDeviceTestSourceSet",
             ":shared:jvmTest",
             ":shared:compileKotlinIosSimulatorArm64",
         )

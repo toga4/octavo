@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.commit.commitNode
 import dev.clomie.octavo.core.commit.commitsResponse
 import dev.clomie.octavo.core.github.Credentials
+import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.timeline.issueTimelineResponse
 import dev.clomie.octavo.core.timeline.timelineResponse
 import dev.clomie.octavo.feature.inbox.threadNode
@@ -136,6 +137,29 @@ abstract class AppTest {
 
             waitForOne(hasText("CODE-2"))
         }
+
+    /** 選んだ配色を、端末がアプリの外側に描くものにも伝える */
+    @Test
+    fun selectsTheme() {
+        val platform = FakePlatform(token = "token-1") { respond("{}") }
+        runComposeUiTest {
+            showApp(AppContainer(platform))
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
+            onNodeWithText("Light").performClick()
+
+            waitForCondition { platform.themes == listOf(AppTheme.System, AppTheme.Light) }
+        }
+
+        // 保存した設定を読むまでの間に既定の配色を伝えると、開くたびに配色が一瞬変わる
+        platform.themes.clear()
+        runComposeUiTest {
+            showApp(AppContainer(platform))
+            waitForOne(hasContentDescription("Settings"))
+
+            assertEquals(listOf(AppTheme.Light), platform.themes.toList())
+        }
+    }
 
     @Test
     fun signsOut() =

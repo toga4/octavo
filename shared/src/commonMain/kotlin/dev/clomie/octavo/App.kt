@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -18,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.design.FullScreenDialog
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
 
@@ -35,7 +37,11 @@ fun App(
             }
         }
     val display by container.displaySettings.state.collectAsStateWithLifecycle()
-    OctavoTheme(codeThemes = display.codeThemes) {
+    // 端末に保存した設定を読み終えるまでは、選んだ配色が分からない
+    if (session != Session.State.Restoring) {
+        LaunchedEffect(container, display.theme) { container.platform.useTheme(display.theme) }
+    }
+    OctavoTheme(display.theme.isDark(), display.codeThemes) {
         Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
             when (val current = session) {
                 Session.State.Restoring -> {}
@@ -61,6 +67,14 @@ fun App(
         }
     }
 }
+
+@Composable
+private fun AppTheme.isDark(): Boolean =
+    when (this) {
+        AppTheme.System -> isSystemInDarkTheme()
+        AppTheme.Light -> false
+        AppTheme.Dark -> true
+    }
 
 /** 権限を足すためのログイン。見ていた画面に重ね、終わったらそのまま続けられるようにする */
 @Composable

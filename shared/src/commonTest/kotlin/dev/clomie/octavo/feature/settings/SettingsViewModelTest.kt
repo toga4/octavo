@@ -5,6 +5,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -33,6 +34,17 @@ class SettingsViewModelTest : ViewModelTest() {
 
         assertEquals(true, viewModel.state.value.opensLinks)
     }
+
+    @Test
+    fun savesTheme() =
+        runTest {
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
+
+            viewModel.selectTheme(AppTheme.Light)
+
+            viewModel.state.first { it.display.theme == AppTheme.Light }
+            assertEquals(AppTheme.Light, displaySettings.state.value.theme)
+        }
 
     @Test
     fun savesDisplay() =

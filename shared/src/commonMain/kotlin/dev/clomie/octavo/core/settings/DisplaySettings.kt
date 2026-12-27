@@ -24,12 +24,22 @@ data class DisplaySettings(
     val activityOrder: ActivityOrder = ActivityOrder.NewestFirst,
     /** コードの配色 */
     val codeThemes: CodeThemes = CodeThemes(),
+    /** アプリの配色 */
+    val theme: AppTheme = AppTheme.System,
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 
     companion object {
         val CodeSizes = 9..14
     }
+}
+
+/** アプリの配色 */
+enum class AppTheme {
+    /** 端末の設定に従う */
+    System,
+    Light,
+    Dark,
 }
 
 /** PR と Issue のコメントと出来事の並び順 */

@@ -2,18 +2,39 @@ package dev.clomie.octavo
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.DarkOctavoColors
+import dev.clomie.octavo.core.design.LightOctavoColors
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
 
 class JvmAppTest : AppTest() {
+    /** 設定で選んだ配色で、すぐに描き直す */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun drawsSelectedTheme() =
+        runComposeUiTest {
+            setContent { App(AppContainer(FakePlatform(token = "token-1") { respond("{}") })) }
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
+
+            for ((name, colors) in listOf("Dark" to DarkOctavoColors, "Light" to LightOctavoColors)) {
+                onNodeWithText(name).performClick()
+                waitForCondition { onRoot().captureToImage().toPixelMap()[0, 0] == colors.background }
+            }
+        }
+
     /** 画面を重ねる・戻る遷移の途中を、`build/screens/transition-*.png` に描く。合否は判定しない */
     @OptIn(ExperimentalTestApi::class)
     @Test
