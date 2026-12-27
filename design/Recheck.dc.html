@@ -42,11 +42,11 @@ const was = 'var(--dl)', now = 'var(--ad)', same = 'var(--sf)';
 class Component extends DCLogic {
   renderVals() {
     const notes = [
-      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'DiffLine.kt 27', text: '色の決定とタップの処理は、行ごとの Modifier に切り出して。', code: [{ bg: was, t: 'Row(Modifier.background(rowColor(line.kind, selected)).clickable { onTap(line.ref) }) {' }, { bg: now, t: 'Row(Modifier.diffRow(line, selected, onTap)) {' }] },
-      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'SettingsStore.kt 35', text: '並び順の番号で保存すると、後で項目を足したときにずれる。名前で保存して。', code: [{ bg: was, t: 'lineDisplay = LineDisplay.entries.getOrElse(p[LINE_DISPLAY] ?: 0) { LineDisplay.Wrap },' }, { bg: now, t: 'lineDisplay = LineDisplay.fromName(p[LINE_DISPLAY]) ?: LineDisplay.Wrap,' }] },
-      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'DiffList.kt 88', text: 'ren-m の指摘のとおり直して。結果を覚えておけば足りるはず。', code: [{ bg: was, t: 'val shown = files.filter { it.group in openGroups }' }, { bg: now, t: 'val shown = remember(files, openGroups) { files.filter { it.group in openGroups } }' }] },
-      { icon: 'M6 12h12', c: 'var(--sub)', at: 'DiffLine.kt 32', text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。', code: [{ bg: same, t: 'style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),' }] },
-      { icon: 'M12 6v8M12 19h.01', c: 'var(--dlt)', at: 'DiffLine.kt 21', sha: 'a41c09e', text: 'この既定値は設定側に寄せて。', code: [{ bg: same, t: 'softWrap: Boolean = true,' }] }
+      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'DiffLine.kt:27', text: '色の決定とタップの処理は、行ごとの Modifier に切り出して。', code: [{ bg: was, t: 'Row(Modifier.background(rowColor(line.kind, selected)).clickable { onTap(line.ref) }) {' }, { bg: now, t: 'Row(Modifier.diffRow(line, selected, onTap)) {' }] },
+      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'SettingsStore.kt:35', text: '並び順の番号で保存すると、後で項目を足したときにずれる。名前で保存して。', code: [{ bg: was, t: 'lineDisplay = LineDisplay.entries.getOrElse(p[LINE_DISPLAY] ?: 0) { LineDisplay.Wrap },' }, { bg: now, t: 'lineDisplay = LineDisplay.fromName(p[LINE_DISPLAY]) ?: LineDisplay.Wrap,' }] },
+      { icon: 'M5 12l4.5 4.5L19 7', c: 'var(--adt)', at: 'DiffList.kt:88', text: 'ren-m の指摘のとおり直して。結果を覚えておけば足りるはず。', code: [{ bg: was, t: 'val shown = files.filter { it.group in openGroups }' }, { bg: now, t: 'val shown = remember(files, openGroups) { files.filter { it.group in openGroups } }' }] },
+      { icon: 'M6 12h12', c: 'var(--sub)', at: 'DiffLine.kt:32', text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。', code: [{ bg: same, t: 'style = CodeStyle.copy(textIndent = TextIndent(restLine = hanging.ch)),' }] },
+      { icon: 'M12 6v8M12 19h.01', c: 'var(--dlt)', at: 'DiffLine.kt:21', sha: 'a41c09e', text: 'この既定値は設定側に寄せて。', code: [{ bg: same, t: 'softWrap: Boolean = true,' }] }
     ];
     return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', notes };
   }

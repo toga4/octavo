@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.checks
 
+import dev.clomie.octavo.core.code.lineText
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckResults
@@ -165,8 +167,7 @@ data class CausePlace(
     val line: Int?,
     val position: DiffPosition?,
 ) {
-    val label: String
-        get() = path.substringAfterLast('/') + (line?.let { ":$it" }.orEmpty())
+    val label: String get() = placeText(path, line?.let { lineText(it) })
 }
 
 /** コピーする形にする。[cause] は、読めなかったときは null */

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -129,7 +130,7 @@ private fun Place(
     val type = OctavoTheme.type
     Row(modifier, Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         Text(
-            "${note.path.substringAfterLast('/')} ${(trace?.place ?: note.anchor).range}",
+            placeText(note.path, (trace?.place ?: note.anchor).range),
             style = type.body.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

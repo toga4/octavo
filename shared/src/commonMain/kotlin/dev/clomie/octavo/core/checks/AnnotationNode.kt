@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.checks
 
+import dev.clomie.octavo.core.code.placeText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -28,6 +29,6 @@ internal class AnnotationNode(
     fun summary(): String {
         val lines = message.orEmpty().lines().map { it.trim() }
         val first = lines.firstOrNull { it.isNotEmpty() }.orEmpty()
-        return if (isLocated) "${path.substringAfterLast('/')}:$startLine $first" else first
+        return if (isLocated) "${placeText(path, "$startLine")} $first" else first
     }
 }

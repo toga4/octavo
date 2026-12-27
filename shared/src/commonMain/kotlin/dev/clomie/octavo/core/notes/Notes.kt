@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.notes
 
+import dev.clomie.octavo.core.code.lineText
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlinx.serialization.Serializable
@@ -74,10 +75,5 @@ data class NoteAnchor(
     val end: Int,
     val code: List<String>,
 ) {
-    val range: String get() = rangeOf(start, end)
+    val range: String get() = lineText(start, end)
 }
-
-private fun rangeOf(
-    start: Int,
-    end: Int,
-) = if (start == end) "$start" else "$start–$end"

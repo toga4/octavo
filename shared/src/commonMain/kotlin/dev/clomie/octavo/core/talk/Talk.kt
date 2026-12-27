@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.talk
 
+import dev.clomie.octavo.core.code.lineText
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.post.Post
 import kotlin.time.Instant
@@ -38,9 +40,8 @@ data class TalkPlace(
     val code: List<String>,
 ) {
     /** 書いた時点の行番号。ファイル全体へのコメントでは null */
-    val range: String?
-        get() = lines?.let { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
+    val range: String? get() = lines?.let { lineText(it.first, it.last) }
 
     /** ファイルの名前と、書いた時点の行番号 */
-    val label: String get() = listOfNotNull(position.path.substringAfterLast('/'), range).joinToString(":")
+    val label: String get() = placeText(position.path, range)
 }
