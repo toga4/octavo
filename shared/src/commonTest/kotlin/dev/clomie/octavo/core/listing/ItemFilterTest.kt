@@ -45,9 +45,12 @@ class ItemFilterTest {
     fun acceptsSearchSyntaxInWords() {
         val filter = ItemFilter(words = " 行番号  repo:nagi/web -org:nagi in:title sort:created-asc ")
 
-        assertEquals("repo:toga4/octavo is:pr is:open 行番号 in:title sort:created-asc", filter.query(ItemKind.Pull))
         assertEquals(
-            "repo:toga4/octavo is:pr 行番号 is:closed sort:updated-desc",
+            "repo:toga4/octavo is:pr is:open (行番号  in:title sort:created-asc)",
+            filter.query(ItemKind.Pull),
+        )
+        assertEquals(
+            "repo:toga4/octavo is:pr (行番号 is:closed) sort:updated-desc",
             ItemFilter(words = "行番号 is:closed").query(ItemKind.Pull),
         )
     }

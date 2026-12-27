@@ -1,10 +1,13 @@
 package dev.clomie.octavo.feature.search
 
-import dev.clomie.octavo.core.github.QuotedWords
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.toSearchGroup
-import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.listing.ItemKind
+import dev.clomie.octavo.core.query.QueryTarget
+import dev.clomie.octavo.core.query.QuotedWords
+import dev.clomie.octavo.core.query.toSearchGroup
+import dev.clomie.octavo.core.query.toSearchTerms
+import dev.clomie.octavo.core.query.withoutPlaces
+import dev.clomie.octavo.core.query.withoutUnfinished
 import dev.clomie.octavo.core.text.takeWhole
 
 /** 探すものの種類 */
@@ -34,25 +37,27 @@ data class SearchRequest(
     fun toCodeQuery(): String = inScope(ownWords.toCodeWords())
 
     /** コミットの検索では、`author:` などの条件を括弧で囲むと、何も見つからない。`OR` を書いても、リポジトリの外は探さない */
-    fun toCommitQuery(): String = inScope(ownWords)
+    fun toCommitQuery(): String = inScope(ownWords.withoutUnfinished())
 
     private val ownWords get() = if (repository == null) words else words.withoutPlaces()
 
     private fun inScope(vararg conditions: String): String =
-        (listOfNotNull(repository?.let { "repo:$it" }) + conditions).joinToString(" ")
+        (listOfNotNull(repository?.let { "repo:$it" }) + conditions).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
 /**
  * コードを探す言葉から、引用符の外にある記号を取り除く。
  *
  * `main()` や `a,` のように記号を付けたままにすると、GitHub は何も見つけないか、エラーを返す。
- * `path:src/a.kt` のような条件と、`a.b`・`List<Item>` のような名前に使うものは残す。引用符の中は、そのまま探せる。
+ * `language:c++` のような条件と、`a.b`・`List<Item>` のような名前に使うものは残す。引用符の中は、そのまま探せる。
  */
 internal fun String.toCodeWords(): String {
-    val quoted = QuotedWords.findAll(this).map { it.range }.toList()
-    return mapIndexed { index, char ->
-        if (char.isCode() || quoted.any { index in it }) char else ' '
-    }.joinToString("")
+    val written = withoutUnfinished()
+    val conditions = written.toSearchTerms().filter { QueryTarget.Code in it.qualifier?.targets.orEmpty() }
+    val kept = conditions.map { it.range } + QuotedWords.findAll(written).map { it.range }
+    return written
+        .mapIndexed { index, char -> if (char.isCode() || kept.any { index in it }) char else ' ' }
+        .joinToString("")
 }
 
 private fun Char.isCode() = isLetterOrDigit() || this in "_-.:/<>@"

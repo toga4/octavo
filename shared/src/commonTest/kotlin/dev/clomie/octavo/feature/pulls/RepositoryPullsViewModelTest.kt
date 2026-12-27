@@ -139,7 +139,13 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             assertEquals(before + 1, queries.size)
-            assertContains(queries.last(), "is:open 行番号 sort:")
+            assertContains(queries.last(), "is:open (行番号) sort:")
+
+            // 値を書くまでは、条件が無いのと同じである
+            viewModel.perform(ListingAction.Filter(ItemFilter(words = "行番号 author:")))
+            advanceUntilIdle()
+            assertEquals(before + 1, queries.size)
+            assertEquals("行番号 author:", viewModel.state.value.listing.filter.words)
         }
 
     /** GitHub の検索は bot を返さないため、一覧にある作者も候補にする */

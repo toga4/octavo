@@ -505,7 +505,7 @@ abstract class RepositoryAppTest {
 
             onNodeWithContentDescription("Filter by words").performClick()
             onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号")
-            waitForCondition { queries.all.any { "is:open 行番号 sort:" in it } }
+            waitForCondition { queries.all.any { "is:open (行番号) sort:" in it } }
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("差分を読みやすくする").performClick()
             waitForOne(hasContentDescription("Back"))

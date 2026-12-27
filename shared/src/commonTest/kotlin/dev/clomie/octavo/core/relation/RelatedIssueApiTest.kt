@@ -39,7 +39,7 @@ class RelatedIssueApiTest {
             val found = api(response).candidates(ref, "#4")
 
             assertEquals(listOf(4, 41, 30, 20), found.map { it.ref.number })
-            assertContains(sent.single(), """"search":"repo:toga4/octavo is:issue in:title #4","hasWord":true""")
+            assertContains(sent.single(), """"search":"repo:toga4/octavo is:issue in:title (#4)","hasWord":true""")
             assertContains(sent.single(), """"number":4,"hasNumber":true""")
         }
 

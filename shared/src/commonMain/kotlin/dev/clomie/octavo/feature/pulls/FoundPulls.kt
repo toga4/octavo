@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.listing.FoundRoute
 import dev.clomie.octavo.core.listing.FoundSource
 import dev.clomie.octavo.core.listing.FoundViewModel
@@ -26,7 +25,7 @@ class FoundPulls(
     override suspend fun find(
         query: String,
         after: String?,
-    ) = api.page(query, after, SearchTarget.ItemsByLogic)
+    ) = api.page(query, after)
 
     override fun idOf(item: PullItem) = item.id
 

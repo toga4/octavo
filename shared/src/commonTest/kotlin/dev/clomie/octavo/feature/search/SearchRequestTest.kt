@@ -31,6 +31,9 @@ class SearchRequestTest {
         assertEquals("main  ", "main()".toCodeWords())
         assertEquals("a  b  c ", "a, b; c=".toCodeWords())
         assertEquals("path:src/a.kt List<Item> a.b", "path:src/a.kt List<Item> a.b".toCodeWords())
+        val conditions = "a language:c++ size:>=100 in:file,path"
+        assertEquals(conditions, conditions.toCodeWords())
+        assertEquals("a ", "a language:".toCodeWords())
     }
 
     /** 引用符の中は、記号も含めて、書いたとおりに探せる */
