@@ -459,7 +459,7 @@ abstract class AppTest {
     fun mergesPull() =
         runComposeUiTest {
             var isMerged = false
-            val merges = mutableListOf<String>()
+            val merges = Records<String>()
             val answer =
                 MergeAnswer(
                     "BLOCKED",
@@ -502,7 +502,7 @@ abstract class AppTest {
             onNodeWithText("Merge into ").performClick()
 
             waitForOne(hasText("Merged"))
-            assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges)
+            assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges.all)
         }
 
     private fun talks(vararg threads: String) =
