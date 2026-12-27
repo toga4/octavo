@@ -80,7 +80,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | 検査 | 確かめること | Android SDK |
 |---|---|---|
 | ktlint | 整形と Compose の書き方 | 不要 |
-| detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` の検査には Android SDK が要る | 一部で必要 |
+| detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` で型を調べる規則には、Android SDK が要る | 一部で必要 |
 | `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き・GraphQL の問い合わせが GitHub のスキーマに合うこと | 不要 |
 | iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
 | actionlint・zizmor・ShellCheck・`bareConditions` | CI の設定とシェルスクリプト | 不要 |
