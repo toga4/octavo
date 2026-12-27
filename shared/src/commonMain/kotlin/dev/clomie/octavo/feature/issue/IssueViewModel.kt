@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControlEditor
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
@@ -75,6 +76,14 @@ class IssueViewModel(
             onSent = ::readEvents,
         )
 
+    private val controls =
+        ItemControlEditor(
+            choices.controls,
+            changes,
+            edit = { issue, change -> issue.copy(controls = change(issue.controls)) },
+            onSent = ::readEvents,
+        )
+
     private val relations = RelationEditor(choices.relations, changes, onSent = ::readEvents)
 
     private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
@@ -126,6 +135,7 @@ class IssueViewModel(
             is IssueAction.SetReaction -> posts.setReaction(issue, action)
             is IssueAction.Send -> send(issue, action.text)
             is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
+            is IssueAction.Control -> controls.perform(issue.id, action.action)
             is IssueAction.Relate -> relations.perform(issue, action)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }

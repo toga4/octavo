@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
+import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
@@ -463,6 +464,7 @@ class IssueViewModelTest : ViewModelTest() {
                 RelatedIssueApi(gitHub),
                 RelatedPullApi(gitHub),
                 RelationApi(gitHub),
+                ItemControlApi(gitHub),
                 PeopleApi(gitHub),
             ),
             settings,

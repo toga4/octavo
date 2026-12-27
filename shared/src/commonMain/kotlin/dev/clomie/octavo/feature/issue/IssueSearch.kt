@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.item.ItemMenu
 import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownSearch
@@ -55,12 +56,21 @@ internal fun IssueBar(
     onEdit: (() -> Unit)?,
     onOpenRepository: () -> Unit,
     onShare: (SharedLink) -> Unit,
+    onPerform: (IssueAction) -> Unit,
 ) {
     if (isFinding) {
         FindBar(search.control)
     } else {
-        TitleBar(state.ref, state.issue?.title, onBack, onEdit, onOpenRepository, onShare) {
-            if (state.issue != null) FindButton(search.control)
-        }
+        TitleBar(
+            state.ref,
+            state.issue?.title,
+            onBack,
+            onEdit,
+            onOpenRepository,
+            onShare,
+            more = {
+                state.issue?.let { issue -> ItemMenu(issue.controls, { onPerform(IssueAction.Control(it)) }) }
+            },
+        ) { if (state.issue != null) FindButton(search.control) }
     }
 }

@@ -46,6 +46,9 @@ class PullScreens {
 
     /** 本文の中を探している間は、下のボタンを隠す */
     @Test
+    fun more() = render("pull-more", draft) { tap("More") }
+
+    @Test
     fun finding() =
         render("pull-find", draft) {
             tap("Find in description")

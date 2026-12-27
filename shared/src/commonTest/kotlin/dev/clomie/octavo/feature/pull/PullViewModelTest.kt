@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.reaction.Reaction
@@ -253,6 +254,7 @@ class PullViewModelTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelatedIssueApi(gitHub),
                     RelationApi(gitHub),
+                    ItemControlApi(gitHub),
                 ),
             )
         viewModel.refresh(byUser = false)

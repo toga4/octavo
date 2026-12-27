@@ -39,6 +39,7 @@ internal fun pullResponse(
           "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "main",
           "viewerCanUpdate": true, "viewerCanAssign": true, "viewerCanLabel": true, "assignedActors": ${nodes()}, "milestone": null,
           "closingIssuesReferences": $closingIssues, "manuallyLinkedIssues": $manuallyLinkedIssues, "viewerCanReact": true, "viewerDidAuthor": true,
+          "viewerCanSubscribe": true, "viewerSubscription": "SUBSCRIBED", "locked": false, "activeLockReason": null,
           "reviewDecision": ${reviewDecision.quoted()},
           "reviewRequests": $requests, "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(
         *merge.threads(),

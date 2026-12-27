@@ -21,6 +21,8 @@ fun IdentityLine(
     createdAt: Instant,
     now: Instant,
     modifier: Modifier = Modifier,
+    /** 日時の右に置く印 */
+    marks: @Composable () -> Unit = {},
     badge: @Composable () -> Unit,
 ) {
     val type = OctavoTheme.type
@@ -44,5 +46,6 @@ fun IdentityLine(
             color = OctavoTheme.colors.subtle,
             maxLines = 1,
         )
+        marks()
     }
 }

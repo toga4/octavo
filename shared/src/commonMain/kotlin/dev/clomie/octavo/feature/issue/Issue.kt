@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.issue
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
@@ -29,6 +30,7 @@ data class Issue(
     /** ほかの Issue との関係を変えられる */
     val canSetRelations: Boolean = false,
     val canSetPulls: Boolean = false,
+    val controls: ItemControls = ItemControls(),
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 )

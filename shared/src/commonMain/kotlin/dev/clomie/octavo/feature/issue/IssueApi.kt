@@ -16,6 +16,9 @@ import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatusNode
+import dev.clomie.octavo.core.item.ItemControlApi
+import dev.clomie.octavo.core.item.ItemControls
+import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -46,7 +49,12 @@ class IssueApi(
             val statuses = async { loadStatuses(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val repository = response.readable.repository
-            repository.issue.toIssue(ref, statuses.await(), response.error).copy(canSetPulls = repository.canWrite)
+            val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
+            // GitHub は、この 3 つを変えられるかを返さない
+            issue.copy(
+                canSetPulls = repository.canWrite,
+                controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),
+            )
         }
 
     /** 細かい状態。public preview の API なので、読めなければ null を返し、開いているか閉じているかだけで見せる */
@@ -129,6 +137,7 @@ class IssueApi(
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
                   ${Attributes.FIELDS} ${Attributes.ISSUE_FIELDS}
+                  ${ItemControls.FIELDS} isPinned
                   parent { ${RelatedIssueNode.FIELDS} }
                   duplicateOf { ${RelatedIssueNode.FIELDS} }
                   blockedBy(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
@@ -207,6 +216,11 @@ private class IssueNode(
     val closedByPullRequestsReferences: Nodes<RelatedPullNode>? = null,
     val manuallyLinkedPulls: Nodes<LinkedNode>? = null,
     val viewerCanUpdateMetadata: Boolean? = null,
+    val viewerCanSubscribe: Boolean,
+    val viewerSubscription: String? = null,
+    val locked: Boolean,
+    val activeLockReason: String? = null,
+    val isPinned: Boolean? = null,
 ) {
     fun toIssue(
         ref: IssueRef,
@@ -248,6 +262,14 @@ private class IssueNode(
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated(manuallyLinkedPulls) },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
             canSetRelations = viewerCanUpdateMetadata == true,
+            controls =
+                ItemControls(
+                    isSubscribed = viewerSubscription == ItemControlApi.SUBSCRIBED,
+                    canSubscribe = viewerCanSubscribe,
+                    isLocked = locked,
+                    lockReason = LockReason.of(activeLockReason),
+                    isPinned = isPinned == true,
+                ),
             error = error,
         )
     }

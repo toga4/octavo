@@ -21,7 +21,7 @@ import dev.clomie.octavo.core.platform.SharedLink
 /**
  * PR か Issue の画面の上に置く、戻るボタン・場所・題名と本文を直すボタン・共有のボタン。
  *
- * 題名と本文を直せなければ [onEdit] は null。[extra] は、共有のボタンの前に置く。
+ * 題名と本文を直せなければ [onEdit] は null。[extra] は共有のボタンの前に、[more] は右端に置く。
  */
 @Composable
 fun TitleBar(
@@ -35,6 +35,7 @@ fun TitleBar(
     modifier: Modifier = Modifier,
     /** 下の題名が隠れているため、場所の代わりに題名を見せる */
     showsTitle: Boolean = false,
+    more: @Composable () -> Unit = {},
     extra: @Composable () -> Unit = {},
 ) {
     TopBar(
@@ -44,6 +45,7 @@ fun TitleBar(
             extra()
             if (onEdit != null) GlyphButton(Glyph.Edit, "Edit title and description", onEdit, glyphSize = 16.dp)
             ShareButton(SharedLink(ref.url, "${title ?: ref.repository} #${ref.number}"), onShare)
+            more()
         },
     ) {
         if (showsTitle && title != null) {

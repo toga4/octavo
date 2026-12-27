@@ -24,6 +24,9 @@ import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.issue.issueStatuses
+import dev.clomie.octavo.core.item.ItemControlApi
+import dev.clomie.octavo.core.item.ItemControls
+import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
@@ -63,6 +66,7 @@ data class Pull(
     /** マージすると閉じる Issue */
     val closingIssues: List<RelatedIssue> = emptyList(),
     val canSetClosingIssues: Boolean = false,
+    val controls: ItemControls = ItemControls(),
     val canUpdate: Boolean,
     val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
@@ -124,6 +128,7 @@ class PullApi(
             canSetReviewers = repository.canTriage && pull.isOpen,
             // GitHub は、PR の Milestone を変えられるかを返さない
             attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
+            controls = pull.controls.copy(canLock = repository.canMerge),
             closingIssues = closingIssues(node),
             canSetClosingIssues = repository.canMerge,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
@@ -214,6 +219,7 @@ class PullApi(
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
                   ${Attributes.FIELDS}
+                  ${ItemControls.FIELDS}
                   closingIssuesReferences(first: 100) {
                     ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} }
                   }
@@ -330,6 +336,10 @@ private class PullNode(
     val milestone: MilestoneNode? = null,
     val closingIssuesReferences: Nodes<RelatedIssueNode>? = null,
     val manuallyLinkedIssues: Nodes<LinkedNode>? = null,
+    val viewerCanSubscribe: Boolean,
+    val viewerSubscription: String? = null,
+    val locked: Boolean,
+    val activeLockReason: String? = null,
     val commits: Count,
     val lastCommit: Last<CommitNode>,
 ) {
@@ -362,6 +372,13 @@ private class PullNode(
                 labels = LabelNode.toLabels(labels),
                 canSetLabels = viewerCanLabel,
                 milestone = milestone?.toMilestone(),
+            ),
+        controls =
+            ItemControls(
+                isSubscribed = viewerSubscription == ItemControlApi.SUBSCRIBED,
+                canSubscribe = viewerCanSubscribe,
+                isLocked = locked,
+                lockReason = LockReason.of(activeLockReason),
             ),
         canUpdate = viewerCanUpdate,
         isMine = viewerDidAuthor,

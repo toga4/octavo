@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.design.StateBadge
 import dev.clomie.octavo.core.design.StateChoice
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
+import dev.clomie.octavo.core.item.ItemMarks
 import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
@@ -30,7 +31,7 @@ internal fun StatusLine(
     // 選ぶまでは、状態を変えない
     var duplicate by remember { mutableStateOf<IssueStatus?>(null) }
     MeasuredBox { width ->
-        IdentityLine(issue.body.author, issue.body.createdAt, now) {
+        IdentityLine(issue.body.author, issue.body.createdAt, now, marks = { ItemMarks(issue.controls) }) {
             IssueStatusBadge(
                 issue,
                 state.progress.isChanging,

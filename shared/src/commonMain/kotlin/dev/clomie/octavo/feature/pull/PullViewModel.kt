@@ -9,6 +9,8 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.cancel
 import dev.clomie.octavo.core.github.request
+import dev.clomie.octavo.core.item.ItemControlApi
+import dev.clomie.octavo.core.item.ItemControlEditor
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.pick.ChoiceFinder
@@ -38,6 +40,7 @@ class PullChoiceApis(
     val attributes: AttributeApis,
     val issues: RelatedIssueApi,
     val relations: RelationApi,
+    val controls: ItemControlApi,
 )
 
 class PullViewModel(
@@ -75,6 +78,13 @@ class PullViewModel(
             edit = { pull, change -> pull.copy(attributes = change(pull.attributes)) },
         )
 
+    private val controls =
+        ItemControlEditor(
+            choices.controls,
+            changes,
+            edit = { pull, change -> pull.copy(controls = change(pull.controls)) },
+        )
+
     init {
         viewModelScope.launch {
             state.map { it.isCheckingMerge }.distinctUntilChanged().collectLatest { if (it) refreshUntilChecked() }
@@ -101,6 +111,7 @@ class PullViewModel(
             is PullAction.FindReviewers -> reviewerFinder.find(action.word)
             is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
             is PullAction.Attribute -> attributes.perform(pull.id, action.action)
+            is PullAction.Control -> controls.perform(pull.id, action.action)
             is PullAction.FindIssues -> issueFinder.find(action.word)
             is PullAction.SetClosingIssue -> setClosingIssue(pull, action.issue, action.isOn)
             is MergeAction -> merges.perform(pull, action)
