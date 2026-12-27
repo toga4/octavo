@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.feature.discussion.discussionCommentNode
@@ -51,7 +52,7 @@ abstract class DiscussionAppTest {
             container.openLink("https://github.com/toga4/octavo/discussions/7")
             waitForOne(hasText("行番号の幅"))
             waitForOne(hasText("Reply"))
-            onNodeWithText("Reply").performClick()
+            onNodeWithText("Reply").performScrollTo().performClick()
             waitForOne(hasSetTextAction())
             onNode(hasSetTextAction()).performTextInput("差分の画面です")
             onNodeWithContentDescription("Send").performClick()
