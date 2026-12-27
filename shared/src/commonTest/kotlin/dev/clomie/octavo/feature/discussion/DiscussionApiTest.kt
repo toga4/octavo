@@ -33,7 +33,7 @@ class DiscussionApiTest {
             val discussion = api().load(ref)
 
             assertEquals("行番号の幅", discussion.title)
-            assertEquals(DiscussionCategory("Q&A", "🙏", isAnswerable = true), discussion.category)
+            assertEquals(DiscussionCategory("qa", "Q&A", "🙏", isAnswerable = true), discussion.category)
             assertEquals(EditableBody(EditableBody.Kind.Discussion, "discussion"), discussion.body.editableBody)
             assertNull(discussion.closedAs)
             assertEquals("best", discussion.answer?.id)
@@ -49,8 +49,7 @@ class DiscussionApiTest {
             val reasons =
                 listOf("null", "\"RESOLVED\"", "\"OUTDATED\"", "\"DUPLICATE\"").map { reason ->
                     answer = {
-                        discussionResponse(""", "stateReason": $reason""")
-                            .replace("\"closed\": false", "\"closed\": true")
+                        discussionResponse(""", "closed": true, "stateReason": $reason""")
                     }
                     api().load(ref).closedAs
                 }

@@ -9,14 +9,20 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.MoreItem
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.editor.EditorSize
@@ -55,6 +61,8 @@ fun DiscussionRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val currentOnBack by rememberUpdatedState(onBack)
+    LaunchedEffect(state.isGone) { if (state.isGone) currentOnBack() }
     val actions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = viewModel::renewImages, markdownRenderers)
@@ -204,5 +212,26 @@ private fun DiscussionBar(
             },
         onOpenRepository,
         onShare,
+        more = {
+            if (discussion?.permissions?.canDelete == true) {
+                MoreMenu(listOf(deleteItem(state.progress.isChanging, onPerform)))
+            }
+        },
     ) { if (discussion != null) FindButton(search.control) }
+}
+
+private fun deleteItem(
+    isChanging: Boolean,
+    onPerform: (DiscussionAction) -> Unit,
+) = MoreItem("Delete discussion", Glyph.Trash, isDangerous = true) { isOpen, onClose ->
+    ConfirmMenu(
+        isOpen,
+        "The discussion and all of its comments will be gone for good.",
+        "Delete discussion",
+        Glyph.Trash,
+        onClose,
+        onConfirm = { onPerform(DiscussionAction.Delete) },
+        isDangerous = true,
+        enabled = !isChanging,
+    )
 }

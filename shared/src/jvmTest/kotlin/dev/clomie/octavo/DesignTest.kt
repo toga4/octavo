@@ -105,7 +105,7 @@ class DesignTest {
                 setOf("FindMover") to Regex("""aria-label="Next (?:match|error|\{\{kind\}\})""""),
                 setOf("TabStrip") to Regex("""role="tab"""),
                 setOf("SectionBar") to Regex("""aria-label="Main navigation""""),
-                setOf("SegmentedChoice", "ChoicePill") to Regex("""role="radio""""),
+                setOf("SegmentedChoice", "ChoicePill", "ChoiceLine") to Regex("""role="radio""""),
                 // 種類は値で決めるため、部品の中にも、この文字列のままでは無い
                 emptySet<String>() to Regex("""role="menuitem(?:radio)?"[^>]*width: 100%"""),
                 // 高さ 30px の丸いボタンに、メニューが開くことを示す下向きの印が付いたもの

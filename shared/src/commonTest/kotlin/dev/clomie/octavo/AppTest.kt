@@ -133,7 +133,7 @@ abstract class AppTest {
             waitForOne(hasContentDescription("Settings"))
             onNodeWithContentDescription("Settings").performClick()
 
-            onNodeWithText("Sign out").performClick()
+            onNodeWithText("Sign out").performScrollTo().performClick()
 
             waitForOne(hasText("CODE-2"))
         }
@@ -169,7 +169,7 @@ abstract class AppTest {
             waitForOne(hasContentDescription("Settings"))
             onNodeWithContentDescription("Settings").performClick()
 
-            onNodeWithText("Sign out").performClick()
+            onNodeWithText("Sign out").performScrollTo().performClick()
 
             waitForOne(hasText("Octavo"))
             assertNull(platform.tokenStore.token)

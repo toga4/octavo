@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.listing.ArrangedList
 import dev.clomie.octavo.core.listing.ArrangedReader
-import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.post.OpenedSource
@@ -28,8 +27,7 @@ import kotlinx.coroutines.launch
 
 class DiscussionViewModel(
     ref: DiscussionRef,
-    private val api: DiscussionApi,
-    peopleApi: PeopleApi,
+    private val apis: DiscussionApis,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
     private val mutableState =
@@ -39,7 +37,7 @@ class DiscussionViewModel(
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = { api.load(ref) }) { loaded ->
+        InstantChanges(tasks, load = { apis.discussion.load(ref) }) { loaded ->
             mutableState.update { it.copy(discussion = loaded) }
         }
 
@@ -48,29 +46,39 @@ class DiscussionViewModel(
             tasks,
             settings.state.value.activityOrder,
             key = DiscussionComment::id,
-            load = { order, after -> api.comments(ref, order, after) },
+            load = { order, after -> apis.discussion.comments(ref, order, after) },
         ) { comments -> mutableState.update { it.copy(comments = comments) } }
 
     private val posts =
-        PostChanger(api.sources, find = { state.value.postOf(it) }) { id, change, send ->
+        PostChanger(apis.discussion.sources, find = { state.value.postOf(it) }) { id, change, send ->
             if (id == state.value.discussion?.id) {
                 changes.perform({ it.copy(body = change(it.body)) }, send = send)
             } else {
-                comments.change({ it.changePost(id, change) }, send)
+                comments.change({ it.change(id) { comment -> comment.copy(post = comment.post?.let(change)) } }, send)
             }
         }
 
     private val sources =
         SourceEditing(
-            api.sources,
+            apis.discussion.sources,
             tasks,
             reload = { readTogether({ changes.reload() }, { comments.readAgain() }) },
             onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
             onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
         )
 
+    private val chooser =
+        DiscussionChooser(
+            ref,
+            apis,
+            viewModelScope,
+            changes,
+            onFind = { find -> mutableState.update { it.copy(choices = find(it.choices)) } },
+            readComments = { comments.readAgain() },
+        )
+
     private val finder =
-        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+        PeopleFinder(ref, apis.people, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
     init {
         viewModelScope.launch {
@@ -93,12 +101,15 @@ class DiscussionViewModel(
     fun renewImages() = tasks.load(isShown = false) { readTogether({ changes.reload() }, { comments.readAgain() }) }
 
     fun perform(action: DiscussionAction) {
+        val discussion = state.value.discussion ?: return
         when (action) {
-            is DiscussionAction.ToggleTask -> posts.toggleTask(action.post, action.index)
-            is DiscussionAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
+            is DiscussionAction.ChangePost -> changePost(action)
+            is DiscussionAction.Vote -> vote(action)
+            is DiscussionAction.Choose -> chooser.perform(discussion.id, action)
+            is DiscussionAction.Manage -> manage(discussion, action)
             is DiscussionAction.Arrange -> arrange(action.order)
             DiscussionAction.ReadMore -> comments.readMore()
-            is DiscussionAction.Send -> send(action.to, action.text)
+            is DiscussionAction.Send -> send(discussion, action.to, action.text)
             is DiscussionAction.FindPeople -> finder.find(action.word)
             is DiscussionAction.Edit -> sources.perform(action.action)
             DiscussionAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
@@ -108,16 +119,77 @@ class DiscussionViewModel(
     private fun arrange(order: ActivityOrder) =
         tasks.runAlongside { settings.update { it.copy(activityOrder = order) } }
 
+    private fun changePost(action: DiscussionAction.ChangePost) =
+        when (action) {
+            is DiscussionAction.ToggleTask -> posts.toggleTask(action.post, action.index)
+            is DiscussionAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
+        }
+
+    private fun vote(action: DiscussionAction.Vote) =
+        when (action) {
+            is DiscussionAction.VoteInPoll -> {
+                changes.perform({ it.copy(poll = it.poll?.vote(action.optionId)) }) {
+                    apis.changes.vote(action.optionId)
+                }
+            }
+
+            is DiscussionAction.SetUpvoted -> {
+                val id = action.subjectId
+                val send = suspend { apis.changes.setUpvoted(id, action.isOn) }
+                if (id == state.value.discussion?.id) {
+                    changes.perform({ it.copy(upvotes = it.upvotes.set(action.isOn)) }, send = send)
+                } else {
+                    comments.change(
+                        { it.change(id) { comment -> comment.copy(upvotes = comment.upvotes.set(action.isOn)) } },
+                        send,
+                    )
+                }
+            }
+        }
+
+    private fun manage(
+        discussion: Discussion,
+        action: DiscussionAction.Manage,
+    ) {
+        // 今の状態をもう一度選んだ
+        if (action is DiscussionAction.SetClosed && action.reason == discussion.closedAs) return
+        tasks.change {
+            when (action) {
+                is DiscussionAction.SetClosed -> {
+                    if (action.reason == null) {
+                        apis.changes.reopen(discussion.id)
+                    } else {
+                        apis.changes.close(discussion.id, action.reason)
+                    }
+                }
+
+                is DiscussionAction.DeleteComment -> {
+                    apis.changes.deleteComment(action.commentId)
+                }
+
+                DiscussionAction.Delete -> {
+                    apis.changes.delete(discussion.id)
+                }
+            }
+            if (action == DiscussionAction.Delete) {
+                // 無くなったものを読み直すと失敗する
+                mutableState.update { it.copy(isGone = true) }
+            } else {
+                readTogether({ changes.reload() }, { comments.readAgain() })
+            }
+        }
+    }
+
     private fun send(
+        discussion: Discussion,
         to: Recipient.NewPost,
         text: String,
     ) {
-        val discussion = state.value.discussion ?: return
         val body = text.trim()
         if (body.isEmpty()) return
         val replyTo = (to as? Recipient.Thread)?.id
         tasks.change {
-            api.send(discussion, replyTo, body)
+            apis.discussion.send(discussion, replyTo, body)
             // 読み直せなくても、送った文をもう一度送らせない
             mutableState.update { it.copy(sentTo = to) }
             readTogether(
@@ -140,6 +212,9 @@ data class DiscussionUiState(
     val sentTo: Recipient? = null,
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
+    val choices: DiscussionChoices = DiscussionChoices(),
+    /** Discussion を消した */
+    val isGone: Boolean = false,
 ) {
     val error: String? get() = progress.error ?: discussion?.error
 
@@ -186,9 +261,8 @@ private fun DiscussionComment.rows(): List<CommentRow> =
     listOf(CommentRow(this, id, isReply = false, isLast = replies.isEmpty())) +
         replies.map { CommentRow(it, id, isReply = true, isLast = it.id == replies.last().id) }
 
-/** 自分か、付いている返事のうち、[id] の文を変える */
-private fun DiscussionComment.changePost(
+/** 自分か、付いている返事のうち、[id] のものを [change] で変える */
+private fun DiscussionComment.change(
     id: String,
-    change: (Post) -> Post,
-): DiscussionComment =
-    if (this.id == id) copy(post = post?.let(change)) else copy(replies = replies.map { it.changePost(id, change) })
+    change: (DiscussionComment) -> DiscussionComment,
+): DiscussionComment = if (this.id == id) change(this) else copy(replies = replies.map { it.change(id, change) })

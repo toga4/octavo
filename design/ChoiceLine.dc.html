@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 縦に並べる選択肢の 1 つ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+
+<div style="display: flex; align-items: center; gap: 10px; color: var(--tx); font: 400 13.5px/1.45 Roboto, 'Noto Sans JP', sans-serif"><button role="radio" aria-checked="{{checked}}" aria-label="{{label}}" onClick="{{pick}}" style="flex-shrink: 0; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid {{ink}}; border-radius: 50%; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{dot}}"></span></button><span onClick="{{pick}}" style="flex: 1; display: grid; gap: 4px; padding: 5px 0; cursor: pointer"><span style="display: flex; align-items: center"><span style="flex: 1">{{label}}</span><span style="font-size: 11.5px; color: var(--sub)">{{share}}</span></span><span style="height: 6px; border-radius: 3px; overflow: hidden; background: var(--ln)"><span style="display: block; height: 6px; width: {{share}}; background: var(--kw)"></span></span></span></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":340,"height":46}}'>
+// アプリの core/design/Controls.kt と同じ部品。値は、読み込む画面が渡す。
+// label: 選択肢の文。share: 投票の割合 (72% のように書く)。on: 選んでいる。pick: 押したときの動き
+// 何も渡さなければ、部品だけを見せるための値を使う
+const SAMPLE = { label: '見せる', share: '72%', on: true };
+class Component extends DCLogic {
+  renderVals() {
+    const { label, share, on, pick } = this.props.label ? this.props : SAMPLE;
+    return { label, share, pick, checked: String(!!on), ink: on ? 'var(--tx)' : 'var(--sub)', dot: on ? 'var(--tx)' : 'transparent' };
+  }
+}
+</script>
+</body>
+</html>

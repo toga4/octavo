@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.MoreItem
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
@@ -39,6 +41,10 @@ fun PostItem(
     actions: MarkdownActions,
     now: Instant,
     modifier: Modifier = Modifier,
+    /** 右上のメニューに並べる、この文だけの操作 */
+    more: List<MoreItem> = emptyList(),
+    /** リアクションの前に並べる札 */
+    leading: @Composable () -> Unit = {},
     buttons: @Composable () -> Unit = {},
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
@@ -63,18 +69,21 @@ fun PostItem(
                     modifier = Modifier.alignByBaseline(),
                 )
                 if (post.isPending) PendingMark(Modifier.alignByBaseline())
-                if (post.isMine && post.editableBody != null) {
-                    Spacer(Modifier.weight(1f))
+                val body = post.editableBody.takeIf { post.isMine }
+                if (body != null || more.isNotEmpty()) Spacer(Modifier.weight(1f))
+                // 押せる広さを保ったまま、名前の行を高くしない
+                val corner = Modifier.height(18.dp).offset(x = 10.dp).requiredSize(36.dp)
+                if (body != null) {
                     GlyphButton(
                         Glyph.Edit,
                         "Edit",
-                        onClick = { onEdit(post.editableBody) },
-                        // 押せる広さを保ったまま、名前の行を高くしない
-                        modifier = Modifier.height(18.dp).offset(x = 10.dp).requiredSize(36.dp),
+                        onClick = { onEdit(body) },
+                        modifier = corner,
                         glyphSize = 14.dp,
                         tint = OctavoTheme.colors.subtle,
                     )
                 }
+                MoreMenu(more, corner, glyphSize = 16.dp, tint = OctavoTheme.colors.subtle)
             }
             MarkdownView(
                 post.body,
@@ -82,7 +91,7 @@ fun PostItem(
                 onToggleTask = onToggleTask.takeIf { post.editableBody != null },
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f))
+                ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f), leading)
                 buttons()
             }
         }

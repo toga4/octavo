@@ -198,6 +198,32 @@ fun ChoicePill(
     }
 }
 
+/**
+ * 縦に並べる選択肢の 1 つ。選ぶ前に比べたいことが 1 行に収まらないときに、[content] に並べ、`selectableGroup` でまとめて使う。
+ *
+ * 選んでいることは、左の丸い印で示す。
+ */
+@Composable
+fun ChoiceLine(
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val color = if (isSelected) OctavoTheme.colors.text else OctavoTheme.colors.subtle
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.selectable(isSelected, role = Role.RadioButton, onClick = onSelect),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(16.dp).border(1.5.dp, color, CircleShape),
+        ) { if (isSelected) Box(Modifier.size(8.dp).background(color, CircleShape)) }
+        content()
+    }
+}
+
 /** 入っているか切れているかを示すつまみ。押す処理は、つまみを置く行に付ける */
 @Composable
 fun SwitchMark(

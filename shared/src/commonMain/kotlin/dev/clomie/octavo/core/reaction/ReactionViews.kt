@@ -32,12 +32,17 @@ import dev.clomie.octavo.core.design.MenuPanel
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
-/** 付いているリアクションと数、付けるリアクションを選ぶボタン。並んでいるものを押すと、自分のものを付け外しする */
+/**
+ * 付いているリアクションと数、付けるリアクションを選ぶボタン。並んでいるものを押すと、自分のものを付け外しする。
+ *
+ * [leading] は、リアクションの前に並べる [CountChip] である。
+ */
 @Composable
 fun ReactionRow(
     reactions: Reactions,
     onSet: (ReactionKind, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    leading: @Composable () -> Unit = {},
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -45,6 +50,7 @@ fun ReactionRow(
         itemVerticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
+        leading()
         reactions.items.forEach { reaction ->
             ReactionChip(reaction, reactions.canReact, onChange = { onSet(reaction.kind, it) })
         }
@@ -65,25 +71,38 @@ private fun ReactionChip(
     reaction: Reaction,
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
+) = CountChip(reaction.count, reaction.isMine, enabled, onChange) {
+    Text(reaction.kind.emoji, style = OctavoTheme.type.body.copy(fontSize = 12.5.sp))
+}
+
+/** 数の付いた、押して付け外しする札。自分も付けていれば色を付ける */
+@Composable
+fun CountChip(
+    count: Int,
+    isMine: Boolean,
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    mark: @Composable () -> Unit,
 ) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
-            Modifier
+            modifier
                 .clip(CircleShape)
-                .background(if (reaction.isMine) colors.accent.copy(alpha = MINE_ALPHA) else Color.Transparent)
-                .border(1.dp, if (reaction.isMine) colors.accent else colors.line, CircleShape)
-                .toggleable(reaction.isMine, enabled = enabled, onValueChange = onChange)
+                .background(if (isMine) colors.accent.copy(alpha = MINE_ALPHA) else Color.Transparent)
+                .border(1.dp, if (isMine) colors.accent else colors.line, CircleShape)
+                .toggleable(isMine, enabled = enabled, onValueChange = onChange)
                 .heightIn(min = ChipHeight)
                 .padding(horizontal = 9.dp),
     ) {
-        Text(reaction.kind.emoji, style = OctavoTheme.type.body.copy(fontSize = 12.5.sp))
+        mark()
         Text(
-            "${reaction.count}",
+            "$count",
             style = OctavoTheme.type.label.copy(fontSize = 11.5.sp),
-            color = if (reaction.isMine) colors.accent else colors.subtle,
+            color = if (isMine) colors.accent else colors.subtle,
         )
     }
 }

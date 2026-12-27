@@ -222,7 +222,7 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
-    /** 画面ごとに作ると、選んでいる印が、白・緑・枠の色と分かれる。`SegmentedChoice` か `ChoicePill` を使う */
+    /** 画面ごとに作ると、選んでいる印が、白・緑・枠の色と分かれる。`SegmentedChoice` か `ChoicePill` か `ChoiceLine` を使う */
     @Test
     fun picksOneInOnePlace() {
         val outside =
