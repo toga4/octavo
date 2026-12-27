@@ -10,22 +10,33 @@ class DesignTest {
     private val pages =
         checkNotNull(File("../design").listFiles { it.name.endsWith(PAGE) }).associateWith { it.readText() }
 
-    /** 見本ごとに書き写すと、ボタンの幅と余白がずれる。`TopBar` を読み込む */
+    /** 見本ごとに書き写すと、大きさと余白がアプリの部品からずれる。部品を読み込む */
     @Test
-    fun placesBackButtonInOneBar() {
-        val placed = pages.filterValues { BACK_BUTTON in it }.keys.map { it.name }
+    fun drawsSharedPartsOnce() {
+        val drawn =
+            SharedParts.mapValues { (_, look) ->
+                pages
+                    .filterValues { look.containsMatchIn(it) }
+                    .keys
+                    .map { it.name.removeSuffix(PAGE) }
+                    .toSet()
+            }
 
-        assertEquals(listOf("TopBar$PAGE"), placed)
+        assertEquals(SharedParts.keys.associateWith { it }, drawn)
     }
 
-    /** 部品が描くアイコンは、アプリの `Glyph` と同じ形にする */
+    /** アイコンは、アプリの `Glyph` と同じ形にする */
     @Test
     fun drawsSameGlyphsAsApp() {
         val glyphs = glyphsOf(File("src/commonMain/kotlin/dev/clomie/octavo/core/design/Glyph.kt").readText())
-        val drawn = pages.values.flatMap { drawnGlyphs(it) }
+        val drawn = pages.mapValues { drawnIcons(it.value) }
 
-        assertTrue(drawn.isNotEmpty())
-        assertEquals(emptyList(), drawn.filter { (name, data) -> glyphs[name] != data })
+        assertTrue(drawn.values.sumOf { it.size } > glyphs.size)
+        assertEquals(emptyMap(), drawn.mapValues { it.value - glyphs.values.toSet() }.filterValues { it.isNotEmpty() })
+        assertEquals(
+            emptyList(),
+            pages.values.flatMap { namedGlyphs(it) }.filter { (name, data) -> glyphs[name] != data },
+        )
     }
 
     /** 部品が無いと、キャンバスではその場所が空になる */
@@ -64,7 +75,25 @@ class DesignTest {
 
     private companion object {
         const val PAGE = ".dc.html"
-        const val BACK_BUTTON = "aria-label=\"Back\""
+        const val GLYPH_SIZE = 24f
+        const val EMPTY_ICON = "M0 0"
+
+        /** 部品と、その部品だけが書く HTML */
+        val SharedParts =
+            mapOf(
+                setOf("TopBar") to Regex("""aria-label="Back""""),
+                setOf("TabStrip") to Regex("""role="tab"""),
+                setOf("SectionBar") to Regex("""aria-label="Main navigation""""),
+                setOf("SegmentedChoice", "ChoicePill") to Regex("""role="radio""""),
+                // 種類は値で決めるため、部品の中にも、この文字列のままでは無い
+                emptySet<String>() to Regex("""role="menuitemradio""""),
+                // 高さ 30px の丸いボタンに、メニューが開くことを示す下向きの印が付いたもの
+                setOf("MenuChip", "StateBadge") to
+                    Regex("""min-height: 30px;[^>]*border-radius: 15px(?:(?!</button>|</a>)[\s\S])*M6 9l6 6 6-6"""),
+                // 押すと入と切が変わるボタンは、別の部品である
+                setOf("PillButton") to
+                    Regex("""<(?:a|button)\b(?![^>]*aria-pressed)[^>]*min-height: 42px[^>]*border-radius: 21px"""),
+            )
         val Import = Regex("""<dc-import name="(\w+)"""")
         val Props = Regex("""data-props='[^']*'""")
         val Japanese = Regex("""[\p{IsHiragana}\p{IsKatakana}\p{IsHan}]""")
@@ -76,8 +105,17 @@ class DesignTest {
                 name to Regex("\"([^\"]*)\"").findAll(data).joinToString("") { it.groupValues[1] }
             }
 
+        /** 24 マスに描くアイコンの形。はみ出すもの (ロゴと実行のグラフ) と、四角を並べた利用者の画像は除く */
+        fun drawnIcons(page: String): Set<String> =
+            Regex("""["'](M[\d.][\d.\sA-Za-z-]*)["']""")
+                .findAll(page)
+                .map { it.groupValues[1] }
+                .filter { data -> Regex("""\d+(?:\.\d+)?""").findAll(data).all { it.value.toFloat() <= GLYPH_SIZE } }
+                .filter { "v1h-" !in it && it != EMPTY_ICON }
+                .toSet()
+
         /** 部品の `GLYPHS` にある、アイコンの名前と形 */
-        fun drawnGlyphs(page: String): List<Pair<String, String>> {
+        fun namedGlyphs(page: String): List<Pair<String, String>> {
             val table =
                 Regex("""const GLYPHS = \{(.*?)\}""", RegexOption.DOT_MATCHES_ALL).find(page) ?: return emptyList()
             return Regex("""(\w+): '([^']*)'""")

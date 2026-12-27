@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 画面内のタブ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+
+<div role="tablist" style="display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; color: var(--tx); font: 13px/1.45 Roboto, 'Noto Sans JP', sans-serif; white-space: nowrap"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<a role="tab" href="{{t.href}}" onClick="{{t.go}}" aria-selected="{{t.selected}}" style="flex-shrink: 0; min-height: 42px; box-sizing: border-box; display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; color: {{t.ink}}; box-shadow: inset 0 -2px 0 {{t.line}}">{{t.label}}<sc-if value="{{t.talks}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg></sc-if><sc-if value="{{t.counted}}" hint-placeholder-val="{{true}}"><span style="margin-left: {{t.near}}; font-weight: 400; color: {{t.tint}}">{{t.n}}</span></sc-if></a>
+</sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":42}}'>
+// アプリの core/design/TabStrip.kt と同じ部品。値は、読み込む画面が渡す。
+// tabs: {label, on, n (数), talks (未解決の会話の数として、アイコンと赤い数で見せる), href, go} の並び
+// 何も渡さなければ、部品だけを見せるための値を使う
+const SAMPLE = [{ label: 'Overview', on: true }, { label: 'Files changed', n: 24 }, { label: 'Activity', n: 2, talks: true }];
+class Component extends DCLogic {
+  renderVals() {
+    const tabs = this.props.tabs || SAMPLE;
+    return { tabs: tabs.map((t) => ({ ...t, selected: String(!!t.on), ink: t.on ? 'var(--tx)' : 'var(--sub)', line: t.on ? 'var(--tx)' : 'transparent', counted: t.n !== undefined && t.n !== '', near: t.talks ? '0' : '-1px', tint: t.talks ? 'var(--dlt)' : 'var(--sub)' })) };
+  }
+}
+</script>
+</body>
+</html>
