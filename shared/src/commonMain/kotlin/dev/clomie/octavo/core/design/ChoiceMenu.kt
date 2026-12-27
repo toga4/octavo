@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -20,6 +21,8 @@ class MenuChoice<T>(
     val startsGroup: Boolean = false,
     /** 押すと、続けて選ぶものがある */
     val opensMore: Boolean = false,
+    /** 押すと、元に戻せないことが起きる */
+    val isDangerous: Boolean = false,
     val icon: (@Composable () -> Unit)? = null,
 )
 
@@ -48,7 +51,13 @@ fun <T> ChoiceMenu(
                 },
             ) {
                 choice.icon?.invoke()
-                Text(choice.label, style = OctavoTheme.type.label, maxLines = 1, modifier = Modifier.weight(1f))
+                Text(
+                    choice.label,
+                    style = OctavoTheme.type.label,
+                    color = if (choice.isDangerous) OctavoTheme.colors.removed else Color.Unspecified,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
                 if (choice.isCurrent) {
                     GlyphIcon(Glyph.Check, "Selected", size = 14.dp, strokeWidth = 3f)
                 } else if (choice.opensMore) {

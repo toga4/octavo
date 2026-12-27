@@ -90,6 +90,19 @@ class ArchitectureTest {
         assertTrue(OwnTopBar.containsMatchIn("""GlyphButton(Glyph.Back, "Back", onBack)"""))
     }
 
+    /** 画面ごとに組み立てると、続けて開くメニューと、確かめる表示の出し方が分かれる。`MoreMenu` を使う */
+    @Test
+    fun opensMoreMenuInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "MoreMenu.kt" }
+                .filter { "Glyph.More," in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickFact` を使う */
     @Test
     fun choosesPeopleAndLabelsInOneLine() {

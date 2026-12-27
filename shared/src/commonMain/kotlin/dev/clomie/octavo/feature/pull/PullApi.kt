@@ -67,6 +67,8 @@ data class Pull(
     val closingIssues: List<RelatedIssue> = emptyList(),
     val canSetClosingIssues: Boolean = false,
     val controls: ItemControls = ItemControls(),
+    /** 変更を取り消す PR を作れる */
+    val canRevert: Boolean = false,
     val canUpdate: Boolean,
     val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
@@ -129,6 +131,7 @@ class PullApi(
             // GitHub は、PR の Milestone を変えられるかを返さない
             attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
             controls = pull.controls.copy(canLock = repository.canMerge),
+            canRevert = repository.canMerge && pull.state == PullState.Merged,
             closingIssues = closingIssues(node),
             canSetClosingIssues = repository.canMerge,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
@@ -186,6 +189,15 @@ class PullApi(
         pull: Pull,
     ) = gitHub.mutate(change.mutation) { put("pullRequestId", pull.id) }
 
+    /** マージした [pull] の変更を取り消す PR を作る */
+    suspend fun revert(pull: Pull): PullRequestRef {
+        val created =
+            gitHub.mutate<RevertNode>("revertPullRequest", "revertPullRequest { number }") {
+                put("pullRequestId", pull.id)
+            }
+        return pull.ref.copy(number = created.revertPullRequest.number)
+    }
+
     suspend fun setReaction(
         pull: Pull,
         kind: ReactionKind,
@@ -234,6 +246,16 @@ class PullApi(
         """
     }
 }
+
+@Serializable
+private class RevertNode(
+    val revertPullRequest: NumberNode,
+)
+
+@Serializable
+private class NumberNode(
+    val number: Int,
+)
 
 @Serializable
 private class PullData(

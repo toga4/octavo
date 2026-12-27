@@ -11,9 +11,10 @@ import dev.clomie.octavo.core.actions.RerunButton
 import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
+import dev.clomie.octavo.core.design.MoreItem
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.PlaceText
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TopBar
@@ -37,7 +38,7 @@ internal fun RunHeader(
         buttons = {
             if (run != null) {
                 RunButtons(state, run, onPerform)
-                MoreMenu(run, onPerform, onOpen)
+                MoreMenu(moreItems(run, onPerform, onOpen))
             }
             ShareButton(SharedLink(state.ref.url, number ?: "${state.ref.repository}"), onShare)
         },
@@ -89,34 +90,11 @@ private fun AttemptChip(
     }
 }
 
-private enum class MoreItem(
-    val label: String,
-    val glyph: Glyph,
-) {
-    ForceCancel("Force cancel", Glyph.Stop),
-    Source("Workflow file", Glyph.File),
-}
-
-@Composable
-private fun MoreMenu(
+private fun moreItems(
     run: Run,
     onPerform: (RunAction) -> Unit,
     onOpen: (RunPage) -> Unit,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-    val items = MoreItem.entries.filter { it != MoreItem.ForceCancel || run.state.isActive }
-    Box {
-        GlyphButton(Glyph.More, "More", onClick = { isOpen = true }, strokeWidth = 3f)
-        ChoiceMenu(
-            isOpen,
-            items.map { MenuChoice(it, it.label) { GlyphIcon(it.glyph, null) } },
-            onClose = { isOpen = false },
-            onSelect = {
-                when (it) {
-                    MoreItem.ForceCancel -> onPerform(RunAction.Cancel(isForced = true))
-                    MoreItem.Source -> onOpen(RunPage.Web("${run.ref.url}/workflow"))
-                }
-            },
-        )
-    }
-}
+) = listOfNotNull(
+    MoreItem("Force cancel", Glyph.Stop) { onPerform(RunAction.Cancel(isForced = true)) }.takeIf { run.state.isActive },
+    MoreItem("Workflow file", Glyph.File) { onOpen(RunPage.Web("${run.ref.url}/workflow")) },
+)

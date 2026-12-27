@@ -31,6 +31,9 @@ data class Issue(
     val canSetRelations: Boolean = false,
     val canSetPulls: Boolean = false,
     val controls: ItemControls = ItemControls(),
+    /** 別のリポジトリへ移せる */
+    val canTransfer: Boolean = false,
+    val canDelete: Boolean = false,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 )

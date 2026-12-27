@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,7 +60,7 @@ class ItemMenuTest {
         }
 
     private fun ComposeUiTest.show(controls: ItemControls) =
-        setContent { OctavoTheme { ItemMenu(controls, onPerform = { performed += it }) } }
+        setContent { OctavoTheme { MoreMenu(controls.moreItems { performed += it }) } }
 
     private fun ComposeUiTest.choose(label: String) {
         onNodeWithContentDescription("More").performClick()

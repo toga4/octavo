@@ -26,16 +26,19 @@ sealed interface PullAction {
         val isOn: Boolean,
     ) : PullAction
 
+    /** レビュアーを変える */
+    sealed interface Review : PullAction
+
     /** 名前が [word] に合う、レビュアーの候補を探す */
     data class FindReviewers(
         val word: String,
-    ) : PullAction
+    ) : Review
 
     /** [reviewer] にレビューを頼むか、頼んだことを取り消す */
     data class SetReviewer(
         val reviewer: Actor,
         val isRequested: Boolean,
-    ) : PullAction
+    ) : Review
 
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
@@ -46,6 +49,12 @@ sealed interface PullAction {
     data class Control(
         val action: ItemControlAction,
     ) : PullAction
+
+    /** マージした変更を取り消す PR を作る。できると [PullUiState.revert] が決まる */
+    data object Revert : PullAction
+
+    /** [PullUiState.revert] の画面を開いた */
+    data object RevertOpened : PullAction
 
     /** 題名か番号が [word] に合う、マージすると閉じる Issue の候補を探す */
     data class FindIssues(

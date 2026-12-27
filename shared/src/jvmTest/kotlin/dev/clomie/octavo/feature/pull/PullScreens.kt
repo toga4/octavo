@@ -362,6 +362,13 @@ class PullScreens {
         MergeStatus(blockers.toList(), canBypass = false, MergeMethod.Merge)
 
     @Test
+    fun reverting() =
+        render("pull-revert", draft.copy(state = PullState.Merged, canRevert = true)) {
+            tap("More")
+            tap("Revert")
+        }
+
+    @Test
     fun merged() =
         render("pull-merged", draft.copy(state = PullState.Merged, attributes = Attributes(), canSetReviewers = false))
 

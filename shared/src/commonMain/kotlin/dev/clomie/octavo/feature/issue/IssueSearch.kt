@@ -2,10 +2,10 @@ package dev.clomie.octavo.feature.issue
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
-import dev.clomie.octavo.core.item.ItemMenu
 import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownSearch
@@ -69,7 +69,7 @@ internal fun IssueBar(
             onOpenRepository,
             onShare,
             more = {
-                state.issue?.let { issue -> ItemMenu(issue.controls, { onPerform(IssueAction.Control(it)) }) }
+                state.issue?.let { MoreMenu(moreItems(it, state, onPerform)) }
             },
         ) { if (state.issue != null) FindButton(search.control) }
     }

@@ -33,6 +33,20 @@ class NavigatorTest {
         assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, tab = RepositoryTab.Issues)), backStack)
     }
 
+    /** 消した Issue の画面は残さない。移した Issue は、前の場所の代わりに開く */
+    @Test
+    fun leavesRemovedIssue() {
+        val moved = Route.Issue(IssueRef("toga4", "sample-api", 3))
+        navigator.open(Route.Repository(octavo))
+        navigator.open(issue)
+
+        navigator.leave(moved.ref)
+        assertEquals(listOf<NavKey>(Route.Repository(octavo), moved), backStack)
+
+        navigator.leave(destination = null)
+        assertEquals(listOf<NavKey>(Route.Repository(octavo)), backStack)
+    }
+
     @Test
     fun opensLinkedList() {
         navigator.open(GitHubLink.Listing(octavo, GitHubLink.Listing.Kind.Issues))

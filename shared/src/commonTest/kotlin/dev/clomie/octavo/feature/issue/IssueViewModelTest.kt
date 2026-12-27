@@ -15,9 +15,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.relation.RelatedIssueApi
-import dev.clomie.octavo.core.relation.RelatedPullApi
-import dev.clomie.octavo.core.relation.RelationApi
+import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.relation.relatedNode
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -100,6 +98,36 @@ class IssueViewModelTest : ViewModelTest() {
             }
 
             assertContains(sent.single(), """"statusId":"Duplicate","duplicateIssueId":"original"""")
+        }
+
+    /** 消した Issue を読み直すと失敗するため、読み直さずに前の画面へ戻る */
+    @Test
+    fun leavesAfterDeleting() =
+        runTest {
+            val viewModel = viewModel()
+            val _ = viewModel.load()
+            val readsBefore = reads.size
+
+            viewModel.perform(IssueAction.Delete)
+            val left = viewModel.state.first { it.departure != null && it.progress == Progress() }
+
+            assertEquals(Departure(destination = null), left.departure)
+            assertContains(sent.single(), "deleteIssue(input")
+            assertEquals(readsBefore, reads.size)
+        }
+
+    /** 送れなければ、画面を閉じずに失敗を見せる */
+    @Test
+    fun staysWhenDeletingFails() =
+        runTest {
+            val viewModel = viewModel()
+            val _ = viewModel.load()
+            isOffline = true
+
+            viewModel.perform(IssueAction.Delete)
+            val failed = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+
+            assertEquals(null, failed.departure)
         }
 
     @Test
@@ -461,10 +489,9 @@ class IssueViewModelTest : ViewModelTest() {
             TimelineApi(gitHub),
             IssueChoiceApis(
                 AttributeApis(gitHub),
-                RelatedIssueApi(gitHub),
-                RelatedPullApi(gitHub),
-                RelationApi(gitHub),
+                RelationApis(gitHub),
                 ItemControlApi(gitHub),
+                IssueMoveApi(gitHub),
                 PeopleApi(gitHub),
             ),
             settings,

@@ -92,6 +92,7 @@ class IssueApiTest {
                 ),
                 api().load(ref).controls,
             )
+            assertEquals(listOf(true, true), api().load(ref).let { listOf(it.canTransfer, it.canDelete) })
         }
 
     @Test

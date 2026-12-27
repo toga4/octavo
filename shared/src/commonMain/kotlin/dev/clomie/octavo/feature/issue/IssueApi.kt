@@ -50,9 +50,10 @@ class IssueApi(
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val repository = response.readable.repository
             val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
-            // GitHub は、この 3 つを変えられるかを返さない
+            // GitHub は、つながる PR・ロック・固定・場所を変えられるかを返さない
             issue.copy(
                 canSetPulls = repository.canWrite,
+                canTransfer = repository.canWrite,
                 controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),
             )
         }
@@ -132,7 +133,7 @@ class IssueApi(
                 viewerPermission
                 issue(number: ${'$'}number) {
                   ${RelatedIssueNode.FIELDS}
-                  viewerCanUpdateMetadata
+                  viewerCanUpdateMetadata viewerCanDelete
                   bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
@@ -216,6 +217,7 @@ private class IssueNode(
     val closedByPullRequestsReferences: Nodes<RelatedPullNode>? = null,
     val manuallyLinkedPulls: Nodes<LinkedNode>? = null,
     val viewerCanUpdateMetadata: Boolean? = null,
+    val viewerCanDelete: Boolean,
     val viewerCanSubscribe: Boolean,
     val viewerSubscription: String? = null,
     val locked: Boolean,
@@ -262,6 +264,7 @@ private class IssueNode(
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated(manuallyLinkedPulls) },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
             canSetRelations = viewerCanUpdateMetadata == true,
+            canDelete = viewerCanDelete,
             controls =
                 ItemControls(
                     isSubscribed = viewerSubscription == ItemControlApi.SUBSCRIBED,

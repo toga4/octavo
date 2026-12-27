@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.item.LockReason
@@ -129,6 +130,29 @@ class IssueScreens {
     @Test
     fun more() = render("issue-more", issue) { tap("More") }
 
+    /** 押すと何が起きるかを見せ、もう一度押して消す */
+    @Test
+    fun deleting() =
+        render("issue-delete", issue) {
+            tap("More")
+            tap("Delete issue")
+        }
+
+    @Test
+    fun choosingTarget() =
+        render("issue-transfer", issue) {
+            tap("More")
+            tap("Transfer issue")
+        }
+
+    @Test
+    fun transferring() =
+        render("issue-transfer-confirm", issue) {
+            tap("More")
+            tap("Transfer issue")
+            tap("toga4/sample-api")
+        }
+
     @Test
     fun locking() =
         render("issue-lock", issue) {
@@ -204,6 +228,7 @@ class IssueScreens {
                         ),
                     issueChoices = Choices(originals, isSearching = false),
                     pullChoices = Choices(pulls, isSearching = false),
+                    targetChoices = Choices(targets, isSearching = false),
                 ),
             timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
             onRefresh = {},
@@ -250,6 +275,9 @@ class IssueScreens {
             Label("3", "bug", LabelColor.parse("d73a4a"), "動きが仕様と違う"),
             Label("4", "とても長い名前のラベルを付けたとき", LabelColor.parse("0e8a16"), "説明も長いため、途中から省いて 1 行に収める"),
         )
+
+    private val targets =
+        listOf("sample-api", "design-notes").map { TransferTarget(it, RepositoryRef("toga4", it)) }
 
     private val pulls =
         listOf(
@@ -307,6 +335,8 @@ class IssueScreens {
             pulls = pulls.take(1),
             canSetRelations = true,
             canSetPulls = true,
+            canTransfer = true,
+            canDelete = true,
             controls = ItemControls(isSubscribed = true, canSubscribe = true, canLock = true, canPin = true),
             subIssues =
                 listOf(

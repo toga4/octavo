@@ -6,6 +6,15 @@ import kotlinx.serialization.json.add
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
+/** 関係の相手の候補を探し、つなぐか外す */
+class RelationApis(
+    val issues: RelatedIssueApi,
+    val pulls: RelatedPullApi,
+    val links: RelationApi,
+) {
+    constructor(gitHub: GitHubClient) : this(RelatedIssueApi(gitHub), RelatedPullApi(gitHub), RelationApi(gitHub))
+}
+
 /** Issue と、ほかの Issue や PR との関係を変える。引数は、すべて GraphQL の ID である */
 class RelationApi(
     private val gitHub: GitHubClient,

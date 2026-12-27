@@ -11,7 +11,6 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlEditor
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
-import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
@@ -84,7 +83,10 @@ class IssueViewModel(
             onSent = ::readEvents,
         )
 
-    private val relations = RelationEditor(choices.relations, changes, onSent = ::readEvents)
+    private val relations = RelationEditor(choices.relations.links, changes, onSent = ::readEvents)
+
+    private val remover =
+        IssueRemover(choices.moves, tasks) { departure -> mutableState.update { it.copy(departure = departure) } }
 
     private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
 
@@ -131,12 +133,12 @@ class IssueViewModel(
             is IssueAction.Find -> finder.find(action)
             is IssueAction.Arrange -> arrange(action.order)
             IssueAction.ReadMore -> timeline.readMore()
-            is IssueAction.ToggleTask -> posts.toggleTask(state.value, action)
-            is IssueAction.SetReaction -> posts.setReaction(issue, action)
+            is IssueAction.ChangePost -> posts.perform(state.value, action)
             is IssueAction.Send -> send(issue, action.text)
             is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
             is IssueAction.Control -> controls.perform(issue.id, action.action)
             is IssueAction.Relate -> relations.perform(issue, action)
+            is IssueAction.Remove -> remover.perform(issue, action)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
@@ -192,6 +194,10 @@ data class IssueUiState(
     val issueChoices: Choices<RelatedIssue> = Choices(),
     /** つなぐ PR の候補 */
     val pullChoices: Choices<RelatedPull> = Choices(),
+    /** Issue を移せるリポジトリ */
+    val targetChoices: Choices<TransferTarget> = Choices(),
+    /** Issue が今の場所から無くなったら、次に開くもの */
+    val departure: Departure? = null,
 ) {
     val error: String? get() = progress.error ?: issue?.error
 
