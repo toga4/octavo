@@ -10,14 +10,10 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
-import dev.clomie.octavo.core.github.toggleTask
-import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
-import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -50,13 +46,6 @@ class TalkApi(
             )
         }
 
-    /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
-    suspend fun toggleTask(
-        body: EditableBody,
-        shown: List<MarkdownTask>,
-        index: Int,
-    ) = gitHub.toggleTask(body, shown, index)
-
     /** GitHub に [text] を書き込む */
     suspend fun send(
         ref: PullRequestRef,
@@ -74,12 +63,6 @@ class TalkApi(
             }
         }
     }
-
-    suspend fun setReaction(
-        subjectId: String,
-        kind: ReactionKind,
-        isOn: Boolean,
-    ) = gitHub.setReaction(subjectId, kind, isOn)
 
     suspend fun setResolved(
         threadId: String,

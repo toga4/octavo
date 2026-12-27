@@ -3,19 +3,15 @@ package dev.clomie.octavo.core.talk
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.diff.DiffPosition
-import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
-import dev.clomie.octavo.core.markdown.MarkdownTask
-import dev.clomie.octavo.core.markdown.tasks
-import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.post.PostChanger
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
-import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -52,6 +48,18 @@ class TalkViewModel(
             onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
         )
 
+    private val posts =
+        PostChanger(
+            api.sources,
+            find = { id ->
+                state.value.talks
+                    ?.flatMap { it.posts }
+                    ?.find { it.id == id }
+            },
+        ) { id, change, send ->
+            change({ talks -> talks.changePosts { if (it.id == id) change(it) else it } }, send)
+        }
+
     private val finder =
         PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
 
@@ -63,30 +71,14 @@ class TalkViewModel(
 
     fun perform(action: TalkAction) {
         when (action) {
-            is TalkAction.ToggleTask -> toggleTask(action.post, action.index)
+            is TalkAction.ToggleTask -> posts.toggleTask(action.post, action.index)
             is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
-            is TalkAction.SetReaction -> setReaction(action.subjectId, action.kind, action.isOn)
+            is TalkAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
             is TalkAction.Send -> send(action.to, action.text)
             is TalkAction.FindPeople -> finder.find(action.word)
             is TalkAction.Edit -> sources.perform(action.action)
             TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
-    }
-
-    private fun toggleTask(
-        post: Post,
-        index: Int,
-    ) {
-        val target = post.editableBody ?: return
-        // 画面が描き直す前に続けて押すと、[post] は前に押す前の内容のままになる
-        val shown = state.value.tasksOf(target) ?: return
-        change(
-            { talks ->
-                talks.changePosts {
-                    if (it.editableBody == target) it.copy(body = it.body.toggleTask(shown, index)) else it
-                }
-            },
-        ) { api.toggleTask(target, shown, index) }
     }
 
     private fun setResolved(
@@ -95,18 +87,6 @@ class TalkViewModel(
     ) = change({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
         api.setResolved(id, isResolved)
     }
-
-    private fun setReaction(
-        subjectId: String,
-        kind: ReactionKind,
-        isOn: Boolean,
-    ) = change(
-        { talks ->
-            talks.changePosts {
-                if (it.reactions.subjectId == subjectId) it.copy(reactions = it.reactions.set(kind, isOn)) else it
-            }
-        },
-    ) { api.setReaction(subjectId, kind, isOn) }
 
     /** GitHub の応答を待たずに、会話を [transform] で変えて見せる */
     private fun change(
@@ -174,13 +154,6 @@ data class TalkUiState(
     }
 
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
-
-    internal fun tasksOf(target: EditableBody): List<MarkdownTask>? =
-        talks
-            ?.flatMap { it.posts }
-            ?.find { it.editableBody == target }
-            ?.body
-            ?.tasks()
 }
 
 private fun List<Talk>.changePosts(change: (Post) -> Post): List<Talk> = map { it.copy(posts = it.posts.map(change)) }

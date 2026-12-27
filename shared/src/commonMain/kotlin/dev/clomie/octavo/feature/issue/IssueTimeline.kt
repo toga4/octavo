@@ -126,6 +126,3 @@ internal val TimelineEntry<Post>.id: String
             is TimelineEntry.Happened -> activity.id
             is TimelineEntry.Said -> post.id
         }
-
-/** 本文か、コメントの ID */
-internal val Post.id: String get() = reactions.subjectId
