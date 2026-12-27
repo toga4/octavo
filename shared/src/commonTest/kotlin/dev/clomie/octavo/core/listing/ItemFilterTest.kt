@@ -68,6 +68,7 @@ class ItemFilterTest {
                 ItemFilter(ItemState.Closed, order = ItemOrder.Oldest),
                 ItemFilter(ItemState.All, order = ItemOrder.Upvotes),
                 ItemFilter(words = "is:unanswered"),
+                ItemFilter(words = "幅 sort:created-asc in:title"),
             ).map { it.query(ItemKind.Discussion) }
 
         assertEquals(
@@ -78,6 +79,7 @@ class ItemFilterTest {
                 "repo:toga4/octavo is:closed -is:merged sort:date_created-asc",
                 "repo:toga4/octavo sort:top",
                 "repo:toga4/octavo (is:unanswered) sort:updated-desc",
+                "repo:toga4/octavo is:open (幅 sort:date_created-asc in:title)",
             ),
             queries,
         )
