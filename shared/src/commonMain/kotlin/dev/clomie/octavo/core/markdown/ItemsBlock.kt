@@ -2,14 +2,15 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -39,14 +41,15 @@ internal fun Items(
     actions: MarkdownActions,
 ) {
     val spacing = if (list.isLoose) 7.dp else 0.dp
+    val markWidth = markWidth(list.items, style)
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         list.items.forEach { item ->
             val marker = item.marker
             if (marker is MarkdownBlock.Marker.Task) {
-                TaskItem(marker, item.content, style, actions, spacing)
+                TaskItem(marker, item.content, style, actions, spacing, markWidth)
             } else {
                 Row {
-                    Marker(marker, style)
+                    Marker(marker, style, markWidth)
                     Blocks(item.content, style, actions, Modifier.weight(1f).alignByBaseline(), spacing)
                 }
             }
@@ -67,6 +70,7 @@ private fun TaskItem(
     style: TextStyle,
     actions: MarkdownActions,
     spacing: Dp,
+    markWidth: Dp,
 ) {
     val state = if (task.isDone) "Done" else "Not done"
     val onToggle = actions.onToggleTask
@@ -81,76 +85,89 @@ private fun TaskItem(
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
         KeepTapsInLine {
             Row(Modifier.fillMaxWidth().then(click)) {
-                Marker(task, style)
+                Marker(task, style, markWidth)
                 Blocks(content.take(1), style, actions, Modifier.weight(1f).alignByBaseline())
             }
         }
         val rest = content.drop(1)
         if (rest.isNotEmpty()) {
-            Blocks(rest, style, actions, Modifier.padding(start = style.taskMarkSize() + TaskMarkGap), spacing)
+            Blocks(rest, style, actions, Modifier.padding(start = markWidth), spacing)
         }
     }
 }
 
+/**
+ * 行頭の印を置く幅。
+ *
+ * 点・チェックボックス・1 桁の番号では同じ幅にして、文の始まりをそろえる。
+ * 桁の多い番号が 1 つでもあれば、一覧のすべての項目を、その番号に合わせて広げる。
+ */
+@Composable
+private fun markWidth(
+    items: List<MarkdownBlock.Item>,
+    style: TextStyle,
+): Dp {
+    val numbers = items.mapNotNull { (it.marker as? MarkdownBlock.Marker.Number)?.value }
+    val digits = numbers.maxOfOrNull { "$it".length } ?: 0
+    val measurer = rememberTextMeasurer(cacheSize = 1)
+    val density = LocalDensity.current
+    val number =
+        remember(digits, style, density) {
+            // 数字の幅は、どの書体でもほとんど同じである
+            val width = measurer.measure("0".repeat(digits) + ".", style, softWrap = false).size.width
+            with(density) { width.toDp() } + NumberGap
+        }
+    return maxOf(style.markSize() + MarkGap, number)
+}
+
+/** 行頭の印。[width] の中で、点はチェックボックスと中心をそろえ、番号は文の側に寄せる */
 @Composable
 private fun RowScope.Marker(
     marker: MarkdownBlock.Marker,
     style: TextStyle,
+    width: Dp,
 ) {
-    val text =
-        when (marker) {
-            MarkdownBlock.Marker.Bullet -> {
-                Bullet(style)
-                return
-            }
-
-            is MarkdownBlock.Marker.Number -> {
-                "${marker.value}."
-            }
-
-            MarkdownBlock.Marker.None -> {
-                ""
-            }
-
-            is MarkdownBlock.Marker.Task -> {
-                TaskMark(marker, style)
-                return
-            }
+    when (marker) {
+        MarkdownBlock.Marker.Bullet -> {
+            Bullet(style, width)
         }
-    Text(
-        text,
-        style = style,
-        textAlign = TextAlign.End,
-        modifier = Modifier.alignByBaseline().widthIn(min = MarkerWidth).padding(end = 5.dp),
-    )
+
+        is MarkdownBlock.Marker.Number -> {
+            Text(
+                "${marker.value}.",
+                style = style,
+                textAlign = TextAlign.End,
+                softWrap = false,
+                modifier = Modifier.alignByBaseline().width(width).padding(end = NumberGap),
+            )
+        }
+
+        is MarkdownBlock.Marker.Task -> {
+            Box(centerOnText(style).width(width)) { CheckMark(marker.isDone, size = style.markSize()) }
+        }
+
+        MarkdownBlock.Marker.None -> {
+            Spacer(Modifier.width(width))
+        }
+    }
 }
 
 /** 項目の頭の点。書体によって大きさと位置が違うため、文字では書かず、文字の大きさに合わせて描く */
 @Composable
-private fun RowScope.Bullet(style: TextStyle) {
+private fun RowScope.Bullet(
+    style: TextStyle,
+    width: Dp,
+) {
     val color = OctavoTheme.colors.text
-    val size = with(LocalDensity.current) { (style.fontSize * BULLET_SIZE).toDp() }
-    Canvas(
-        centerOnText(style)
-            .width(MarkerWidth)
-            .padding(end = 7.dp)
-            .height(size),
-    ) { drawCircle(color, center = Offset(this.size.width - this.size.height / 2, this.size.height / 2)) }
+    val size = style.markSize()
+    Canvas(centerOnText(style).width(width).height(size * BULLET_SIZE)) {
+        drawCircle(color, center = Offset(size.toPx() / 2, this.size.height / 2), radius = this.size.height / 2)
+    }
 }
 
-/**
- * 文字と同じ大きさのチェックボックス。最初の行の文字と、中心をそろえる。
- *
- * 行の高さの中での文字の位置は書体によって違うため、行ではなくベースラインを基準にする。
- */
+/** チェックボックスの大きさ。文字と同じ大きさにする */
 @Composable
-private fun RowScope.TaskMark(
-    task: MarkdownBlock.Marker.Task,
-    style: TextStyle,
-) = CheckMark(task.isDone, centerOnText(style).padding(end = TaskMarkGap), style.taskMarkSize())
-
-@Composable
-private fun TextStyle.taskMarkSize(): Dp = with(LocalDensity.current) { fontSize.toDp() }
+private fun TextStyle.markSize(): Dp = with(LocalDensity.current) { fontSize.toDp() }
 
 /**
  * [content] の中のものを、その行を押したときにだけ動かす。
@@ -180,10 +197,12 @@ private fun RowScope.centerOnText(style: TextStyle): Modifier {
 
 /** 項目の頭の点の直径の、文字の大きさに対する割合 */
 private const val BULLET_SIZE = 0.4f
-private val MarkerWidth = 17.dp
 
 /** 1 行の文を押せる高さ。行の高さに、上下 4 dp ずつを足した大きさである */
 private val LineTapHeight = 29.dp
 
 /** チェックボックスと文の間 */
-private val TaskMarkGap = 7.dp
+private val MarkGap = 7.dp
+
+/** 番号と文の間。「.」の右には隙間があるため、チェックボックスより狭くする */
+private val NumberGap = 5.dp

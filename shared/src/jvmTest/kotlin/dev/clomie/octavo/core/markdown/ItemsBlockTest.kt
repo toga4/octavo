@@ -9,8 +9,10 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -20,6 +22,7 @@ import dev.clomie.octavo.core.design.StateLook
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -47,6 +50,34 @@ class ItemsBlockTest {
             assertTrue(shift <= 0.5f * fontScale, "文字の倍率が $fontScale のとき、中心が $shift dp ずれている")
             val ratio = bullet.length.toFloat() / text.length
             assertTrue(ratio in 0.35f..0.5f, "文字の倍率が $fontScale のとき、文字の $ratio 倍の大きさになっている")
+        }
+    }
+
+    /** 点・チェックボックス・1 桁の番号では、文の始まりがそろう。点とチェックボックスは、中心もそろう */
+    @Test
+    fun alignsTextsAcrossLists() {
+        val task = """<li class="task-list-item"><input type="checkbox"> 国</li>"""
+        for (fontScale in listOf(1f, 1.5f)) {
+            val lists = listOf("<ul><li>国</li></ul>", "<ul>$task</ul>", "<ol><li>国</li><li>国</li></ol>")
+            assertEquals(1, lists.flatMap { textStarts(it, fontScale) }.distinct().size, "文字の倍率が $fontScale")
+
+            val (bullet, box) = lists.take(2).map { pixelsOf(it, fontScale).columnsOfMark() }
+            val shift = abs(bullet.center - box.center) / DENSITY
+            assertTrue(shift <= 0.5f, "文字の倍率が $fontScale のとき、中心が $shift dp ずれている")
+        }
+    }
+
+    /** 桁の多い番号があれば、同じ一覧のすべての項目を、その番号に合わせる */
+    @Test
+    fun alignsTextsInLongList() {
+        for (start in listOf(8, 98)) {
+            val list = "<ol start=\"$start\">" + "<li>国</li>".repeat(4) + "</ol>"
+            for (fontScale in listOf(1f, 1.5f)) {
+                assertEquals(1, textStarts(list, fontScale).distinct().size, "$start から")
+                val (number, text) = columnsOfLastItem(list, fontScale)
+                val gap = (text.first - number.last) / DENSITY
+                assertTrue(gap in 3f..8f * fontScale, "$start からの番号と文の間が $gap dp ある")
+            }
         }
     }
 
@@ -81,28 +112,73 @@ class ItemsBlockTest {
         return pixels.inkIn(0..markEnd) to pixels.inkIn(markEnd + 1 until pixels.width)
     }
 
+    /** 「国」と書いた文の、左の端 */
+    private fun textStarts(
+        html: String,
+        fontScale: Float,
+    ): List<Float> {
+        val starts = mutableListOf<Float>()
+        render(html, fontScale) {
+            onAllNodesWithText("国", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .mapTo(starts) { it.positionInRoot.x }
+        }
+        return starts
+    }
+
+    /** 最後の項目の、番号と文の左右の端 */
+    private fun columnsOfLastItem(
+        html: String,
+        fontScale: Float,
+    ): Pair<IntRange, IntRange> {
+        lateinit var columns: List<IntRange>
+        render(html, fontScale) {
+            val pixels = onNodeWithTag("item").captureToImage().toPixelMap()
+            val bounds = onAllNodesWithText("国", useUnmergedTree = true).fetchSemanticsNodes().last().boundsInRoot
+            val rows = bounds.top.toInt()..<minOf(bounds.bottom.toInt(), pixels.height)
+            val start = bounds.left.toInt()
+            columns =
+                listOf(0..<start, start..<pixels.width).map { range ->
+                    val inked = range.filter { x -> rows.any { y -> pixels[x, y].red < INK } }
+                    inked.first()..inked.last()
+                }
+        }
+        return columns.first() to columns.last()
+    }
+
+    /** 行頭の印の、左右の端 */
+    private fun PixelMap.columnsOfMark(): IntRange =
+        (0 until width).first { x -> rowsIn(x..x).any() }..endOfInk(from = 0)
+
     private fun pixelsOf(
         html: String,
         fontScale: Float,
         renderers: MarkdownRenderers = MarkdownRenderers(),
     ): PixelMap {
         lateinit var pixels: PixelMap
-        runComposeUiTest {
-            setContent {
-                CompositionLocalProvider(LocalDensity provides Density(DENSITY, fontScale)) {
-                    OctavoTheme(darkTheme = false) {
-                        Box(Modifier.testTag("item").background(Color.White)) {
-                            MarkdownView(
-                                readMarkdown(html),
-                                MarkdownActions(onCopy = {}, onReload = {}, renderers),
-                            )
-                        }
+        render(html, fontScale, renderers) { pixels = onNodeWithTag("item").captureToImage().toPixelMap() }
+        return pixels
+    }
+
+    private fun render(
+        html: String,
+        fontScale: Float,
+        renderers: MarkdownRenderers = MarkdownRenderers(),
+        block: ComposeUiTest.() -> Unit,
+    ) = runComposeUiTest {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(DENSITY, fontScale)) {
+                OctavoTheme(darkTheme = false) {
+                    Box(Modifier.testTag("item").background(Color.White)) {
+                        MarkdownView(
+                            readMarkdown(html),
+                            MarkdownActions(onCopy = {}, onReload = {}, renderers),
+                        )
                     }
                 }
             }
-            pixels = onNodeWithTag("item").captureToImage().toPixelMap()
         }
-        return pixels
+        block()
     }
 
     /** [from] から右で、最初に描いてあるものの、右の端 */

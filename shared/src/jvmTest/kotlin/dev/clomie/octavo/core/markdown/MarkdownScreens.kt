@@ -130,6 +130,21 @@ class MarkdownScreens {
         assertEquals("# Octavo\n\nGitHub を手元で読み書きするための、自分用の Android アプリ。", code.source)
     }
 
+    /** 点・チェックボックス・番号の、文の始まりがそろう。桁の多い番号があれば、その一覧だけを広げる */
+    @Test
+    fun lists() =
+        renderScreen("markdown-lists") {
+            val task = """<li class="task-list-item"><input type="checkbox"> 項目</li>"""
+            val inner = "<ul><li>入れ子の項目</li></ul>"
+            val html =
+                "<p>順序なし</p><ul><li>項目$inner</li><li>項目</li></ul>" +
+                    "<p>チェックボックス</p><ul>$task$task</ul>" +
+                    "<p>1 桁の番号</p><ol><li>項目$inner</li><li>項目</li></ol>" +
+                    "<p>2 桁の番号</p><ol start=\"8\">${"<li>項目</li>".repeat(4)}</ol>" +
+                    "<p>3 桁の番号</p><ol start=\"98\">${"<li>項目</li>".repeat(4)}</ol>"
+            View(readMarkdown(html))
+        }
+
     /** GitHub の HTML から数えたチェックボックスを、元の Markdown の同じ項目に対応させる */
     @Test
     fun findsTasksInSource() {
