@@ -190,8 +190,9 @@ private class FieldValueNode(
                 FieldValue.Date(LocalDate.parse(date.substringBefore('T')))
             }
 
-            optionId != null && optionName != null -> {
-                FieldValue.Selected(listOf(FieldOption(optionId, optionName, color?.let(LabelColor::named))))
+            // ID は届かないことがある。候補のどれかは分からなくても、名前は見せる
+            optionName != null -> {
+                FieldValue.Selected(listOf(FieldOption(optionId.orEmpty(), optionName, color?.let(LabelColor::named))))
             }
 
             else -> {

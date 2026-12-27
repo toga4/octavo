@@ -56,6 +56,18 @@ class IssueFieldApiTest {
             )
         }
 
+    /** 選んだものの ID が届かなくても、付いている値を隠さない */
+    @Test
+    fun showsOptionWithoutId() =
+        runTest {
+            val value = """{"field": {"id": "priority", "name": "priority"},
+                "optionId": null, "optionName": "Low", "color": "GRAY"}"""
+            val fields =
+                api(fieldsResponse(listOf(field("SingleSelect", "priority", OPTIONS)), listOf(value))).load(ref)
+
+            assertEquals(FieldValue.Selected(listOf(low.copy(id = ""))), fields.items.single().value)
+        }
+
     /** 項目を使えないリポジトリでは null が届き、読めないときは失敗が届く。どちらでも、Issue は見せられる */
     @Test
     fun readsNothingWhenUnavailable() =

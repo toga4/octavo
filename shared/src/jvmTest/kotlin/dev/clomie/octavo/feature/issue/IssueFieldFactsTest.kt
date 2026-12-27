@@ -20,7 +20,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.EditableFactLines
-import dev.clomie.octavo.core.pick.rememberFactAdding
+import dev.clomie.octavo.core.pick.rememberFactEditing
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,15 +137,15 @@ class IssueFieldFactsTest {
         fields = fields.copy(items = listOf(IssueField("field", "Field", kind, value)))
         setContent {
             OctavoTheme {
-                val adding = rememberFactAdding()
+                val editing = rememberFactEditing()
                 val facts =
                     fieldFacts(fields, onPerform = {
                         val action = it as IssueAction.SetField
                         fields = fields.set(action.field, action.value)
                     })
                 Column {
-                    EditableFactLines(facts, adding)
-                    AddFactLine(facts, adding)
+                    EditableFactLines(facts, editing)
+                    AddFactLine(facts, editing)
                 }
             }
         }

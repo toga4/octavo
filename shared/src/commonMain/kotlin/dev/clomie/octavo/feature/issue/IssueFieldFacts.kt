@@ -58,6 +58,7 @@ private fun writtenFact(
     hasLine = field.value != null,
     FactEditor(isSingle = true, editor).takeIf { canSet },
     showsName = true,
+    key = field.id,
 ) { field.value?.let { FactValue(it.toText()) } }
 
 private fun selectFact(
@@ -86,6 +87,7 @@ private fun selectFact(
         pick.takeIf { canSet },
         item = { ChipChoice(it.name, it.color, it.description, Modifier.weight(1f)) },
         showsName = true,
+        key = field.id,
     ) { selected.forEach { LabelChip(it.name, it.color) } }
 }
 

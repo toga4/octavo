@@ -29,7 +29,7 @@ import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickState
 import dev.clomie.octavo.core.pick.pickFact
-import dev.clomie.octavo.core.pick.rememberFactAdding
+import dev.clomie.octavo.core.pick.rememberFactEditing
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.FIND_ITEM_HINT
 import dev.clomie.octavo.core.relation.IssueChoice
@@ -50,15 +50,15 @@ internal fun PullFacts(
     val attributes =
         attributeFacts(pull.attributes, state.attributeChoices, onPerform = { onPerform(PullAction.Attribute(it)) })
     val facts = listOf(reviewers) + attributes + closingIssuesFact(pull, state, onPerform)
-    val adding = rememberFactAdding()
+    val editing = rememberFactEditing()
     PullChecksLine(pull, onClick = onOpenChecks)
-    EditableFactLines(facts, adding)
+    EditableFactLines(facts, editing)
     RelatedLines(pull.closingIssues) { issue ->
         RelatedLine(issue.title, issue.ref, pull.ref, onClick = { onOpen(issue.ref) }, relation = "Closes") {
             IssueStatusIcon(issue.status)
         }
     }
-    AddFactLine(facts, adding)
+    AddFactLine(facts, editing)
 }
 
 /** 「Add」から変える、マージすると閉じる Issue */
