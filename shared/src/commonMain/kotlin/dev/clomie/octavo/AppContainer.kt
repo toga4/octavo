@@ -48,6 +48,7 @@ import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
+import dev.clomie.octavo.feature.overview.OverviewApi
 import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
@@ -103,6 +104,7 @@ class AppContainer(
     val checksApi = ChecksApi(gitHub, causeApi)
     val repositoriesApi = RepositoriesApi(gitHub)
     val repositoryApi = RepositoryApi(gitHub)
+    val overviewApi = OverviewApi(gitHub)
     val codeApi = CodeApi(gitHub)
     val fileApi = FileApi(gitHub)
     val blameApi = BlameApi(gitHub)

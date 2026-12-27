@@ -2,7 +2,9 @@ package dev.clomie.octavo.feature.profile
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.Site
 import dev.clomie.octavo.core.markdown.readMarkdown
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,12 +74,7 @@ internal class OwnerNode(
     }
 
     private fun links(): List<ProfileLink> {
-        val site =
-            websiteUrl?.ifBlank { null }?.let {
-                // 利用者は、`https://` を省いて登録できる
-                val url = if ("://" in it) it else "https://$it"
-                ProfileLink(url.substringAfter("://").removeSuffix("/"), url)
-            }
+        val site = Site.of(websiteUrl)?.let { ProfileLink(it.text, it.url) }
         val mail = email?.ifBlank { null }?.let(ProfileLink::mail)
         val twitter = twitterUsername?.ifBlank { null }?.let { ProfileLink("X @$it", "https://x.com/$it") }
         return listOfNotNull(site, mail, twitter) + socialAccounts.firstPage().map { it.toLink() }
@@ -98,11 +95,6 @@ internal class OwnerNode(
                 "twitterUsername isVerified email membersWithRole { totalCount } $REPOSITORIES $SHOWCASE"
     }
 }
-
-@Serializable
-internal class CountNode(
-    val totalCount: Int,
-)
 
 @Serializable
 internal class StatusNode(

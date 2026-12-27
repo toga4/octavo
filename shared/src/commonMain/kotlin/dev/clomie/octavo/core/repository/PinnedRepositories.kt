@@ -3,7 +3,7 @@ package dev.clomie.octavo.core.repository
 import dev.clomie.octavo.core.github.RepositoryRef
 import kotlinx.serialization.Serializable
 
-/** 一覧の上に固定した、よく見るリポジトリ。端末だけに保存し、GitHub の star は付けない */
+/** 一覧の上に固定した、よく見るリポジトリ。端末だけに保存し、GitHub の star とは分ける */
 @Serializable
 data class PinnedRepositories(
     val repositories: List<RepositoryRef> = emptyList(),

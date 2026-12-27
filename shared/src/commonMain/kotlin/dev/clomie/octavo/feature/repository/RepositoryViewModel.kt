@@ -31,14 +31,12 @@ class RepositoryViewModel(
         }
     }
 
-    /** 見出しは変わらないため、読めるまで読む */
-    fun refresh() {
-        if (state.value.head != null) return
+    /** 開いている Issue と PR の数が変わるため、画面に戻るたびに読み直す */
+    fun refresh() =
         tasks.load(isShown = false) {
             val head = api.head(ref)
             mutableState.update { it.copy(head = head) }
         }
-    }
 
     /** 一覧の上に固定するか、固定をやめる */
     fun togglePin() {

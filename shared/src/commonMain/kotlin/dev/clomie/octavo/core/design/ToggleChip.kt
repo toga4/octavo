@@ -18,6 +18,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.text.toShortCount
 
 /** 押すと一覧を絞り込み、もう一度押すと戻すボタン。選んでいる見た目は [MenuChip] と同じにする */
 @Composable
@@ -30,6 +31,7 @@ fun ToggleChip(
     glyph: Glyph,
     glyphTint: Color,
     modifier: Modifier = Modifier,
+    isGlyphFilled: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
     val shape =
@@ -45,11 +47,11 @@ fun ToggleChip(
                 .heightIn(min = 30.dp)
                 .padding(horizontal = 11.dp),
     ) {
-        GlyphIcon(glyph, null, size = 13.dp, tint = glyphTint, strokeWidth = 2.4f)
+        GlyphIcon(glyph, null, size = 13.dp, tint = glyphTint, strokeWidth = 2.4f, isFilled = isGlyphFilled)
         Text(
             buildAnnotatedString {
                 append(label)
-                if (count != null) withStyle(SpanStyle(color = colors.subtle)) { append(" $count") }
+                if (count != null) withStyle(SpanStyle(color = colors.subtle)) { append(" ${count.toShortCount()}") }
             },
             style = OctavoTheme.type.label,
             color = if (isOn) colors.text else colors.subtle,

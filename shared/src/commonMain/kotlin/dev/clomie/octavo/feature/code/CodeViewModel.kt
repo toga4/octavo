@@ -28,7 +28,6 @@ import kotlinx.coroutines.withContext
 class CodeViewModel(
     private val repository: RepositoryRef,
     private val api: CodeApi,
-    private val documentApi: DocumentApi,
     refApi: RefApi,
     /** 初めに見せる場所。null なら、既定のブランチの根 */
     target: CodePlace? = null,
@@ -47,9 +46,6 @@ class CodeViewModel(
 
     /** 次に読む場所 */
     private var place = target ?: CodePlace(repository)
-
-    /** README まで読み終えたコミット */
-    private var loaded: String? = null
 
     /** 名前で探すための、見ているコミットのすべてのファイル */
     private var files: SharedRead<FileList>? = null
@@ -78,7 +74,7 @@ class CodeViewModel(
             mutableState.update { it.copy(isEmpty = true) }
             return
         }
-        if (found.commit == loaded) return
+        if (found.commit == state.value.commit) return
         val path = found.place.path
         val target = path.ifEmpty { null }
         val above = if (found.entries == null || path.isEmpty()) foldersAbove(path) else foldersAbove(path) + path
@@ -99,9 +95,6 @@ class CodeViewModel(
             )
         }
         state.value.search?.let { search(it.word) }
-        val readme = documentApi.readme(place, found.commit)
-        mutableState.update { it.copy(readme = readme) }
-        loaded = found.commit
     }
 
     private fun toggle(folder: String) {
@@ -124,7 +117,6 @@ class CodeViewModel(
     private fun select(ref: RefChoice) {
         if (ref.name == state.value.revision) return
         place = CodePlace(repository, ref.name)
-        loaded = null
         files = null
         mutableState.update {
             it.copy(
@@ -132,7 +124,6 @@ class CodeViewModel(
                 isTag = ref.isTag,
                 commit = null,
                 folders = emptyMap(),
-                readme = null,
                 search = it.search?.copy(hits = null),
                 folderError = null,
             )
@@ -219,7 +210,6 @@ data class CodeUiState(
     val open: Set<String> = emptySet(),
     /** 画面に入るまで送って見せる場所 */
     val target: String? = null,
-    val readme: Document? = null,
     val refs: Choices<RefChoice> = Choices(),
     /** 名前で探していなければ null */
     val search: FileSearch? = null,

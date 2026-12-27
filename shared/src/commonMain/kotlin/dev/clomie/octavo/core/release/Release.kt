@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.path
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
@@ -155,5 +156,3 @@ private fun ReleaseRef.sources(): List<ReleaseFile> =
             )
         ReleaseFile("Source code ($extension)", bytes = null, downloadCount = null, file)
     }
-
-internal fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest

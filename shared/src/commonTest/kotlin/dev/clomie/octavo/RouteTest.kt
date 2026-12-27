@@ -60,12 +60,13 @@ class RouteTest {
             Route.Settings,
             Route.Licenses,
             Route.Repository(run.repository),
-            Route.Repository(run.repository, RepositoryTab.Releases),
-            Route.Repository(run.repository, RepositoryTab.Issues),
+            Route.Repository(run.repository, tab = RepositoryTab.Releases),
+            Route.Repository(run.repository, tab = RepositoryTab.Issues),
+            Route.Repository(run.repository, tab = RepositoryTab.Code),
             Route.Repository(run.repository, target = CodePlace(run.repository, "main", "src")),
             Route.Repository(
                 run.repository,
-                RepositoryTab.Actions,
+                tab = RepositoryTab.Actions,
                 runs = RunQuery("ci.yaml", RunState.Failed, "main", RunEvent.Push, "hana-k"),
             ),
             Route.Release(ReleaseRef(run.repository, "v0.1.202")),
@@ -122,11 +123,12 @@ class RouteTest {
 
     /**
      * 前の版が保存した PR の場所には、タブが無い。前の版だけにあった画面は、今の画面のタブで見せる。
-     * リポジトリの場所には、実行の一覧を絞る条件が無い。
+     * リポジトリの場所には、実行の一覧を絞る条件が無い。コードのタブで開いたフォルダーには、タブを書いていない。
      */
     @Test
     fun readsPlacesOfFormerVersions() {
         val ref = """{"owner":"toga4","repo":"octavo","number":42}"""
+        val repository = """{"owner":"toga4","name":"octavo"}"""
         val stored =
             mapOf(
                 """"Pull","ref":$ref""" to Route.Pull(pull),
@@ -135,8 +137,14 @@ class RouteTest {
                     Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
                 """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
                 """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
-                """"Repository","ref":{"owner":"toga4","name":"octavo"},"tab":"Actions"""" to
-                    Route.Repository(run.repository, RepositoryTab.Actions),
+                """"Repository","ref":$repository,"tab":"Actions"""" to
+                    Route.Repository(run.repository, tab = RepositoryTab.Actions),
+                """"Repository","ref":$repository,"target":{"repository":$repository,"path":"src"}""" to
+                    Route.Repository(
+                        run.repository,
+                        CodePlace(run.repository, path = "src"),
+                        RepositoryTab.Code,
+                    ),
             )
 
         for ((text, expected) in stored) {

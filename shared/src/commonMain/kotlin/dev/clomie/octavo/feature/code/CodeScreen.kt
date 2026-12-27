@@ -56,32 +56,22 @@ fun CodeRoute(
     onOpenSubmodule: (CodePlace) -> Unit,
     /** 見ている版の、ファイルかフォルダーの履歴を開く */
     onOpenHistory: (path: String, revision: String?) -> Unit,
-    onCopy: (String) -> Unit,
-    markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    val actions =
-        remember(viewModel, onCopy, markdownRenderers) {
-            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
-        }
     CodeScreen(
         state,
         viewModel::perform,
-        onRefresh = {
-            actions.retry()
-            viewModel.refresh(byUser = true)
-        },
+        onRefresh = { viewModel.refresh(byUser = true) },
         onOpenFile = { onOpenFile(it, state.revision, state.commit) },
         onOpenSubmodule,
         onOpenHistory = { onOpenHistory(it, state.revision) },
-        actions,
         modifier,
     )
 }
 
-/** リポジトリのファイルの木。木の下に README を続ける */
+/** リポジトリのファイルの木 */
 @Composable
 fun CodeScreen(
     state: CodeUiState,
@@ -90,7 +80,6 @@ fun CodeScreen(
     onOpenFile: (path: String) -> Unit,
     onOpenSubmodule: (CodePlace) -> Unit,
     onOpenHistory: (path: String) -> Unit,
-    actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
     val rows = remember(state.folders, state.open) { codeRows(state.folders, state.open) }
@@ -109,17 +98,6 @@ fun CodeScreen(
                     if (state.isEmpty) item(key = "empty") { Notice("コミットがまだ無い") }
                     items(rows, key = { "entry:${it.entry.path}" }, contentType = { "row" }) { row ->
                         EntryRow(row, onPerform, onOpenFile, onOpenSubmodule, onOpenHistory)
-                    }
-                    state.readme?.let { readme ->
-                        item(key = "readme", contentType = "readme") {
-                            ReadmeSection(
-                                readme,
-                                readme.path,
-                                onOpen = { onOpenFile(readme.path) },
-                                actions,
-                                Modifier.padding(top = 8.dp),
-                            )
-                        }
                     }
                 }
             }

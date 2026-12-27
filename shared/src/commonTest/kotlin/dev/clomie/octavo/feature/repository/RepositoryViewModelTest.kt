@@ -11,6 +11,7 @@ import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -19,7 +20,6 @@ class RepositoryViewModelTest : ViewModelTest() {
     private var response =
         """{"data": {"repository": {"name": "octavo",
         "owner": {"__typename": "Organization", "login": "nagi", "avatarUrl": null}}}}"""
-    private var requests = 0
 
     /** リンクの綴りは、GitHub に登録された綴りと違うことがある。違う綴りで固定すると、一覧の行と合わない */
     @Test
@@ -43,24 +43,39 @@ class RepositoryViewModelTest : ViewModelTest() {
             assertFalse(viewModel.state.value.isPinned)
         }
 
+    /** 開いている数は、Issue や PR を閉じて戻ると変わる。読み直せなくても、読めた見出しを残す */
     @Test
-    fun readsHeadUntilItSucceeds() =
+    fun readsCountsAgain() =
         runTest {
             val works = response
             response = """{"errors": [{"message": "Could not resolve to a Repository"}]}"""
             val viewModel = viewModel()
-            viewModel.refresh()
-            advanceUntilIdle()
-            assertEquals("Could not resolve to a Repository", viewModel.state.value.progress.error)
 
-            response = works
-            repeat(2) {
+            suspend fun refresh() {
                 viewModel.refresh()
                 advanceUntilIdle()
             }
+            refresh()
+            assertEquals("Could not resolve to a Repository", viewModel.state.value.progress.error)
 
-            assertEquals(RepositoryRef("nagi", "octavo"), viewModel.state.value.ref)
-            assertEquals(2, requests)
+            suspend fun counts(issues: Int): Pair<Int, Int>? {
+                val counts = """"issues": {"totalCount": $issues}, "pullRequests": {"totalCount": 2}"""
+                response = works.replace(""""name": "octavo"""", """"name": "octavo", $counts""")
+                refresh()
+                return viewModel.state.value.head
+                    ?.let { it.issues to it.pulls }
+            }
+            assertEquals(4 to 2, counts(issues = 4))
+            assertEquals(3 to 2, counts(issues = 3))
+            assertNull(viewModel.state.value.progress.error)
+
+            response = """{"errors": [{"message": "Something went wrong"}]}"""
+            refresh()
+            assertEquals(
+                3,
+                viewModel.state.value.head
+                    ?.issues,
+            )
         }
 
     /** 権限の無いリポジトリと、アーカイブしたリポジトリでは、ワークフローを動かせない */
@@ -86,10 +101,7 @@ class RepositoryViewModelTest : ViewModelTest() {
         RepositoryViewModel(
             RepositoryRef("Nagi", "Octavo"),
             RepositoryApi(
-                fakeGitHub {
-                    requests++
-                    response
-                },
+                fakeGitHub { response },
             ),
             pinned,
         )

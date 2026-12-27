@@ -1,0 +1,215 @@
+package dev.clomie.octavo.feature.overview
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.code.ReadmeSection
+import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.Fact
+import dev.clomie.octavo.core.design.FactText
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.ToggleChip
+import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.ReleaseRef
+import dev.clomie.octavo.core.listing.Notice
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.text.toShortCount
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+@Composable
+fun OverviewRoute(
+    viewModel: OverviewViewModel,
+    /** 見ている版のファイルを、その版が指すコミットで開く */
+    onOpenFile: (CodePlace, commit: String) -> Unit,
+    onOpenHistory: (CodePlace) -> Unit,
+    onOpenRelease: (ReleaseRef) -> Unit,
+    onCopy: (String) -> Unit,
+    markdownRenderers: MarkdownRenderers,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
+    val actions =
+        remember(viewModel, onCopy, markdownRenderers) {
+            MarkdownActions(onCopy, onReload = { viewModel.refresh(byUser = false) }, markdownRenderers)
+        }
+    OverviewScreen(
+        state,
+        onRefresh = {
+            actions.retry()
+            viewModel.refresh(byUser = true)
+        },
+        viewModel::setStarred,
+        onOpenFile,
+        onOpenHistory,
+        onOpenRelease,
+        actions,
+        modifier,
+    )
+}
+
+/** リポジトリの紹介・最近の動き・README。無いものの行は出さない */
+@Composable
+fun OverviewScreen(
+    state: OverviewUiState,
+    onRefresh: () -> Unit,
+    onStar: (Boolean) -> Unit,
+    onOpenFile: (CodePlace, commit: String) -> Unit,
+    onOpenHistory: (CodePlace) -> Unit,
+    onOpenRelease: (ReleaseRef) -> Unit,
+    actions: MarkdownActions,
+    modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
+) = Column(modifier.fillMaxSize()) {
+    state.error?.let { ErrorRow(it, onRefresh) }
+    RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            val overview = state.overview ?: return@LazyColumn
+            val latest = overview.latest
+            item(key = "introduction") { Introduction(overview, onStar, actions) }
+            if (latest == null) {
+                item(key = "empty") { Notice("コミットがまだ無い") }
+                return@LazyColumn
+            }
+            val openFile = { path: String -> onOpenFile(latest.root.at(path), latest.sha) }
+            item(key = "facts") {
+                OverviewFacts(
+                    overview.languages,
+                    latest,
+                    state.details,
+                    now,
+                    onOpenHistory = { onOpenHistory(latest.root) },
+                    onOpenRelease,
+                    openFile,
+                )
+            }
+            state.readme?.let { readme ->
+                item(key = "readme") {
+                    ReadmeSection(
+                        readme,
+                        readme.path,
+                        onOpen = { openFile(readme.path) },
+                        actions,
+                        Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 説明・種類・トピック・注目している人の数 */
+@Composable
+private fun Introduction(
+    overview: Overview,
+    onStar: (Boolean) -> Unit,
+    actions: MarkdownActions,
+) {
+    val about = overview.about
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 6.dp),
+    ) {
+        if (about.description.isNotEmpty()) MarkdownView(about.description, actions)
+        if (about.hasFacts) AboutFacts(about)
+        if (about.topics.isNotEmpty()) Topics(about.topics)
+        AttentionLine(overview.attention, onStar)
+    }
+}
+
+private val About.hasFacts: Boolean
+    get() = site != null || traits.isPrivate || traits.isArchived || traits.isFork
+
+@Composable
+private fun AboutFacts(about: About) {
+    val uriHandler = LocalUriHandler.current
+    val open = { url: String -> Modifier.clickable(role = Role.Button) { uriHandler.openUri(url) } }
+    val traits = about.traits
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (traits.isPrivate) Fact(Glyph.Lock) { FactText("非公開") }
+        if (traits.isArchived) Fact(Glyph.Package) { FactText("保管したリポジトリ") }
+        if (traits.isFork) {
+            val source = traits.source
+            Fact(Glyph.Fork, if (source == null) Modifier else open("https://github.com/$source")) {
+                FactText(if (source == null) "fork" else "$source から fork")
+            }
+        }
+        about.site?.let { Fact(Glyph.Link, open(it.url)) { FactText(it.text) } }
+    }
+}
+
+@Composable
+private fun Topics(topics: List<String>) =
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        for (topic in topics) {
+            Text(
+                topic,
+                style = OctavoTheme.type.meta,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .background(OctavoTheme.colors.raised, CircleShape)
+                        .padding(horizontal = 9.dp, vertical = 2.dp),
+            )
+        }
+    }
+
+/** star は、押すと付け外しできる */
+@Composable
+private fun AttentionLine(
+    attention: Attention,
+    onStar: (Boolean) -> Unit,
+) = Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    val colors = OctavoTheme.colors
+    val (stars, forks) = attention.popularity
+    ToggleChip(
+        "Star",
+        stars,
+        attention.isStarred,
+        onToggle = { onStar(!attention.isStarred) },
+        Glyph.Star,
+        if (attention.isStarred) colors.warning else colors.subtle,
+        isGlyphFilled = attention.isStarred,
+    )
+    CountFact(Glyph.Fork, "fork", forks)
+    CountFact(Glyph.Eye, "watch", attention.watchers)
+}
+
+@Composable
+private fun CountFact(
+    glyph: Glyph,
+    name: String,
+    count: Int,
+) = Fact(glyph, Modifier.semantics(mergeDescendants = true) { contentDescription = "$name $count" }) {
+    FactText(count.toShortCount())
+}

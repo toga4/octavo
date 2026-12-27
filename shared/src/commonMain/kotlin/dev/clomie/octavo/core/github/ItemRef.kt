@@ -11,6 +11,9 @@ data class RepositoryRef(
     override fun toString() = "$owner/$name"
 }
 
+/** REST API で、リポジトリの中の [rest] を指すパス */
+internal fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest
+
 /** PR か Issue の場所 */
 sealed interface ItemRef {
     val owner: String

@@ -120,6 +120,10 @@ private val GitHubLink.InPull.routes: List<Route>
 private val GitHubLink.InRepository.routes: List<Route>
     get() =
         when (this) {
+            is GitHubLink.Repository -> {
+                listOf(Route.Repository(repository))
+            }
+
             is GitHubLink.RepositoryCommit -> {
                 listOf(Route.RepositoryCommit(repository, sha))
             }
@@ -136,7 +140,7 @@ private val GitHubLink.InRepository.routes: List<Route>
             }
 
             is GitHubLink.Listing -> {
-                listOf(Route.Repository(repository, kind.tab))
+                listOf(Route.Repository(repository, tab = kind.tab))
             }
 
             is GitHubLink.File -> {
@@ -156,7 +160,7 @@ private val GitHubLink.InRepository.routes: List<Route>
             }
 
             is GitHubLink.Runs -> {
-                listOf(Route.Repository(repository, RepositoryTab.Actions, runs = query))
+                listOf(Route.Repository(repository, tab = RepositoryTab.Actions, runs = query))
             }
 
             is GitHubLink.Run -> {
@@ -171,7 +175,7 @@ private val GitHubLink.InRepository.routes: List<Route>
 private val GitHubLink.Folder.route: Route
     get() {
         val isRoot = place == CodePlace(place.repository)
-        return Route.Repository(place.repository, RepositoryTab.Code, place.takeUnless { isRoot })
+        return Route.Repository(place.repository, place.takeUnless { isRoot }, RepositoryTab.Code)
     }
 
 private val GitHubLink.Listing.Kind.tab

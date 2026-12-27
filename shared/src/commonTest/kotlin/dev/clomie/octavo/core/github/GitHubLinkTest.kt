@@ -317,14 +317,22 @@ class GitHubLinkTest {
         assertEquals(GitHubLink.File(file, LineRange(10), isBlame = true), GitHubLink.of(blame), blame)
     }
 
+    @Test
+    fun findsRepository() =
+        listOf(
+            "https://github.com/toga4/octavo.app",
+            "https://github.com/toga4/octavo.app/#readme",
+            "https://github.com/toga4/octavo.app.git",
+        ).forEach { link ->
+            assertEquals(GitHubLink.Repository(RepositoryRef("toga4", "octavo.app")), GitHubLink.of(link), link)
+        }
+
     /** `HEAD` は、既定のブランチを指す */
     @Test
     fun findsFolder() {
         val octavo = RepositoryRef("toga4", "octavo.app")
         mapOf(
-            "https://github.com/toga4/octavo.app" to CodePlace(octavo),
-            "https://github.com/toga4/octavo.app/#readme" to CodePlace(octavo),
-            "https://github.com/toga4/octavo.app.git" to CodePlace(octavo),
+            "https://github.com/toga4/octavo.app/tree/HEAD" to CodePlace(octavo),
             "https://github.com/toga4/octavo.app/tree/main" to CodePlace(octavo, "main"),
             "https://github.com/toga4/octavo.app/tree/feature/x/src/" to CodePlace(octavo, "feature", "x/src"),
             "https://github.com/toga4/octavo.app/tree/HEAD/src" to CodePlace(octavo, path = "src"),

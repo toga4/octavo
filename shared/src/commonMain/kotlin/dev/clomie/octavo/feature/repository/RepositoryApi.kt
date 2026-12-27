@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.repository
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
@@ -15,6 +16,9 @@ data class RepositoryHead(
     val owner: Actor,
     /** 利用者が push でき、ワークフローも動かせる */
     val canWrite: Boolean,
+    /** 開いている Issue と PR の数 */
+    val issues: Int = 0,
+    val pulls: Int = 0,
 )
 
 class RepositoryApi(
@@ -36,6 +40,7 @@ class RepositoryApi(
             query(${'$'}owner: String!, ${'$'}repo: String!) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 name owner { ${ActorNode.FIELDS} } viewerPermission isArchived
+                issues(states: OPEN) { totalCount } pullRequests(states: OPEN) { totalCount }
               }
             }
         """
@@ -53,6 +58,8 @@ private class HeadNode(
     private val owner: ActorNode,
     private val viewerPermission: String? = null,
     private val isArchived: Boolean = false,
+    private val issues: CountNode? = null,
+    private val pullRequests: CountNode? = null,
 ) {
     fun toHead(): RepositoryHead {
         val owner = owner.toActor()
@@ -60,6 +67,8 @@ private class HeadNode(
             RepositoryRef(owner.name, name),
             owner,
             canWrite = !isArchived && viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE"),
+            issues = issues?.totalCount ?: 0,
+            pulls = pullRequests?.totalCount ?: 0,
         )
     }
 }

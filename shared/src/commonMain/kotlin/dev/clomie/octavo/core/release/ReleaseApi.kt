@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.path
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.setReaction
 import kotlinx.serialization.Serializable

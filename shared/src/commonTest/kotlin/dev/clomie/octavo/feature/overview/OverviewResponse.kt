@@ -1,0 +1,49 @@
+package dev.clomie.octavo.feature.overview
+
+import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.nodes
+
+/** 概要のうち、すぐに読めるもの。[commit] が null なら、空のリポジトリにする */
+internal fun overviewResponse(
+    commit: String? = "c0ffee",
+    stars: Int = 12,
+    isStarred: Boolean = false,
+): String {
+    val branch =
+        commit?.let {
+            """{"name": "main", "target": {"id": "C_$it", "oid": "$it", "messageHeadline": "概要のタブを足す",
+              "committedDate": "2026-12-26T06:00:00Z", "author": {"name": "Hana", "avatarUrl": null,
+              "user": {"__typename": "User", "login": "hana-k", "avatarUrl": null}}}}"""
+        }
+    return """{"data": {"repository": {"id": "R_1", "descriptionHTML": "<div>静かに使える道具</div>",
+      "homepageUrl": "octavo.example.com/", "isPrivate": false, "isFork": true, "isArchived": false,
+      "parent": {"nameWithOwner": "nagi/octavo"},
+      "repositoryTopics": ${nodes("""{"topic": {"name": "kotlin"}}""", """{"topic": {"name": "android"}}""")},
+      "stargazerCount": $stars, "forkCount": 3, "viewerHasStarred": $isStarred, "watchers": {"totalCount": 2},
+      "languages": {"totalSize": 3000000000, "edges": [
+        {"size": 2400000000, "node": {"name": "Kotlin", "color": "#A97BFF"}},
+        {"size": 600000000, "node": {"name": "Shell", "color": null}}]},
+      "defaultBranchRef": $branch}}}"""
+}
+
+/** 後から読むもの */
+internal fun overviewDetailsResponse(
+    commit: String = "c0ffee",
+    release: String? = "v0.1.202",
+): String {
+    val latest = release?.let { """{"tagName": "$it", "publishedAt": "2026-12-26T03:00:00Z"}""" }
+    return """{"data": {
+      "repository": {"releases": {"totalCount": 97}, "latestRelease": $latest},
+      "commit": {"id": "C_$commit",
+        "statusCheckRollup": {"contexts": ${nodes(job("lint"))}}},
+      "counted": {"history": {"totalCount": 560}}}}"""
+}
+
+internal const val CONTRIBUTORS_RESPONSE =
+    """[{"login": "hana-k", "avatar_url": "https://a/h?v=4", "type": "User"},
+      {"login": "dependabot[bot]", "avatar_url": "https://a/d?v=4", "type": "Bot"}]"""
+
+internal const val LICENSE_RESPONSE =
+    """{"path": "LICENSE", "license": {"name": "MIT License", "spdx_id": "MIT"}}"""
+
+internal const val README_RESPONSE = """<div data-path="README.md"><p>自分用のアプリ</p></div>"""

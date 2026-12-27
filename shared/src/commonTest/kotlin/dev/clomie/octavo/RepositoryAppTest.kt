@@ -7,6 +7,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,6 +39,11 @@ import dev.clomie.octavo.feature.issue.statusResponse
 import dev.clomie.octavo.feature.issues.issueStatusesResponse
 import dev.clomie.octavo.feature.issues.issuesResponse
 import dev.clomie.octavo.feature.issues.newIssueResponse
+import dev.clomie.octavo.feature.overview.CONTRIBUTORS_RESPONSE
+import dev.clomie.octavo.feature.overview.LICENSE_RESPONSE
+import dev.clomie.octavo.feature.overview.README_RESPONSE
+import dev.clomie.octavo.feature.overview.overviewDetailsResponse
+import dev.clomie.octavo.feature.overview.overviewResponse
 import dev.clomie.octavo.feature.repositories.repositoriesResponse
 import dev.clomie.octavo.feature.repositories.repositoryNode
 import dev.clomie.octavo.feature.repositories.statusNode
@@ -122,20 +128,65 @@ abstract class RepositoryAppTest {
             waitForOne(hasContentDescription("上に固定している"))
         }
 
-    /** リポジトリのリンクから木を開き、フォルダーの中のファイルを開いて、行の URL をコピーする */
+    /** リポジトリのリンクから概要を開き、GitHub の star を付けて、最新の Release とコミットの履歴へ移る */
+    @Test
+    fun opensPagesFromOverview() =
+        runComposeUiTest {
+            var isStarred = false
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    if ("addStar" in body) isStarred = true
+                    respond(answerOverview(request.url.encodedPath, body, isStarred))
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo")
+            waitForOne(hasText("Star 12"))
+
+            onNodeWithText("Star 12").performClick()
+            waitForOne(hasText("Star 13") and isOn())
+            waitForOne(hasText("v0.1.202"))
+            onNodeWithText("v0.1.202").performClick()
+            waitForOne(hasText("ファイル"))
+            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("概要のタブを足す"))
+            onNodeWithText("概要のタブを足す").performClick()
+            waitForOne(hasText("木を開けるようにする"))
+            onNodeWithContentDescription("戻る").performClick()
+
+            waitForOne(hasText("Star 13"))
+            onNodeWithContentDescription("共有").performClick()
+            assertEquals(listOf("https://github.com/toga4/octavo"), platform.shared.map { it.url })
+        }
+
+    private fun answerOverview(
+        path: String,
+        body: String,
+        isStarred: Boolean,
+    ): String =
+        when {
+            path.endsWith("/readme") -> README_RESPONSE
+            path.endsWith("/contributors") -> CONTRIBUTORS_RESPONSE
+            path.endsWith("/license") -> LICENSE_RESPONSE
+            path.endsWith("/assets") -> ASSETS
+            "addStar" in body -> """{"data": {"addStar": {"clientMutationId": null}}}"""
+            "stargazerCount" in body -> overviewResponse(stars = if (isStarred) 13 else 12, isStarred = isStarred)
+            "counted:" in body -> overviewDetailsResponse()
+            "descriptionHTML" in body -> releaseResponse()
+            "history(" in body -> historyResponse(historyNode("abc1234", "木を開けるようにする"))
+            else -> REPOSITORY
+        }
+
+    /** コードのタブで木を開き、フォルダーの中のファイルを開いて、行の URL をコピーする */
     @Test
     fun opensFileInTree() =
         runComposeUiTest {
             val platform =
                 FakePlatform(token = "token-1") { request ->
-                    val path = request.url.encodedPath
                     val body = request.body.toByteArray().decodeToString()
                     respond(
                         when {
-                            path.endsWith("/readme") -> {
-                                """<div data-path="README.md"><p>自分用のアプリ</p></div>"""
-                            }
-
                             "on Blob" in body -> {
                                 code("""{"byteSize": 9, "isTruncated": false, "text": "a()\nb()"}""")
                             }
@@ -158,7 +209,9 @@ abstract class RepositoryAppTest {
             showApp(container)
             container.openLink("https://github.com/toga4/octavo")
 
-            waitForOne(hasText("自分用のアプリ"))
+            waitForOne(hasText("コード"))
+            onNodeWithText("コード").performClick()
+            waitForOne(hasText("src"))
             onNodeWithText("src").performClick()
             waitForOne(hasText("App.kt"))
             onNodeWithText("App.kt").performClick()
@@ -254,7 +307,7 @@ abstract class RepositoryAppTest {
                 }
             val container = AppContainer(platform)
             showApp(container)
-            container.openLink("https://github.com/toga4/octavo")
+            container.openLink("https://github.com/toga4/octavo/tree/HEAD")
             waitForOne(hasText("src"))
             onNodeWithText("src").performClick()
             waitForOne(hasContentDescription("src の履歴"))
@@ -570,7 +623,7 @@ abstract class RepositoryAppTest {
                 }""",
             )}}}"""
         const val REPOSITORY =
-            """{"data": {"repository": {"name": "octavo",
+            """{"data": {"repository": {"id": "R_1", "name": "octavo",
               "owner": {"__typename": "User", "login": "toga4", "avatarUrl": null},
               "viewerPermission": "ADMIN"}}}"""
         const val FOLDER =

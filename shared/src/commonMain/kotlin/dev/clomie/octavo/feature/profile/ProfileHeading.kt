@@ -18,9 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.Fact
+import dev.clomie.octavo.core.design.FactText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -112,24 +113,6 @@ private fun LinkFact(link: ProfileLink) {
     val glyph = if (link.isMail) Glyph.Mail else Glyph.Link
     Fact(glyph, Modifier.clickable(role = Role.Button) { uriHandler.openUri(link.url) }) { FactText(link.text) }
 }
-
-@Composable
-private fun Fact(
-    glyph: Glyph,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) = Row(
-    horizontalArrangement = Arrangement.spacedBy(6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = modifier.heightIn(min = 30.dp),
-) {
-    GlyphIcon(glyph, null, size = 14.dp, tint = OctavoTheme.colors.subtle)
-    content()
-}
-
-@Composable
-private fun FactText(text: String) =
-    Text(text, style = OctavoTheme.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** つながる人の数。押すと、その人の一覧を開く */
 @Composable

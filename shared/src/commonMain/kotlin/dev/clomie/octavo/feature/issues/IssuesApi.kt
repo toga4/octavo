@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.issues
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.Found
 import dev.clomie.octavo.core.github.FoundPage
 import dev.clomie.octavo.core.github.GitHubClient
@@ -137,9 +138,4 @@ private class SubIssuesNode(
 @Serializable
 private class PullNode(
     val number: Int,
-)
-
-@Serializable
-private class CountNode(
-    val totalCount: Int,
 )
