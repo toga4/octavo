@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -173,6 +175,19 @@ fun <T> SegmentedChoice(
 
 /** 横いっぱいに並べるときに、文字の数に足して、短い言葉の左右にも余白を残す */
 private const val SEGMENT_MARGIN = 9f
+
+/** 数が変わる選択肢を、横に送れる 1 行に並べ、1 つを選ぶ */
+@Composable
+fun <T> ChoicePills(
+    choices: List<T>,
+    label: (T) -> String,
+    isSelected: (T) -> Boolean,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(7.dp),
+    modifier = modifier.horizontalScroll(rememberScrollState()).selectableGroup(),
+) { choices.forEach { ChoicePill(label(it), isSelected(it), onSelect = { onSelect(it) }) } }
 
 /** 数が変わる選択肢の 1 つ。離して並べ、`selectableGroup` でまとめて使う */
 @Composable

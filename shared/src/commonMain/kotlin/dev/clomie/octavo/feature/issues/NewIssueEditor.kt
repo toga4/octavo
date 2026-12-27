@@ -1,53 +1,41 @@
 package dev.clomie.octavo.feature.issues
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.ChoicePill
-import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.ChoicePills
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.editor.EditorHeader
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickMenu
-import dev.clomie.octavo.core.post.TitleField
-import dev.clomie.octavo.core.post.WritingPanel
+import dev.clomie.octavo.core.post.NewItemActions
+import dev.clomie.octavo.core.post.NewItemEditor
+import dev.clomie.octavo.core.post.NewItemText
 import dev.clomie.octavo.core.repository.RepositoryLabel
 
-/** 新しい Issue の題名と本文を書く。閉じても、書きかけは端末に残る */
+/** 新しい Issue の雛形を選び、題名と本文を書く */
 @Composable
 internal fun NewIssueEditor(
     state: NewIssueUiState,
@@ -56,55 +44,35 @@ internal fun NewIssueEditor(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val title = rememberTextFieldState(state.draft.title)
-    val body = rememberTextFieldState(state.body)
-    val focus = remember { FocusRequester() }
-    val currentOnPerform by rememberUpdatedState(onPerform)
-    LaunchedEffect(state.replaceCount) {
-        title.replaceWith(state.draft.title)
-        body.replaceWith(state.body)
-    }
-    LaunchedEffect(title, body) {
-        currentOnPerform(NewIssueAction.Open)
-        snapshotFlow { NewIssueAction.Write("${title.text}", "${body.text}") }.collect { currentOnPerform(it) }
-    }
-    Column(modifier) {
-        state.progress.error?.let { error ->
-            // 作れなかったときは、送るボタンをもう一度押す
-            ErrorRow(error, onRetry = ({ onPerform(NewIssueAction.Open) }).takeIf { state.templates == null })
-        }
-        WritingPanel(
-            draft = body,
-            header = { Header(state, size, onPerform, onClose) },
-            size = size,
-            onBack = onClose,
-            people = state.people,
+    val templates = state.templates.orEmpty()
+    NewItemEditor(
+        NewItemText(state.draft.title, state.body, state.replaceCount),
+        size,
+        NewItemActions(
+            onOpen = { onPerform(NewIssueAction.Open) },
+            onWrite = { title, body -> onPerform(NewIssueAction.Write(title, body)) },
             onFindPeople = { onPerform(NewIssueAction.FindPeople(it)) },
-            button = {
-                PillButton(
-                    onClick = { onPerform(NewIssueAction.Create("${title.text}", "${body.text}")) },
-                    enabled = state.canCreate && title.text.isNotBlank(),
-                    minHeight = 34.dp,
-                ) { GlyphIcon(Glyph.Send, "Create issue", size = 17.dp, strokeWidth = 2.2f) }
-            },
-            label = "Description",
-            focus = focus,
-        ) {
-            val templates = state.templates.orEmpty()
-            if (templates.size > 1) {
-                Templates(templates, state.template, onSelect = { onPerform(NewIssueAction.PickTemplate(it)) })
-            }
-            TitleField(title, Modifier.focusRequester(focus))
+            onCreate = { title, body -> onPerform(NewIssueAction.Create(title, body)) },
+            onClose = onClose,
+        ),
+        createLabel = "Create issue",
+        state.canCreate,
+        state.people,
+        state.progress.error,
+        onRetry = ({ onPerform(NewIssueAction.Open) }).takeIf { state.templates == null },
+        header = { Header(state, size, onPerform, onClose) },
+        modifier,
+    ) {
+        // 選ぶと、本文を雛形に入れ替える
+        if (templates.size > 1) {
+            ChoicePills(
+                templates,
+                label = { it.name.ifEmpty { "Blank issue" } },
+                isSelected = { it.name == state.template.name },
+                onSelect = { onPerform(NewIssueAction.PickTemplate(it)) },
+                Modifier.padding(end = 10.dp, bottom = 8.dp),
+            )
         }
-    }
-}
-
-/** 文が変わるときだけ入れ替える。長い雛形は、初めから読めるようにする */
-private fun TextFieldState.replaceWith(text: String) {
-    if (this.text.contentEquals(text)) return
-    edit {
-        replace(0, length, text)
-        placeCursorBeforeCharAt(0)
     }
 }
 
@@ -173,31 +141,6 @@ private fun RepositoryButton(
             menuWidth,
             onClose = { isOpen = false },
         ) { RepositoryLabel(it.repository, Modifier.weight(1f)) }
-    }
-}
-
-/** 雛形の一覧。選ぶと、本文を雛形に入れ替える */
-@Composable
-private fun Templates(
-    templates: List<IssueTemplate>,
-    selected: IssueTemplate,
-    onSelect: (IssueTemplate) -> Unit,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        modifier =
-            Modifier
-                .horizontalScroll(rememberScrollState())
-                .padding(end = 10.dp, bottom = 8.dp)
-                .selectableGroup(),
-    ) {
-        templates.forEach { template ->
-            ChoicePill(
-                template.name.ifEmpty { "Blank issue" },
-                isSelected = template.name == selected.name,
-                onSelect = { onSelect(template) },
-            )
-        }
     }
 }
 
