@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** パッケージの依存の向きと、画面に付けるテストを確かめる。決まりは CLAUDE.md の「構成」と「画面の書き方」にある */
@@ -73,6 +74,35 @@ class ArchitectureTest {
                 .toList()
 
         assertEquals(emptyList(), outside)
+    }
+
+    /** 画面ごとに組み立てると、場所の文字の大きさと間がずれる。`TopBar`・`NamedBar`・`TitleBar` を使う */
+    @Test
+    fun placesBackButtonInOneBar() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "TopBar.kt" }
+                .filter { OwnTopBar.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnTopBar.containsMatchIn("""GlyphButton(Glyph.Back, "Back", onBack)"""))
+    }
+
+    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickLine` を使う */
+    @Test
+    fun choosesPeopleAndLabelsInOneLine() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PickLine.kt" }
+                .filter { OwnPickLine.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnPickLine.containsMatchIn("GlyphButton(Glyph.Add, label, onClick = { isOpen = true })"))
+        assertFalse(OwnPickLine.containsMatchIn("""GlyphButton(Glyph.Add, "New issue", onWrite)"""))
     }
 
     /** 画面ごとに書くと、文字・止まった印・回る丸に分かれる。`Spinner`・`LoadingRow`・`LoadingBox` を使う */
@@ -349,6 +379,10 @@ class ArchitectureTest {
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
 
+        val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
+
+        // 新しい Issue を書くボタンと、文字を大きくするボタンは、選ぶ行ではない
+        val OwnPickLine = Regex("""Glyph\.Add,(?!\s*"(?:New issue|Larger)")""")
         val OwnLoading = Regex(""""Loading"|CircularProgressIndicator""")
 
         /** 「No …」で始まる文を、アイコンを付けずに出す部品 */

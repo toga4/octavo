@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.ListBar
+import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -81,7 +82,7 @@ fun InboxScreen(
         if (selected.isEmpty()) {
             ListBar(insets.padding(start = ScreenEdge, end = 4.dp)) {
                 Logo(20.dp)
-                InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
+                InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) })
                 GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
             }
         } else {
@@ -137,13 +138,12 @@ private fun LazyListScope.endOf(state: InboxUiState) {
 }
 
 @Composable
-private fun InboxFilters(
+private fun ListBarScope.InboxFilters(
     state: InboxUiState,
     onChange: (InboxFilter) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val filter = state.filter
-    FilterBar(modifier) {
+    FilterBar {
         MenuFilter(
             filter.isUnreadOnly,
             default = false,

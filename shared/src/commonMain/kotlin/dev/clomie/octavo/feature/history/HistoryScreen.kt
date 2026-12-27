@@ -1,8 +1,6 @@
 package dev.clomie.octavo.feature.history
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -13,7 +11,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -33,6 +30,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.ListHeading
@@ -135,29 +133,19 @@ private fun HistoryHeader(
 ) {
     val place = state.place
     Column {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-            ) {
-                RepositoryName(place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
-                place.revision?.let { name ->
-                    RefPicker(
-                        Revision(name, state.isTag),
-                        state.isDefault,
-                        state.refs,
-                        onFind = { onPerform(HistoryAction.FindRefs(it)) },
-                        onSelect = { onPerform(HistoryAction.SelectRef(it)) },
-                        Modifier.weight(1f, fill = false),
-                    )
-                }
+        val title = "History: ${place.path.ifEmpty { "${place.repository}" }}"
+        TopBar(onBack, buttons = { ShareButton(SharedLink(place.historyUrl, title), onShare) }) {
+            RepositoryName(place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
+            place.revision?.let { name ->
+                RefPicker(
+                    Revision(name, state.isTag),
+                    state.isDefault,
+                    state.refs,
+                    onFind = { onPerform(HistoryAction.FindRefs(it)) },
+                    onSelect = { onPerform(HistoryAction.SelectRef(it)) },
+                    Modifier.weight(1f, fill = false),
+                )
             }
-            ShareButton(
-                SharedLink(place.historyUrl, "History: ${place.path.ifEmpty { "${place.repository}" }}"),
-                onShare,
-            )
         }
         if (place.path.isNotEmpty()) {
             PathText(

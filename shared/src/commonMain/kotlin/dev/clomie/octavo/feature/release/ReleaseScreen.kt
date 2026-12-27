@@ -1,8 +1,6 @@
 package dev.clomie.octavo.feature.release
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -12,7 +10,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -22,7 +19,6 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
@@ -30,6 +26,7 @@ import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -98,11 +95,12 @@ fun ReleaseScreen(
 ) {
     val release = state.release
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-            Box(Modifier.weight(1f)) { RepositoryName(state.ref.repository, onOpenRepository) }
-            ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
-        }
+        TopBar(
+            onBack,
+            buttons = {
+                ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
+            },
+        ) { RepositoryName(state.ref.repository, onOpenRepository) }
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (release != null) {

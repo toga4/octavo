@@ -20,9 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.lineText
 import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.design.ErrorRow
@@ -32,10 +32,12 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.PlaceText
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -135,6 +137,15 @@ fun FileScreen(
 }
 
 @Composable
+private fun RevisionLabel(
+    revision: Revision,
+    modifier: Modifier = Modifier,
+) = Row(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
+    GlyphIcon(revision.glyph, null, size = 12.dp, tint = OctavoTheme.colors.subtle)
+    PlaceText(revision.label)
+}
+
+@Composable
 private fun FileHeader(
     state: FileUiState,
     onPerform: (FileAction) -> Unit,
@@ -143,38 +154,24 @@ private fun FileHeader(
     onOpenHistory: () -> Unit,
     onShare: (SharedLink) -> Unit,
 ) {
-    val colors = OctavoTheme.colors
     Column {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f),
-            ) {
-                RepositoryName(state.place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
-                state.revision?.let { revision ->
-                    GlyphIcon(revision.glyph, null, size = 12.dp, tint = colors.subtle)
-                    Text(
-                        revision.label,
-                        style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
-                        color = colors.subtle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+        TopBar(
+            onBack,
+            buttons = {
+                if (state.hasViews) ViewButton(state, onPerform)
+                if (state.view != FileView.Preview && state.file?.code != null) {
+                    BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }
+                    LineDisplayButton(
+                        state.display.fileDisplay,
+                        onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
                     )
                 }
-            }
-            if (state.hasViews) ViewButton(state, onPerform)
-            if (state.view != FileView.Preview && state.file?.code != null) {
-                BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }
-                LineDisplayButton(
-                    state.display.fileDisplay,
-                    onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
-                )
-            }
-            GlyphButton(Glyph.History, "History", onOpenHistory, glyphSize = 17.dp)
-            ShareButton(SharedLink(state.webUrl, state.place.name), onShare)
+                GlyphButton(Glyph.History, "History", onOpenHistory, glyphSize = 17.dp)
+                ShareButton(SharedLink(state.webUrl, state.place.name), onShare)
+            },
+        ) {
+            RepositoryName(state.place.repository, onOpenRepository, Modifier.weight(1f, fill = false))
+            state.revision?.let { RevisionLabel(it, Modifier.weight(1f, fill = false)) }
         }
         PathText(
             state.place.path,

@@ -20,12 +20,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </helmet>
 <div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
 
-<header style="display: flex; align-items: center; padding: 2px 4px 0 0; flex-shrink: 0">
-<a href="Home.dc.html" aria-label="Back" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 5l-7 7 7 7"></path></svg></a>
-<span style="flex: 1; font-size: 12.5px; color: var(--sub)">toga4/octavo #77</span>
-<a href="WriteEditPull.dc.html" aria-label="Edit title and description" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 19.4h4L19 8.4l-4-4L4 15.4zM13 6.4l4 4"></path></svg></a>
-<button aria-label="Share" style="width: 40px; height: 40px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M17.500 3.200a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM6.500 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM17.500 15.800a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8.700 10.800L15.300 7M8.700 13.200L15.300 17"></path></svg></button>
-</header>
+<dc-import name="TopBar" back="Home.dc.html" place="toga4/octavo #77" buttons="{{topButtons}}" hint-size="100%,40px"></dc-import>
 <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px">
 <h1 style="margin: 0; font-size: 17px; line-height: 1.4; font-weight: 600">検索の結果を、開いたファイルごとにまとめる</h1>
 <div style="position: relative; display: flex; align-items: center; gap: 8px; padding: 5px 0 6px; font-size: 12.5px">
@@ -105,7 +100,7 @@ class Component extends DCLogic {
     const says = [['toga4', '3 hours ago', '付けます。件数によって見た目が変わらない方が、目で追いやすいです。'], ['ren-m', '1 day ago', '1 件だけのファイルにも、見出しを付けますか?']].map(([name, time, text], i) => ({ ...AV[name], name, time, text, mine: name === 'toga4', ...this.reactions(i) }));
     const acts = [happened('link', 'ren-m', '2d', { what: 'linked a pull request that will close this', items: [{ t: '検索の結果に見出しを付ける', no: 81, icon: 'M6 8.250v7.500M6 8.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM6 20.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM18 20.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500zM18 15.750V9a3 3 0 0 0-3-3h-3.500M13.500 3.500L11 6l2.500 2.500', c: 'var(--adt)' }] }), happened('edit', 'hana-k', '2d', { what: 'changed the title', from: '検索の見出し', to: '検索の結果を、開いたファイルごとにまとめる' }), happened('person', 'hana-k', '3d', { what: 'assigned', people: [{ ...AV.toga4, name: 'toga4' }] }), happened('tag', 'hana-k', '3d', { what: 'labeled', tags: [{ name: '検索', ...labelColor('1D76DB', light) }, { name: '使いやすさ', ...labelColor('FBCA04', light) }] })];
     const finding = st.finding ?? this.props.finding === 'yes', stop = () => this.setState({ finding: false });
-    return { themeClass: light ? 'lt' : 'dk', finding, stop, origin: now === 'Duplicate' ? { t: found[st.origin ?? 0][0], no: found[st.origin ?? 0][1], icon: ICON[found[st.origin ?? 0][2]], c: tint(found[st.origin ?? 0][2]) } : null,
+    return { topButtons: [{ glyph: 'Edit', says: 'Edit title and description', href: 'WriteEditPull.dc.html' }, 'Share'], themeClass: light ? 'lt' : 'dk', finding, stop, origin: now === 'Duplicate' ? { t: found[st.origin ?? 0][0], no: found[st.origin ?? 0][1], icon: ICON[found[st.origin ?? 0][2]], c: tint(found[st.origin ?? 0][2]) } : null,
       found: found.map(([t, no, s], n) => ({ t, no, icon: ICON[s], c: tint(s), go: () => this.setState({ status: 'Duplicate', origin: n, finding: false }) })), sta, menu, toggle: () => this.setState({ menu: !menu }), by: AV['hana-k'], me: AV.toga4,
       tags: [['検索', '1D76DB'], ['使いやすさ', 'FBCA04']].map(([name, c]) => ({ name, ...labelColor(c, light) })),
       subs: st.subs, chev: st.subs ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', fold: () => this.setState({ subs: !st.subs }),

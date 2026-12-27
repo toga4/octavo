@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 今の値を見せ、メニューを開くボタン</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+
+<button aria-label="{{says}}" onClick="{{press}}" style="max-width: 100%; min-height: 30px; padding: 0 10px; box-sizing: border-box; border: 1px solid {{edge}}; border-radius: 15px; display: flex; align-items: center; gap: 4px; background: {{fill}}; color: {{ink}}; font: 600 12.5px/1.45 Roboto, 'Noto Sans JP', sans-serif; white-space: nowrap">
+<sc-if value="{{icon}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{icon}}"></path></svg></sc-if>
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">{{label}}</span>
+<svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"main"},"$preview":{"width":120,"height":40}}'>
+// アプリの core/design/MenuChip.kt と同じ部品。値は、読み込む画面が渡す。
+// label: 今の値。says: 何を選ぶか。glyph: アイコンの名前。chosen: 既定の値から変えた。press: 押したときの動き
+const GLYPHS = { Branch: 'M7 8.5v7M7 8.5A2.25 2.25 0 1 0 7 4a2.25 2.25 0 0 0 0 4.5zM7 20a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 7 20zM17 8.5A2.25 2.25 0 1 0 17 4a2.25 2.25 0 0 0 0 4.5zM17 8.5c0 3.5-3 4-5 4.3-2 .3-5 .7-5 2.7', Tag: 'M4.4 4.9h8l8.5 8.5-7.5 7.5L4.9 12.4zM8.4 8.9h.01' };
+class Component extends DCLogic {
+  renderVals() {
+    const { label = 'main', says, glyph, chosen, press } = this.props;
+    return { label, says, press, icon: GLYPHS[glyph], fill: chosen ? 'var(--rs)' : 'transparent', edge: chosen ? 'var(--rs)' : 'var(--ln)', ink: chosen ? 'var(--tx)' : 'var(--sub)' };
+  }
+}
+</script>
+</body>
+</html>

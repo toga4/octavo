@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.listing.ChoiceLabel
@@ -22,15 +23,14 @@ import dev.clomie.octavo.core.pick.PersonLabel
 
 /** 絞り込みの条件を選ぶボタンを、横に並べる */
 @Composable
-internal fun RunFilterBar(
+internal fun ListBarScope.RunFilterBar(
     state: RunsUiState,
     onPerform: (RunsAction) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val filter = state.filter
 
     fun change(next: RunFilter) = onPerform(RunsAction.Filter(next))
-    FilterBar(modifier) {
+    FilterBar {
         PickFilter(
             filter.workflow,
             state.workflows,
