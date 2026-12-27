@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** [MoreMenu] の 1 行 */
@@ -36,12 +38,21 @@ typealias MorePanel = @Composable (isOpen: Boolean, onClose: () -> Unit) -> Unit
 fun MoreMenu(
     items: List<MoreItem>,
     modifier: Modifier = Modifier,
+    glyphSize: Dp = 18.dp,
+    tint: Color = LocalContentColor.current,
 ) {
     if (items.isEmpty()) return
     var isOpen by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<String?>(null) }
     Box(modifier) {
-        GlyphButton(Glyph.More, "More", onClick = { isOpen = true }, strokeWidth = 3f)
+        GlyphButton(
+            Glyph.More,
+            "More",
+            onClick = { isOpen = true },
+            glyphSize = glyphSize,
+            tint = tint,
+            strokeWidth = 3f,
+        )
         ChoiceMenu(
             isOpen,
             items.mapIndexed { index, item ->

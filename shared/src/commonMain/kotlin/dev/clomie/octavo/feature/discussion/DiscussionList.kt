@@ -17,9 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
+import dev.clomie.octavo.core.design.MoreItem
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
@@ -49,7 +51,7 @@ internal fun DiscussionList(
     now: Instant,
 ) = LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
     val discussion = state.discussion ?: return@LazyColumn
-    item(key = DISCUSSION) { Heading(discussion, onPerform, actions, plainActions, now) }
+    item(key = DISCUSSION) { Heading(discussion, state, onPerform, actions, plainActions, now) }
     stickyHeader(key = "comments") {
         Column {
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -58,7 +60,9 @@ internal fun DiscussionList(
             }
         }
     }
-    items(state.rows, key = { it.comment.id }) { Comment(it, onPerform, onReply, actions, now) }
+    items(state.rows, key = { it.comment.id }) {
+        Comment(it, state.progress.isChanging, onPerform, onReply, actions, now)
+    }
     val comments = state.comments.list
     if (comments != null) {
         moreRow(comments, onReadMore = { onPerform(DiscussionAction.ReadMore) })
@@ -71,28 +75,46 @@ internal fun DiscussionList(
 @Composable
 private fun Heading(
     discussion: Discussion,
+    state: DiscussionUiState,
     onPerform: (DiscussionAction) -> Unit,
     actions: MarkdownActions,
     plainActions: MarkdownActions,
     now: Instant,
 ) {
     val body = discussion.body
-    Column(Modifier.padding(horizontal = ScreenEdge).padding(bottom = 9.dp)) {
-        Text(discussion.title, style = OctavoTheme.type.title)
-        DiscussionFacts(discussion, now)
+    val isChanging = state.progress.isChanging
+    val inset = Modifier.padding(horizontal = ScreenEdge)
+    Column(Modifier.padding(bottom = 9.dp)) {
+        Text(discussion.title, inset, style = OctavoTheme.type.title)
+        Column(inset) { StatusLine(discussion, isChanging, now, onPerform) }
+        DiscussionFacts(discussion, state.choices, onPerform)
         MarkdownView(
             body.body,
             actions,
-            Modifier.padding(top = 10.dp, bottom = 14.dp),
+            inset.padding(top = 10.dp, bottom = 14.dp),
             onToggleTask =
                 if (body.editableBody == null) null else ({ onPerform(DiscussionAction.ToggleTask(body, it)) }),
         )
-        discussion.poll?.let { PollView(it, Modifier.padding(bottom = 12.dp)) }
+        discussion.poll?.let { poll ->
+            PollView(
+                poll,
+                isChanging,
+                onVote = { onPerform(DiscussionAction.VoteInPoll(it)) },
+                inset.padding(bottom = 12.dp),
+            )
+        }
         ReactionRow(
             body.reactions,
             onSet = { kind, isOn -> onPerform(DiscussionAction.SetReaction(body.id, kind, isOn)) },
+            inset,
+            leading = {
+                UpvoteChip(
+                    discussion.upvotes,
+                    onChange = { onPerform(DiscussionAction.SetUpvoted(discussion.id, it)) },
+                )
+            },
         )
-        discussion.answer?.post?.let { AnswerView(it, plainActions, now, Modifier.padding(top = 9.dp)) }
+        discussion.answer?.post?.let { AnswerView(it, plainActions, now, inset.padding(top = 9.dp)) }
     }
 }
 
@@ -107,6 +129,7 @@ private fun CommentCount(count: Int) =
 @Composable
 private fun Comment(
     row: CommentRow,
+    isChanging: Boolean,
     onPerform: (DiscussionAction) -> Unit,
     onReply: (String) -> Unit,
     actions: MarkdownActions,
@@ -127,6 +150,13 @@ private fun Comment(
                 onEdit = { onPerform(DiscussionAction.Edit(SourceAction.Open(it))) },
                 actions,
                 now,
+                more = moreItems(row.comment, isChanging, onPerform),
+                leading = {
+                    UpvoteChip(
+                        row.comment.upvotes,
+                        onChange = { onPerform(DiscussionAction.SetUpvoted(row.comment.id, it)) },
+                    )
+                },
             ) {
                 if (row.isLast) PostButton("Reply", Glyph.Reply, onClick = { onReply(row.threadId) })
             }
@@ -134,6 +164,30 @@ private fun Comment(
     }
     if (row.isLast) HorizontalDivider(color = OctavoTheme.colors.line)
 }
+
+/** コメントのメニューに並べる操作 */
+private fun moreItems(
+    comment: DiscussionComment,
+    isChanging: Boolean,
+    onPerform: (DiscussionAction) -> Unit,
+): List<MoreItem> =
+    listOfNotNull(
+        MoreItem(if (comment.isAnswer) "Unmark as answer" else "Mark as answer", Glyph.Check) {
+            onPerform(DiscussionAction.SetAnswer(comment, isOn = !comment.isAnswer))
+        }.takeIf { comment.canSetAnswer },
+        MoreItem("Delete comment", Glyph.Trash, isDangerous = true) { isOpen, onClose ->
+            ConfirmMenu(
+                isOpen,
+                "The comment will be gone for good.",
+                "Delete comment",
+                Glyph.Trash,
+                onClose,
+                onConfirm = { onPerform(DiscussionAction.DeleteComment(comment.id)) },
+                isDangerous = true,
+                enabled = !isChanging,
+            )
+        }.takeIf { comment.canDelete },
+    )
 
 /** 返事だけが残っているコメント */
 @Composable

@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.ArrangedList
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -37,7 +38,7 @@ class DiscussionScreens {
             state(
                 answered.copy(
                     title = "行番号は、初めから見せるほうがよい？",
-                    category = DiscussionCategory("Polls", "🗳️", isAnswerable = false),
+                    category = polls,
                     answer = null,
                     poll =
                         Poll(
@@ -60,6 +61,40 @@ class DiscussionScreens {
     /** 返事を書いている */
     @Test
     fun replying() = render("discussion-reply", state(answered.copy(answer = null))) { tap("Reply") }
+
+    /** 自分が立てたものなので、閉じる・答えに選ぶ・消すことができる */
+    @Test
+    fun closing() = render("discussion-menu", state(own)) { tap("Answered") }
+
+    @Test
+    fun choosingAnswer() = render("discussion-more", state(own.copy(answer = null))) { press(x = 390f, y = 465f) }
+
+    @Test
+    fun choosingCategory() = render("discussion-category", state(own)) { tap("Choose category") }
+
+    /** 選んだだけでは送らず、ボタンを押せるようにする */
+    @Test
+    fun voting() =
+        render(
+            "discussion-voting",
+            state(
+                own.copy(
+                    title = "行番号は、初めから見せるほうがよい？",
+                    category = polls,
+                    answer = null,
+                    poll =
+                        Poll(
+                            "行番号の初めの見せ方",
+                            listOf(
+                                PollOption("on", "見せる", 13, isMine = false),
+                                PollOption("off", "隠す", 5, isMine = false),
+                            ),
+                            canVote = true,
+                        ),
+                ),
+                emptyList(),
+            ),
+        ) { tap("見せる") }
 
     /** 本文の下に見せる答えは、コメントの一覧にある元の文と同じなので、数に入れない */
     @Test
@@ -94,9 +129,13 @@ class DiscussionScreens {
         discussion.ref,
         discussion,
         ArrangedList(ActivityOrder.OldestFirst, PagedList(comments, nextPage = null)),
+        choices = DiscussionChoices(categories = Choices(listOf(ideas, polls, questions), isSearching = false)),
     )
 
     private val now = Instant.parse("2026-01-10T00:00:00Z")
+    private val ideas = DiscussionCategory("ideas", "Ideas", "💡", isAnswerable = false)
+    private val polls = DiscussionCategory("polls", "Polls", "🗳️", isAnswerable = false)
+    private val questions = DiscussionCategory("qa", "Q&A", "🙏", isAnswerable = true)
 
     private val best = post("best", "ren-m", 20.hours, "<p>桁の数に合わせて幅を決めると、ずれません。</p>", hearts = 3)
 
@@ -107,8 +146,20 @@ class DiscussionScreens {
                 post("first", "nagi-s", 2.days, "<p>どの画面で起きますか？</p>"),
                 replies =
                     listOf(
-                        DiscussionComment("own", post("own", "hana-k", 1.days, "<p>差分の画面です。</p>", isMine = true)),
-                        DiscussionComment("best", best, isAnswer = true),
+                        DiscussionComment(
+                            "own",
+                            post("own", "hana-k", 1.days, "<p>差分の画面です。</p>", isMine = true),
+                            canSetAnswer = true,
+                            canDelete = true,
+                            upvotes = Upvotes(1, isMine = false, canVote = true),
+                        ),
+                        DiscussionComment(
+                            "best",
+                            best,
+                            isAnswer = true,
+                            canSetAnswer = true,
+                            upvotes = Upvotes(6, isMine = true, canVote = true),
+                        ),
                     ),
             ),
             DiscussionComment(
@@ -133,10 +184,21 @@ class DiscussionScreens {
                     isMine = true,
                     hearts = 2,
                 ),
-            category = DiscussionCategory("Q&A", "🙏", isAnswerable = true),
+            category = questions,
             labels = listOf(Label("look", "見た目", LabelColor.parse("a2eeef"))),
             answer = DiscussionComment("best", best, isAnswer = true),
+            upvotes = Upvotes(4, isMine = false, canVote = true),
             commentCount = 2,
+        )
+    private val own =
+        answered.copy(
+            permissions =
+                DiscussionPermissions(
+                    canSetCategory = true,
+                    canSetLabels = true,
+                    canClose = true,
+                    canDelete = true,
+                ),
         )
 
     private fun post(

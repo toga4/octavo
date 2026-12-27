@@ -88,9 +88,11 @@ class DiscussionApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 discussion(number: ${'$'}number) {
                   id title bodyHTML createdAt closed stateReason viewerCanUpdate viewerDidAuthor
+                  viewerCanLabel viewerCanClose viewerCanReopen viewerCanDelete
+                  upvoteCount viewerHasUpvoted viewerCanUpvote
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
-                  category { name emojiHTML isAnswerable }
+                  category { ${CategoryNode.FIELDS} }
                   ${LabelNode.FIELDS}
                   answer { ${CommentNode.FIELDS} }
                   poll {
@@ -173,6 +175,13 @@ private class DiscussionNode(
     private val stateReason: String? = null,
     private val viewerCanUpdate: Boolean,
     private val viewerDidAuthor: Boolean,
+    private val viewerCanLabel: Boolean,
+    private val viewerCanClose: Boolean,
+    private val viewerCanReopen: Boolean,
+    private val viewerCanDelete: Boolean,
+    private val upvoteCount: Int,
+    private val viewerHasUpvoted: Boolean,
+    private val viewerCanUpvote: Boolean,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
     private val author: ActorNode? = null,
@@ -203,23 +212,18 @@ private class DiscussionNode(
         labels = LabelNode.toLabels(labels),
         answer = answer?.toComment(replies = emptyList()),
         poll = poll?.toPoll(),
+        upvotes = Upvotes(upvoteCount, viewerHasUpvoted, viewerCanUpvote),
+        permissions =
+            DiscussionPermissions(
+                canSetCategory = viewerCanUpdate,
+                canSetLabels = viewerCanLabel,
+                canClose = viewerCanClose,
+                canReopen = viewerCanReopen,
+                canDelete = viewerCanDelete,
+            ),
         commentCount = comments.totalCount,
         error = error,
     )
-}
-
-@Serializable
-private class CategoryNode(
-    private val name: String,
-    private val emojiHTML: String,
-    private val isAnswerable: Boolean,
-) {
-    /** GitHub は、絵文字を `<div>` で囲んで返す */
-    fun toCategory() = DiscussionCategory(name, emojiHTML.replace(Tag, "").trim(), isAnswerable)
-
-    private companion object {
-        val Tag = Regex("<[^>]*>")
-    }
 }
 
 @Serializable
@@ -252,6 +256,12 @@ private class CommentNode(
     /** GitHub が畳んで見せるコメント */
     private val isMinimized: Boolean,
     private val isAnswer: Boolean,
+    private val viewerCanMarkAsAnswer: Boolean,
+    private val viewerCanUnmarkAsAnswer: Boolean,
+    private val viewerCanDelete: Boolean,
+    private val upvoteCount: Int,
+    private val viewerHasUpvoted: Boolean,
+    private val viewerCanUpvote: Boolean,
     private val viewerCanUpdate: Boolean,
     private val viewerDidAuthor: Boolean,
     private val viewerCanReact: Boolean,
@@ -263,7 +273,15 @@ private class CommentNode(
     fun toComment(replies: List<DiscussionComment>): DiscussionComment? {
         val isGone = deletedAt != null || isMinimized
         if (isGone && replies.isEmpty()) return null
-        return DiscussionComment(id, if (isGone) null else toPost(), isAnswer, replies)
+        return DiscussionComment(
+            id,
+            if (isGone) null else toPost(),
+            isAnswer,
+            canSetAnswer = if (isAnswer) viewerCanUnmarkAsAnswer else viewerCanMarkAsAnswer,
+            canDelete = viewerCanDelete,
+            Upvotes(upvoteCount, viewerHasUpvoted, viewerCanUpvote),
+            replies,
+        )
     }
 
     private fun toPost() =
@@ -279,6 +297,8 @@ private class CommentNode(
     companion object {
         const val FIELDS =
             "id author { ${ActorNode.FIELDS} } createdAt bodyHTML deletedAt isMinimized isAnswer " +
+                "viewerCanMarkAsAnswer viewerCanUnmarkAsAnswer viewerCanDelete " +
+                "upvoteCount viewerHasUpvoted viewerCanUpvote " +
                 "viewerCanUpdate viewerDidAuthor ${ReactionGroupNode.FIELDS}"
     }
 }

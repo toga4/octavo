@@ -12,9 +12,7 @@ internal fun DiscussionEntry(
     navigator: Navigator,
 ) = DiscussionRoute(
     viewModel =
-        viewModel {
-            DiscussionViewModel(route.ref, container.discussionApi, container.peopleApi, container.displaySettings)
-        },
+        viewModel { DiscussionViewModel(route.ref, container.discussionApis, container.displaySettings) },
     onBack = navigator::back,
     onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository)) },
     onShare = container.platform::share,
