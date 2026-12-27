@@ -103,7 +103,7 @@ internal fun CodeSelectionArea(
         LocalTextSelectionColors provides
             TextSelectionColors(colors.accent, colors.accent.copy(alpha = SELECTION_ALPHA)),
     ) {
-        SelectionContainer(selection, modifier, content)
+        SelectionContainer(selection, modifier.searchesSelection(selection), content)
     }
 }
 

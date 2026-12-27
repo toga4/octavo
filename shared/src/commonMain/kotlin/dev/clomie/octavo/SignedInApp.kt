@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -9,13 +10,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import dev.clomie.octavo.core.code.LocalCodeSearch
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.ReleaseRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.licenses.LicensesRoute
 import dev.clomie.octavo.feature.licenses.LicensesViewModel
 import dev.clomie.octavo.feature.repository.RepositoryTab
+import dev.clomie.octavo.feature.search.SearchKind
+import dev.clomie.octavo.feature.search.toCodePhrase
 import dev.clomie.octavo.feature.settings.SettingsRoute
 import dev.clomie.octavo.feature.settings.SettingsViewModel
 
@@ -36,20 +41,44 @@ internal fun SignedInApp(container: AppContainer) {
                 rememberViewModelStoreNavEntryDecorator(),
             ),
     ) { key ->
-        when (val route = key as Route) {
-            Route.Home -> HomeEntry(container, navigator)
-            is Route.Pull -> PullEntry(route, container, navigator)
-            is Route.Former -> PullEntry(route.current, container, navigator)
-            is Route.InPull -> InPullEntry(route, container, navigator)
-            is Route.Issue -> IssueEntry(route, container, navigator)
-            is Route.InRepository -> InRepositoryEntry(route, container, navigator)
-            is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
-            is Route.People -> PeopleEntry(route, container, navigator)
-            is Route.Search -> SearchEntry(route, container, navigator)
-            Route.Settings -> SettingsEntry(container, navigator)
-            Route.Licenses -> LicensesRoute(viewModel { LicensesViewModel() }, navigator::back)
-        }
+        val route = key as Route
+        SearchesSelectedCode(route.repository, navigator) { RouteEntry(route, container, navigator) }
     }
+}
+
+@Composable
+private fun RouteEntry(
+    route: Route,
+    container: AppContainer,
+    navigator: Navigator,
+) = when (route) {
+    Route.Home -> HomeEntry(container, navigator)
+    is Route.Pull -> PullEntry(route, container, navigator)
+    is Route.Former -> PullEntry(route.current, container, navigator)
+    is Route.InPull -> InPullEntry(route, container, navigator)
+    is Route.Issue -> IssueEntry(route, container, navigator)
+    is Route.InRepository -> InRepositoryEntry(route, container, navigator)
+    is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
+    is Route.People -> PeopleEntry(route, container, navigator)
+    is Route.Search -> SearchEntry(route, container, navigator)
+    Route.Settings -> SettingsEntry(container, navigator)
+    Route.Licenses -> LicensesRoute(viewModel { LicensesViewModel() }, navigator::back)
+}
+
+/** [content] で選んだコードを、[repository] の中から探せるようにする */
+@Composable
+private fun SearchesSelectedCode(
+    repository: RepositoryRef?,
+    navigator: Navigator,
+    content: @Composable () -> Unit,
+) {
+    val onSearch =
+        remember(repository, navigator) {
+            repository?.let {
+                { code: String -> navigator.open(Route.Search(it, SearchKind.Code, code.toCodePhrase())) }
+            }
+        }
+    CompositionLocalProvider(LocalCodeSearch provides onSearch, content)
 }
 
 @Composable

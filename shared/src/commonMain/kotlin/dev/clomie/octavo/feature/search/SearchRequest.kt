@@ -1,9 +1,11 @@
 package dev.clomie.octavo.feature.search
 
+import dev.clomie.octavo.core.github.QuotedWords
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.toSearchGroup
 import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.listing.ItemKind
+import dev.clomie.octavo.core.text.takeWhole
 
 /** 探すものの種類 */
 enum class SearchKind(
@@ -47,7 +49,7 @@ data class SearchRequest(
  * `path:src/a.kt` のような条件と、`a.b`・`List<Item>` のような名前に使うものは残す。引用符の中は、そのまま探せる。
  */
 internal fun String.toCodeWords(): String {
-    val quoted = Quoted.findAll(this).map { it.range }.toList()
+    val quoted = QuotedWords.findAll(this).map { it.range }.toList()
     return mapIndexed { index, char ->
         if (char.isCode() || quoted.any { index in it }) char else ' '
     }.joinToString("")
@@ -55,5 +57,19 @@ internal fun String.toCodeWords(): String {
 
 private fun Char.isCode() = isLetterOrDigit() || this in "_-.:/<>@"
 
-/** 引用符で囲んだ文字。中の `\"` は、探す文字である */
-private val Quoted = Regex(""""(?:\\"|[^"])*"""")
+/**
+ * 選んだコードを、そのまま探す言葉にする。
+ *
+ * コードの検索は、行をまたいで探せないため、文字のある初めの行だけを使う。
+ * 名前だけなら言葉のまま、記号や空白を含むなら、書いたとおりに探せるように引用符で囲む。
+ */
+fun String.toCodePhrase(): String {
+    val line = lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return ""
+    if (line.all { it.isLetterOrDigit() || it == '_' }) return line
+    // 名前の途中で切っても、GitHub は、その文字を含む所を見つける
+    val shown = line.takeWhole(MAX_PHRASE).trimEnd()
+    return "\"${shown.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+}
+
+/** 引用のために足す `\` で倍の長さになっても、GitHub が受け付ける長さ。1000 文字の言葉は断る */
+private const val MAX_PHRASE = 200

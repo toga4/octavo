@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.summaries
 
+import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.core.repository.RepositorySummary
 
@@ -16,7 +17,7 @@ data class SummaryFilter(
     /** [owner] のリポジトリを探す、GitHub の検索の文 */
     internal fun toQuery(owner: String): String {
         // 1 人のリポジトリを並べるため、ほかの人のものを混ぜない
-        val own = words.replace(OtherOwner, " ").trim().replace(Spaces, " ")
+        val own = words.withoutPlaces().replace(Spaces, " ")
         val language = language?.let { "language:\"${it.name}\"" }
         return listOf("user:$owner", kind.qualifiers, language.orEmpty(), own, "sort:${order.key}")
             .filter { it.isNotEmpty() }
@@ -32,7 +33,6 @@ data class SummaryFilter(
     }
 
     private companion object {
-        val OtherOwner = Regex("""(?<!\S)-?(?:repo|org|user):\S+""")
         val Spaces = Regex("""\s+""")
     }
 }

@@ -31,6 +31,9 @@ import kotlinx.serialization.modules.subclassesOfSealed
 /** 画面の場所。アプリを閉じても開いていた画面に戻れるように、保存できる値だけを持つ */
 @Serializable
 sealed interface Route : NavKey {
+    /** この画面が見せているリポジトリ。無ければ null */
+    val repository: RepositoryRef? get() = null
+
     /** PR・Issue・リポジトリの一覧。前の版が端末に保存した画面の場所を読めるように、名前を変える前の名前で保存する */
     @Serializable
     @SerialName("dev.clomie.octavo.Route.Pulls")
@@ -42,6 +45,8 @@ sealed interface Route : NavKey {
         /** 初めに見せるタブ */
         val view: PullView = PullView(),
     ) : Route {
+        override val repository get() = ref.repository
+
         constructor(ref: PullRequestRef, place: DiffPlace) : this(ref, PullView(PullTab.Diff, place))
     }
 
@@ -49,6 +54,7 @@ sealed interface Route : NavKey {
     @Serializable
     sealed interface InPull : Route {
         val ref: PullRequestRef
+        override val repository get() = ref.repository
     }
 
     @Serializable
@@ -73,6 +79,7 @@ sealed interface Route : NavKey {
     @Serializable
     sealed interface Former : Route {
         val current: Pull
+        override val repository get() = current.repository
     }
 
     @Serializable
@@ -111,16 +118,20 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
-    ) : Route
+    ) : Route {
+        override val repository get() = ref.repository
+    }
 
     /** リポジトリの中の画面 */
     @Serializable
-    sealed interface InRepository : Route
+    sealed interface InRepository : Route {
+        override val repository: RepositoryRef
+    }
 
     /** リポジトリの 1 つのコミットの差分 */
     @Serializable
     data class RepositoryCommit(
-        val repository: RepositoryRef,
+        override val repository: RepositoryRef,
         val sha: String,
         /** 初めに見せる場所 */
         val target: DiffPosition? = null,
@@ -129,14 +140,14 @@ sealed interface Route : NavKey {
     /** リポジトリの 1 つのコミットの、CI の結果 */
     @Serializable
     data class CommitChecks(
-        val repository: RepositoryRef,
+        override val repository: RepositoryRef,
         val sha: String,
     ) : InRepository
 
     /** 2 つの版を比べた差分 */
     @Serializable
     data class Comparison(
-        val repository: RepositoryRef,
+        override val repository: RepositoryRef,
         /** 比べるコミット・ブランチ・タグの名前 */
         val before: String,
         val after: String,
@@ -170,7 +181,9 @@ sealed interface Route : NavKey {
         val runs: RunQuery = RunQuery(),
         /** Issues と PRs のタブの一覧を、初めに絞るラベル */
         val pressed: PressedLabel? = null,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = ref
+    }
 
     /** リポジトリの中の 1 つのファイル */
     @Serializable
@@ -188,18 +201,24 @@ sealed interface Route : NavKey {
         val name: String? = null,
         /** 初めに見せる、検索で見つけた所 */
         val hit: CodeHit? = null,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = place.repository
+    }
 
     /** ファイルかフォルダーを変えたコミットの一覧 */
     @Serializable
     data class History(
         val place: CodePlace,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = place.repository
+    }
 
     @Serializable
     data class Release(
         val ref: ReleaseRef,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = ref.repository
+    }
 
     /** GitHub Actions の 1 回の実行 */
     @Serializable
@@ -207,13 +226,17 @@ sealed interface Route : NavKey {
         val ref: RunRef,
         /** 初めに見せる回。null なら最後の回 */
         val attempt: Int? = null,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = ref.repository
+    }
 
     /** 実行の中の 1 つのジョブと、そのログ */
     @Serializable
     data class Job(
         val ref: JobRef,
-    ) : InRepository
+    ) : InRepository {
+        override val repository get() = ref.run.repository
+    }
 
     /** 利用者か organization のページ */
     @Serializable
@@ -235,11 +258,13 @@ sealed interface Route : NavKey {
     @Serializable
     data class Search(
         /** 検索を開いたリポジトリ。null なら GitHub の全体だけを探す */
-        val repository: RepositoryRef? = null,
+        override val repository: RepositoryRef? = null,
         /** 初めに見せる種類 */
         val kind: SearchKind = SearchKind.Pulls,
         /** 初めに探す言葉 */
         val words: String = "",
+        /** 下に重なっている検索の画面の数。同じ言葉で開き直したときに、下の画面で書き替えた言葉を引き継がないように見分ける */
+        val depth: Int = 0,
     ) : Route
 
     @Serializable
