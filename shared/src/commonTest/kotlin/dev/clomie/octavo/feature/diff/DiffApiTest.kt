@@ -25,6 +25,15 @@ import kotlin.test.assertNull
 class DiffApiTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
 
+    /** マージする先が変わったかは、両方を読んでから比べる */
+    @Test
+    fun comparesBase() {
+        val state = DiffUiState(DiffSubject.Pull(PullRequestRef("toga4", "octavo", 42)), base = "main")
+
+        assertEquals(listOf(true, false, false), listOf("release", "main", null).map(state::isAgainstOtherThan))
+        assertEquals(false, state.copy(base = null).isAgainstOtherThan("release"))
+    }
+
     @Test
     fun readsFiles() =
         runTest {
@@ -325,7 +334,7 @@ class DiffApiTest {
                         val hasNext = start + 100 < changeTypes.size
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+                                "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
                                 "changedFiles": ${changeTypes.size},
                                 "files": {
                                   "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},

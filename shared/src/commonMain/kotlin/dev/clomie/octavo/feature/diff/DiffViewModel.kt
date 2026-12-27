@@ -142,6 +142,7 @@ class DiffViewModel(
                         title = diff.title,
                         isMine = diff.isMine,
                         headCommit = diff.headCommit,
+                        base = diff.base,
                         commit = diff.commit,
                         comparison = diff.comparison,
                         files = next.initialFiles,

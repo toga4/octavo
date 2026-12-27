@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.AttributeEditor
+import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.item.ItemControlEditor
@@ -36,6 +37,7 @@ class PullChoiceApis(
     val attributes: AttributeApis,
     val relations: RelationApis,
     val controls: ItemControlApi,
+    val branches: BranchApi,
 )
 
 class PullViewModel(
@@ -56,6 +58,11 @@ class PullViewModel(
     private val reviewers =
         ReviewerEditor(ref, choices.reviewers, viewModelScope, changes) { found ->
             mutableState.update { it.copy(reviewerChoices = found) }
+        }
+
+    private val branches =
+        BranchEditor(ref, choices.branches, viewModelScope, tasks, changes) { found ->
+            mutableState.update { it.copy(baseChoices = found) }
         }
 
     private val issueFinder =
@@ -106,10 +113,10 @@ class PullViewModel(
             is PullAction.Review -> reviewers.perform(pull, action)
             is PullAction.Attribute -> attributes.perform(pull.id, action.action)
             is PullAction.Control -> controls.perform(pull.id, action.action)
-            PullAction.Revert -> revert(pull)
-            PullAction.RevertOpened -> mutableState.update { it.copy(revert = null) }
+            is RevertAction -> revert(pull, action)
             is PullAction.FindIssues -> issueFinder.find(action.word)
             is PullAction.SetClosingIssue -> setClosingIssue(pull, action.issue, action.isOn)
+            is BranchAction -> branches.perform(pull, action)
             is MergeAction -> merges.perform(pull, action)
         }
     }
@@ -137,11 +144,21 @@ class PullViewModel(
         isOn: Boolean,
     ) = changes.perform({ it.copy(reactions = it.reactions.set(kind, isOn)) }) { api.setReaction(pull, kind, isOn) }
 
-    private fun revert(pull: Pull) =
-        tasks.change {
-            val revert = api.revert(pull)
-            mutableState.update { it.copy(revert = revert) }
+    private fun revert(
+        pull: Pull,
+        action: RevertAction,
+    ) = when (action) {
+        RevertAction.Create -> {
+            tasks.change {
+                val revert = api.revert(pull)
+                mutableState.update { it.copy(revert = revert) }
+            }
         }
+
+        RevertAction.Opened -> {
+            mutableState.update { it.copy(revert = null) }
+        }
+    }
 
     private fun setClosingIssue(
         pull: Pull,
@@ -166,6 +183,7 @@ data class PullUiState(
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),
     val attributeChoices: AttributeChoices = AttributeChoices(),
+    val baseChoices: Choices<RefChoice> = Choices(),
     /** マージすると閉じる Issue の候補 */
     val issueChoices: Choices<RelatedIssue> = Choices(),
     /** 変更を取り消すために作った PR。その画面を開くまで残す */

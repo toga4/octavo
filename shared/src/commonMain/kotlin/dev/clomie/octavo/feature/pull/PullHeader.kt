@@ -138,7 +138,7 @@ private fun Heading(
             onChange = { onPerform(PullAction.ChangeState(it)) },
         )
     }
-    BranchLine(pull, onCopy)
+    BranchLine(pull, state, onCopy, onPerform)
 }
 
 @Composable

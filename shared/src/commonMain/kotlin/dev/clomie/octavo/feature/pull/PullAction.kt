@@ -50,12 +50,6 @@ sealed interface PullAction {
         val action: ItemControlAction,
     ) : PullAction
 
-    /** マージした変更を取り消す PR を作る。できると [PullUiState.revert] が決まる */
-    data object Revert : PullAction
-
-    /** [PullUiState.revert] の画面を開いた */
-    data object RevertOpened : PullAction
-
     /** 題名か番号が [word] に合う、マージすると閉じる Issue の候補を探す */
     data class FindIssues(
         val word: String,
@@ -66,6 +60,15 @@ sealed interface PullAction {
         val issue: RelatedIssue,
         val isOn: Boolean,
     ) : PullAction
+}
+
+/** マージした変更の取り消し */
+sealed interface RevertAction : PullAction {
+    /** 変更を取り消す PR を作る。できると [PullUiState.revert] が決まる */
+    data object Create : RevertAction
+
+    /** [PullUiState.revert] の画面を開いた */
+    data object Opened : RevertAction
 }
 
 /** マージのボタンと、その吹き出しでの操作 */

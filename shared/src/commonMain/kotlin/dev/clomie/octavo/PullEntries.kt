@@ -85,6 +85,7 @@ private fun DiffTabContent(
     commitsViewModel = viewModel { CommitsViewModel(pull, container.pullHistoryApi) },
     talkViewModel = talkViewModel(pull, container),
     viewModelOf = { subject -> diffViewModel(subject, target = null, container) },
+    base = tab.base,
     frame = tab.frame,
     panels = panels,
     place = tab.place,

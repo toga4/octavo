@@ -35,6 +35,9 @@ internal sealed interface ReasonPlace {
     /** 概要の上のほうにある、レビュアーの行 */
     data object Reviewers : ReasonPlace
 
+    /** 場所を移らずに、base の新しい変更を取り込む */
+    data object Update : ReasonPlace
+
     /** アプリに対応する画面が無い、GitHub のページ */
     data class Page(
         val url: String,
@@ -91,7 +94,7 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
 
         MergeBlocker.Behind -> {
-            Reason(Glyph.Commit, "Out of date with ${pull.base}", page)
+            pull.behindReason(page)
         }
 
         is MergeBlocker.FrozenBase -> {
@@ -105,6 +108,15 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         MergeBlocker.Unexplained -> {
             Reason(Glyph.Forbidden, "Merging is blocked", page)
         }
+    }
+}
+
+private fun Pull.behindReason(page: ReasonPlace): Reason {
+    val text = "Out of date with $base"
+    return if (headBranch.canUpdate) {
+        Reason(Glyph.Commit, text, ReasonPlace.Update, detail = "Update branch")
+    } else {
+        Reason(Glyph.Commit, text, page)
     }
 }
 
@@ -140,6 +152,7 @@ internal fun BoxScope.MergeReasons(
                         ReasonPlace.Checks -> onOpenChecks()
                         ReasonPlace.Talk -> onOpenTalk()
                         ReasonPlace.Reviewers -> onShowReviewers()
+                        ReasonPlace.Update -> onPerform(BranchAction.Update(UpdateMethod.Merge))
                         is ReasonPlace.Page -> onOpenInBrowser(reason.place.url)
                     }
                 },
@@ -219,7 +232,9 @@ private fun ReasonRow(
         )
         Column {
             Text(reason.text, style = body.copy(fontWeight = FontWeight.SemiBold))
-            reason.detail?.let { Text(it, style = body.copy(fontSize = 12.sp), color = colors.subtle) }
+            // 押すとその場で変えるものは、場所を移るものと見分けられるように、リンクの色にする
+            val color = if (reason.place == ReasonPlace.Update) colors.accent else colors.subtle
+            reason.detail?.let { Text(it, style = body.copy(fontSize = 12.sp), color = color) }
         }
     }
 }

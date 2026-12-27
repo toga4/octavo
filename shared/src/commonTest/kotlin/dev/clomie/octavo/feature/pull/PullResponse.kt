@@ -16,6 +16,7 @@ internal fun pullResponse(
     errorField: String? = null,
     bodyHtml: String = "本文の文章",
     head: String = "head",
+    base: String = "main",
     merge: MergeAnswer = MergeAnswer(),
 ): String {
     val path = errorField?.let { """, "path": ["repository", "pullRequest", "$it"]""" }.orEmpty()
@@ -36,7 +37,9 @@ internal fun pullResponse(
             "refUpdateRule": ${merge.updateRule}},
           "id": "pull-1", "title": "差分を読みやすくする", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "state": "$state", "isDraft": $isDraft,
           "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
-          "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "main",
+          "headRef": ${merge.headRef}, "headRepository": {"id": "head-repository", "viewerPermission": ${merge.permission.quoted()}},
+          "viewerCanUpdateBranch": true, "viewerCanDeleteHeadRef": true,
+          "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "$base",
           "viewerCanUpdate": true, "viewerCanAssign": true, "viewerCanLabel": true, "assignedActors": ${nodes()}, "milestone": null,
           "closingIssuesReferences": $closingIssues, "manuallyLinkedIssues": $manuallyLinkedIssues, "viewerCanReact": true, "viewerDidAuthor": true,
           "viewerCanSubscribe": true, "viewerSubscription": "SUBSCRIBED", "locked": false, "activeLockReason": null,
@@ -67,6 +70,8 @@ internal class MergeAnswer(
     val rules: List<String> = emptyList(),
     val protection: String? = null,
     val updateRule: String? = null,
+    /** 先端のブランチ。消していれば null */
+    val headRef: String? = """{"id": "head-ref"}""",
 ) {
     fun approvals() = Array(approvalCount) { """{"state": "APPROVED"}""" }
 

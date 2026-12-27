@@ -28,6 +28,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PullViewModelTest : ViewModelTest() {
+    private var base = "main"
     private var isDraft = true
     private var mutations = 0
     private var markdown = "- [ ] a\n- [ ] b"
@@ -190,17 +191,30 @@ class PullViewModelTest : ViewModelTest() {
             assertEquals(listOf(issue), done.pull?.closingIssues)
         }
 
+    /** マージする先を変えると、マージできるかも変わるため、送った後に読み直す */
+    @Test
+    fun changesBase() =
+        runTest {
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(BranchAction.SetBase("release"))
+            val done = viewModel.state.first { it.pull?.base == "release" && it.progress == Progress() }
+
+            assertEquals(1, mutations)
+            assertEquals(1, done.changeCount)
+        }
+
     /** 作った PR は、その画面を開くまで残す */
     @Test
     fun opensRevert() =
         runTest {
             val viewModel = loadedViewModel()
 
-            viewModel.perform(PullAction.Revert)
+            viewModel.perform(RevertAction.Create)
             val done = viewModel.state.first { it.revert != null && it.progress == Progress() }
             assertEquals(done.ref.copy(number = 43), done.revert)
 
-            viewModel.perform(PullAction.RevertOpened)
+            viewModel.perform(RevertAction.Opened)
             assertEquals(null, viewModel.state.value.revert)
         }
 
@@ -252,6 +266,7 @@ class PullViewModelTest : ViewModelTest() {
                             requested.map { """{"requestedReviewer": {"__typename": "User", "login": "$it"}}""" }
                         pullResponse(
                             isDraft = isDraft,
+                            base = base,
                             bodyHtml = taskHtml(markdown),
                             requests = nodes(*requests.toTypedArray()),
                         )
@@ -267,6 +282,7 @@ class PullViewModelTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelationApis(gitHub),
                     ItemControlApi(gitHub),
+                    BranchApi(gitHub),
                 ),
             )
         viewModel.refresh(byUser = false)
@@ -276,6 +292,10 @@ class PullViewModelTest : ViewModelTest() {
 
     private fun change(request: String) {
         when {
+            "baseRefName" in request -> {
+                base = "release"
+            }
+
             "updatePullRequest" in request -> {
                 markdown = Body.find(request)!!.groupValues[1].replace("\\n", "\n")
             }

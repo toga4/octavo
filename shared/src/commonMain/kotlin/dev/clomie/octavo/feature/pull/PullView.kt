@@ -96,12 +96,14 @@ internal class PullViewState(
         }
 
     fun diffTab(
+        base: String?,
         header: CollapsingHeaderState,
         writing: Writing,
         actions: MarkdownActions,
     ): DiffTab {
         val place = place
         return DiffTab(
+            base,
             frame = { shape, find, content ->
                 DisposableEffect(shape) {
                     diffShape = shape
@@ -163,6 +165,8 @@ internal fun rememberPullViewState(
 
 /** 差分のタブの中身に渡すもの。中身は、別の機能が描く */
 class DiffTab(
+    /** マージする先のブランチ。まだ読んでいなければ null */
+    val base: String?,
     /** 中身を囲み、行へのコメントを書いている間の、見出しの形を伝える */
     val frame: HeaderFrame,
     val place: DiffPlace?,
