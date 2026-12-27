@@ -25,7 +25,7 @@ abstract class SearchAppTest {
     protected val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
-            if ("(octavo)" in body || "USER" in body) searches += body
+            if ("search(" in body) searches += body
             val people =
                 found(
                     """{"__typename": "User", "login": "hana-k", "name": "花", "avatarUrl": "https://example.com/a",
@@ -100,6 +100,24 @@ abstract class SearchAppTest {
             waitForOne(hasText("Commits"))
             waitForOne(hasText("val width = 1"))
             assertEquals(listOf("width"), codeSearches.all)
+        }
+
+    /** 書いている言葉に合う条件と値を、順に選んで書ける。種類を替えると、使えない条件を伝える */
+    @Test
+    fun writesConditionBySuggestions() =
+        runComposeUiTest {
+            showApp(AppContainer(platform))
+            openSearch()
+            onNodeWithContentDescription("Search GitHub").performTextInput("lab")
+            onNodeWithText("label:").performClick()
+            onNodeWithText("good first issue").performClick()
+            onNodeWithContentDescription("Search GitHub").performImeAction()
+            waitForOne(hasText("No matching pull requests"))
+            assertContains(searches.all.single(), """is:pr (label:\"good first issue\")""")
+
+            onNodeWithText("People").performScrollTo().performClick()
+
+            waitForOne(hasText("Not supported for people: label:"))
         }
 
     protected fun ComposeUiTest.openFoundCode() {

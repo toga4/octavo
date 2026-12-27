@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ItemKind
 import dev.clomie.octavo.core.query.QueryTarget
 import dev.clomie.octavo.core.query.QuotedWords
+import dev.clomie.octavo.core.query.quoted
 import dev.clomie.octavo.core.query.toSearchGroup
 import dev.clomie.octavo.core.query.toSearchTerms
 import dev.clomie.octavo.core.query.withoutPlaces
@@ -13,15 +14,16 @@ import dev.clomie.octavo.core.text.takeWhole
 /** 探すものの種類 */
 enum class SearchKind(
     internal val label: String,
+    internal val target: QueryTarget,
     /** 1 つのリポジトリの中でも探せる */
     internal val isInRepository: Boolean,
 ) {
-    Pulls("PRs", isInRepository = true),
-    Issues("Issues", isInRepository = true),
-    Code("Code", isInRepository = true),
-    Commits("Commits", isInRepository = true),
-    Repositories("Repositories", isInRepository = false),
-    People("People", isInRepository = false),
+    Pulls("PRs", QueryTarget.Pulls, isInRepository = true),
+    Issues("Issues", QueryTarget.Issues, isInRepository = true),
+    Code("Code", QueryTarget.Code, isInRepository = true),
+    Commits("Commits", QueryTarget.Commits, isInRepository = true),
+    Repositories("Repositories", QueryTarget.Repositories, isInRepository = false),
+    People("People", QueryTarget.People, isInRepository = false),
 }
 
 /** 検索の言葉と、探す範囲 */
@@ -72,8 +74,7 @@ fun String.toCodePhrase(): String {
     val line = lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return ""
     if (line.all { it.isLetterOrDigit() || it == '_' }) return line
     // 名前の途中で切っても、GitHub は、その文字を含む所を見つける
-    val shown = line.takeWhole(MAX_PHRASE).trimEnd()
-    return "\"${shown.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+    return line.takeWhole(MAX_PHRASE).trimEnd().quoted()
 }
 
 /** 引用のために足す `\` で倍の長さになっても、GitHub が受け付ける長さ。1000 文字の言葉は断る */

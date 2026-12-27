@@ -1098,6 +1098,14 @@
    "h": 915,
    "title": "コードを検索する",
    "is_interactive": true
+  },
+  "SearchWriting.dc.html": {
+   "x": 1476,
+   "y": 15400,
+   "w": 412,
+   "h": 915,
+   "title": "検索の条件を選んで書く",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1228,7 +1236,8 @@
   "FindMover.dc.html",
   "Search.dc.html",
   "SearchRecent.dc.html",
-  "SearchCode.dc.html"
+  "SearchCode.dc.html",
+  "SearchWriting.dc.html"
  ],
  "notes": {
   "row1": {
@@ -1306,7 +1315,7 @@
    "y": 15140,
    "text": "検索",
    "kind": "title1",
-   "maxW": 1396
+   "maxW": 1888
   }
  },
  "designSystems": []

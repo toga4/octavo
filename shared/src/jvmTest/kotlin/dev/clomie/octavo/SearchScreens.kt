@@ -18,6 +18,8 @@ import dev.clomie.octavo.core.listing.FoundList
 import dev.clomie.octavo.core.listing.FoundUiState
 import dev.clomie.octavo.core.listing.ItemScope
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.query.RemoteValues
+import dev.clomie.octavo.core.query.Suggestion
 import dev.clomie.octavo.feature.history.FoundCommit
 import dev.clomie.octavo.feature.history.FoundCommitRow
 import dev.clomie.octavo.feature.people.PersonItem
@@ -31,6 +33,7 @@ import dev.clomie.octavo.feature.search.SearchKind
 import dev.clomie.octavo.feature.search.SearchScreen
 import dev.clomie.octavo.feature.search.SearchUiState
 import dev.clomie.octavo.feature.search.Snippet
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -64,6 +67,34 @@ class SearchScreens {
 
     @Test
     fun recentInRepository() = render("search-recent-repository", SearchUiState(repository, recent = recent))
+
+    /** 書いている言葉に合う条件を並べる。書き終えた条件は、言葉と違う色で見せる */
+    @Test
+    fun names() =
+        render("search-names", SearchUiState(recent = recent), interact = { type("行番号 is:open author:hana-k re") })
+
+    @Test
+    fun labels() {
+        val labels = listOf("不具合" to "d73a4a", "good first issue" to "7057ff", "enhancement" to "a2eeef")
+        val values =
+            mapOf(RemoteValues.Labels to labels.map { (name, color) -> Suggestion(name, tag = label(name, color)) })
+        val state = SearchUiState(repository, recent = recent, values = values)
+        render("search-labels", state, SearchKind.Issues, darkTheme = false, interact = { type("label:") })
+    }
+
+    @Test
+    fun authors() {
+        val people =
+            listOf("hana-k", "ren-m", "a-very-long-login-name").map { Actor(it, avatarUrl = null, isPerson = true) }
+        val values = mapOf(RemoteValues.People to people.map { Suggestion(it.name, actor = it) })
+        render("search-authors", SearchUiState(repository, values = values), interact = { type("行番号 author:") })
+    }
+
+    @Test
+    fun unsupported() =
+        render("search-unsupported", SearchUiState(words = "行番号 label:bug"), SearchKind.Code) {
+            Code(files.take(1), isOwn = false)
+        }
 
     @Test
     fun pulls() = render("search-pulls", SearchUiState(words = "行番号")) { Pulls(pulls, ItemScope.GitHub) }
@@ -230,9 +261,11 @@ class SearchScreens {
         state: SearchUiState,
         kind: SearchKind = SearchKind.Pulls,
         darkTheme: Boolean = true,
+        interact: Stage.() -> Unit = {},
         content: @Composable () -> Unit = {},
-    ) = renderScreen(name, darkTheme) {
-        SearchScreen(state, kind, onPerform = {}, onBack = {}) { _, _ -> content() }
+    ) = renderScreen(name, darkTheme, interact) {
+        val today = LocalDate(2026, 1, 10)
+        SearchScreen(state, kind, onPerform = {}, onBack = {}, today = today) { _, _ -> content() }
     }
 
     private fun label(

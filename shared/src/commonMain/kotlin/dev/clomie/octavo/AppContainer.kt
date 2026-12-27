@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.markdown.ReferenceStore
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.query.QueryApi
 import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.release.ReleaseApi
@@ -137,6 +138,7 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
+    val queryApi = QueryApi(gitHub, attributeApis.labels, attributeApis.milestones, peopleApi)
     private val relationApis = RelationApis(gitHub)
     private val controlApi = ItemControlApi(gitHub)
     val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relationApis, controlApi, BranchApi(gitHub))

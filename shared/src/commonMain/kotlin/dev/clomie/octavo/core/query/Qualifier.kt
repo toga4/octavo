@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.query
 
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.query.QueryTarget.Code
 import dev.clomie.octavo.core.query.QueryTarget.Commits
 import dev.clomie.octavo.core.query.QueryTarget.Issues
@@ -8,7 +9,16 @@ import dev.clomie.octavo.core.query.QueryTarget.Pulls
 import dev.clomie.octavo.core.query.QueryTarget.Repositories
 
 /** GitHub の検索で探すもの。使える条件が、種類ごとに違う */
-enum class QueryTarget { Pulls, Issues, Code, Commits, Repositories, People }
+enum class QueryTarget(
+    internal val noun: String,
+) {
+    Pulls("pull requests"),
+    Issues("issues"),
+    Code("code"),
+    Commits("commits"),
+    Repositories("repositories"),
+    People("people"),
+}
 
 /**
  * `label:bug` のように、[key] と値を「:」でつないで書く、GitHub の検索の条件。
@@ -91,8 +101,29 @@ enum class Qualifier(
     constructor(key: String, vararg targets: QueryTarget) : this(key, targets.toSet())
 
     companion object {
+        /** 探す場所を決める条件 */
+        internal val Places = setOf(Repo, Org, User)
         private val byKey = entries.associateBy { it.key }
 
         fun of(key: String): Qualifier? = byKey[key.lowercase()]
     }
+}
+
+/** 検索で探すものと、探す場所 */
+data class QueryScope(
+    val target: QueryTarget,
+    /** null なら GitHub の全体 */
+    val repository: RepositoryRef? = null,
+) {
+    /** [qualifier] で絞れる。1 つのリポジトリの中を探すときは、ほかの場所の条件を捨てる */
+    internal fun accepts(qualifier: Qualifier) =
+        target in qualifier.targets && (repository == null || qualifier !in Qualifier.Places)
+
+    /** [words] に書いた条件のうち、絞れないもの */
+    internal fun rejected(words: String): List<Qualifier> =
+        words
+            .toSearchTerms()
+            .mapNotNull { it.qualifier }
+            .filterNot(::accepts)
+            .distinct()
 }

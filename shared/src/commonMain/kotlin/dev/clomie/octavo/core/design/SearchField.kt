@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -30,6 +31,8 @@ fun SearchField(
     glyph: Glyph = Glyph.Search,
     /** キーボードの検索のボタンを押したとき。null なら、キーボードを閉じる */
     onSearch: (() -> Unit)? = null,
+    /** 書いた文字の見せ方。色を付けるときに使う */
+    look: OutputTransformation? = null,
 ) {
     val colors = OctavoTheme.colors
     val lineHeight =
@@ -50,6 +53,7 @@ fun SearchField(
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = if (onSearch == null) KeyboardOptions.Default else SearchKeyboard,
             onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
+            outputTransformation = look,
             modifier = Modifier.weight(1f).semantics { contentDescription = hint },
             decorator = { field ->
                 // 何も書いていない欄は、書いた欄より高くなり、書いたときに文字が動く。そのため、高さを決めておく
