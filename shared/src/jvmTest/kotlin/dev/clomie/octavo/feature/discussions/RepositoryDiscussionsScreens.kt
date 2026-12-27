@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.discussion.DiscussionStatus
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.DiscussionRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.ItemFilter
@@ -43,10 +44,19 @@ class RepositoryDiscussionsScreens {
     fun empty() =
         render("repository-discussions-empty", emptyList(), ItemFilter(ItemState.Unanswered, category = questions))
 
+    /** 書いている間は、一覧を隠す。カテゴリを選ぶまで、作るボタンを押せない */
+    @Test
+    fun writing() = render("repository-discussions-new", items, draft = draft)
+
+    @Test
+    fun choosing() = render("repository-discussions-new-ready", items, draft = draft.copy(category = ideas.id))
+
     private fun render(
         name: String,
         items: List<DiscussionItem>,
         filter: ItemFilter = ItemFilter(),
+        /** 書いている Discussion */
+        draft: DiscussionDraft? = null,
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
@@ -59,8 +69,15 @@ class RepositoryDiscussionsScreens {
                     scope = QueryScope(QueryTarget.Discussions),
                 ),
             ),
+            NewDiscussionUiState(
+                draft ?: DiscussionDraft(REPOSITORY),
+                categories = listOf(ideas, polls, questions, announcements),
+            ),
+            isWriting = draft != null,
             onPerform = {},
             onRefresh = {},
+            onPerformNewDiscussion = {},
+            onWrite = {},
             onOpen = {},
             now = now,
         )
@@ -71,6 +88,7 @@ class RepositoryDiscussionsScreens {
     private val ideas = DiscussionCategory("ideas", "Ideas", "💡", isAnswerable = false)
     private val polls = DiscussionCategory("polls", "Polls", "🗳️", isAnswerable = false)
     private val questions = DiscussionCategory("qa", "Q&A", "🙏", isAnswerable = true)
+    private val draft = DiscussionDraft(REPOSITORY, "差分の色を、色の見分けにくい人にも分かるようにしたい", "赤と緑の代わりに、線の太さでも分けられますか？")
     private val look = Label("1", "見た目", LabelColor.parse("a2eeef"))
 
     private val items =
@@ -112,4 +130,8 @@ class RepositoryDiscussionsScreens {
         now - age,
         labels,
     )
+
+    private companion object {
+        val REPOSITORY = RepositoryRef("toga4", "octavo")
+    }
 }

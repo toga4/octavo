@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,6 +14,7 @@ import dev.clomie.octavo.feature.discussion.discussionCommentNode
 import dev.clomie.octavo.feature.discussion.discussionCommentsResponse
 import dev.clomie.octavo.feature.discussion.discussionResponse
 import dev.clomie.octavo.feature.discussions.discussionsResponse
+import dev.clomie.octavo.feature.discussions.newDiscussionResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
@@ -22,6 +24,7 @@ import kotlin.test.Test
 abstract class DiscussionAppTest {
     private val replies = Records<String>()
     private val searches = Records<String>()
+    private val creations = Records<String>()
     private val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
@@ -41,6 +44,11 @@ abstract class DiscussionAppTest {
                     "type: DISCUSSION" in body -> {
                         searches += body
                         discussionsResponse(title = "一覧の行")
+                    }
+
+                    "createDiscussion" in body || "discussionCategories(" in body || "{ id }" in body -> {
+                        if ("createDiscussion" in body) creations += body
+                        newDiscussionResponse(body)
                     }
 
                     "pullRequests(states: OPEN)" in body -> {
@@ -87,6 +95,26 @@ abstract class DiscussionAppTest {
 
             waitForOne(hasText("一覧の行"))
             waitForCondition { searches.all.any { """is:open label:\"見た目\"""" in it } }
+        }
+
+    /** 一覧からカテゴリを選んで書き、作ったものを開く */
+    @Test
+    fun createsDiscussion() =
+        runComposeUiTest {
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/discussions")
+            waitForOne(hasContentDescription("New discussion"))
+            onNodeWithContentDescription("New discussion").performClick()
+            waitForOne(hasText("💡 Ideas"))
+            onNodeWithText("💡 Ideas").performClick()
+            onNodeWithContentDescription("Title").performTextInput("配色を足したい")
+            onNodeWithContentDescription("Create discussion").performClick()
+
+            waitForCondition {
+                creations.all.any { """"categoryId":"ideas"""" in it && """"title":"配色を足したい"""" in it }
+            }
+            waitForOne(hasText("行番号の幅"))
         }
 
     private companion object {

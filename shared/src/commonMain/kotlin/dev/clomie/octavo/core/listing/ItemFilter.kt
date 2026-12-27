@@ -48,7 +48,7 @@ data class ItemFilter(
         kind: ItemKind,
     ): String {
         // 番号だけの行を並べるため、ほかのリポジトリのものを混ぜない
-        val own = words.withoutPlaces()
+        val own = words.withoutPlaces().let { if (kind == ItemKind.Discussion) it.withDateCreated() else it }
         val written = own.toSearchTerms().filterNot { it.isUnfinished }
         val conditions =
             listOfNotNull(
@@ -72,6 +72,12 @@ data class ItemFilter(
             else -> false
         }
 }
+
+/** 欄に書いた `sort:created-desc` も、Discussion の検索が受け付ける名前に直す。そのまま送ると、別の順に並ぶ */
+private fun String.withDateCreated(): String =
+    toSearchTerms()
+        .filter { it.qualifier == Qualifier.Sort && it.value.startsWith("created", ignoreCase = true) }
+        .foldRight(this) { term, rest -> rest.replaceRange(term.range, "sort:date_${term.value}") }
 
 private val StateWords = setOf("open", "closed", "merged", "unmerged", "draft", "answered", "unanswered")
 

@@ -2,12 +2,16 @@ package dev.clomie.octavo.feature.discussions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -21,21 +25,29 @@ import dev.clomie.octavo.core.listing.FilteredList
 import dev.clomie.octavo.core.listing.ItemRow
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
+import dev.clomie.octavo.core.post.NewItemLayout
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Composable
 fun RepositoryDiscussionsRoute(
     viewModel: RepositoryDiscussionsViewModel,
+    newDiscussionViewModel: NewDiscussionViewModel,
     onOpen: (DiscussionRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val newDiscussion by newDiscussionViewModel.state.collectAsStateWithLifecycle()
+    var isWriting by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
     RepositoryDiscussionsScreen(
         state,
+        newDiscussion,
+        isWriting,
         viewModel::perform,
         onRefresh = { viewModel.refresh(byUser = true) },
+        newDiscussionViewModel::perform,
+        onWrite = { isWriting = it },
         onOpen,
         modifier,
     )
@@ -45,21 +57,40 @@ fun RepositoryDiscussionsRoute(
 @Composable
 fun RepositoryDiscussionsScreen(
     state: RepositoryDiscussionsUiState,
+    newDiscussion: NewDiscussionUiState,
+    /** 新しい Discussion を書いている */
+    isWriting: Boolean,
     onPerform: (ListingAction) -> Unit,
     onRefresh: () -> Unit,
+    onPerformNewDiscussion: (NewDiscussionAction) -> Unit,
+    onWrite: (Boolean) -> Unit,
     onOpen: (DiscussionRef) -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
-) = FilteredList(
-    state.listing,
-    state.progress,
-    noun = "discussions",
-    glyph = Glyph.Talk,
-    states = DiscussionStates,
-    onPerform,
-    onRefresh,
+) = NewItemLayout(
+    newDiscussion.created,
+    isWriting,
+    onWrite,
+    onOpen = {
+        onPerformNewDiscussion(NewDiscussionAction.Opened)
+        onOpen(it)
+    },
+    editor = { size, inner ->
+        NewDiscussionEditor(newDiscussion, size, onPerformNewDiscussion, onClose = { onWrite(false) }, inner)
+    },
     modifier,
-) { item -> DiscussionRow(item, now, onClick = { onOpen(item.ref) }) }
+) {
+    FilteredList(
+        state.listing,
+        state.progress,
+        noun = "discussions",
+        glyph = Glyph.Talk,
+        states = DiscussionStates,
+        onPerform,
+        onRefresh,
+        action = { GlyphButton(Glyph.Add, "New discussion", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
+    ) { item -> DiscussionRow(item, now, onClick = { onOpen(item.ref) }) }
+}
 
 @Composable
 private fun DiscussionRow(

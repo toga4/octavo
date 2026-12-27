@@ -24,14 +24,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 // アプリの core/query/QuerySuggestions.kt と同じ部品。書きかけの言葉に合う条件か、その値を、キーボードの上に並べる。
 // kind: 探すものの種類。word: 欄に書いた文。pick: 選んだものを入れた文を受け取る
 // 何も渡さなければ、部品だけを見せるための値を使う
-const NAMES = { PRs: ['is', 'author', 'label', 'assignee', 'review', 'review-requested', 'reviewed-by', 'status', 'milestone', 'created'], Issues: ['is', 'author', 'label', 'assignee', 'milestone', 'type', 'reason', 'created'], Code: ['language', 'path', 'filename', 'extension', 'in', 'size'], Commits: ['is', 'author', 'author-date', 'committer', 'merge', 'hash'], Repositories: ['is', 'language', 'stars', 'topic', 'license', 'pushed'], People: ['is', 'type', 'language', 'location', 'followers'] };
-const VALUES = { is: ['open', 'closed', 'merged', 'draft'], author: ['@me', 'hana-k', 'ren-m'], assignee: ['@me', 'hana-k', 'ren-m'], label: ['bug', 'enhancement', 'good first issue'], review: ['none', 'required', 'approved'], language: ['Kotlin', 'TypeScript', 'Go', 'Python'], type: ['Bug', 'Feature', 'Task'] };
+const NAMES = { PRs: ['is', 'author', 'label', 'assignee', 'review', 'review-requested', 'reviewed-by', 'status', 'milestone', 'created'], Issues: ['is', 'author', 'label', 'assignee', 'milestone', 'type', 'reason', 'created'], Code: ['language', 'path', 'filename', 'extension', 'in', 'size'], Commits: ['is', 'author', 'author-date', 'committer', 'merge', 'hash'], Repositories: ['is', 'language', 'stars', 'topic', 'license', 'pushed'], People: ['is', 'type', 'language', 'location', 'followers'], Discussions: ['is', 'author', 'label', 'category', 'answered-by', 'commenter', 'comments', 'created'] };
+const VALUES = { is: ['open', 'closed', 'merged', 'draft'], author: ['@me', 'hana-k', 'ren-m'], assignee: ['@me', 'hana-k', 'ren-m'], label: ['bug', 'enhancement', 'good first issue'], review: ['none', 'required', 'approved'], language: ['Kotlin', 'TypeScript', 'Go', 'Python'], type: ['Bug', 'Feature', 'Task'], category: ['Ideas', 'Polls', 'Q&A', 'Announcements'], 'answered-by': ['@me', 'hana-k', 'ren-m'] };
+// 同じ名前でも、Discussion では値が違うもの
+const OWN = { Discussions: { is: ['open', 'closed', 'answered', 'unanswered'] } };
 class Component extends DCLogic {
   renderVals() {
     const { kind = 'PRs', word = '', pick } = this.props, last = /\S*$/.exec(word)[0], before = word.slice(0, word.length - last.length);
     const [, key, value] = /^-?([a-z-]+):"?(.*)$/.exec(last) ?? [], quoted = (v) => (v.includes(' ') ? `"${v}"` : v);
     const found = key
-      ? (NAMES[kind].includes(key) ? (VALUES[key] ?? []) : []).filter((v) => v.includes(value)).map((v) => [v, `${key}:${quoted(v)} `])
+      ? (NAMES[kind].includes(key) ? (OWN[kind]?.[key] ?? VALUES[key] ?? []) : []).filter((v) => v.includes(value)).map((v) => [v, `${key}:${quoted(v)} `])
       : NAMES[kind].filter((name) => name.startsWith(last)).map((name) => [`${name}:`, `${name}:`]);
     return { line: found.length ? 'var(--ln)' : 'transparent', back: found.length ? 'var(--sf)' : 'transparent', helps: found.map(([text, full]) => ({ text, go: () => pick?.(before + full) })) };
   }
