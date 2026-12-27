@@ -8,6 +8,11 @@ import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.query.QueryFinder
+import dev.clomie.octavo.core.query.QueryScope
+import dev.clomie.octavo.core.query.QueryTarget
+import dev.clomie.octavo.core.query.RemoteValues
+import dev.clomie.octavo.core.query.Suggestion
 import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.CoroutineScope
@@ -23,6 +28,10 @@ data class ItemListing<T>(
     val list: PagedList<T>? = null,
     val people: Choices<ActorChoice> = Choices(),
     val labels: Choices<Label> = Choices(),
+    /** 言葉の欄に書ける条件が決まる、一覧の種類と場所 */
+    val scope: QueryScope = QueryScope(QueryTarget.Pulls),
+    /** 言葉の欄に書いている条件の、値の候補 */
+    val values: Map<RemoteValues, List<Suggestion>> = emptyMap(),
     /** 条件に合う数 */
     val total: Int = 0,
     /** 読めないものがあったときの、GitHub の説明 */
@@ -48,6 +57,12 @@ sealed interface ListingAction {
         val word: String,
     ) : ListingAction
 
+    /** 名前が [word] に合う、条件の値の候補を探す */
+    data class FindValues(
+        val values: RemoteValues,
+        val word: String,
+    ) : ListingAction
+
     /** [ids] の行が画面に見えた */
     data class Show(
         val ids: List<String>,
@@ -68,7 +83,7 @@ class ItemLister<T : ListedItem>(
     /** 初めに絞る条件 */
     filter: ItemFilter = ItemFilter(),
 ) {
-    private var listing = ItemListing<T>(filter)
+    private var listing = ItemListing<T>(filter, scope = QueryScope(kind.target, repository))
 
     /** 今の一覧を読んだ検索の文。言葉を打っている間は、[ItemListing.filter] より古い */
     private var applied = filter.toQuery(repository, kind)
@@ -96,6 +111,7 @@ class ItemLister<T : ListedItem>(
             search = { word -> allLabels.get().filter { it.matches(word) } },
             onShow = { found -> change { it.copy(labels = found) } },
         )
+    private val values = QueryFinder(api.values, scope) { found -> change { it.copy(values = found) } }
     private var typing: Job? = null
 
     init {
@@ -111,6 +127,7 @@ class ItemLister<T : ListedItem>(
             is ListingAction.Filter -> filter(action.filter)
             is ListingAction.FindPeople -> people.find(action.word)
             is ListingAction.FindLabels -> labels.find(action.word)
+            is ListingAction.FindValues -> values.find(action.values, repository, action.word)
             is ListingAction.Show -> source.onVisible(action.ids)
             ListingAction.ReadMore -> reader.readMore()
         }

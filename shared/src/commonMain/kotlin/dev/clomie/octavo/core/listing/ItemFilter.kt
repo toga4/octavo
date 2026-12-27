@@ -4,7 +4,9 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.query.Qualifier
+import dev.clomie.octavo.core.query.QueryTarget
 import dev.clomie.octavo.core.query.SearchTerm
+import dev.clomie.octavo.core.query.quoted
 import dev.clomie.octavo.core.query.toSearchGroup
 import dev.clomie.octavo.core.query.toSearchTerms
 import dev.clomie.octavo.core.query.withoutPlaces
@@ -12,9 +14,10 @@ import dev.clomie.octavo.core.query.withoutPlaces
 /** リポジトリの中の一覧の種類 */
 enum class ItemKind(
     internal val qualifier: String,
+    internal val target: QueryTarget,
 ) {
-    Pull("is:pr"),
-    Issue("is:issue"),
+    Pull("is:pr", QueryTarget.Pulls),
+    Issue("is:issue", QueryTarget.Issues),
 }
 
 /** リポジトリの PR か Issue を絞る条件 */
@@ -51,7 +54,7 @@ data class ItemFilter(
                 author?.let { "author:${it.term}" },
                 assignee?.let { "assignee:${it.term}" },
             )
-        val names = labels.map { "label:\"${it.name.replace("\"", "\\\"")}\"" }
+        val names = labels.map { "label:${it.name.quoted()}" }
         val sort = "sort:${order.key}".takeIf { written.none { term -> term.qualifier == Qualifier.Sort } }
         return (conditions + names + own.toSearchGroup() + sort.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
     }

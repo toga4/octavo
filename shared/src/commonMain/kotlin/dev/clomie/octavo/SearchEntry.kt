@@ -27,7 +27,7 @@ internal fun SearchEntry(
     container: AppContainer,
     navigator: Navigator,
 ) = SearchRoute(
-    viewModel { SearchViewModel(route.repository, route.words, container.recentSearches) },
+    viewModel { SearchViewModel(route.repository, route.words, container.recentSearches, container.queryApi) },
     route.kind,
     onBack = navigator::back,
 ) { kind, request -> FoundEntry(kind, request, container, navigator) }

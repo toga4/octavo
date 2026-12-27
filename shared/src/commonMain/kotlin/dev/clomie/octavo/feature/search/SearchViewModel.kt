@@ -3,6 +3,11 @@ package dev.clomie.octavo.feature.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.query.QueryApi
+import dev.clomie.octavo.core.query.QueryFinder
+import dev.clomie.octavo.core.query.RemoteValues
+import dev.clomie.octavo.core.query.Suggestion
+import dev.clomie.octavo.core.query.withoutUnfinished
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -18,11 +23,15 @@ class SearchViewModel(
     /** 初めに探す言葉。空なら、書くのを待つ */
     words: String,
     private val recent: JsonFile<RecentSearches>,
+    queryApi: QueryApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SearchUiState(repository))
     val state: StateFlow<SearchUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+
+    private val values =
+        QueryFinder(queryApi, viewModelScope) { found -> mutableState.update { it.copy(values = found) } }
 
     init {
         viewModelScope.launch {
@@ -35,11 +44,13 @@ class SearchViewModel(
         when (action) {
             is SearchAction.Search -> search(action.words)
             is SearchAction.SetScope -> mutableState.update { it.copy(isInRepository = action.isInRepository) }
+            is SearchAction.FindValues -> values.find(action.values, state.value.scope, action.word)
             is SearchAction.Forget -> tasks.runAlongside { recent.update { it.remove(action.words) } }
         }
 
     private fun search(text: String) {
-        val words = text.trim()
+        // 値の無い条件だけを書いて探すと、GitHub にあるすべてを並べてしまう
+        val words = text.withoutUnfinished().trim()
         mutableState.update { it.copy(words = words) }
         if (words.isNotEmpty()) tasks.runAlongside { recent.update { it.add(words) } }
     }
@@ -53,10 +64,15 @@ data class SearchUiState(
     /** 探している言葉。まだ探していなければ空 */
     val words: String = "",
     val recent: List<String> = emptyList(),
+    /** 書いている条件の値の候補 */
+    val values: Map<RemoteValues, List<Suggestion>> = emptyMap(),
     val progress: Progress = Progress(),
 ) {
+    /** 探すリポジトリ。GitHub の全体を探すなら null */
+    internal val scope: RepositoryRef? get() = repository.takeIf { isInRepository }
+
     val request: SearchRequest?
-        get() = if (words.isEmpty()) null else SearchRequest(words, repository.takeIf { isInRepository })
+        get() = if (words.isEmpty()) null else SearchRequest(words, scope)
 
     /** 今の範囲で探せる種類 */
     internal val kinds: List<SearchKind>
@@ -72,6 +88,12 @@ sealed interface SearchAction {
     /** 開いたリポジトリの中だけを探すか、GitHub の全体を探すか */
     data class SetScope(
         val isInRepository: Boolean,
+    ) : SearchAction
+
+    /** 名前が [word] に合う、条件の値の候補を探す */
+    data class FindValues(
+        val values: RemoteValues,
+        val word: String,
     ) : SearchAction
 
     /** 前に検索した言葉の一覧から [words] を消す */

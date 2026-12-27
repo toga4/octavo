@@ -3,9 +3,11 @@ package dev.clomie.octavo.core.query
 /** 引用符で囲んだ言葉。中の `\"` と `\\` は、探す文字である */
 val QuotedWords = Regex(""""(?:\\.|[^"\\])*"""")
 
+/** 書いたとおりに探せるように、引用符で囲む */
+fun String.quoted(): String = "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
 /** 検索の言葉から、探す場所の条件を除く。1 つのリポジトリの中を探すときに残すと、ほかのリポジトリのものが混ざる */
-fun String.withoutPlaces(): String =
-    withoutTerms { it.qualifier in setOf(Qualifier.Repo, Qualifier.Org, Qualifier.User) }.trim()
+fun String.withoutPlaces(): String = withoutTerms { it.qualifier in Qualifier.Places }.trim()
 
 /** 書きかけの条件を除く。`author:` のような値の無い条件を送ると、GitHub は何も見つけないか、関係の無いものを返す */
 fun String.withoutUnfinished(): String = withoutTerms { it.isUnfinished }

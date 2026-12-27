@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.ItemFilter
@@ -14,6 +15,10 @@ import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.query.QueryScope
+import dev.clomie.octavo.core.query.QueryTarget
+import dev.clomie.octavo.core.query.RemoteValues
+import dev.clomie.octavo.core.query.Suggestion
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -41,6 +46,17 @@ class RepositoryPullsScreens {
     /** マージした PR と、閉じただけの PR */
     @Test
     fun filtered() = render("repository-pulls-filtered", filtered)
+
+    /** 言葉の欄に、このリポジトリのラベルを選んで書く */
+    @Test
+    fun writingLabel() {
+        val values = mapOf(RemoteValues.Labels to listOf(bug, deps, look).map { Suggestion(it.name, tag = it) })
+        val scope = QueryScope(QueryTarget.Pulls, RepositoryRef("toga4", "octavo"))
+        render("repository-pulls-writing", state.copy(listing = state.listing.copy(scope = scope, values = values))) {
+            tap("Filter by words")
+            type("行 is:open label:")
+        }
+    }
 
     @Test
     fun empty() =

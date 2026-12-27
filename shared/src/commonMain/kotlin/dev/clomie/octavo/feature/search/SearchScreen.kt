@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +50,11 @@ import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.design.rememberTabPagerState
-import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.query.QueryHighlight
+import dev.clomie.octavo.core.query.QueryScope
+import dev.clomie.octavo.core.query.QuerySuggestions
+import dev.clomie.octavo.core.query.UnsupportedNotice
+import dev.clomie.octavo.core.query.withoutUnfinished
 
 @Composable
 fun SearchRoute(
@@ -61,13 +66,14 @@ fun SearchRoute(
     content: @Composable (SearchKind, SearchRequest) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    SearchScreen(state, kind, viewModel::perform, onBack, modifier, content)
+    SearchScreen(state, kind, viewModel::perform, onBack, modifier, content = content)
 }
 
 /**
  * GitHub の全体か、1 つのリポジトリの中を検索する。
  *
- * 言葉を書くまでは、前に検索した言葉を並べる。探した後は、種類のタブを見せ、見つけたものを [content] で描く。
+ * 言葉を書くまでは、前に検索した言葉を並べる。探した後は、見ている種類で見つけたものを [content] で描く。
+ * 書いている間は、見ている種類で使える条件を、キーボードの上に並べる。
  */
 @Composable
 fun SearchScreen(
@@ -79,11 +85,13 @@ fun SearchScreen(
     content: @Composable (SearchKind, SearchRequest) -> Unit,
 ) {
     val field = rememberTextFieldState(state.words)
+    var selected by rememberSaveable { mutableStateOf(kind) }
+    var isWriting by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val request = state.request
     val onSearch = { words: String ->
         // キーボードで、見つけたものを隠さない
-        if (words.isNotBlank()) focus.clearFocus()
+        if (words.withoutUnfinished().isNotBlank()) focus.clearFocus()
         onPerform(SearchAction.Search(words))
     }
     val currentOnPerform by rememberUpdatedState(onPerform)
@@ -96,13 +104,11 @@ fun SearchScreen(
         // 書き直している間に、前の言葉で見つけたものを見せない
         if (isEmpty && request != null) currentOnPerform(SearchAction.Search(""))
     }
+    // 範囲を変えると、並べる種類が変わる。見ていた種類が残っていれば、そのまま見せる
+    val shown = selected.takeIf { it in state.kinds } ?: state.kinds.first()
+    val scope = QueryScope(shown.target, state.scope)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        SearchHeader(
-            field,
-            state.request?.repository ?: state.repository.takeIf { state.isInRepository },
-            onSearch,
-            onBack,
-        )
+        SearchHeader(field, scope, onSearch, onBack, Modifier.onFocusChanged { isWriting = it.hasFocus })
         state.repository?.let { repository ->
             SegmentedChoice(
                 listOf(Segment(true, repository.name, Glyph.Repository), Segment(false, "All of GitHub")),
@@ -111,19 +117,29 @@ fun SearchScreen(
                 Modifier.padding(horizontal = ScreenEdge, vertical = 4.dp),
             )
         }
-        if (request == null || isEmpty) {
-            HorizontalDivider(color = OctavoTheme.colors.line)
-            state.progress.error?.let { ErrorRow(it, onRetry = null) }
-            RecentList(
-                state.recent,
-                onSelect = {
-                    field.setTextAndPlaceCursorAtEnd(it)
-                    onSearch(it)
-                },
-                onForget = { onPerform(SearchAction.Forget(it)) },
+        FoundTabs(state.kinds, shown, onSelect = { selected = it }, Modifier.weight(1f)) { tab ->
+            if (request == null || isEmpty) {
+                state.progress.error?.let { ErrorRow(it, onRetry = null) }
+                RecentList(
+                    state.recent,
+                    onSelect = {
+                        field.setTextAndPlaceCursorAtEnd(it)
+                        onSearch(it)
+                    },
+                    onForget = { onPerform(SearchAction.Forget(it)) },
+                )
+            } else {
+                UnsupportedNotice(request.words, QueryScope(tab.target, state.scope))
+                content(tab, request)
+            }
+        }
+        if (isWriting) {
+            QuerySuggestions(
+                field,
+                scope,
+                state.values,
+                onFind = { values, word -> onPerform(SearchAction.FindValues(values, word)) },
             )
-        } else {
-            FoundTabs(state.kinds, kind, Modifier.weight(1f)) { content(it, request) }
         }
     }
 }
@@ -132,9 +148,10 @@ fun SearchScreen(
 @Composable
 private fun SearchHeader(
     field: TextFieldState,
-    repository: RepositoryRef?,
+    scope: QueryScope,
     onSearch: (String) -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val focus = remember { FocusRequester() }
     // 見つけたものを開いて戻ってきたときは、キーボードで一覧を隠さない
@@ -156,33 +173,34 @@ private fun SearchHeader(
     ) {
         SearchField(
             field,
-            hint = "Search ${repository ?: "GitHub"}",
-            Modifier.weight(1f).focusRequester(focus),
+            hint = "Search ${scope.repository ?: "GitHub"}",
+            modifier.weight(1f).focusRequester(focus),
             onSearch = { onSearch(field.text.toString()) },
+            look = QueryHighlight(scope, OctavoTheme.colors),
         )
     }
 }
 
-/** 見つけたものの種類のタブ */
+/** 探すものの種類のタブ */
 @Composable
 private fun FoundTabs(
     kinds: List<SearchKind>,
-    initial: SearchKind,
+    selected: SearchKind,
+    onSelect: (SearchKind) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (SearchKind) -> Unit,
 ) = Column(modifier) {
-    var selected by rememberSaveable { mutableStateOf(initial) }
-    // 範囲を変えると、並べる種類が変わる。見ていた種類が残っていれば、そのまま見せる
+    val currentOnSelect by rememberUpdatedState(onSelect)
     key(kinds) {
-        val tabs = rememberTabPagerState(kinds, selected.takeIf { it in kinds } ?: kinds.first())
-        LaunchedEffect(tabs.settled) { selected = tabs.settled }
+        val tabs = rememberTabPagerState(kinds, selected)
+        LaunchedEffect(tabs.settled) { currentOnSelect(tabs.settled) }
         TabStrip(
             tabs = kinds.map { TabItem(it, it.label, count = null) },
             state = tabs,
             modifier = Modifier.padding(horizontal = ScreenEdge),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
-        TabPager(tabs, Modifier.weight(1f)) { content(it) }
+        TabPager(tabs, Modifier.weight(1f)) { Column { content(it) } }
     }
 }
 

@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
 import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.queryApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -90,6 +91,11 @@ class RepositoryIssuesViewModelTest : ViewModelTest() {
                     issueStatusesResponse()
                 }
             }
-        return RepositoryIssuesViewModel(OCTAVO, IssuesApi(gitHub), ItemFilterApi(gitHub, LabelApi(gitHub)), filter)
+        return RepositoryIssuesViewModel(
+            OCTAVO,
+            IssuesApi(gitHub),
+            ItemFilterApi(gitHub, LabelApi(gitHub), queryApi(gitHub)),
+            filter,
+        )
     }
 }
