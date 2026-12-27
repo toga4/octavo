@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,12 +28,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuChoice
+import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -41,6 +45,7 @@ import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.settings.Triage
 
 @Composable
 fun SettingsRoute(
@@ -59,6 +64,8 @@ fun SettingsRoute(
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
         onSelectCodeTheme = viewModel::selectCodeTheme,
+        onSelectSwipeRight = viewModel::selectSwipeRight,
+        onSelectSwipeLeft = viewModel::selectSwipeLeft,
         onBack = onBack,
         onOpenLinkSettings = onOpenLinkSettings,
         onOpenOrganizationAccess = onOpenOrganizationAccess,
@@ -75,6 +82,8 @@ fun SettingsScreen(
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
     onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
+    onSelectSwipeRight: (Triage) -> Unit,
+    onSelectSwipeLeft: (Triage) -> Unit,
     onBack: () -> Unit,
     onOpenLinkSettings: () -> Unit,
     onOpenOrganizationAccess: () -> Unit,
@@ -105,6 +114,10 @@ fun SettingsScreen(
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
             CodeThemeRow(display.codeThemes, onSelectCodeTheme)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            TriageRow(Glyph.Forward, "Swipe notifications right", state.inboxSwipes.right, onSelectSwipeRight)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            TriageRow(Glyph.Backward, "Swipe notifications left", state.inboxSwipes.left, onSelectSwipeLeft)
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Link,
@@ -148,6 +161,38 @@ private fun CodeThemeRow(
         onClick = { isChoosing = true },
     )
     if (isChoosing) CodeThemeSheet(themes, onSelect, onClose = { isChoosing = false })
+}
+
+/** 通知を滑らせたときに起きること。押すと、選ぶメニューを開く */
+@Composable
+private fun TriageRow(
+    glyph: Glyph,
+    label: String,
+    selected: Triage,
+    onSelect: (Triage) -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    ActionRow(
+        glyph,
+        label,
+        onClick = { isOpen = true },
+        trailing = {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(selected.label, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
+                MenuMark(tint = OctavoTheme.colors.subtle)
+                ChoiceMenu(
+                    isOpen,
+                    Triage.entries.map { triage ->
+                        MenuChoice(triage, triage.label, isCurrent = triage == selected) {
+                            GlyphIcon(triage.glyph, null)
+                        }
+                    },
+                    onClose = { isOpen = false },
+                    onSelect = onSelect,
+                )
+            }
+        },
+    )
 }
 
 /** 今の値。押すと、選び直すか詳しく見られることを示す */

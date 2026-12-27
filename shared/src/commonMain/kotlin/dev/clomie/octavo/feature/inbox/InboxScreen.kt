@@ -100,6 +100,7 @@ fun InboxScreen(
                             state.latest[item.id],
                             now,
                             isSelected = if (selected.isEmpty()) null else item in selected,
+                            state.swipes,
                             onOpen = {
                                 onPerform(InboxAction.MarkRead(setOf(item.id)))
                                 uriHandler.openUri(detail?.url ?: item.subject.url)

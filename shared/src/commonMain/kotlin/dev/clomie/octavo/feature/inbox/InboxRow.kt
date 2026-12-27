@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.SwipeAction
@@ -32,6 +33,8 @@ import dev.clomie.octavo.core.design.SwipeRow
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.listing.ListRow
+import dev.clomie.octavo.core.settings.InboxSwipes
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlin.time.Instant
 
@@ -46,22 +49,18 @@ internal fun InboxRow(
     now: Instant,
     /** 選んでいる途中なら、この行を選んだかどうか。途中でなければ null */
     isSelected: Boolean?,
+    swipes: InboxSwipes,
     onOpen: () -> Unit,
     onPerform: (InboxAction) -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val ids = setOf(item.id)
-    val read =
-        SwipeAction(Glyph.MailOpen, "Mark as read", colors.accent, removesRow = false) {
-            onPerform(InboxAction.MarkRead(ids))
-        }
-    val finish =
-        SwipeAction(Glyph.Check, "Mark as done", colors.added, removesRow = true) { onPerform(InboxAction.Finish(ids)) }
     val isSelecting = isSelected != null
-    SwipeRow(
-        toRight = read.takeIf { item.isUnread && !isSelecting },
-        toLeft = finish.takeIf { !isSelecting },
-    ) { actions ->
+
+    fun swipeOf(triage: Triage): SwipeAction? =
+        triage.takeIf { !isSelecting && (item.isUnread || it != Triage.MarkRead) }?.toSwipe(colors) {
+            onPerform(triage.on(setOf(item.id)))
+        }
+    SwipeRow(toRight = swipeOf(swipes.right), toLeft = swipeOf(swipes.left)) { actions ->
         val toggle = { onPerform(InboxAction.Toggle(item.id)) }
         ListRow(
             item.updatedAt,
@@ -81,6 +80,19 @@ internal fun InboxRow(
         ) { Event(item, latest) }
         if (item.isUnread) UnreadDot()
     }
+}
+
+private fun Triage.toSwipe(
+    colors: OctavoColors,
+    onSwipe: () -> Unit,
+): SwipeAction {
+    val color =
+        when (this) {
+            Triage.MarkRead -> colors.accent
+            Triage.Finish -> colors.added
+            Triage.Unsubscribe -> colors.removed
+        }
+    return SwipeAction(glyph, label, color, removesRow = this != Triage.MarkRead, onSwipe)
 }
 
 @Composable

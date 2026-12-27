@@ -13,7 +13,9 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.review.ReviewDraft
@@ -135,6 +137,20 @@ class StoredFormatTest {
                 ),
                 withLog,
             )
+        }
+
+    @Test
+    fun readsInboxSwipesWrittenByPreviousVersion() =
+        runTest {
+            val swipes =
+                read(
+                    "inbox-swipes.json",
+                    serializer<InboxSwipes>(),
+                    """{"right":"Unsubscribe","left":"MarkRead"}""",
+                    default = InboxSwipes(),
+                )
+
+            assertEquals(InboxSwipes(right = Triage.Unsubscribe, left = Triage.MarkRead), swipes)
         }
 
     /** 配色を減らした版と、前の版に戻したときは、知らない名前だけを初めの値にし、ほかの設定を残す */

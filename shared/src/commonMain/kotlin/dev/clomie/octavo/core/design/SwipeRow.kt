@@ -87,7 +87,11 @@ fun SwipeRow(
             val _ = offset.animateTo(0f)
         }
     }
-    val actions = listOfNotNull(toRight, toLeft).map { CustomAccessibilityAction(it.label) { it.run() } }
+    // 左右に同じ操作を選んでいれば、読み上げの操作には 1 つだけ出す
+    val actions =
+        listOfNotNull(toRight, toLeft)
+            .distinctBy { it.label }
+            .map { CustomAccessibilityAction(it.label) { it.run() } }
     Box(modifier.onSizeChanged { width = it.width }.clipToBounds()) {
         if (action != null) SwipeSign(action, isReached, isLeft = offset.value > 0, Modifier.matchParentSize())
         Box(

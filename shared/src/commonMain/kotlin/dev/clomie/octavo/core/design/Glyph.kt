@@ -90,6 +90,7 @@ enum class Glyph(
             "M7 8.600v2.100a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8.600M12 12.700v4.100",
     ),
     Forward("M4 12h15M13 6l6 6-6 6"),
+    Backward("M20 12H5M11 6l-6 6 6 6"),
     History("M4 4.500v5h5M4.600 9.500a8 8 0 1 1-.6 3M12 8v4.500l3 2"),
     Heading("M6 5v14M18 5v14M6 12h12"),
     Important("M4 5.5h16V17h-9l-4 3.5V17H4zM12 8v3.5M12 14.3v.01"),

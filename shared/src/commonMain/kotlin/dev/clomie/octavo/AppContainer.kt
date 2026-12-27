@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.release.ReleaseApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.core.timeline.LatestApi
@@ -137,6 +138,7 @@ class AppContainer(
     val deviceFlow = DeviceFlow(oauth)
 
     val displaySettings = savedFile("display.json", DisplaySettings())
+    val inboxSwipes = savedFile("inbox-swipes.json", InboxSwipes())
     val notes = savedFile("notes.json", Notes())
     val reviewDrafts = savedFile("review-drafts.json", ReviewDrafts())
     val issueDraft = savedFile("issue-draft.json", IssueDraft())
@@ -170,6 +172,7 @@ class AppContainer(
     /** 端末に保存したものを読む。ログインの状態が分かると画面が出るため、最後に読む */
     suspend fun restore() {
         displaySettings.load()
+        inboxSwipes.load()
         notes.load()
         reviewDrafts.load()
         issueDraft.load()

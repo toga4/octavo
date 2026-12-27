@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -18,11 +20,14 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val session: Session,
     private val displaySettings: JsonFile<DisplaySettings>,
+    private val inboxSwipes: JsonFile<InboxSwipes>,
     version: String,
     private val opensGitHubLinks: () -> Boolean,
 ) : ViewModel() {
     private val mutableState =
-        MutableStateFlow(SettingsUiState(displaySettings.state.value, version, opensGitHubLinks()))
+        MutableStateFlow(
+            SettingsUiState(displaySettings.state.value, inboxSwipes.state.value, version, opensGitHubLinks()),
+        )
     val state: StateFlow<SettingsUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -30,6 +35,9 @@ class SettingsViewModel(
     init {
         viewModelScope.launch {
             displaySettings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+        }
+        viewModelScope.launch {
+            inboxSwipes.state.collect { swipes -> mutableState.update { it.copy(inboxSwipes = swipes) } }
         }
     }
 
@@ -44,6 +52,10 @@ class SettingsViewModel(
         isDark: Boolean,
     ) = tasks.runAlongside { displaySettings.update { it.copy(codeThemes = it.codeThemes.with(theme, isDark)) } }
 
+    fun selectSwipeRight(triage: Triage) = tasks.runAlongside { inboxSwipes.update { it.copy(right = triage) } }
+
+    fun selectSwipeLeft(triage: Triage) = tasks.runAlongside { inboxSwipes.update { it.copy(left = triage) } }
+
     /** OS の設定で変わる項目を読み直す */
     fun refresh() = mutableState.update { it.copy(opensLinks = opensGitHubLinks()) }
 
@@ -54,6 +66,7 @@ class SettingsViewModel(
 
 data class SettingsUiState(
     val display: DisplaySettings = DisplaySettings(),
+    val inboxSwipes: InboxSwipes = InboxSwipes(),
     /** アプリの版 */
     val version: String,
     /** GitHub のリンクを、このアプリで開くかどうか */

@@ -14,6 +14,8 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
+import dev.clomie.octavo.core.settings.InboxSwipes
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.Change
@@ -66,6 +68,10 @@ class InboxScreens {
     @Test
     fun swipingToLeft() = swipe("inbox-swipe-finish", by = -130f)
 
+    /** 設定で、右へ滑らせたときの操作を購読解除に変えた */
+    @Test
+    fun swipingToUnsubscribe() = swipe("inbox-swipe-unsubscribe", by = 130f, InboxSwipes(right = Triage.Unsubscribe))
+
     /** まだ短いため、離しても何も起きない */
     @Test
     fun swipingShort() = swipe("inbox-swipe-short", by = 70f)
@@ -73,7 +79,8 @@ class InboxScreens {
     private fun swipe(
         name: String,
         by: Float,
-    ) = render(name, state) {
+        swipes: InboxSwipes = InboxSwipes(),
+    ) = render(name, state.copy(swipes = swipes)) {
         down(x = 200f, y = 80f)
         // 初めの少しの動きは、横に滑らせているかを見分けるために使う
         repeat(10) { move(x = 200f + (by + sign(by) * SLOP) * (it + 1) / 10, y = 80f) }

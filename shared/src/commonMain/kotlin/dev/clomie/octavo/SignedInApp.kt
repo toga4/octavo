@@ -105,6 +105,7 @@ private fun SettingsEntry(
                 SettingsViewModel(
                     container.session,
                     container.displaySettings,
+                    container.inboxSwipes,
                     container.platform.version,
                     container.platform::opensGitHubLinks,
                 )

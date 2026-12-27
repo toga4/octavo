@@ -6,7 +6,9 @@ import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.fakeSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -17,11 +19,12 @@ import kotlin.test.assertEquals
 class SettingsViewModelTest : ViewModelTest() {
     private val session = fakeSession(FakeTokenStore("token-1"))
     private val displaySettings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
+    private val inboxSwipes = savedFile(serializer<InboxSwipes>(), InboxSwipes())
 
     @Test
     fun readsSystemSettingAgain() {
         var opensLinks = false
-        val viewModel = SettingsViewModel(session, displaySettings, VERSION) { opensLinks }
+        val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { opensLinks }
         assertEquals(false, viewModel.state.value.opensLinks)
         assertEquals(VERSION, viewModel.state.value.version)
 
@@ -34,7 +37,7 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun savesDisplay() =
         runTest {
-            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
             val display = DisplaySettings(lineDisplay = LineDisplay.Scroll, codeSize = 12)
 
             viewModel.selectLineDisplay(LineDisplay.Scroll)
@@ -47,7 +50,7 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun stepsCodeSizeForEveryPressInARow() =
         runTest {
-            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
 
             repeat(3) { viewModel.stepCodeSize(1) }
 
@@ -58,7 +61,7 @@ class SettingsViewModelTest : ViewModelTest() {
     @Test
     fun savesCodeThemes() =
         runTest {
-            val viewModel = SettingsViewModel(session, displaySettings, VERSION) { false }
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
 
             viewModel.selectCodeTheme(CodeTheme.Dracula, isDark = true)
             viewModel.selectCodeTheme(CodeTheme.GitHub, isDark = false)
@@ -68,12 +71,27 @@ class SettingsViewModelTest : ViewModelTest() {
             assertEquals(themes, displaySettings.state.value.codeThemes)
         }
 
+    /** 左右を別々に選べ、同じ操作にもできる */
+    @Test
+    fun savesSwipes() =
+        runTest {
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
+            assertEquals(InboxSwipes(Triage.MarkRead, Triage.Finish), viewModel.state.value.inboxSwipes)
+
+            viewModel.selectSwipeRight(Triage.Unsubscribe)
+            viewModel.selectSwipeLeft(Triage.Unsubscribe)
+
+            val swipes = InboxSwipes(Triage.Unsubscribe, Triage.Unsubscribe)
+            viewModel.state.first { it.inboxSwipes == swipes }
+            assertEquals(swipes, inboxSwipes.state.value)
+        }
+
     @Test
     fun signsOut() =
         runTest {
             session.restore()
 
-            SettingsViewModel(session, displaySettings, VERSION) { false }.signOut()
+            SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }.signOut()
 
             session.state.first { it is Session.State.SignedOut }
         }
