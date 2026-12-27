@@ -129,6 +129,7 @@ tasks.named("jvmTest") {
             fileTree("src"),
             rootProject.file("androidApp/src/main/AndroidManifest.xml"),
             rootProject.file("config/npm/package.json"),
+            rootProject.fileTree("design") { include("*.dc.html", "canvas.json") },
         )
         .withPropertyName("inspectedSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)

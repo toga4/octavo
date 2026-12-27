@@ -12,7 +12,7 @@ class DCLogic {
   }
 }
 
-const HOLE = /^\{\{(.+)\}\}$/;
+const HOLE = /^\{\{([^}]+)\}\}$/;
 
 function lookUp(path, scope) {
   const name = path.trim();
@@ -26,7 +26,7 @@ const fill = (text, scope) => text.replace(/\{\{([^}]+)\}\}/g, (_, path) => look
 function read(node, attribute, scope) {
   const text = node.getAttribute(attribute) ?? '';
   const hole = text.match(HOLE);
-  return hole ? lookUp(hole[1], scope) : text;
+  return hole ? lookUp(hole[1], scope) : fill(text, scope);
 }
 
 async function renderChildren(node, scope, parent) {
@@ -52,8 +52,8 @@ const TAGS = {
   },
   async 'dc-import'(node, scope, parent) {
     const props = {};
-    for (const { name, value } of node.attributes) {
-      props[name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())] = value;
+    for (const { name } of node.attributes) {
+      props[name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())] = read(node, name, scope);
     }
     const source = await (await fetch(`${props.name}.dc.html`)).text();
     parent.append(await mount(new DOMParser().parseFromString(source, 'text/html'), props));
@@ -65,7 +65,7 @@ async function renderElement(node, scope, parent) {
   for (const { name, value } of [...node.attributes]) {
     const filled = HOLE.test(value) ? read(node, name, scope) : fill(value, scope);
     const isAria = name.startsWith('aria');
-    if (name.startsWith('on') || (filled === false && !isAria)) {
+    if (name.startsWith('on') || filled === undefined || (filled === false && !isAria)) {
       element.removeAttribute(name);
     } else {
       element.setAttribute(name, filled === true && !isAria ? '' : filled);
@@ -93,5 +93,8 @@ async function mount(source, props) {
 
 addEventListener('DOMContentLoaded', async () => {
   const source = new DOMParser().parseFromString(document.documentElement.outerHTML, 'text/html');
-  document.body.replaceChildren(await mount(source, {}));
+  // キャンバスと同じく、data-props の既定値を渡す。読み込んだ部品には渡さない
+  const settings = JSON.parse(source.querySelector('[data-dc-script]').dataset.props ?? '{}');
+  const defaults = Object.entries(settings).filter(([, value]) => value.default !== undefined);
+  document.body.replaceChildren(await mount(source, Object.fromEntries(defaults.map(([name, value]) => [name, value.default]))));
 });

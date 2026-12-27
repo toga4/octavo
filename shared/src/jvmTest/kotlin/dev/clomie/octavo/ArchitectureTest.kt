@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** パッケージの依存の向きと、画面に付けるテストを確かめる。決まりは CLAUDE.md の「構成」と「画面の書き方」にある */
@@ -100,7 +101,8 @@ class ArchitectureTest {
                 .toList()
 
         assertEquals(emptyList(), outside)
-        assertTrue(OwnPickLine.containsMatchIn("GlyphButton(\n    Glyph.Add,\n    \"Choose reviewers\","))
+        assertTrue(OwnPickLine.containsMatchIn("GlyphButton(Glyph.Add, label, onClick = { isOpen = true })"))
+        assertFalse(OwnPickLine.containsMatchIn("""GlyphButton(Glyph.Add, "New issue", onWrite)"""))
     }
 
     /** 画面ごとに書くと、文字・止まった印・回る丸に分かれる。`Spinner`・`LoadingRow`・`LoadingBox` を使う */
@@ -378,7 +380,9 @@ class ArchitectureTest {
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
 
         val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
-        val OwnPickLine = Regex("""Glyph\.Add,\s*"Choose""")
+
+        // 新しい Issue を書くボタンと、文字を大きくするボタンは、選ぶ行ではない
+        val OwnPickLine = Regex("""Glyph\.Add,(?!\s*"(?:New issue|Larger)")""")
         val OwnLoading = Regex(""""Loading"|CircularProgressIndicator""")
 
         /** 「No …」で始まる文を、アイコンを付けずに出す部品 */
