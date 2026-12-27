@@ -12,6 +12,8 @@ import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.clomie.octavo.core.design.HorizontalOffset
+import dev.clomie.octavo.core.find.FindScroll
+import dev.clomie.octavo.core.find.rememberFindScroll
 import dev.clomie.octavo.core.settings.LineDisplay
 
 /** 差分の、見ている位置と長い行の見せ方 */
@@ -21,6 +23,8 @@ internal class DiffListState(
     lineDisplay: MutableState<LineDisplay>,
     /** ファイルのパスごとの、横に送った量 */
     private val offsets: MutableMap<String, HorizontalOffset>,
+    /** 見つけた言葉まで送る */
+    val findScroll: FindScroll,
 ) {
     var lineDisplay by lineDisplay
 
@@ -57,7 +61,8 @@ internal fun rememberDiffListState(initialLineDisplay: LineDisplay): DiffListSta
     val lazy = rememberLazyListState()
     val lineDisplay = rememberSaveable { mutableStateOf(initialLineDisplay) }
     val offsets = rememberSaveable(saver = OffsetsSaver) { mutableMapOf() }
-    return remember(lazy, lineDisplay, offsets) { DiffListState(lazy, lineDisplay, offsets) }
+    val findScroll = rememberFindScroll()
+    return remember(lazy, lineDisplay, offsets, findScroll) { DiffListState(lazy, lineDisplay, offsets, findScroll) }
 }
 
 private val OffsetsSaver =

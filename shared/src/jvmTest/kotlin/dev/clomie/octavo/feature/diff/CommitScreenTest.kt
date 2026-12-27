@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.feature.diff.CommitSamples.inPull
@@ -26,6 +27,7 @@ import kotlin.test.assertEquals
 class CommitScreenTest {
     private var state by mutableStateOf(CommitSamples.state(DiffSamples.large))
     private val pages = mutableListOf<CommitPage>()
+    private val finds = mutableListOf<FindAction>()
     private val copied = mutableListOf<String>()
     private val opened = mutableListOf<String>()
 
@@ -140,6 +142,24 @@ class CommitScreenTest {
             onNodeWithText(state.title).assertDoesNotExist()
         }
 
+    /** 探している間は、上のバーを検索欄に、右下の操作を前と次のボタンに替える */
+    @Test
+    fun replacesBarWhileFinding() =
+        runComposeUiTest {
+            showCommit()
+            onNodeWithContentDescription("Find in diff").performClick()
+            assertEquals(listOf<FindAction>(FindAction.Search("")), finds)
+
+            state = state.finding("item")
+            waitForIdle()
+            onNodeWithContentDescription("Share").assertDoesNotExist()
+            onNodeWithContentDescription("Files", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithContentDescription("Next match").performClick()
+            onNodeWithContentDescription("Close search").performClick()
+
+            assertEquals(listOf(FindAction.Move(1), FindAction.Close), finds.takeLast(2))
+        }
+
     private fun ComposeUiTest.showCommit(picker: CommitPicker? = null) =
         setContent {
             OctavoTheme {
@@ -154,10 +174,11 @@ class CommitScreenTest {
                         onOpenFiles = { panels.open(DiffPanel.Files) },
                         markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
                         picker = picker,
-                        frame = { shape, content ->
+                        frame = { shape, find, content ->
                             if (picker == null) {
                                 CommitFrame(
                                     state,
+                                    find,
                                     onBack = {},
                                     onOpen = { pages += it },
                                     onShare = {},
@@ -165,7 +186,7 @@ class CommitScreenTest {
                                     content,
                                 )
                             } else {
-                                PlainFrame(shape, content)
+                                PlainFrame(shape, find, content)
                             }
                         },
                     )
@@ -181,6 +202,10 @@ class CommitScreenTest {
 
             DiffAction.TargetShown -> {
                 state = state.copy(target = null)
+            }
+
+            is DiffAction.Find -> {
+                finds += action.action
             }
 
             else -> {}

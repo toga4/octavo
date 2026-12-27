@@ -58,6 +58,15 @@ class DesignTest {
         assertEquals(setOf("b"), missingValues("</helmet>{{a}}{{b}}</x-dc>\n    return { a: [{ b: 1 }] };"))
     }
 
+    /** 見つけた語の色は、見本ごとに同じ計算を書き写す。キャンバスには、見本どうしで計算を共有する方法が無い */
+    @Test
+    fun marksFoundWordsInSameWay() {
+        val copies = pages.values.flatMap { text -> Spot.findAll(text).map { it.value } }
+
+        assertTrue(copies.size > 1)
+        assertEquals(1, copies.toSet().size)
+    }
+
     /** 書いていない見本は、キャンバスの決まっていない場所に出る */
     @Test
     fun listsAllPagesOnCanvas() {
@@ -110,6 +119,7 @@ class DesignTest {
                 setOf("PillButton") to
                     Regex("""<(?:a|button)\b(?![^>]*aria-pressed)[^>]*min-height: 42px[^>]*border-radius: 21px"""),
             )
+        val Spot = Regex("""(?s)const spot = .*?\n\};\n""")
         val Import = Regex("""<dc-import name="(\w+)"""")
         val Props = Regex("""data-props='[^']*'""")
         val Japanese = Regex("""[\p{IsHiragana}\p{IsKatakana}\p{IsHan}]""")

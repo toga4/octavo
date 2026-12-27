@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -33,6 +34,9 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.rememberFindControl
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.unhanded
 
@@ -79,6 +83,28 @@ private fun ReviewButton(
         val colors = OctavoTheme.colors
         PillButton(onClick, color = colors.mark, contentColor = colors.onMark) { Text("Review $count") }
     }
+}
+
+/** 探している間に、右下の操作に代えて、見つけた所へ順に移るボタンを置く */
+@Composable
+internal fun DiffMover(
+    find: FindControl,
+    modifier: Modifier = Modifier,
+) = FindMover(
+    find,
+    modifier
+        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
+        .padding(end = 12.dp, bottom = 18.dp),
+)
+
+/** 差分の中を探す操作。読み終えるまでは null */
+@Composable
+internal fun rememberFindControl(
+    state: DiffUiState,
+    onPerform: (DiffAction) -> Unit,
+): FindControl? {
+    if (state.files.isEmpty()) return null
+    return rememberFindControl(state.found, "Find in diff", state.hasUnread) { onPerform(DiffAction.Find(it)) }
 }
 
 /** 1 つのコミットの差分の右下に浮かせる操作 */

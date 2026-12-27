@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.find.Finding
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.notes.Note
@@ -30,6 +31,8 @@ data class DiffUiState(
     /** 表示する位置を移す先。移し終えたら null に戻す */
     val target: DiffPosition? = null,
     val selection: LineSelection? = null,
+    /** 差分の中で探している言葉と、見つけた行 */
+    val found: Finding<RowPlace> = Finding(),
     /** 選んだ行へのコメントを、端末に保存している */
     val isSavingNote: Boolean = false,
     /** コメントを保存できたため、書きかけの文を空にしてよい。空にし終えたら false に戻す */
@@ -74,6 +77,12 @@ data class DiffUiState(
         path: String,
         transform: (DiffFileState) -> DiffFileState,
     ) = copy(files = files.map { if (it.file.path == path) transform(it) else it })
+
+    /** [path] のファイルと、それを分けて置いたまとまりを開く */
+    fun open(path: String): DiffUiState {
+        val kind = find(path)?.file?.kind ?: return this
+        return update(path) { it.copy(isOpen = true) }.copy(openKinds = openKinds + kind)
+    }
 
     fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
 

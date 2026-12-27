@@ -14,8 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.commit.Commit
-import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.diff.DiffPlace
+import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers

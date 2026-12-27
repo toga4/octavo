@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.commit.Commit
-import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.Finding
+import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -18,10 +20,20 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 
-/** 差分の上に置く見出しの代わりに、同じ高さの空きを置く */
-internal val PlainFrame: HeaderFrame = { shape, content ->
+/** 差分の上に置く見出しの代わりに、同じ高さの空きを置く。探している間は、検索欄を置く */
+internal val PlainFrame: HeaderFrame = { shape, find, content ->
     Column {
-        if (shape != HeaderShape.Hidden) Spacer(Modifier.height(41.dp))
+        when {
+            shape == HeaderShape.Hidden -> {}
+
+            find?.finding?.isOpen == true -> {
+                FindBar(find)
+            }
+
+            else -> {
+                Spacer(Modifier.height(41.dp))
+            }
+        }
         Box(Modifier.weight(1f)) { content() }
     }
 }
@@ -160,3 +172,7 @@ internal object CommitSamples {
             "行番号の幅を、桁の数に合わせる",
         ).mapIndexed { index, title -> ComparedCommit("${index}be20d1c93f5a81d0e6b", title) }
 }
+
+/** [word] を探し、最初に見つけた所を見せる */
+internal fun DiffUiState.finding(word: String): DiffUiState =
+    show(Finding(word, search(word), isDone = true, serial = found.serial).move(1))

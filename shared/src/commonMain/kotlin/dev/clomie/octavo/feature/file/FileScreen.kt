@@ -38,9 +38,11 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
-import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.rememberFindControl
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -119,20 +121,17 @@ fun FileScreen(
 ) {
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
+        val find = rememberFindControl(state.found, "Find in file") { onPerform(FileAction.Find(it)) }
         if (state.found.isOpen) {
-            FindBar(state.found, hint = "Find in file", onFind = { onPerform(FileAction.Find(it)) })
+            FindBar(find)
         } else {
-            FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
+            FileHeader(state, find, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
             FileBody(state, onPerform, openInBrowser, onCopy, actions, onOpenCommit, now)
-            FindMover(
-                state.found,
-                onFind = { onPerform(FileAction.Find(it)) },
-                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
-            )
+            FindMover(find, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp))
         }
         state.selection?.let { selection ->
             SelectionBar(
@@ -160,6 +159,7 @@ private fun RevisionLabel(
 @Composable
 private fun FileHeader(
     state: FileUiState,
+    find: FindControl,
     onPerform: (FileAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
@@ -170,14 +170,7 @@ private fun FileHeader(
         TopBar(
             onBack,
             buttons = {
-                if (state.canFind) {
-                    GlyphButton(
-                        Glyph.Search,
-                        "Find in file",
-                        onClick = { onPerform(FileAction.Find(FindAction.Search(""))) },
-                        glyphSize = 17.dp,
-                    )
-                }
+                if (state.canFind) FindButton(find)
                 if (state.hasViews) ViewButton(state, onPerform)
                 if (state.canFind) {
                     BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }

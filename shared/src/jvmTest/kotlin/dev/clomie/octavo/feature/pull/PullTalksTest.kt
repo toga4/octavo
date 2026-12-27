@@ -525,7 +525,7 @@ class PullTalksTest {
                     onShowView = { requested = null },
                     now = Now,
                 ) { tab ->
-                    tab.frame(HeaderShape.Whole) {
+                    tab.frame(HeaderShape.Whole, null) {
                         LaunchedEffect(tab.place) {
                             if (tab.place == null) return@LaunchedEffect
                             opened += tab.place

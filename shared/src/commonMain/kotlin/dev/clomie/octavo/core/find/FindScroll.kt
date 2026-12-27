@@ -31,6 +31,9 @@ class FindScroll internal constructor(
     private var listed: Int = 0,
     private var revealed: Int = 0,
 ) {
+    /** 一覧の下の、右下のボタンやキーボードに隠れる高さ (px) */
+    internal var covered = 0
+
     internal suspend fun list(
         serial: Int,
         scroll: suspend () -> Unit,
@@ -78,6 +81,7 @@ fun ShowFound(
 ) {
     val currentItemOf by rememberUpdatedState(itemOf)
     LaunchedEffect(finding.serial) {
+        scroll.covered = list.layoutInfo.afterContentPadding
         scroll.list(finding.serial) {
             val item = currentItemOf() ?: return@list
             // 画面を作り直した直後は、まだ高さが決まっていない。そのまま送ると、行が見出しの裏に隠れる
@@ -110,8 +114,10 @@ fun Modifier.revealShown(
             val last = current.getBoundingBox(mark.end - 1)
             sideways?.reveal(first.left, last.right)
             // 横は sideways が送る。幅を渡すと、外側のタブのページまで動く
-            val area = with(density) { Rect(0f, first.top - TopSpace.toPx(), 1f, last.bottom + BottomSpace.toPx()) }
-            requester.bringIntoView(area)
+            with(density) {
+                val below = maxOf(BottomSpace.toPx(), scroll.covered + Margin.toPx())
+                requester.bringIntoView(Rect(0f, first.top - TopSpace.toPx(), 1f, last.bottom + below))
+            }
         }
     }
     return bringIntoViewRequester(requester)
@@ -122,3 +128,6 @@ private val TopSpace = 48.dp
 
 /** 右下の、前と次へ移るボタンの高さ */
 private val BottomSpace = 76.dp
+
+/** 下に隠れる所と、見つけた言葉との間 */
+private val Margin = 12.dp

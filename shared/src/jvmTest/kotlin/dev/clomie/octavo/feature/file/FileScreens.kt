@@ -147,7 +147,7 @@ class FileScreens {
     }
 
     private val found: FileUiState
-        get() = shown("shared/src/commonMain/kotlin/dev/clomie/octavo/core/diff/LineWrap.kt", CODE).find("columns")
+        get() = shown("shared/src/commonMain/kotlin/dev/clomie/octavo/core/diff/LineWrap.kt", CODE).finding("columns")
 
     private val withUsages: FileUiState
         get() {
@@ -237,7 +237,7 @@ class FileScreens {
 }
 
 /** [word] を探し、最初に見つけた所を見せる */
-internal fun FileUiState.find(word: String): FileUiState {
+internal fun FileUiState.finding(word: String): FileUiState {
     val hits = file?.code?.search(word).orEmpty()
     return copy(found = Finding(word, hits, isDone = true, serial = found.serial).move(1))
 }

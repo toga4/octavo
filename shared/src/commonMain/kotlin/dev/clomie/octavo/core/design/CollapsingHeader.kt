@@ -29,15 +29,15 @@ enum class HeaderShape {
     /** すべて見せ、中身を下へ送ると畳む */
     Whole,
 
+    /** 中身の中を探している間に、上のバーの検索欄とタブを残す */
+    Bar,
+
     /** 文を書いている間に、入力欄に場所を譲るため、タブだけを残す */
     Tabs,
 
     /** 入力欄を広げた間に、中身だけを見せる */
     Hidden,
 }
-
-/** 見出しの下に、中身を置く枠。中身の側が、今の操作に合う見出しの形を渡す */
-typealias HeaderFrame = @Composable (shape: HeaderShape, content: @Composable () -> Unit) -> Unit
 
 /** 上へ隠せる 1 段 */
 @Stable
@@ -187,7 +187,12 @@ fun CollapsingHeader(
         state.measured(barPlaced.height, headingPlaced.height)
         // 中身が形を変えたコマで見出しも動くように、組み立てるときではなく、置くときに読む
         val current = shape()
-        val tabsTop = if (current == HeaderShape.Whole) state.headingTop + headingPlaced.height else 0
+        val tabsTop =
+            when (current) {
+                HeaderShape.Whole -> state.headingTop + headingPlaced.height
+                HeaderShape.Bar -> barPlaced.height
+                HeaderShape.Tabs, HeaderShape.Hidden -> 0
+            }
         val contentTop = if (current == HeaderShape.Hidden) 0 else tabsTop + tabsPlaced.height
         val height = (constraints.maxHeight - contentTop).coerceAtLeast(0)
         val contentPlaced = contents.single().measure(constraints.copy(minHeight = height, maxHeight = height))
@@ -197,6 +202,7 @@ fun CollapsingHeader(
                 headingPlaced.place(0, state.headingTop)
                 barPlaced.place(0, state.barTop)
             }
+            if (current == HeaderShape.Bar) barPlaced.place(0, 0)
             if (current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
         }
     }

@@ -51,6 +51,12 @@ internal sealed interface DiffSection {
         /** まとまりの中での、[key] の行の位置 */
         fun offsetOfRow(key: String): Int? = offsetOf { it.key == key }
 
+        /** まとまりの中で [offset] 番目の行。見出しなら null */
+        fun rowAt(offset: Int): DiffRow? =
+            state.content.rows
+                .takeIf { isOpen }
+                ?.getOrNull(offset - 1 - detachedCount)
+
         /** まとまりの中での、[position] の行の位置 */
         fun offsetOfLine(position: DiffPosition): Int? =
             offsetOf { it is DiffRow.Line && position.line == it.line.numberIn(position.side) }

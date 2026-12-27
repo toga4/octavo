@@ -65,7 +65,7 @@ class Component extends DCLogic {
   renderVals() {
     const look = { '+': ['var(--ad)', 'var(--adt)'], '-': ['var(--dl)', 'var(--dlt)'], ' ': ['transparent', 'var(--sub)'] };
     const inPull = this.props.from === 'pull';
-    return { change: () => {}, topButtons: ['Share'], pullButtons: [PR.mine && { text: 'Recheck', href: 'Recheck.dc.html' }, 'Share'], inPull, alone: !inPull, pr: PR, tabs: tabsOf(1, 2, PR.total, (i) => ({ href: ['Overview.dc.html', 'Main.dc.html', 'Talk.dc.html'][i] })), above: inPull ? '8px' : '0', themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...AV['hana-k'], n: 'hana-k', round: '50%' },
+    return { change: () => {}, topButtons: [{ glyph: 'Search', says: 'Find in diff' }, 'Share'], pullButtons: [PR.mine && { text: 'Recheck', href: 'Recheck.dc.html' }, { glyph: 'Search', says: 'Find in diff' }, 'Share'], inPull, alone: !inPull, pr: PR, tabs: tabsOf(1, 2, PR.total, (i) => ({ href: ['Overview.dc.html', 'Main.dc.html', 'Talk.dc.html'][i] })), above: inPull ? '8px' : '0', themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...AV['hana-k'], n: 'hana-k', round: '50%' },
       rows: ROWS.map(([no, sign, text]) => ({ no, sign: sign === ' ' ? ' ' : sign, text, bg: look[sign][0], tx: look[sign][1] })) };
   }
 }

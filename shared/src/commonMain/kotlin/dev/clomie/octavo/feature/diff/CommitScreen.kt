@@ -29,7 +29,6 @@ import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.LoadingBox
@@ -42,6 +41,10 @@ import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.diff.ChangeCount
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -77,7 +80,7 @@ fun CommitRoute(
             onOpenInBrowser,
             onCopy,
             onOpenFiles = { panels.open(DiffPanel.Files) },
-            frame = { _, content -> CommitFrame(state, onBack, onOpen, onShare, onCopy, content) },
+            frame = { _, find, content -> CommitFrame(state, find, onBack, onOpen, onShare, onCopy, content) },
             markdownActions,
             Modifier.windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -125,7 +128,8 @@ fun CommitScreen(
     val listState = rememberDiffListState(state.display.lineDisplay)
     val textSelection = remember { SelectionState() }
     Box(modifier.fillMaxSize()) {
-        frame(HeaderShape.Whole) {
+        val find = rememberFindControl(state, onPerform)
+        frame(HeaderShape.Whole, find) {
             Column {
                 picker?.let { CommitRangeBar(it) }
                 state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
@@ -155,7 +159,11 @@ fun CommitScreen(
                             }
                         }
                     }
-                    CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+                    if (find != null && state.found.isOpen) {
+                        DiffMover(find, Modifier.align(Alignment.BottomEnd))
+                    } else {
+                        CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+                    }
                 }
             }
         }
@@ -166,26 +174,35 @@ fun CommitScreen(
 @Composable
 internal fun CommitFrame(
     state: DiffUiState,
+    find: FindControl?,
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     content: @Composable () -> Unit,
 ) = Column {
-    CommitBar(state, onBack, onOpen, onShare, onCopy)
+    if (find != null && state.found.isOpen) {
+        FindBar(find)
+    } else {
+        CommitBar(state, find, onBack, onOpen, onShare, onCopy)
+    }
     Box(Modifier.weight(1f)) { content() }
 }
 
 @Composable
 private fun CommitBar(
     state: DiffUiState,
+    find: FindControl?,
     onBack: () -> Unit,
     onOpen: (CommitPage) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
 ) = TopBar(
     onBack,
-    buttons = { ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare) },
+    buttons = {
+        find?.let { FindButton(it) }
+        ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare)
+    },
 ) {
     // 番号は押せる広さを持つため、間を足さない
     Row(verticalAlignment = Alignment.CenterVertically) {

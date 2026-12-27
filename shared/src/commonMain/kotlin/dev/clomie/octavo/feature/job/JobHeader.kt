@@ -21,7 +21,8 @@ import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
-import dev.clomie.octavo.core.find.FindAction
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -29,6 +30,7 @@ import kotlin.time.Instant
 @Composable
 internal fun JobHeader(
     state: JobUiState,
+    find: FindControl,
     now: Instant,
     onPerform: (JobAction) -> Unit,
     onBack: () -> Unit,
@@ -43,7 +45,7 @@ internal fun JobHeader(
         buttons = {
             if (state.log is LogState.Found) {
                 LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
-                GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Find(FindAction.Search(""))) })
+                FindButton(find)
             }
             if (page?.canRerun == true && !state.progress.isChanging) {
                 GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })

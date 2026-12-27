@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.find.Finder
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
@@ -36,6 +37,19 @@ class DiffViewModel(
 
     /** 差分を読む前に頼まれた、移る場所 */
     private var awaitedTarget = initialTarget
+
+    /** 画面の一番上に見えている場所 */
+    private var top: RowPlace? = null
+
+    private val finder =
+        Finder(
+            viewModelScope,
+            computation,
+            find = { word -> state.value.search(word) },
+            current = { state.value.found },
+            update = { change -> mutableState.update { it.show(change(it.found)) } },
+            firstOf = { hits -> state.value.firstFrom(top, hits) },
+        )
 
     /** 確認済みの印は 1 つずつ送り、送っている間は差分を読み直さない */
     private val viewedChanges = Mutex()
@@ -81,6 +95,14 @@ class DiffViewModel(
 
             is DiffAction.Reveal -> {
                 reveal(action.path, action.gap)
+            }
+
+            is DiffAction.Find -> {
+                finder.perform(action.action)
+            }
+
+            is DiffAction.ShowTop -> {
+                top = action.place
             }
 
             is DiffAction.SetCodeSize -> {
@@ -129,6 +151,7 @@ class DiffViewModel(
                         selection = null,
                     )
                 }
+                finder.refresh()
             }
             awaitedTarget?.let(::show)
             awaitedTarget = null
@@ -140,9 +163,8 @@ class DiffViewModel(
             awaitedTarget = target
             return
         }
-        val file = mutableState.value.find(target.path)?.file ?: return
-        updateFile(target.path) { it.copy(isOpen = true) }
-        mutableState.update { it.copy(openKinds = it.openKinds + file.kind, target = target) }
+        if (mutableState.value.find(target.path) == null) return
+        mutableState.update { it.open(target.path).copy(target = target) }
     }
 
     /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ、GitHub の状態に戻す */
@@ -183,6 +205,8 @@ class DiffViewModel(
             } finally {
                 // 行を読んでいる間に差分を読み直していれば、前の差分の行を見せない
                 if (diff === loaded) updateFile(path) { it.copy(content = rows ?: it.content, loadingGap = null) }
+                // 開いた行の中も探す
+                finder.refresh()
             }
         }
     }
