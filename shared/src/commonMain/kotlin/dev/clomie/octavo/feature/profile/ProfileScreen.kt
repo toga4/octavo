@@ -1,9 +1,7 @@
 package dev.clomie.octavo.feature.profile
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -12,11 +10,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -25,6 +20,7 @@ import dev.clomie.octavo.core.design.BrowserNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
@@ -32,7 +28,6 @@ import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
@@ -127,13 +122,13 @@ fun ProfileScreen(
     Column(modifier.fillMaxSize()) {
         if (profile == null) {
             // どのタブがあるかは、利用者か organization かが分かるまで決まらない
-            TopBar(state, initialTab, onBack, onOpenSettings, onShare)
+            ProfileBar(state, initialTab, onBack, onOpenSettings, onShare)
             HorizontalDivider(color = OctavoTheme.colors.line)
             overview()
         } else {
             val tabs =
                 rememberTabPagerState(profile.tabs, initialTab.takeIf { it in profile.tabs } ?: ProfileTab.Overview)
-            TopBar(state, tabs.selected, onBack, onOpenSettings, onShare)
+            ProfileBar(state, tabs.selected, onBack, onOpenSettings, onShare)
             TabStrip(
                 tabs = profile.tabs.map { TabItem(it, it.label, profile.count(it)) },
                 state = tabs,
@@ -200,27 +195,14 @@ private fun Overview(
 }
 
 @Composable
-private fun TopBar(
+private fun ProfileBar(
     state: ProfileUiState,
     tab: ProfileTab,
     onBack: (() -> Unit)?,
     onOpenSettings: (() -> Unit)?,
     onShare: (SharedLink) -> Unit,
-) = Row(
-    verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(start = if (onBack == null) ScreenEdge else 0.dp, end = 4.dp).heightIn(min = 40.dp),
-) {
-    if (onBack != null) GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-    Text(
-        state.login.orEmpty(),
-        style = OctavoTheme.type.heading,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.weight(1f),
-    )
-    state.url(tab)?.let { url ->
-        ShareButton(SharedLink(url, state.login.orEmpty()), onShare)
-    }
+) = NamedBar(state.login.orEmpty(), onBack) {
+    state.url(tab)?.let { url -> ShareButton(SharedLink(url, state.login.orEmpty()), onShare) }
     if (onOpenSettings != null) GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
 }
 

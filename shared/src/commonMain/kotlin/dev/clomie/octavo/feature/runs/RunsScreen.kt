@@ -86,7 +86,7 @@ fun RunsScreen(
     val now by rememberNow(clock, isTicking = runs?.items?.any { it.state == RunState.Running } == true)
     Column(modifier.fillMaxSize()) {
         ListBar {
-            RunFilterBar(state, onPerform, Modifier.weight(1f))
+            RunFilterBar(state, onPerform)
             if (onDispatch != null) {
                 GlyphButton(Glyph.Play, "Run workflow", onDispatch, glyphSize = 17.dp, strokeWidth = 2.4f)
             }

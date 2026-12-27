@@ -24,8 +24,8 @@ import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
@@ -70,15 +70,7 @@ fun PeopleScreen(
     val groups = remember(group) { group.shownTogether }
     val tabs = rememberTabPagerState(groups, group)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-            Text(
-                login,
-                style = OctavoTheme.type.heading,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+        NamedBar(login, onBack) {
             ShareButton(SharedLink(tabs.selected.urlOf(login), "$login: ${tabs.selected.label}"), onShare)
         }
         TabStrip(

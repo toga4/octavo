@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -90,19 +91,20 @@ fun RepositoryScreen(
 ) {
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-            Name(state, Modifier.weight(1f))
-            if (state.head != null) {
-                GlyphButton(
-                    Glyph.Pin,
-                    if (state.isPinned) "Unpin" else "Pin to top",
-                    onTogglePin,
-                    isFilled = state.isPinned,
-                )
-            }
-            ShareButton(SharedLink(tabs.selected.urlIn(state.ref), "${state.ref}"), onShare)
-        }
+        TopBar(
+            onBack,
+            buttons = {
+                if (state.head != null) {
+                    GlyphButton(
+                        Glyph.Pin,
+                        if (state.isPinned) "Unpin" else "Pin to top",
+                        onTogglePin,
+                        isFilled = state.isPinned,
+                    )
+                }
+                ShareButton(SharedLink(tabs.selected.urlIn(state.ref), "${state.ref}"), onShare)
+            },
+        ) { Name(state) }
         TabStrip(
             tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,

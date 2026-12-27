@@ -28,7 +28,6 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
@@ -39,6 +38,7 @@ import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.diff.ChangeCount
@@ -183,18 +183,18 @@ private fun CommitBar(
     onOpen: (CommitPage) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
+) = TopBar(
+    onBack,
+    buttons = { ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare) },
 ) {
-    Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            RepositoryName(
-                state.subject.repository,
-                onOpen = { onOpen(CommitPage.Repository) },
-                Modifier.weight(1f, fill = false),
-            )
-            if (state.subject is DiffSubject.Commit) CommitNumber(state.headCommit, onCopy)
-        }
-        ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare)
+    // 番号は押せる広さを持つため、間を足さない
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RepositoryName(
+            state.subject.repository,
+            onOpen = { onOpen(CommitPage.Repository) },
+            Modifier.weight(1f, fill = false),
+        )
+        if (state.subject is DiffSubject.Commit) CommitNumber(state.headCommit, onCopy)
     }
 }
 

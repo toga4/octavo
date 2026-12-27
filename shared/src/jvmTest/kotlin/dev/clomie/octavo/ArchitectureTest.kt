@@ -75,6 +75,34 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 画面ごとに組み立てると、場所の文字の大きさと間がずれる。`TopBar`・`NamedBar`・`TitleBar` を使う */
+    @Test
+    fun placesBackButtonInOneBar() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "TopBar.kt" }
+                .filter { OwnTopBar.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnTopBar.containsMatchIn("""GlyphButton(Glyph.Back, "Back", onBack)"""))
+    }
+
+    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickLine` を使う */
+    @Test
+    fun choosesPeopleAndLabelsInOneLine() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PickLine.kt" }
+                .filter { OwnPickLine.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnPickLine.containsMatchIn("GlyphButton(\n    Glyph.Add,\n    \"Choose reviewers\","))
+    }
+
     /** 画面ごとに書くと、文字・止まった印・回る丸に分かれる。`Spinner`・`LoadingRow`・`LoadingBox` を使う */
     @Test
     fun showsLoadingInOnePlace() {
@@ -349,6 +377,8 @@ class ArchitectureTest {
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
 
+        val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
+        val OwnPickLine = Regex("""Glyph\.Add,\s*"Choose""")
         val OwnLoading = Regex(""""Loading"|CircularProgressIndicator""")
 
         /** 「No …」で始まる文を、アイコンを付けずに出す部品 */

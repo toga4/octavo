@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -43,43 +44,46 @@ internal fun JobHeader(
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
     val page = state.page
-    Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f),
-        ) {
-            if (page != null) {
-                val look = page.job.state.look(colors)
-                GlyphIcon(look.glyph, look.label, size = 14.dp, tint = look.color, strokeWidth = 3f)
-                Text(
-                    page.job.name,
-                    style = OctavoTheme.type.heading,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                val run = listOfNotNull(page.job.workflow, "#${page.runNumber}").joinToString(" ")
-                Text(
-                    listOfNotNull(run, page.job.elapsed(now)?.toClockText()).joinToString(" · "),
-                    style = OctavoTheme.type.meta,
-                    color = colors.subtle,
-                    maxLines = 1,
-                )
+    TopBar(
+        onBack,
+        modifier,
+        buttons = {
+            if (state.log is LogState.Found) {
+                LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
+                GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Search("")) })
             }
-        }
-        if (state.log is LogState.Found) {
-            LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
-            GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Search("")) })
-        }
-        if (page?.canRerun == true && !state.progress.isChanging) {
-            GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })
-        }
-        MoreMenu(onOpenRun, onShare)
-    }
+            if (page?.canRerun == true && !state.progress.isChanging) {
+                GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })
+            }
+            MoreMenu(onOpenRun, onShare)
+        },
+    ) { if (page != null) JobTitle(page, now) }
+}
+
+/** ジョブの状態と名前・実行の番号・かかった時間 */
+@Composable
+private fun RowScope.JobTitle(
+    page: JobPage,
+    now: Instant,
+) {
+    val colors = OctavoTheme.colors
+    val look = page.job.state.look(colors)
+    GlyphIcon(look.glyph, look.label, size = 14.dp, tint = look.color, strokeWidth = 3f)
+    Text(
+        page.job.name,
+        style = OctavoTheme.type.heading,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.weight(1f, fill = false),
+    )
+    val run = listOfNotNull(page.job.workflow, "#${page.runNumber}").joinToString(" ")
+    Text(
+        listOfNotNull(run, page.job.elapsed(now)?.toClockText()).joinToString(" · "),
+        style = OctavoTheme.type.meta,
+        color = colors.subtle,
+        maxLines = 1,
+    )
 }
 
 private enum class MoreItem(

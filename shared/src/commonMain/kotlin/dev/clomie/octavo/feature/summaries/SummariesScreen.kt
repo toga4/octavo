@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBar
+import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
@@ -77,7 +78,7 @@ fun SummariesScreen(
     fun search(words: String) = onPerform(SummariesAction.Filter(filter.copy(words = words)))
     Column(modifier.fillMaxSize()) {
         ListBar {
-            SummaryFilterBar(state, hasPrivate, onPerform, Modifier.weight(1f))
+            SummaryFilterBar(state, hasPrivate, onPerform)
             GlyphButton(
                 Glyph.Search,
                 "Search",
@@ -125,16 +126,15 @@ fun SummariesScreen(
 }
 
 @Composable
-private fun SummaryFilterBar(
+private fun ListBarScope.SummaryFilterBar(
     state: SummariesUiState,
     hasPrivate: Boolean,
     onPerform: (SummariesAction) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val filter = state.filter
 
     fun change(next: SummaryFilter) = onPerform(SummariesAction.Filter(next))
-    FilterBar(modifier) {
+    FilterBar {
         MenuFilter(
             filter.kind,
             default = SummaryKind.All,

@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBar
+import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
@@ -55,7 +56,7 @@ fun <T : ListedItem> FilteredList(
     }
     Column(modifier.fillMaxSize()) {
         ListBar {
-            ItemFilterBar(listing, states, hasAssignee, onPerform, Modifier.weight(1f))
+            ItemFilterBar(listing, states, hasAssignee, onPerform)
             GlyphButton(
                 Glyph.Search,
                 "Search",
@@ -103,17 +104,16 @@ fun <T : ListedItem> FilteredList(
 }
 
 @Composable
-private fun ItemFilterBar(
+private fun ListBarScope.ItemFilterBar(
     listing: ItemListing<*>,
     states: List<MenuChoice<ItemState>>,
     hasAssignee: Boolean,
     onPerform: (ListingAction) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val filter = listing.filter
 
     fun change(next: ItemFilter) = onPerform(ListingAction.Filter(next))
-    FilterBar(modifier) {
+    FilterBar {
         MenuFilter(
             filter.state,
             default = ItemState.Open,
