@@ -1154,6 +1154,22 @@
    "h": 46,
    "title": "縦に並べる選択肢 (ChoiceLine)",
    "page": "parts"
+  },
+  "RepoDiscussions.dc.html": {
+   "x": 1476,
+   "y": 16800,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの Discussions",
+   "is_interactive": true
+  },
+  "RepoDiscussionsState.dc.html": {
+   "x": 1968,
+   "y": 16800,
+   "w": 412,
+   "h": 915,
+   "title": "Discussions を状態で絞る",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1274,6 +1290,8 @@
   "Discussion.dc.html",
   "DiscussionPoll.dc.html",
   "DiscussionMenu.dc.html",
+  "RepoDiscussions.dc.html",
+  "RepoDiscussionsState.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",
@@ -1376,7 +1394,7 @@
    "y": 16540,
    "text": "Discussions",
    "kind": "title1",
-   "maxW": 1396
+   "maxW": 2380
   }
  },
  "designSystems": []

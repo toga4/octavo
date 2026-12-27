@@ -198,6 +198,7 @@ private val GitHubLink.Listing.Kind.tab
             GitHubLink.Listing.Kind.Issues -> RepositoryTab.Issues
             GitHubLink.Listing.Kind.Pulls -> RepositoryTab.Pulls
             GitHubLink.Listing.Kind.Releases -> RepositoryTab.Releases
+            GitHubLink.Listing.Kind.Discussions -> RepositoryTab.Discussions
         }
 
 private val GitHubLink.Profile.Page.tab

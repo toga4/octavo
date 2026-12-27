@@ -29,12 +29,14 @@ internal fun Qualifier.remoteValues(scope: QueryScope): RemoteValues? {
 
         Qualifier.Repo -> RemoteValues.Repositories
 
-        // GitHub の全体には、ラベル・Milestone・言語の一覧が無い
+        // GitHub の全体には、ラベル・Milestone・言語・カテゴリの一覧が無い
         Qualifier.Label -> RemoteValues.Labels.takeIf { isInRepository }
 
         Qualifier.Milestone -> RemoteValues.Milestones.takeIf { isInRepository }
 
         Qualifier.Language -> RemoteValues.Languages.takeIf { isInRepository }
+
+        Qualifier.Category -> RemoteValues.Categories.takeIf { isInRepository }
 
         else -> null
     }
@@ -77,6 +79,7 @@ private val PeopleValues =
         Qualifier.Commenter,
         Qualifier.Involves,
         Qualifier.Committer,
+        Qualifier.AnsweredBy,
     )
 
 /** GitHub が新しいリポジトリに用意するラベル */
@@ -129,6 +132,8 @@ private fun Qualifier.words(target: QueryTarget): List<String> =
         Qualifier.Has -> if (target == QueryTarget.Issues) IssueParts else listOf("funding-file")
         Qualifier.Linked -> listOf(if (target == QueryTarget.Pulls) "issue" else "pr")
         Qualifier.Type -> types(target)
+        Qualifier.No -> parts(target)
+        Qualifier.Reason -> reasons(target)
         Qualifier.Fork -> if (target == QueryTarget.Code) listOf("true") else listOf("true", "only")
         else -> CommonWords[this].orEmpty()
     }
@@ -136,11 +141,9 @@ private fun Qualifier.words(target: QueryTarget): List<String> =
 /** 探すものによらず同じ値 */
 private val CommonWords =
     mapOf(
-        Qualifier.No to listOf("label", "milestone", "assignee", "project"),
         Qualifier.Review to listOf("none", "required", "approved", "changes_requested"),
         Qualifier.Status to listOf("success", "failure", "pending"),
         Qualifier.State to listOf("open", "closed"),
-        Qualifier.Reason to listOf("completed", "not planned", "duplicate"),
         Qualifier.License to listOf("mit", "apache-2.0", "gpl-3.0", "bsd-3-clause", "mpl-2.0", "unlicense"),
     ) +
         listOf(Qualifier.Draft, Qualifier.Merge, Qualifier.Archived, Qualifier.Template, Qualifier.Mirror)
@@ -168,6 +171,10 @@ private fun states(target: QueryTarget): List<String> =
             listOf("open", "closed", "blocked", "blocking", "locked", "public", "private")
         }
 
+        QueryTarget.Discussions -> {
+            listOf("open", "closed", "answered", "unanswered", "locked", "public", "private")
+        }
+
         QueryTarget.Repositories -> {
             listOf("public", "private", "sponsorable")
         }
@@ -179,6 +186,17 @@ private fun states(target: QueryTarget): List<String> =
         QueryTarget.Commits, QueryTarget.Code -> {
             listOf("public", "private")
         }
+    }
+
+/** 付いていないものを探せる属性 */
+private fun parts(target: QueryTarget): List<String> =
+    if (target == QueryTarget.Discussions) listOf("label") else listOf("label", "milestone", "assignee", "project")
+
+private fun reasons(target: QueryTarget): List<String> =
+    if (target == QueryTarget.Discussions) {
+        listOf("resolved", "outdated", "duplicate")
+    } else {
+        listOf("completed", "not planned", "duplicate")
     }
 
 private fun types(target: QueryTarget): List<String> =
@@ -193,7 +211,7 @@ private fun types(target: QueryTarget): List<String> =
 
 private fun places(target: QueryTarget): List<String> =
     when (target) {
-        QueryTarget.Pulls, QueryTarget.Issues -> listOf("title", "body", "comments")
+        QueryTarget.Pulls, QueryTarget.Issues, QueryTarget.Discussions -> listOf("title", "body", "comments")
         QueryTarget.Repositories -> listOf("name", "description", "topics", "readme")
         QueryTarget.People -> listOf("login", "name", "email")
         QueryTarget.Commits, QueryTarget.Code -> listOf("file", "path")
@@ -203,6 +221,10 @@ private fun orders(target: QueryTarget): List<String> =
     when (target) {
         QueryTarget.Pulls, QueryTarget.Issues -> {
             listOf("updated-desc", "created-desc", "created-asc", "comments-desc", "reactions-desc")
+        }
+
+        QueryTarget.Discussions -> {
+            listOf("updated-desc", "date_created-desc", "date_created-asc", "comments-desc", "reactions-desc", "top")
         }
 
         QueryTarget.Repositories -> {

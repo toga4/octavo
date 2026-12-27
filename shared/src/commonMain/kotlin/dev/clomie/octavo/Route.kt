@@ -169,7 +169,7 @@ sealed interface Route : NavKey {
      * 押して一覧を開いたラベル。
      *
      * 同じ場所の画面は、重ねても 1 つの状態を使う。
-     * 別の PR か Issue から開いた一覧が、前の一覧で変えた絞り込みを引き継がないように、押した所の [number] で見分ける。
+     * 別の PR・Issue・Discussion から開いた一覧が、前の一覧で変えた絞り込みを引き継がないように、押した所の [number] で見分ける。
      */
     @Serializable
     data class PressedLabel(
@@ -187,7 +187,7 @@ sealed interface Route : NavKey {
         val tab: RepositoryTab = if (target == null) RepositoryTab.Overview else RepositoryTab.Code,
         /** Actions のタブの一覧を、初めに絞る条件 */
         val runs: RunQuery = RunQuery(),
-        /** Issues と PRs のタブの一覧を、初めに絞るラベル */
+        /** Issues・PRs・Discussions のタブの一覧を、初めに絞るラベル */
         val pressed: PressedLabel? = null,
     ) : InRepository {
         override val repository get() = ref

@@ -115,6 +115,10 @@ private fun RepositoryEntry(
                     markdownRenderers = container.markdownRenderers,
                 )
             }
+
+            RepositoryTab.Discussions -> {
+                DiscussionsTabEntry(route, container, navigator)
+            }
         }
     }
 }
@@ -131,7 +135,9 @@ private val RepositoryTab.searched: SearchKind
                 SearchKind.Code
             }
 
-            RepositoryTab.Overview, RepositoryTab.Pulls, RepositoryTab.Actions, RepositoryTab.Releases -> {
+            RepositoryTab.Overview, RepositoryTab.Pulls, RepositoryTab.Actions, RepositoryTab.Releases,
+            RepositoryTab.Discussions,
+            -> {
                 SearchKind.Pulls
             }
         }
@@ -229,8 +235,8 @@ private fun HistoryEntry(
     )
 }
 
-/** Issues と PRs のタブの一覧を、初めに絞る条件 */
-private val Route.Repository.filter get() = ItemFilter(labels = listOfNotNull(pressed?.label))
+/** Issues・PRs・Discussions のタブの一覧を、初めに絞る条件 */
+internal val Route.Repository.filter get() = ItemFilter(labels = listOfNotNull(pressed?.label))
 
 @Composable
 private fun IssuesTabEntry(

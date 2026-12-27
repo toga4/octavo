@@ -29,15 +29,19 @@ import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
+import dev.clomie.octavo.core.discussion.CategoryName
 import dev.clomie.octavo.core.github.SEARCH_LIMIT
 import dev.clomie.octavo.core.label.LabelFilter
+import dev.clomie.octavo.core.pick.ActorChoice
+import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.query.QueryHighlight
 import dev.clomie.octavo.core.query.QuerySuggestions
+import dev.clomie.octavo.core.query.QueryTarget
 import dev.clomie.octavo.core.query.UnsupportedNotice
 import dev.clomie.octavo.core.task.Progress
 
-/** リポジトリの PR か Issue を、条件で絞って並べる。[noun] と [glyph] は、一覧に並べるものの名前とアイコンである */
+/** リポジトリの PR・Issue・Discussion を、条件で絞って並べる。[noun] と [glyph] は、一覧に並べるものの名前とアイコンである */
 @Composable
 fun <T : ListedItem> FilteredList(
     listing: ItemListing<T>,
@@ -143,6 +147,7 @@ private fun ListBarScope.ItemFilterBar(
     onPerform: (ListingAction) -> Unit,
 ) {
     val filter = listing.filter
+    val isDiscussion = listing.scope.target == QueryTarget.Discussions
 
     fun change(next: ItemFilter) = onPerform(ListingAction.Filter(next))
     FilterBar {
@@ -154,29 +159,19 @@ private fun ListBarScope.ItemFilterBar(
             onChange = { change(filter.copy(state = it)) },
             defaultLabel = states.first { it.value == ItemState.Open }.label,
         )
-        PickFilter(
-            filter.author,
-            listing.people,
-            name = "Author",
-            label = { it.actor.name },
-            onFind = { onPerform(ListingAction.FindPeople(it)) },
-            onChange = { change(filter.copy(author = it)) },
-        ) {
-            Avatar(it.actor)
-            PersonLabel(it.actor, it.name, Modifier.weight(1f))
-        }
-        if (hasAssignee) {
+        if (isDiscussion) {
             PickFilter(
-                filter.assignee,
-                listing.people,
-                name = "Assignee",
-                label = { it.actor.name },
-                onFind = { onPerform(ListingAction.FindPeople(it)) },
-                onChange = { change(filter.copy(assignee = it)) },
-            ) {
-                Avatar(it.actor)
-                PersonLabel(it.actor, it.name, Modifier.weight(1f))
-            }
+                filter.category,
+                listing.categories,
+                name = "Category",
+                label = { it.name },
+                onFind = { onPerform(ListingAction.FindCategories(it)) },
+                onChange = { change(filter.copy(category = it)) },
+            ) { CategoryName(it, Modifier.weight(1f), OctavoTheme.type.label) }
+        }
+        PersonFilter(filter.author, listing.people, "Author", onPerform) { change(filter.copy(author = it)) }
+        if (hasAssignee) {
+            PersonFilter(filter.assignee, listing.people, "Assignee", onPerform) { change(filter.copy(assignee = it)) }
         }
         LabelFilter(
             filter.labels,
@@ -187,11 +182,31 @@ private fun ListBarScope.ItemFilterBar(
         MenuFilter(
             filter.order,
             default = ItemOrder.Updated,
-            ItemOrder.entries.map { MenuChoice(it, it.label) },
+            ItemOrder.entries.filter { it != ItemOrder.Upvotes || isDiscussion }.map { MenuChoice(it, it.label) },
             name = "Sort",
             description = "Sort",
             onChange = { change(filter.copy(order = it)) },
             defaultLabel = ItemOrder.Updated.label,
         )
     }
+}
+
+/** 書いた人や担当者を、かかわる人から 1 人選ぶ */
+@Composable
+private fun PersonFilter(
+    value: ActorChoice?,
+    people: Choices<ActorChoice>,
+    name: String,
+    onPerform: (ListingAction) -> Unit,
+    onChange: (ActorChoice?) -> Unit,
+) = PickFilter(
+    value,
+    people,
+    name,
+    label = { it.actor.name },
+    onFind = { onPerform(ListingAction.FindPeople(it)) },
+    onChange,
+) {
+    Avatar(it.actor)
+    PersonLabel(it.actor, it.name, Modifier.weight(1f))
 }

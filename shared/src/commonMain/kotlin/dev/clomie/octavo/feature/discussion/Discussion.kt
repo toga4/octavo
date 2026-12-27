@@ -1,8 +1,9 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.post.Post
 
 data class Discussion(
@@ -44,33 +45,6 @@ data class Upvotes(
     /** 自分の賛成を付けるか、外す */
     fun set(isOn: Boolean): Upvotes =
         if (isOn == isMine) this else copy(count = if (isOn) count + 1 else count - 1, isMine = isOn)
-}
-
-data class DiscussionCategory(
-    val id: String,
-    val name: String,
-    /** 名前の前に付ける絵文字 */
-    val emoji: String,
-    /** コメントを、答えに選べる */
-    val isAnswerable: Boolean,
-) : Choice {
-    override val key: String get() = id
-
-    override fun matches(word: String): Boolean = name.contains(word, ignoreCase = true)
-}
-
-enum class CloseReason(
-    internal val code: String,
-) {
-    Resolved("RESOLVED"),
-    Outdated("OUTDATED"),
-    Duplicate("DUPLICATE"),
-    ;
-
-    companion object {
-        /** 理由を付けられるようになる前に閉じたものは、解決したものとして見せる */
-        fun of(code: String?): CloseReason = entries.find { it.code == code } ?: Resolved
-    }
 }
 
 /** コメントか、コメントへの返事 */

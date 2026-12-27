@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.FactPanel
-import dev.clomie.octavo.core.design.FactValue
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.IdentityLine
@@ -24,6 +23,10 @@ import dev.clomie.octavo.core.design.StateBadge
 import dev.clomie.octavo.core.design.StateChoice
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.discussion.CategoryName
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionStatus
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.labelsFact
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -78,15 +81,7 @@ private fun Discussion.stateChoices(colors: OctavoColors): List<StateChoice<Clos
 private fun Discussion.look(
     closedAs: CloseReason?,
     colors: OctavoColors,
-): StateLook =
-    when (closedAs) {
-        CloseReason.Resolved -> StateLook("Resolved", Glyph.Check, colors.subtle)
-        CloseReason.Outdated -> StateLook("Outdated", Glyph.Clock, colors.subtle)
-        CloseReason.Duplicate -> StateLook("Duplicate", Glyph.Copy, colors.subtle)
-        null if answer != null -> StateLook("Answered", Glyph.Check, colors.done)
-        null if category.isAnswerable -> StateLook("Unanswered", Glyph.Talk, colors.added)
-        null -> StateLook("Open", Glyph.Talk, colors.added)
-    }
+): StateLook = DiscussionStatus(closedAs, answer != null, category.isAnswerable).look(colors)
 
 /** カテゴリとラベル */
 @Composable
@@ -94,9 +89,11 @@ internal fun DiscussionFacts(
     discussion: Discussion,
     choices: DiscussionChoices,
     onPerform: (DiscussionAction) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) = FactPanel(modifier) {
-    val facts = listOf(categoryFact(discussion, choices, onPerform), labelsFact(discussion, choices, onPerform))
+    val facts =
+        listOf(categoryFact(discussion, choices, onPerform), labelsFact(discussion, choices, onPerform, onOpenLabel))
     val editing = rememberFactEditing()
     EditableFactLines(facts, editing)
     AddFactLine(facts, editing)
@@ -125,19 +122,11 @@ private fun categoryFact(
     ) { CategoryName(category) }
 }
 
-@Composable
-private fun CategoryName(
-    category: DiscussionCategory,
-    modifier: Modifier = Modifier,
-) = Row(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-    Text(category.emoji, style = OctavoTheme.type.body)
-    FactValue(category.name)
-}
-
 private fun labelsFact(
     discussion: Discussion,
     choices: DiscussionChoices,
     onPerform: (DiscussionAction) -> Unit,
+    onOpenLabel: (Label) -> Unit,
 ): EditableFact {
     val labels = discussion.labels
     val pick =
@@ -149,7 +138,7 @@ private fun labelsFact(
                 onPerform(DiscussionAction.SetLabel(label, isOn = labels.none { it.id == label.id }))
             },
         )
-    return labelsFact(labels, pick.takeIf { discussion.permissions.canSetLabels }, onOpen = null)
+    return labelsFact(labels, pick.takeIf { discussion.permissions.canSetLabels }, onOpenLabel)
 }
 
 /** 賛成の数。押すと、自分の賛成を付け外しする。変えられず、数も無ければ見せない */

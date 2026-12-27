@@ -12,6 +12,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.feature.discussion.discussionCommentNode
 import dev.clomie.octavo.feature.discussion.discussionCommentsResponse
 import dev.clomie.octavo.feature.discussion.discussionResponse
+import dev.clomie.octavo.feature.discussions.discussionsResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
@@ -20,6 +21,7 @@ import kotlin.test.Test
 @OptIn(ExperimentalTestApi::class)
 abstract class DiscussionAppTest {
     private val replies = Records<String>()
+    private val searches = Records<String>()
     private val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
@@ -36,8 +38,17 @@ abstract class DiscussionAppTest {
                         )
                     }
 
+                    "type: DISCUSSION" in body -> {
+                        searches += body
+                        discussionsResponse(title = "一覧の行")
+                    }
+
+                    "pullRequests(states: OPEN)" in body -> {
+                        REPOSITORY
+                    }
+
                     else -> {
-                        discussionResponse()
+                        discussionResponse(labels = nodes(LABEL))
                     }
                 },
             )
@@ -63,4 +74,25 @@ abstract class DiscussionAppTest {
             // 送り終えると、入力欄を閉じる
             waitForOne(hasText("Add a comment"))
         }
+
+    /** Discussion のラベルを押すと、そのラベルで絞った、同じリポジトリの一覧を開く */
+    @Test
+    fun opensListFromLabel() =
+        runComposeUiTest {
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/toga4/octavo/discussions/7")
+            waitForOne(hasText("見た目"))
+            onNodeWithText("見た目").performClick()
+
+            waitForOne(hasText("一覧の行"))
+            waitForCondition { searches.all.any { """is:open label:\"見た目\"""" in it } }
+        }
+
+    private companion object {
+        const val LABEL = """{"id": "look", "name": "見た目", "color": "a2eeef"}"""
+        const val REPOSITORY =
+            """{"data": {"repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"},
+              "viewerPermission": "ADMIN", "hasDiscussionsEnabled": true, "discussions": {"totalCount": 3}}}}"""
+    }
 }

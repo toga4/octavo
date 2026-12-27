@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.discussion
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction

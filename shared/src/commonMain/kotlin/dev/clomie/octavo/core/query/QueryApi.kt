@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.query
 
 import dev.clomie.octavo.core.attribute.MilestoneApi
+import dev.clomie.octavo.core.discussion.CategoryApi
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryNameNode
@@ -19,6 +20,7 @@ class QueryApi(
     private val labels: LabelApi,
     private val milestones: MilestoneApi,
     private val people: PeopleApi,
+    private val categories: CategoryApi,
 ) {
     /** 名前が [word] に合う人。[repository] があれば、そこで PR か Issue を書ける人から探す */
     internal suspend fun people(
@@ -71,6 +73,9 @@ class QueryApi(
 
     internal suspend fun milestones(repository: RepositoryRef): List<Suggestion> =
         milestones.open(repository).map { Suggestion(it.title) }
+
+    internal suspend fun categories(repository: RepositoryRef): List<Suggestion> =
+        categories.all(repository).map { Suggestion(it.name, "${it.emoji} ${it.name}") }
 
     /** [repository] で使っている言語を、多い順に読む */
     internal suspend fun languages(repository: RepositoryRef): List<Suggestion> =

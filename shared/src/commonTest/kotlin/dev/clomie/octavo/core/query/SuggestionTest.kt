@@ -42,6 +42,20 @@ class SuggestionTest {
         )
     }
 
+    /** PR と Issue の値のうち、Discussion では絞れないものを出さない */
+    @Test
+    fun offersValuesOfDiscussions() {
+        val scope = QueryScope(QueryTarget.Discussions, octavo)
+        val found = mapOf(RemoteValues.Categories to listOf("Q&A", "Ideas"))
+
+        assertEquals(listOf("answered-by:"), scope.offer(null, "ans"))
+        assertEquals(emptyList(), scope.offer(null, "reac"))
+        assertEquals(listOf("label"), scope.offer(Qualifier.No, ""))
+        assertEquals(listOf("resolved", "outdated", "duplicate"), scope.offer(Qualifier.Reason, ""))
+        assertEquals(listOf("Q&A"), scope.offer(Qualifier.Category, "q", found))
+        assertEquals(emptyList(), scope.offer(Qualifier.Sort, "").filter { it.startsWith("created") })
+    }
+
     /** 決まった値の後に、GitHub から読んだ値を並べる。リポジトリの中では、そこにあるラベルだけを並べる */
     @Test
     fun joinsFoundValues() {

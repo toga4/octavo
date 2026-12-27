@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.settings.ActivityOrder

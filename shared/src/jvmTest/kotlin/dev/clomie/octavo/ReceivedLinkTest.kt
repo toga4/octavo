@@ -23,6 +23,7 @@ class ReceivedLinkTest {
             "compare/v0.1.335...v0.1.337",
             "issues/7",
             "issues",
+            "discussions",
             "discussions/7",
             "blob/main/a.kt",
             "tree/main/src",
@@ -50,7 +51,7 @@ class ReceivedLinkTest {
         val others =
             listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki") +
                 // リポジトリの名前が分からない
-                listOf("/orgs/toga4/discussions/7") +
+                listOf("/orgs/toga4/discussions/7", "/orgs/toga4/discussions") +
                 listOf("/toga4/octavo/compare/topic", "/toga4/octavo/actions/workflows/ci.yaml/badge.svg")
 
         assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
@@ -60,7 +61,7 @@ class ReceivedLinkTest {
     @Test
     fun receivesDiscussionsOfEveryOwner() {
         val owners = listOf("a", "org", "orgz", "orbs", "oogs", "args", "orgs-x", "toga4")
-        val paths = owners.flatMap { listOf("/$it/octavo/discussions/7", "/$it/octavo/discussions/7/") }
+        val paths = owners.flatMap { listOf("", "/7", "/7/").map { rest -> "/$it/octavo/discussions$rest" } }
 
         assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
     }

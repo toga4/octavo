@@ -54,6 +54,7 @@ enum class SearchTarget(
 
     /** 利用者と organization */
     People("USER", "userCount"),
+    Discussions("DISCUSSION", "discussionCount"),
 }
 
 /** 検索の [query] に合うもののうち、[after] の次の 50 件の、[fields] の項目を読む */

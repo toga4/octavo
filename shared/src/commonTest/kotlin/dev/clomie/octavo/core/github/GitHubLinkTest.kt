@@ -130,8 +130,9 @@ class GitHubLinkTest {
             assertEquals(GitHubLink.Discussion(DiscussionRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it)
         }
         // organization の画面の URL からは、リポジトリの名前が分からない
-        val organization = "https://github.com/orgs/toga4/discussions/7"
-        assertEquals(GitHubLink.Unsupported(organization), GitHubLink.find(organization))
+        listOf("https://github.com/orgs/toga4/discussions/7", "https://github.com/orgs/toga4/discussions").forEach {
+            assertEquals(GitHubLink.Unsupported(it), GitHubLink.find(it), it)
+        }
     }
 
     @Test
@@ -170,6 +171,7 @@ class GitHubLinkTest {
             "issues" to GitHubLink.Listing.Kind.Issues,
             "pulls" to GitHubLink.Listing.Kind.Pulls,
             "releases" to GitHubLink.Listing.Kind.Releases,
+            "discussions" to GitHubLink.Listing.Kind.Discussions,
         ).forEach { (path, kind) ->
             listOf("", "/", "#content").forEach { rest ->
                 assertEquals(GitHubLink.Listing(repository, kind), GitHubLink.find("$root/$path$rest"), "$path$rest")

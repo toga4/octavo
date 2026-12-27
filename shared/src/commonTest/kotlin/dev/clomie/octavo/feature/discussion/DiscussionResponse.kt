@@ -21,7 +21,10 @@ fun discussionCommentNode(
         "viewerCanReact": true ${replies?.let { ""","replies": $it""" }.orEmpty()}}"""
 
 /** 1 つの Discussion の応答。[more] は、付け足す項目 */
-fun discussionResponse(more: String = ""): String =
+fun discussionResponse(
+    more: String = "",
+    labels: String = nodes(),
+): String =
     discussionData(
         """{"id": "discussion", "title": "行番号の幅", "bodyHTML": "<p>そろえたい</p>",
             "createdAt": "2026-01-01T00:00:00Z", ${if ("\"closed\"" in more) "" else "\"closed\": false,"} "viewerCanLabel": true, "viewerCanClose": true,
@@ -29,7 +32,7 @@ fun discussionResponse(more: String = ""): String =
             "viewerCanUpvote": true, "viewerCanUpdate": true, "viewerDidAuthor": true,
             "viewerCanReact": true, "author": {"__typename": "User", "login": "hana-k"},
             "category": {"id": "qa", "name": "Q&A", "emojiHTML": "<div>🙏</div>", "isAnswerable": true},
-            "labels": ${nodes()}, "comments": {"totalCount": 3} $more}""",
+            "labels": $labels, "comments": {"totalCount": 3} $more}""",
     )
 
 /** 1 ページのコメントの応答 */
