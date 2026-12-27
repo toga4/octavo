@@ -1,0 +1,150 @@
+package dev.clomie.octavo.feature.discussion
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingRow
+import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.listing.moreRow
+import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.post.ActivityBar
+import dev.clomie.octavo.core.post.PostButton
+import dev.clomie.octavo.core.post.PostItem
+import dev.clomie.octavo.core.post.SourceAction
+import dev.clomie.octavo.core.reaction.ReactionRow
+import kotlin.time.Instant
+
+/** 題名から投票と答えまでの下に、コメントと返事を続けて並べる */
+@Composable
+internal fun DiscussionList(
+    state: DiscussionUiState,
+    list: LazyListState,
+    /** 下の端に空ける高さ */
+    bottom: Dp,
+    onPerform: (DiscussionAction) -> Unit,
+    /** 渡した ID のコメントへの返事を書き始める */
+    onReply: (String) -> Unit,
+    actions: MarkdownActions,
+    /** 検索の数に入れない文に渡す操作 */
+    plainActions: MarkdownActions,
+    now: Instant,
+) = LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
+    val discussion = state.discussion ?: return@LazyColumn
+    item(key = DISCUSSION) { Heading(discussion, onPerform, actions, plainActions, now) }
+    stickyHeader(key = "comments") {
+        Column {
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            ActivityBar(state.comments.order, onArrange = { onPerform(DiscussionAction.Arrange(it)) }) {
+                CommentCount(discussion.commentCount)
+            }
+        }
+    }
+    items(state.rows, key = { it.comment.id }) { Comment(it, onPerform, onReply, actions, now) }
+    val comments = state.comments.list
+    if (comments != null) {
+        moreRow(comments, onReadMore = { onPerform(DiscussionAction.ReadMore) })
+    } else if (state.progress.error == null) {
+        item(key = "loading") { LoadingRow() }
+    }
+}
+
+/** 題名から、答えまで */
+@Composable
+private fun Heading(
+    discussion: Discussion,
+    onPerform: (DiscussionAction) -> Unit,
+    actions: MarkdownActions,
+    plainActions: MarkdownActions,
+    now: Instant,
+) {
+    val body = discussion.body
+    Column(Modifier.padding(horizontal = ScreenEdge).padding(bottom = 9.dp)) {
+        Text(discussion.title, style = OctavoTheme.type.title)
+        DiscussionFacts(discussion, now)
+        MarkdownView(
+            body.body,
+            actions,
+            Modifier.padding(top = 10.dp, bottom = 14.dp),
+            onToggleTask =
+                if (body.editableBody == null) null else ({ onPerform(DiscussionAction.ToggleTask(body, it)) }),
+        )
+        discussion.poll?.let { PollView(it, Modifier.padding(bottom = 12.dp)) }
+        ReactionRow(
+            body.reactions,
+            onSet = { kind, isOn -> onPerform(DiscussionAction.SetReaction(body.id, kind, isOn)) },
+        )
+        discussion.answer?.post?.let { AnswerView(it, plainActions, now, Modifier.padding(top = 9.dp)) }
+    }
+}
+
+@Composable
+private fun CommentCount(count: Int) =
+    Text(
+        if (count == 1) "1 comment" else "$count comments",
+        style = OctavoTheme.type.label,
+        modifier = Modifier.heightIn(min = 42.dp).wrapContentHeight(),
+    )
+
+@Composable
+private fun Comment(
+    row: CommentRow,
+    onPerform: (DiscussionAction) -> Unit,
+    onReply: (String) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
+) = Column {
+    // 返事は、元のコメントの文と左端をそろえる
+    val inset = Modifier.padding(start = ScreenEdge + if (row.isReply) 28.dp else 0.dp, end = ScreenEdge)
+    Column(inset.padding(top = 7.dp, bottom = 4.dp)) {
+        if (row.comment.isAnswer) AnswerMark(Modifier.padding(bottom = 4.dp))
+        val post = row.comment.post
+        if (post == null) {
+            GoneComment()
+        } else {
+            PostItem(
+                post,
+                onToggleTask = { onPerform(DiscussionAction.ToggleTask(post, it)) },
+                onSetReaction = { kind, isOn -> onPerform(DiscussionAction.SetReaction(post.id, kind, isOn)) },
+                onEdit = { onPerform(DiscussionAction.Edit(SourceAction.Open(it))) },
+                actions,
+                now,
+            ) {
+                if (row.isLast) PostButton("Reply", Glyph.Reply, onClick = { onReply(row.threadId) })
+            }
+        }
+    }
+    if (row.isLast) HorizontalDivider(color = OctavoTheme.colors.line)
+}
+
+/** 返事だけが残っているコメント */
+@Composable
+private fun GoneComment() =
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphIcon(Glyph.TalkOff, null, tint = OctavoTheme.colors.subtle)
+        Text("Deleted or hidden comment", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
+    }
+
+/** 題名と本文の項目の key */
+internal const val DISCUSSION = "discussion"
+
+/** 一覧の中での、コメントの見出しの番号 */
+internal const val COMMENTS_HEADER = 1

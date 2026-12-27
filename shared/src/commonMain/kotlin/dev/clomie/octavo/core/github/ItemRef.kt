@@ -14,7 +14,7 @@ data class RepositoryRef(
 /** REST API で、リポジトリの中の [rest] を指すパス */
 internal fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest
 
-/** PR か Issue の場所 */
+/** PR・Issue・Discussion の場所 */
 sealed interface ItemRef {
     val owner: String
     val repo: String
@@ -22,11 +22,14 @@ sealed interface ItemRef {
     val url: String
     val repository: RepositoryRef get() = RepositoryRef(owner, repo)
 
-    /** リンクから開いた PR と Issue は、GitHub が返す名前と大文字・小文字が違うことがある。番号は、PR と Issue で重ならない */
+    /** リンクから開いたものは、GitHub が返す名前と大文字・小文字が違うことがある。番号は、PR・Issue・Discussion で重ならない */
     fun isSameAs(other: ItemRef): Boolean =
         number == other.number && owner.equals(other.owner, ignoreCase = true) &&
             repo.equals(other.repo, ignoreCase = true)
 }
+
+/** PR か Issue の場所。担当者と Milestone は、この 2 つにだけ付けられる */
+sealed interface TrackedRef : ItemRef
 
 /** PR の場所 */
 @Serializable
@@ -34,7 +37,7 @@ data class PullRequestRef(
     override val owner: String,
     override val repo: String,
     override val number: Int,
-) : ItemRef {
+) : TrackedRef {
     override val url: String get() = "https://github.com/$owner/$repo/pull/$number"
 }
 
@@ -44,6 +47,16 @@ data class IssueRef(
     override val owner: String,
     override val repo: String,
     override val number: Int,
-) : ItemRef {
+) : TrackedRef {
     override val url: String get() = "https://github.com/$owner/$repo/issues/$number"
+}
+
+/** Discussion の場所 */
+@Serializable
+data class DiscussionRef(
+    override val owner: String,
+    override val repo: String,
+    override val number: Int,
+) : ItemRef {
+    override val url: String get() = "https://github.com/$owner/$repo/discussions/$number"
 }

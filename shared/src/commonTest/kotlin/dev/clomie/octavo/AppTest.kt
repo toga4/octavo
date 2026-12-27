@@ -723,9 +723,9 @@ abstract class AppTest {
             val container = AppContainer(platform)
             showApp(container)
 
-            container.openLink("https://github.com/toga4/octavo/discussions/1")
+            container.openLink("https://github.com/toga4/octavo/wiki")
 
-            waitForCondition { platform.opened == listOf("https://github.com/toga4/octavo/discussions/1") }
+            waitForCondition { platform.opened == listOf("https://github.com/toga4/octavo/wiki") }
         }
 
     protected companion object {

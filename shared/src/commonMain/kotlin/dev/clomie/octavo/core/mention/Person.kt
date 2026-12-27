@@ -14,7 +14,7 @@ data class Person(
     val actor: Actor get() = Actor(login, avatarUrl, isPerson = true)
 
     /** 強いかかわりから順に並べる */
-    enum class Role { PullAuthor, IssueAuthor, Reviewer, Assignee, Participant }
+    enum class Role { PullAuthor, IssueAuthor, DiscussionAuthor, Reviewer, Assignee, Participant }
 
     /** 書きかけの名前 [word] の候補になるか */
     fun matches(word: String): Boolean =

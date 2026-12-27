@@ -2,10 +2,10 @@ package dev.clomie.octavo.core.attribute
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
-import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.TrackedRef
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.pick.Choice
@@ -60,7 +60,7 @@ class MilestoneApi(
 
     /** PR か Issue [ref] の [itemId] に、[milestone] を付ける。null なら外す */
     suspend fun set(
-        ref: ItemRef,
+        ref: TrackedRef,
         itemId: String,
         milestone: Milestone?,
     ) {

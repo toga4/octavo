@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.OpenForFound
 import dev.clomie.octavo.core.markdown.firstLine
 import dev.clomie.octavo.core.notes.BubbleShape
+import dev.clomie.octavo.core.post.PostButton
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
@@ -211,36 +211,14 @@ private fun TalkButtons(
     onWrite: (Recipient) -> Unit,
     onPerform: (TalkAction) -> Unit,
 ) {
-    if (talk.canReply) TalkButton("Reply", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
+    if (talk.canReply) PostButton("Reply", Glyph.Reply, onClick = { onWrite(Recipient.Thread(talk.id)) })
     if (talk.canResolve) {
         val resolve = { onPerform(TalkAction.SetResolved(talk.id, !talk.isResolved)) }
         if (talk.isResolved) {
-            TalkButton("Unresolve", Glyph.Undo, resolve)
+            PostButton("Unresolve", Glyph.Undo, resolve)
         } else {
-            TalkButton("Resolve", Glyph.Check, resolve)
+            PostButton("Resolve", Glyph.Check, resolve)
         }
-    }
-}
-
-@Composable
-private fun TalkButton(
-    text: String,
-    glyph: Glyph,
-    onClick: () -> Unit,
-) {
-    val color = OctavoTheme.colors.subtle
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 32.dp)
-                .padding(horizontal = 8.dp),
-    ) {
-        GlyphIcon(glyph, null, size = 13.dp, tint = color, strokeWidth = 2.6f)
-        Text(text, style = OctavoTheme.type.label.copy(fontSize = 12.5.sp), color = color)
     }
 }
 

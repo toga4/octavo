@@ -4,11 +4,13 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.delete
 import dev.clomie.octavo.core.github.get
+import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.optional
 import dev.clomie.octavo.core.github.patch
 import dev.clomie.octavo.core.github.put
 import dev.clomie.octavo.core.markdown.MarkdownReference
 import dev.clomie.octavo.core.markdown.ReferenceReader
+import dev.clomie.octavo.core.query.quoted
 import dev.clomie.octavo.core.timeline.LatestApi
 import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlinx.serialization.SerialName
@@ -47,7 +49,7 @@ class InboxApi(
         return buildMap {
             for ((item, reference) in threads) {
                 val look = reference?.let { found[it] }?.look
-                val url = if (item.subject.kind == SubjectKind.Release) releaseUrl(item.subject) else null
+                val url = urlOf(item.subject)
                 if (look != null || url != null) put(item.id, SubjectDetail(look, url))
             }
         }
@@ -71,6 +73,25 @@ class InboxApi(
         val _ = gitHub.put<JsonObject>("notifications", "threads", id, "subscription") { put("ignored", true) }
     }
 
+    /** 通知だけでは分からない、1 件の場所。分かっているか、読めなければ null */
+    private suspend fun urlOf(subject: InboxSubject): String? =
+        when (subject.kind) {
+            SubjectKind.Release -> releaseUrl(subject)
+            SubjectKind.Discussion -> if (subject.number == null) discussionUrl(subject) else null
+            else -> null
+        }
+
+    /** 番号の無い Discussion を、題名から探す。同じ題名のものがあれば、最後に更新したものにする */
+    private suspend fun discussionUrl(subject: InboxSubject): String? {
+        val words = "repo:${subject.repository} in:title sort:updated-desc ${subject.title.quoted()}"
+        val found = optional { gitHub.graphql<FoundDiscussions>(DISCUSSION_QUERY) { put("query", words) }.readable }
+        return found
+            ?.search
+            ?.nodes
+            ?.find { it.title == subject.title }
+            ?.url
+    }
+
     /** 通知はリリースのタグを含まないため、読んで確かめる */
     private suspend fun releaseUrl(subject: InboxSubject): String? {
         val (owner, name) = subject.repository
@@ -88,7 +109,29 @@ class InboxApi(
         @SerialName("html_url") val url: String,
     )
 
+    @Serializable
+    private class FoundDiscussions(
+        val search: DiscussionNodes,
+    )
+
+    @Serializable
+    private class DiscussionNodes(
+        val nodes: List<DiscussionNode>,
+    )
+
+    @Serializable
+    private class DiscussionNode(
+        val title: String,
+        val url: String,
+    )
+
     companion object {
+        private const val DISCUSSION_QUERY = """
+            query(${'$'}query: String!) {
+              search(type: DISCUSSION, query: ${'$'}query, first: 10) { nodes { ... on Discussion { title url } } }
+            }
+        """
+
         /** GitHub が 1 回で返す上限 */
         internal const val PAGE_SIZE = 50
         internal const val MAX_PAGES = 10

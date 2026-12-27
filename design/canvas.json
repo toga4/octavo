@@ -1122,6 +1122,22 @@
    "h": 45,
    "title": "検索の条件の候補 (QuerySuggestions)",
    "page": "parts"
+  },
+  "Discussion.dc.html": {
+   "x": 0,
+   "y": 16800,
+   "w": 412,
+   "h": 915,
+   "title": "Discussion を読む",
+   "is_interactive": true
+  },
+  "DiscussionPoll.dc.html": {
+   "x": 492,
+   "y": 16800,
+   "w": 412,
+   "h": 915,
+   "title": "投票のある Discussion",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1239,6 +1255,8 @@
   "RepoPullsLabel.dc.html",
   "RepoIssuesLabel.dc.html",
   "RepoPullsWriting.dc.html",
+  "Discussion.dc.html",
+  "DiscussionPoll.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",
@@ -1334,6 +1352,13 @@
    "text": "検索",
    "kind": "title1",
    "maxW": 1888
+  },
+  "row13": {
+   "x": 0,
+   "y": 16540,
+   "text": "Discussions",
+   "kind": "title1",
+   "maxW": 904
   }
  },
  "designSystems": []

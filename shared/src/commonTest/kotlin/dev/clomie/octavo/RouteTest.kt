@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.code.CodeHit
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
@@ -61,6 +62,7 @@ class RouteTest {
             Route.Comparison(run.repository, "v1", "v2"),
             Route.Comparison(run.repository, "0123abc", "abc1234", isDirect = true, pull),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
+            Route.Discussion(DiscussionRef("toga4", "octavo", 7)),
             Route.Settings,
             Route.Licenses,
             Route.Repository(run.repository),
@@ -128,6 +130,7 @@ class RouteTest {
                     "CommitChecks",
                     "Comparison",
                     "Issue",
+                    "Discussion",
                     "Settings",
                     "Licenses",
                     "Repository",

@@ -57,6 +57,7 @@ private fun RouteEntry(
     is Route.Former -> PullEntry(route.current, container, navigator)
     is Route.InPull -> InPullEntry(route, container, navigator)
     is Route.Issue -> IssueEntry(route, container, navigator)
+    is Route.Discussion -> DiscussionEntry(route, container, navigator)
     is Route.InRepository -> InRepositoryEntry(route, container, navigator)
     is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
     is Route.People -> PeopleEntry(route, container, navigator)

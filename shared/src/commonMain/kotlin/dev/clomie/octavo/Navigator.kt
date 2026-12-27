@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
@@ -51,6 +52,7 @@ internal class Navigator(
         when (ref) {
             is PullRequestRef -> open(Route.Pull(ref))
             is IssueRef -> open(Route.Issue(ref))
+            is DiscussionRef -> open(Route.Discussion(ref))
         }
 
     fun open(link: GitHubLink) {
@@ -113,6 +115,7 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.Pull -> listOf(Route.Pull(ref))
             is GitHubLink.InPull -> routes
             is GitHubLink.Issue -> listOf(Route.Issue(ref))
+            is GitHubLink.Discussion -> listOf(Route.Discussion(ref))
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
             is GitHubLink.People -> listOf(Route.People(login, group))

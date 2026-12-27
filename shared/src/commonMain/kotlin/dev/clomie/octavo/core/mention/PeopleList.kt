@@ -156,6 +156,10 @@ private fun PersonRow(
                 GlyphIcon(Glyph.Issue, "Issue author", size = 15.dp, tint = subtle)
             }
 
+            Person.Role.DiscussionAuthor -> {
+                GlyphIcon(Glyph.Talk, "Discussion author", size = 15.dp, tint = subtle)
+            }
+
             Person.Role.Reviewer -> {
                 GlyphIcon(Glyph.Reviewer, "Reviewer", size = 15.dp, tint = subtle)
             }

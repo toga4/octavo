@@ -63,6 +63,19 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues" />
+        <!-- organization の画面の `/orgs/名前/discussions/番号` を除く。この書式は否定を 1 文字ずつしか書けないため、長さと文字で分ける -->
+        <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+/" />
+        <data android:pathAdvancedPattern="/[^/]{5,}/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/[^/]{5,}/[^/]+/discussions/[0-9]+/" />
+        <data android:pathAdvancedPattern="/[^/o][^/]{3}/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/[^/o][^/]{3}/[^/]+/discussions/[0-9]+/" />
+        <data android:pathAdvancedPattern="/o[^/r][^/]{2}/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/o[^/r][^/]{2}/[^/]+/discussions/[0-9]+/" />
+        <data android:pathAdvancedPattern="/or[^/g][^/]/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/or[^/g][^/]/[^/]+/discussions/[0-9]+/" />
+        <data android:pathAdvancedPattern="/org[^/s]/[^/]+/discussions/[0-9]+" />
+        <data android:pathAdvancedPattern="/org[^/s]/[^/]+/discussions/[0-9]+/" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pulls" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/workflows/[^/]+" />

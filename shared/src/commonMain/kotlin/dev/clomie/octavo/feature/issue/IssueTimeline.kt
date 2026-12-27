@@ -1,12 +1,11 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.github.IssueRef
-import dev.clomie.octavo.core.listing.CursorPages
+import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.listing.ArrangedReader
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.settings.ActivityOrder
-import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.timeline.TimelineApi
 import dev.clomie.octavo.core.timeline.TimelineEntry
@@ -46,73 +45,42 @@ internal class IssueTimelineReader(
     private val onShow: (IssueTimeline) -> Unit,
 ) {
     private var timeline = IssueTimeline(order)
-
-    /** 並び順ごとに作り直す。前の並び順の続きを読んでいる途中でも、続きの位置が混ざらない */
-    private var pages = pagesOf(order)
-    private val reader: PagedReader<TimelineEntry<Post>> =
-        PagedReader(
-            tasks,
-            key = { it.id },
-            load = { number -> pages.page(number) },
-            shown = { changes.loaded },
-            onShow = { list -> changes.receive(list) },
-        )
-    private val changes: InstantChanges<PagedList<TimelineEntry<Post>>> =
-        InstantChanges(tasks, load = { reader.readShown() }) { list -> show { it.copy(list = list) } }
-
-    /** 利用者が頼んだために、先頭から読み直す */
-    suspend fun restart() = reader.reload(keepsRest = false)
-
-    /** 前に読んだ後に増えたものを読む。古い順では、最後まで見せていたときと、[toEnd] が true のときだけ読む */
-    suspend fun readNew(toEnd: Boolean = false) {
-        val list = timeline.list
-        when {
-            list == null || timeline.order == ActivityOrder.NewestFirst -> reader.reload()
-            toEnd || list.nextPage == null -> reader.readToEnd()
+    private val reader =
+        ArrangedReader(tasks, order, key = { it.id }, ::load) { shown ->
+            show { it.copy(order = shown.order, list = shown.list) }
         }
-    }
 
-    /** 見せている所を、すべて読み直す */
-    suspend fun readAgain() = changes.reload()
+    suspend fun restart() = reader.restart()
+
+    suspend fun readNew(toEnd: Boolean = false) = reader.readNew(toEnd)
+
+    suspend fun readAgain() = reader.readAgain()
 
     fun readMore() = reader.readMore()
 
-    /** 並べ替える。すべて読んでいれば、読み直すのを待たずに見せる。順が変わらなければ false を返す */
-    fun arrange(order: ActivityOrder): Boolean {
-        if (order == timeline.order) return false
-        val all = changes.loaded?.takeIf { it.nextPage == null }
-        pages = pagesOf(order)
-        show { it.copy(order = order, list = null) }
-        reader.clear()
-        if (all != null) changes.receive(PagedList(all.items.asReversed(), nextPage = null))
-        return true
-    }
+    fun arrange(order: ActivityOrder): Boolean = reader.arrange(order)
 
     /** [id] のコメントを、GitHub の応答を待たずに変える */
     fun changeComment(
         id: String,
         change: (Post) -> Post,
         send: suspend () -> Unit,
-    ) = changes.perform({ list ->
-        list.copy(
-            items =
-                list.items.map {
-                    if (it is TimelineEntry.Said && it.id == id) TimelineEntry.Said(change(it.post)) else it
-                },
-        )
-    }, send = send)
+    ) = reader
+        .change({ if (it is TimelineEntry.Said && it.id == id) TimelineEntry.Said(change(it.post)) else it }, send)
 
-    private fun pagesOf(order: ActivityOrder) =
-        CursorPages { after ->
-            val page = api.page(ref, order, after)
-            // 並べ替える前に始めた読み込みが、後から終わることがある
-            if (order == timeline.order) {
-                // 続きを読んでも、前のページの失敗は消さない
-                val error = page.error ?: timeline.error.takeIf { after != null }
-                show { it.copy(totalCount = page.commentCount, error = error) }
-            }
-            page.entries
+    private suspend fun load(
+        order: ActivityOrder,
+        after: String?,
+    ): Nodes<TimelineEntry<Post>> {
+        val page = api.page(ref, order, after)
+        // 並べ替える前に始めた読み込みが、後から終わることがある
+        if (order == timeline.order) {
+            // 続きを読んでも、前のページの失敗は消さない
+            val error = page.error ?: timeline.error.takeIf { after != null }
+            show { it.copy(totalCount = page.commentCount, error = error) }
         }
+        return page.entries
+    }
 
     private fun show(change: (IssueTimeline) -> IssueTimeline) {
         timeline = change(timeline)

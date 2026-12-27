@@ -3,8 +3,8 @@ package dev.clomie.octavo.core.attribute
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
-import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.TrackedRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.task.InstantChanges
@@ -116,7 +116,7 @@ class AttributeEditorTest : ViewModelTest() {
         assertNull(IssueTypeNode("1", "Task", color = "TEAL", description = "").toIssueType().description)
     }
 
-    private suspend fun TestScope.editor(ref: ItemRef): AttributeEditor<Attributes> {
+    private suspend fun TestScope.editor(ref: TrackedRef): AttributeEditor<Attributes> {
         val gitHub =
             fakeGitHub { request ->
                 when {

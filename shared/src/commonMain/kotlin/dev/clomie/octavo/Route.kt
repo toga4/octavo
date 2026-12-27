@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.code.CodeHit
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
@@ -118,6 +119,13 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
+    ) : Route {
+        override val repository get() = ref.repository
+    }
+
+    @Serializable
+    data class Discussion(
+        val ref: DiscussionRef,
     ) : Route {
         override val repository get() = ref.repository
     }

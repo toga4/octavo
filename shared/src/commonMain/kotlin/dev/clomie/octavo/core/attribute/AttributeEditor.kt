@@ -1,7 +1,7 @@
 package dev.clomie.octavo.core.attribute
 
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.TrackedRef
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.pick.Choice
@@ -23,7 +23,7 @@ class AttributeApis(
 
 /** 画面が見せている PR か Issue の属性を、選んだものに変える */
 class AttributeEditor<T : Any>(
-    private val ref: ItemRef,
+    private val ref: TrackedRef,
     private val apis: AttributeApis,
     private val scope: CoroutineScope,
     private val changes: InstantChanges<T>,

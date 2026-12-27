@@ -597,7 +597,7 @@ class IssueViewModelTest : ViewModelTest() {
                 """{"id": "label-2", "name": "bug", "color": "d73a4a"}""",
             )}}}}"""
         const val RELATED =
-            """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {"__typename": "Issue",
+            """{"data": {"viewer": {"login": "me"}, "repository": {"item": {"__typename": "Issue",
                 "author": {"login": "hana-k"}, "participants": {"nodes": []}, "assignees": {"nodes": [{"login": "ren-m"}]}},
                 "mentionableUsers": {"nodes": []}}}}"""
     }
