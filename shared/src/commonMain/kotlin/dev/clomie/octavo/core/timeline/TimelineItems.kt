@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.settings.ActivityOrder
 import kotlin.time.Instant
 
@@ -38,11 +39,13 @@ class TimelineActions(
     /** 並び順を変える */
     val onArrange: (ActivityOrder) -> Unit,
     internal val onOpenItem: (ItemRef) -> Unit,
+    /** ラベルの付いた PR と Issue の一覧を開く */
+    internal val onOpenLabel: (Label) -> Unit,
     internal val onOpenCode: (RelatedCode) -> Unit,
 ) {
     /** 開いている PR に入っているコミットは、[onOpen] で開く */
     fun openingCommits(onOpen: (sha: String) -> Unit) =
-        TimelineActions(onRetry, onArrange, onOpenItem) { code ->
+        TimelineActions(onRetry, onArrange, onOpenItem, onOpenLabel) { code ->
             if (code is RelatedCommit && code.repository == null) onOpen(code.sha) else onOpenCode(code)
         }
 }
@@ -92,8 +95,7 @@ fun <T> LazyListScope.timelineItems(
                         entry.activity,
                         current,
                         now,
-                        actions.onOpenItem,
-                        actions.onOpenCode,
+                        actions,
                         Modifier.padding(top = if (isFirst) 3.dp else 0.dp, bottom = if (isLast) 3.dp else 0.dp),
                     )
                     if (isLast) HorizontalDivider(color = OctavoTheme.colors.line)

@@ -37,7 +37,9 @@ import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.SmallLabelChip
+import dev.clomie.octavo.core.label.opensLabel
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
@@ -53,8 +55,7 @@ internal fun ActivityRow(
     activity: Activity,
     current: ItemRef,
     now: Instant,
-    onOpenItem: (ItemRef) -> Unit,
-    onOpenCode: (RelatedCode) -> Unit,
+    actions: TimelineActions,
     modifier: Modifier = Modifier,
 ) {
     val main = activity.changes.last()
@@ -62,8 +63,8 @@ internal fun ActivityRow(
     val open =
         when (code) {
             null -> Modifier
-            is RelatedCommit -> Modifier.opens("View commit") { onOpenCode(code) }
-            is RelatedPush -> Modifier.opens("Compare before and after") { onOpenCode(code) }
+            is RelatedCommit -> Modifier.opens("View commit") { actions.onOpenCode(code) }
+            is RelatedPush -> Modifier.opens("Compare before and after") { actions.onOpenCode(code) }
         }
     Column(modifier) {
         Row(
@@ -85,12 +86,12 @@ internal fun ActivityRow(
                     modifier = Modifier.weight(1f).heightIn(min = LineHeight),
                 ) {
                     activity.actor?.let { Person(it) }
-                    activity.changes.forEach { ChangeText(it) }
+                    activity.changes.forEach { ChangeText(it, actions.onOpenLabel) }
                 }
             }
             QuietText((now - activity.at).toShortText(), Modifier.padding(top = 1.dp))
         }
-        RelatedItems(activity.changes.flatMap { it.items }, current, onOpenItem)
+        RelatedItems(activity.changes.flatMap { it.items }, current, actions.onOpenItem)
     }
 }
 
@@ -110,7 +111,10 @@ private fun CommitLine(
 
 /** 起きたことと、その対象 */
 @Composable
-private fun FlowRowScope.ChangeText(change: Change) {
+private fun FlowRowScope.ChangeText(
+    change: Change,
+    onOpenLabel: (Label) -> Unit,
+) {
     val type = OctavoTheme.type
     val valueStyle = if (change.kind.isCommit) type.metaCode else type.meta
     QuietText(change.kind.text)
@@ -119,7 +123,7 @@ private fun FlowRowScope.ChangeText(change: Change) {
         GlyphIcon(Glyph.Forward, "to", size = 11.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
     }
     if (!change.value.isNullOrEmpty()) QuietText(change.value, style = valueStyle)
-    change.labels.forEach { SmallLabelChip(it) }
+    change.labels.forEach { SmallLabelChip(it, Modifier.opensLabel(it, onOpenLabel)) }
     change.people.forEach { Person(it) }
     change.commit?.let { ShaText(it.sha) }
     if (change.push != null) CompareMark()

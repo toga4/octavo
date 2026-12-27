@@ -46,6 +46,10 @@ internal fun PullEntry(
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
         onOpenItem = navigator::open,
+        onOpenLabel = { label ->
+            val pressed = Route.PressedLabel(label, route.ref.number)
+            navigator.open(Route.Repository(route.ref.repository, tab = RepositoryTab.Pulls, pressed = pressed))
+        },
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onShare = container.platform::share,

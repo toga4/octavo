@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.pick.Choice
 import kotlinx.serialization.Serializable
 
 /** リポジトリのラベル。[color] は、読めない形だったときに null になる */
+@Serializable
 data class Label(
     val id: String,
     val name: String,

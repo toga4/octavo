@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -48,6 +49,7 @@ internal fun PullOverview(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     /** 本文の中を探す操作を、上のバーに渡す */
     holdFind: @Composable (FindControl) -> Unit,
@@ -76,6 +78,7 @@ internal fun PullOverview(
         onOpenChecks,
         onOpenTalk,
         onOpenItem,
+        onOpenLabel,
         onOpenInBrowser,
         search.actions,
         Modifier.weight(1f),
@@ -96,6 +99,7 @@ private fun Description(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -110,7 +114,7 @@ private fun Description(
                 .windowInsetsPadding(bottom)
                 .padding(top = 6.dp, bottom = if (find == null) 12.dp else FindMoverSpace),
         ) {
-            PullFacts(pull, state, onPerform, onOpenChecks, onOpenItem)
+            PullFacts(pull, state, onPerform, onOpenChecks, onOpenItem, onOpenLabel)
             Column(Modifier.padding(horizontal = ScreenEdge)) {
                 MarkdownView(
                     pull.body,

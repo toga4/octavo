@@ -503,6 +503,7 @@ class PullTalksTest {
                             onRetry = {},
                             onArrange = { timeline = timeline.copy(order = it) },
                             onOpenItem = { openedItems += it },
+                            onOpenLabel = {},
                             onOpenCode = { openedCodes += it },
                         ),
                     onRefresh = {},

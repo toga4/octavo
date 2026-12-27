@@ -15,6 +15,8 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.pull.PullTab
 import dev.clomie.octavo.feature.pull.PullView
@@ -63,6 +65,11 @@ class RouteTest {
             Route.Repository(run.repository),
             Route.Repository(run.repository, tab = RepositoryTab.Releases),
             Route.Repository(run.repository, tab = RepositoryTab.Issues),
+            Route.Repository(
+                run.repository,
+                tab = RepositoryTab.Pulls,
+                pressed = Route.PressedLabel(Label("l1", "不具合", LabelColor.parse("d73a4a"), "直すもの"), number = 42),
+            ),
             Route.Repository(run.repository, tab = RepositoryTab.Code),
             Route.Repository(run.repository, target = CodePlace(run.repository, "main", "src")),
             Route.Repository(

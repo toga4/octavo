@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +45,13 @@ class PullDiffScreens {
     @Test
     fun commit() = render("pull-diff-commit", with(CommitSamples) { state().inPull() })
 
-    /** 差分からアクティビティへ、指で動かしている途中。見出しは動かない */
+    /** 差分から概要へ、指で動かしている途中。見出しは動かない。横に動いているため、文字の左端は確かめない */
     @Test
     fun swiping() =
-        render("pull-diff-swiping", initial.copy(display = DisplaySettings(LineDisplay.Scroll))) {
+        stage(content = { Diff(initial.copy(display = DisplaySettings(LineDisplay.Scroll))) }) {
+            advance(960)
             drag(fromX = 60f, toX = 240f, ROW_Y)
+            save("pull-diff-swiping")
         }
 
     private fun render(
@@ -56,7 +59,10 @@ class PullDiffScreens {
         initial: DiffUiState = this.initial,
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
-    ) = renderScreen(name, darkTheme, interact) {
+    ) = renderScreen(name, darkTheme, interact) { Diff(initial) }
+
+    @Composable
+    private fun Diff(initial: DiffUiState) {
         var state by remember { mutableStateOf(initial) }
         PullDiffStage(
             state,

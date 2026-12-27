@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pulls
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemFilterApi
@@ -178,7 +179,29 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
                 ?.items
                 ?.map { it.ref.number }
 
+    /** ラベルから開いたときは、読み終える前から、そのラベルで絞っていることを見せる */
+    @Test
+    fun startsWithLabel() =
+        runTest {
+            val filter = ItemFilter(labels = listOf(Label("l1", "good first issue", color = null)))
+            val viewModel = viewModel(filter)
+            assertEquals(filter, viewModel.state.value.listing.filter)
+
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+
+            assertContains(queries.first(), """is:pr is:open label:\"good first issue\"""")
+            assertEquals(filter, viewModel.state.value.listing.filter)
+        }
+
     private suspend fun TestScope.loadedViewModel(): RepositoryPullsViewModel {
+        val viewModel = viewModel()
+        viewModel.refresh(byUser = false)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private suspend fun viewModel(filter: ItemFilter = ItemFilter()): RepositoryPullsViewModel {
         val gitHub =
             fakeGitHub { body ->
                 when {
@@ -214,16 +237,13 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        val viewModel =
-            RepositoryPullsViewModel(
-                RepositoryRef("toga4", "octavo"),
-                PullsApi(gitHub),
-                ItemFilterApi(gitHub, LabelApi(gitHub)),
-                savedFile(serializer<Notes>(), Notes()),
-            )
-        viewModel.refresh(byUser = false)
-        advanceUntilIdle()
-        return viewModel
+        return RepositoryPullsViewModel(
+            RepositoryRef("toga4", "octavo"),
+            PullsApi(gitHub),
+            ItemFilterApi(gitHub, LabelApi(gitHub)),
+            savedFile(serializer<Notes>(), Notes()),
+            filter,
+        )
     }
 
     private fun item(

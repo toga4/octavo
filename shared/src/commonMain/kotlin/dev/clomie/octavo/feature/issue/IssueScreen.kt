@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
@@ -55,6 +56,7 @@ fun IssueRoute(
     onOpen: (ItemRef) -> Unit,
     /** Issue が今の場所から無くなった。移した先があれば、代わりに開く */
     onLeave: (destination: IssueRef?) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
@@ -76,6 +78,7 @@ fun IssueRoute(
                 onRetry = { viewModel.refresh(byUser = true) },
                 onArrange = { viewModel.perform(IssueAction.Arrange(it)) },
                 onOpen,
+                onOpenLabel,
                 onOpenCode,
             ),
         onRefresh = {

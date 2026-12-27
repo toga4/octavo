@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.EditableFact
@@ -45,10 +46,16 @@ internal fun PullFacts(
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
 ) = FactPanel {
     val reviewers = reviewersFact(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
     val attributes =
-        attributeFacts(pull.attributes, state.attributeChoices, onPerform = { onPerform(PullAction.Attribute(it)) })
+        attributeFacts(
+            pull.attributes,
+            state.attributeChoices,
+            onPerform = { onPerform(PullAction.Attribute(it)) },
+            onOpenLabel,
+        )
     val facts = listOf(reviewers) + attributes + closingIssuesFact(pull, state, onPerform)
     val editing = rememberFactEditing()
     PullChecksLine(pull, onClick = onOpenChecks)

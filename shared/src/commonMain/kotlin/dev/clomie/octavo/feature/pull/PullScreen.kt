@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.rememberCollapsingHeaderState
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
@@ -57,6 +58,7 @@ fun PullRoute(
     onOpenChecks: () -> Unit,
     onOpenRecheck: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
@@ -104,7 +106,7 @@ fun PullRoute(
         talks = talks,
         timeline = timeline,
         timelineActions =
-            TimelineActions(onRetry = { refresh(true) }, timelineViewModel::arrange, onOpenItem, onOpenCode),
+            TimelineActions({ refresh(true) }, timelineViewModel::arrange, onOpenItem, onOpenLabel, onOpenCode),
         onRefresh = {
             markdownActions.retry()
             refresh(true)
@@ -261,6 +263,7 @@ private fun PullPages(
                             view.moveTo(PullView(PullTab.Activity))
                         },
                         timelineActions.onOpenItem,
+                        timelineActions.onOpenLabel,
                         onOpenInBrowser,
                         holdFind = { view.finds.Hold(PullTab.Overview, it) },
                         actions,

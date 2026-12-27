@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.label
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -24,10 +27,11 @@ import dev.clomie.octavo.core.pick.EditableFact
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.pickFact
 
-/** 題名の下に並べるラベル。[pick] が null なら変えられない */
+/** 題名の下に並べるラベル。[pick] が null なら変えられない。ラベルを押すと [onOpen] を呼び、行のほかの所では一覧を開く */
 fun labelsFact(
     labels: List<Label>,
     pick: Pick<Label>?,
+    onOpen: (Label) -> Unit,
 ): EditableFact =
     pickFact(
         Glyph.Tag,
@@ -36,7 +40,7 @@ fun labelsFact(
         pick,
         item = { LabelChoice(it) },
         gap = 5.dp,
-    ) { labels.forEach { LabelChip(it.name, it.color) } }
+    ) { labels.forEach { LabelChip(it.name, it.color, Modifier.opensLabel(it, onOpen)) } }
 
 @Composable
 internal fun RowScope.LabelChoice(label: Label) =
@@ -80,8 +84,23 @@ fun LabelChips(
 
 /** 小さいラベル。一覧の行と、文の間に並べるときに使う */
 @Composable
-fun SmallLabelChip(label: Label) =
-    LabelChip(label.name, label.color, style = OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp)
+fun SmallLabelChip(
+    label: Label,
+    modifier: Modifier = Modifier,
+) = LabelChip(
+    label.name,
+    label.color,
+    modifier,
+    style = OctavoTheme.type.meta.copy(fontSize = 11.sp),
+    horizontalPadding = 7.dp,
+)
+
+/** 押すと、[label] の付いた PR と Issue の一覧を開く札にする */
+fun Modifier.opensLabel(
+    label: Label,
+    onOpen: (Label) -> Unit,
+): Modifier =
+    clip(CircleShape).clickable(onClickLabel = "Find others with this label", role = Role.Button) { onOpen(label) }
 
 /** 名前を [color] で塗った札。色が読めなかったものは、画面の配色の灰色で描く */
 @Composable

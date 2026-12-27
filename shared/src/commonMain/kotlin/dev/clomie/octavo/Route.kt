@@ -14,6 +14,7 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.pull.PullTab
 import dev.clomie.octavo.feature.pull.PullView
@@ -144,6 +145,18 @@ sealed interface Route : NavKey {
         val pull: PullRequestRef? = null,
     ) : InRepository
 
+    /**
+     * 押して一覧を開いたラベル。
+     *
+     * 同じ場所の画面は、重ねても 1 つの状態を使う。
+     * 別の PR か Issue から開いた一覧が、前の一覧で変えた絞り込みを引き継がないように、押した所の [number] で見分ける。
+     */
+    @Serializable
+    data class PressedLabel(
+        val label: Label,
+        val number: Int,
+    )
+
     /** リポジトリの中のタブ */
     @Serializable
     data class Repository(
@@ -154,6 +167,8 @@ sealed interface Route : NavKey {
         val tab: RepositoryTab = if (target == null) RepositoryTab.Overview else RepositoryTab.Code,
         /** Actions のタブの一覧を、初めに絞る条件 */
         val runs: RunQuery = RunQuery(),
+        /** Issues と PRs のタブの一覧を、初めに絞るラベル */
+        val pressed: PressedLabel? = null,
     ) : InRepository
 
     /** リポジトリの中の 1 つのファイル */

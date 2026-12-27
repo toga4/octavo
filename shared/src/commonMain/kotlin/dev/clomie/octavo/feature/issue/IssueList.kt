@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -56,7 +57,7 @@ internal fun IssueList(
     val timeline = state.timeline
     LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
         val issue = state.issue ?: return@LazyColumn
-        item(key = ISSUE) { Heading(issue, state, onPerform, onOpen, actions, now) }
+        item(key = ISSUE) { Heading(issue, state, onPerform, onOpen, timelineActions.onOpenLabel, actions, now) }
         if (issue.subIssues.isNotEmpty()) {
             item {
                 SubIssues(
@@ -124,6 +125,7 @@ private fun Heading(
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
@@ -133,7 +135,7 @@ private fun Heading(
             Text(issue.title, style = OctavoTheme.type.title)
             StatusLine(issue, state, now, onPerform)
         }
-        IssueFacts(issue, state, onPerform, onOpen)
+        IssueFacts(issue, state, onPerform, onOpen, onOpenLabel)
         MarkdownView(
             body.body,
             actions,

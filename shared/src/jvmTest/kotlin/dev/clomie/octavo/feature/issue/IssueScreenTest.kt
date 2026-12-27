@@ -252,7 +252,13 @@ class IssueScreenTest {
                 IssueScreen(
                     state = state,
                     timelineActions =
-                        TimelineActions(onRetry = {}, onArrange = { arranged += it }, onOpenItem = {}, onOpenCode = {}),
+                        TimelineActions(
+                            onRetry = {},
+                            onArrange = { arranged += it },
+                            onOpenItem = {},
+                            onOpenLabel = {},
+                            onOpenCode = {},
+                        ),
                     onRefresh = {},
                     onPerform = { performed += it },
                     onBack = {},

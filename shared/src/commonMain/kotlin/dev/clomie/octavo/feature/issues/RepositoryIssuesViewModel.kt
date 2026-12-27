@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.ItemKind
 import dev.clomie.octavo.core.listing.ItemLister
@@ -23,6 +24,8 @@ class RepositoryIssuesViewModel(
     repository: RepositoryRef,
     private val api: IssuesApi,
     filterApi: ItemFilterApi,
+    /** 初めに絞る条件 */
+    filter: ItemFilter = ItemFilter(),
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RepositoryIssuesUiState())
     val state: StateFlow<RepositoryIssuesUiState> = mutableState.asStateFlow()
@@ -35,7 +38,7 @@ class RepositoryIssuesViewModel(
             read = api::statuses,
             onRead = { read -> mutableState.update { it.copy(statuses = it.statuses + read) } },
         )
-    private val lister = ItemLister(repository, ItemKind.Issue, filterApi, tasks, viewModelScope, Source())
+    private val lister = ItemLister(repository, ItemKind.Issue, filterApi, tasks, viewModelScope, Source(), filter)
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =

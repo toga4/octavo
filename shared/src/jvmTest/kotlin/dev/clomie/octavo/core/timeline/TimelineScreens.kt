@@ -33,7 +33,7 @@ class TimelineScreens {
                 rows,
                 PullRequestRef("toga4", "octavo", 42),
                 TalkSamples.now,
-                TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
+                TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenLabel = {}, onOpenCode = {}),
                 post = {},
             )
         }
