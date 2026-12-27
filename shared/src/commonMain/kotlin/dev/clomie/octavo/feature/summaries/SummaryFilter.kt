@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.summaries
 
-import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.pick.NameChoice
+import dev.clomie.octavo.core.query.withoutPlaces
 import dev.clomie.octavo.core.repository.RepositorySummary
 
 /** リポジトリの一覧を絞る条件と、並べる順 */

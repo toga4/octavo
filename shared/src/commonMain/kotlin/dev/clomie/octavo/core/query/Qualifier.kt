@@ -1,0 +1,98 @@
+package dev.clomie.octavo.core.query
+
+import dev.clomie.octavo.core.query.QueryTarget.Code
+import dev.clomie.octavo.core.query.QueryTarget.Commits
+import dev.clomie.octavo.core.query.QueryTarget.Issues
+import dev.clomie.octavo.core.query.QueryTarget.People
+import dev.clomie.octavo.core.query.QueryTarget.Pulls
+import dev.clomie.octavo.core.query.QueryTarget.Repositories
+
+/** GitHub の検索で探すもの。使える条件が、種類ごとに違う */
+enum class QueryTarget { Pulls, Issues, Code, Commits, Repositories, People }
+
+/**
+ * `label:bug` のように、[key] と値を「:」でつないで書く、GitHub の検索の条件。
+ *
+ * [targets] は、条件を付けると GitHub が実際に絞った種類である。[Team] と [Project] だけは試せておらず、ドキュメントに従う。
+ */
+enum class Qualifier(
+    val key: String,
+    val targets: Set<QueryTarget>,
+) {
+    Is("is", Pulls, Issues, Commits, Repositories, People),
+    Author("author", Pulls, Issues, Commits),
+    Label("label", Pulls, Issues),
+    Assignee("assignee", Pulls, Issues),
+    Review("review", Pulls),
+    ReviewRequested("review-requested", Pulls),
+    ReviewedBy("reviewed-by", Pulls),
+    ReviewInvolves("review-involves", Pulls),
+    Status("status", Pulls),
+    Milestone("milestone", Pulls, Issues),
+    Type("type", Pulls, Issues, People),
+    Language("language", Code, Repositories, People, Pulls, Issues),
+    Path("path", Code),
+    Filename("filename", Code),
+    Extension("extension", Code),
+    Stars("stars", Repositories),
+    Topic("topic", Repositories),
+    Location("location", People),
+    In("in", Pulls, Issues, Code, Repositories, People),
+    No("no", Pulls, Issues),
+    Has("has", Issues, Repositories),
+    Linked("linked", Pulls, Issues),
+    Reason("reason", Issues),
+    Mentions("mentions", Pulls, Issues),
+    Commenter("commenter", Pulls, Issues),
+    Involves("involves", Pulls, Issues),
+    Team("team", Pulls, Issues),
+    Project("project", Pulls, Issues),
+    Head("head", Pulls),
+    Base("base", Pulls),
+    Draft("draft", Pulls),
+    State("state", Pulls, Issues),
+    Created("created", Pulls, Issues, Repositories, People),
+    Updated("updated", Pulls, Issues),
+    Closed("closed", Pulls, Issues),
+    Merged("merged", Pulls),
+    Comments("comments", Pulls, Issues),
+    Reactions("reactions", Pulls, Issues),
+    Interactions("interactions", Pulls, Issues),
+    AuthorDate("author-date", Commits),
+    CommitterDate("committer-date", Commits),
+    Committer("committer", Commits),
+    AuthorName("author-name", Commits),
+    AuthorEmail("author-email", Commits),
+    CommitterName("committer-name", Commits),
+    CommitterEmail("committer-email", Commits),
+    Merge("merge", Commits),
+    Hash("hash", Commits),
+    Parent("parent", Commits),
+    Tree("tree", Commits),
+    Pushed("pushed", Repositories),
+    Forks("forks", Repositories),
+    Fork("fork", Code, Repositories),
+    License("license", Repositories),
+    Topics("topics", Repositories),
+    Size("size", Code, Repositories),
+    Followers("followers", Repositories, People),
+    Repos("repos", People),
+    GoodFirstIssues("good-first-issues", Repositories),
+    HelpWantedIssues("help-wanted-issues", Repositories),
+    Template("template", Repositories),
+    Mirror("mirror", Repositories),
+    Archived("archived", Pulls, Issues, Repositories),
+    Sort("sort", Pulls, Issues, Commits, Repositories, People),
+    Repo("repo", QueryTarget.entries.toSet() - People),
+    Org("org", QueryTarget.entries.toSet()),
+    User("user", QueryTarget.entries.toSet()),
+    ;
+
+    constructor(key: String, vararg targets: QueryTarget) : this(key, targets.toSet())
+
+    companion object {
+        private val byKey = entries.associateBy { it.key }
+
+        fun of(key: String): Qualifier? = byKey[key.lowercase()]
+    }
+}

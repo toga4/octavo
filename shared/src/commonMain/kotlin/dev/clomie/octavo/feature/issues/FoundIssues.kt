@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.github.IssueRef
-import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.listing.FoundRoute
 import dev.clomie.octavo.core.listing.FoundSource
@@ -22,7 +21,7 @@ class FoundIssues(
     override suspend fun find(
         query: String,
         after: String?,
-    ) = api.page(query, after, SearchTarget.ItemsByLogic)
+    ) = api.page(query, after)
 
     override fun idOf(item: IssueItem) = item.id
 

@@ -27,6 +27,6 @@ class RelatedPullApiTest {
             val pulls = api.candidates(IssueRef("toga4", "octavo", 12), "一覧")
 
             assertEquals(listOf(41, 30, 20), pulls.map { it.ref.number })
-            assertContains(sent, """"search":"repo:toga4/octavo is:pr in:title 一覧","hasWord":true""")
+            assertContains(sent, """"search":"repo:toga4/octavo is:pr in:title (一覧)","hasWord":true""")
         }
 }

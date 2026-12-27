@@ -1,4 +1,4 @@
-package dev.clomie.octavo.core.github
+package dev.clomie.octavo.core.query
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,16 +15,26 @@ class SearchGroupTest {
     @Test
     fun dropsBrokenBrackets() {
         assertEquals("(a  OR  b)", "a) OR (b".toSearchGroup())
-        assertEquals("( a (b OR c))", "(a (b OR c)".toSearchGroup())
-        assertEquals("( a)", "\"a".toSearchGroup())
+        assertEquals("(a (b OR c))", "(a (b OR c)".toSearchGroup())
+        assertEquals("(a)", "\"a".toSearchGroup())
     }
 
     /** 関数の名前のように、言葉に付いた括弧と空の括弧があると、GitHub は何も見つけない */
     @Test
     fun dropsBracketsOfWords() {
-        assertEquals("(main  )", "main()".toSearchGroup())
+        assertEquals("(main)", "main()".toSearchGroup())
         assertEquals("(main a  (b OR c))", "main(a) (b OR c)".toSearchGroup())
-        assertEquals("(a      )", "a (( ))".toSearchGroup())
+        assertEquals("(a)", "a (( ))".toSearchGroup())
+    }
+
+    /** 空の括弧と、値の無い条件があると、GitHub は何も見つけない */
+    @Test
+    fun dropsUnfinishedWords() {
+        assertEquals("", " ".toSearchGroup())
+        assertEquals("", "(".toSearchGroup())
+        assertEquals("(a)", "a author:".toSearchGroup())
+        assertEquals("(a)", "a label:\"good fi".toSearchGroup())
+        assertEquals("(TypeError: a)", "TypeError: a".toSearchGroup())
     }
 
     /** 引用符の中の括弧は、探す文字である */

@@ -1,9 +1,13 @@
 package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
+import dev.clomie.octavo.core.query.Qualifier
+import dev.clomie.octavo.core.query.SearchTerm
+import dev.clomie.octavo.core.query.toSearchGroup
+import dev.clomie.octavo.core.query.toSearchTerms
+import dev.clomie.octavo.core.query.withoutPlaces
 
 /** リポジトリの中の一覧の種類 */
 enum class ItemKind(
@@ -36,25 +40,28 @@ data class ItemFilter(
         kind: ItemKind,
     ): String {
         // 番号だけの行を並べるため、ほかのリポジトリのものを混ぜない
-        val own = words.withoutPlaces().replace(Spaces, " ")
+        val own = words.withoutPlaces()
+        val written = own.toSearchTerms().filterNot { it.isUnfinished }
         val conditions =
             listOfNotNull(
                 "repo:$repository",
                 kind.qualifier,
                 // 利用者が状態と並べ方を書いていれば、ボタンで選んだものより優先する
-                state.qualifiers.takeUnless { StateWord.containsMatchIn(own) },
+                state.qualifiers.takeUnless { written.any(::isState) },
                 author?.let { "author:${it.term}" },
                 assignee?.let { "assignee:${it.term}" },
             )
         val names = labels.map { "label:\"${it.name.replace("\"", "\\\"")}\"" }
-        val sort = "sort:${order.key}".takeIf { "sort:" !in own }
-        return (conditions + names + own + sort.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
+        val sort = "sort:${order.key}".takeIf { written.none { term -> term.qualifier == Qualifier.Sort } }
+        return (conditions + names + own.toSearchGroup() + sort.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
     }
 
-    private companion object {
-        val StateWord = Regex("""(?<!\S)-?(?:is:(?:open|closed|merged|unmerged|draft)|state:|draft:)""")
-        val Spaces = Regex("""\s+""")
-    }
+    private fun isState(term: SearchTerm) =
+        when (term.qualifier) {
+            Qualifier.State, Qualifier.Draft -> true
+            Qualifier.Is -> term.value.lowercase() in setOf("open", "closed", "merged", "unmerged", "draft")
+            else -> false
+        }
 }
 
 /** GitHub は、bot を App の名前で探す */

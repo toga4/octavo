@@ -70,8 +70,8 @@ class ItemLister<T : ListedItem>(
 ) {
     private var listing = ItemListing<T>(filter)
 
-    /** 今の一覧を読んだ条件。言葉を打っている間は、[ItemListing.filter] より古い */
-    private var applied = listing.filter
+    /** 今の一覧を読んだ検索の文。言葉を打っている間は、[ItemListing.filter] より古い */
+    private var applied = filter.toQuery(repository, kind)
 
     /** 続きの位置は、検索の文ごとに違う */
     private var pages = pagesOf(applied)
@@ -132,17 +132,20 @@ class ItemLister<T : ListedItem>(
     }
 
     private fun restart(filter: ItemFilter) {
-        applied = filter
-        pages = pagesOf(filter)
+        val query = filter.toQuery(repository, kind)
+        // 書きかけの条件を足しただけなら、同じものを読み直さない
+        if (query == applied) return
+        applied = query
+        pages = pagesOf(query)
         reader.clear()
         tasks.reload(reader::reload)
     }
 
-    private fun pagesOf(filter: ItemFilter) =
+    private fun pagesOf(query: String) =
         CursorPages { after ->
-            val found = source.find(filter.toQuery(repository, kind), after)
+            val found = source.find(query, after)
             // 条件を変える前に始めた読み込みが、後から終わることがある
-            if (filter == applied) {
+            if (query == applied) {
                 // 続きを読んでも、前のページの失敗は消さない
                 change { it.copy(total = found.total, error = found.error ?: it.error.takeIf { after != null }) }
             }
