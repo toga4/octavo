@@ -451,7 +451,7 @@ abstract class RepositoryAppTest {
     @Test
     fun createsIssueInRepository() =
         runComposeUiTest {
-            val created = mutableListOf<String>()
+            val created = Records<String>()
             val platform =
                 FakePlatform(token = "token-1") { request ->
                     val body = request.body.toByteArray().decodeToString()
@@ -482,7 +482,7 @@ abstract class RepositoryAppTest {
 
             waitForOne(hasText("色が遅れる"))
             waitForOne(hasText("In progress"))
-            assertContains(created.single(), "id-of-octavo")
+            assertContains(created.all.single(), "id-of-octavo")
             onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("一覧を足す"))
         }
@@ -491,7 +491,7 @@ abstract class RepositoryAppTest {
     @Test
     fun keepsWordsAfterOpeningPull() =
         runComposeUiTest {
-            val queries = mutableListOf<String>()
+            val queries = Records<String>()
             val platform =
                 FakePlatform(token = "token-1") { request ->
                     val body = request.body.toByteArray().decodeToString()
@@ -505,7 +505,7 @@ abstract class RepositoryAppTest {
 
             onNodeWithContentDescription("Search").performClick()
             onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号")
-            waitForCondition { queries.any { "is:open 行番号 sort:" in it } }
+            waitForCondition { queries.all.any { "is:open 行番号 sort:" in it } }
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("差分を読みやすくする").performClick()
             waitForOne(hasContentDescription("Back"))

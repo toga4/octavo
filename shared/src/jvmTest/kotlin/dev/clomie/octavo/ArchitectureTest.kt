@@ -340,6 +340,20 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** アプリ全体を動かすテストでは、GitHub が別のスレッドで応答する。普通のリストに残した記録を読むと、ときどき落ちる */
+    @Test
+    fun recordsSafelyInAppTests() {
+        val unsafe =
+            File("src/commonTest")
+                .walk()
+                .filter { it.name.endsWith("AppTest.kt") && UnsafeRecord.containsMatchIn(it.readText()) }
+                .map { it.path }
+                .toList()
+
+        assertEquals(emptyList(), unsafe)
+        assertTrue(UnsafeRecord.containsMatchIn("val sent = mutable" + "ListOf<String>()"))
+    }
+
     /** `MockEngine` をそのまま作ると、別のスレッドで応答し、テストが残す記録が消えることがある。`testEngine` を使う */
     @Test
     fun answersOnTestClock() {
@@ -419,6 +433,7 @@ class ArchitectureTest {
 
         /** ファイルの名前に続けて書く文と、行の番号を「–」でつなぐ文 */
         val OwnPlace = Regex("""substringAfterLast\('/'\)}[ :]|[\w}]–\$""")
+        val UnsafeRecord = Regex("""mutable(?:List|Map|Set)Of""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */
