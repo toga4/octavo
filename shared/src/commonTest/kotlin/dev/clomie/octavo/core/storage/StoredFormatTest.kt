@@ -21,6 +21,7 @@ import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.review.ReviewDraft
 import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.review.Verdict
+import dev.clomie.octavo.feature.search.RecentSearches
 import dev.clomie.octavo.testDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
@@ -197,6 +198,20 @@ class StoredFormatTest {
                 PinnedRepositories(listOf(RepositoryRef("toga4", "octavo"), RepositoryRef("nagi", "api"))),
                 pinned,
             )
+        }
+
+    @Test
+    fun readsRecentSearchesWrittenByPreviousVersion() =
+        runTest {
+            val recent =
+                read(
+                    "recent-searches.json",
+                    serializer<RecentSearches>(),
+                    """{"words":["is:open 検索","octavo"]}""",
+                    default = RecentSearches(),
+                )
+
+            assertEquals(RecentSearches(listOf("is:open 検索", "octavo")), recent)
         }
 
     @Test

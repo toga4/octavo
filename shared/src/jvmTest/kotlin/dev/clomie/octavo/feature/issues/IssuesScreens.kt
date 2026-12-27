@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.Actor
@@ -109,7 +110,7 @@ class IssuesScreens {
         onPerformNewIssue = {},
         onWrite = {},
         onOpenIssue = {},
-        onOpenSettings = {},
+        home = HomeActions(onSearch = {}, onOpenSettings = {}),
         modifier,
         initialTab,
         now,

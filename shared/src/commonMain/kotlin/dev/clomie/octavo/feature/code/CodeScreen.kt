@@ -137,7 +137,7 @@ private fun CodeBar(
                     tint = OctavoTheme.colors.subtle,
                 )
                 GlyphButton(
-                    Glyph.Search,
+                    Glyph.Filter,
                     "Go to file",
                     onClick = { onPerform(CodeAction.Search("")) },
                     glyphSize = 17.dp,
@@ -151,6 +151,7 @@ private fun CodeBar(
             hint = "File name",
             onChange = { onPerform(CodeAction.Search(it)) },
             onClose = { onPerform(CodeAction.CloseSearch) },
+            glyph = Glyph.Filter,
         )
     }
 }

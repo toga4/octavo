@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.listing.FilteredList
+import dev.clomie.octavo.core.listing.ItemScope
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
 import dev.clomie.octavo.core.notes.unhanded
@@ -63,7 +64,7 @@ fun RepositoryPullsScreen(
                 .size,
         now,
         onClick = { onOpen(item.ref) },
-        isInRepository = true,
+        scope = ItemScope.Repository,
     )
 }
 

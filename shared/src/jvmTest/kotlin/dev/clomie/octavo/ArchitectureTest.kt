@@ -328,6 +328,32 @@ class ArchitectureTest {
         assertTrue(ShortWait.containsMatchIn("wait" + "Until { isOpen }"))
     }
 
+    /**
+     * `commonTest` の UI のテストは、JVM と Android のそれぞれのクラスから動かす。
+     *
+     * Android では Robolectric の指定が要り、付け忘れると CI だけで落ちる。`abstract` にして片方のクラスを作り忘れると、動かないまま気付かない。
+     */
+    @Test
+    fun runsSharedUiTestsOnBothPlatforms() {
+        val sources = listOf("jvmTest", "androidHostTest").map { source -> sourcesOf(source).joinToString("\n") }
+        val wrong =
+            sourcesOf("commonTest")
+                .filter { "runComposeUiTest {" in it }
+                .flatMap { text -> TestClass.findAll(text).map { it.groupValues[1] to it.groupValues[2] } }
+                .filter { (modifier, name) -> modifier != "abstract " || sources.any { ": $name()" !in it } }
+                .map { (_, name) -> name }
+
+        assertEquals(emptyList(), wrong)
+        assertEquals("ATest", TestClass.find("\nclass ATest {")?.groupValues?.get(2))
+    }
+
+    private fun sourcesOf(source: String): List<String> =
+        File("src/$source")
+            .walk()
+            .filter { it.extension == "kt" }
+            .map { it.readText() }
+            .toList()
+
     /** アプリ全体を動かすテストでは、応答ごとに画面が変わる。待たずに確かめると、別の応答が先に届いたときに落ちる */
     @Test
     fun waitsForEveryAnswerInAppTests() {
@@ -433,6 +459,7 @@ class ArchitectureTest {
 
         /** ファイルの名前に続けて書く文と、行の番号を「–」でつなぐ文 */
         val OwnPlace = Regex("""substringAfterLast\('/'\)}[ :]|[\w}]–\$""")
+        val TestClass = Regex("""\n(abstract )?class (\w+Test)\b""")
         val UnsafeRecord = Regex("""mutable(?:List|Map|Set)Of""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 

@@ -730,7 +730,7 @@ abstract class AppTest {
 
     protected companion object {
         const val PULLS = """
-            {"data": {"search": {"issueCount": 1, "pageInfo": {"hasNextPage": false}, "nodes": [{
+            {"data": {"search": {"total": 1, "pageInfo": {"hasNextPage": false}, "nodes": [{
               "id": "a", "number": 42, "title": "差分を読みやすくする", "state": "OPEN", "isDraft": true,
               "updatedAt": "2026-01-02T03:04:05Z",
               "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}},

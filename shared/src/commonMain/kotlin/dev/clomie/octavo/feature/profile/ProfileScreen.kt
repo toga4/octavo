@@ -18,8 +18,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.ReadmeSection
 import dev.clomie.octavo.core.design.BrowserNotice
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.HomeActions
+import dev.clomie.octavo.core.design.HomeButtons
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
@@ -38,14 +38,14 @@ import dev.clomie.octavo.core.repository.RepositorySummaryRow
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/** 最初の画面に置く自分のページでは [onBack] を null に、ほかの人のページでは [onOpenSettings] を null にする */
+/** 最初の画面に置く自分のページでは [onBack] を null に、ほかの人のページでは [home] を null にする */
 @Composable
 fun ProfileRoute(
     viewModel: ProfileViewModel,
     /** 利用者の活動を持つ ViewModel。organization のページでは作らない */
     activityViewModel: @Composable (login: String) -> ActivityViewModel,
     onBack: (() -> Unit)?,
-    onOpenSettings: (() -> Unit)?,
+    home: HomeActions?,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
@@ -79,7 +79,7 @@ fun ProfileRoute(
         },
         viewModel::setFollowed,
         onBack,
-        onOpenSettings,
+        home,
         onOpenRepository,
         onOpenInBrowser,
         onShare,
@@ -99,7 +99,7 @@ fun ProfileScreen(
     onRefresh: () -> Unit,
     onFollow: (Boolean) -> Unit,
     onBack: (() -> Unit)?,
-    onOpenSettings: (() -> Unit)?,
+    home: HomeActions?,
     onOpenRepository: (RepositoryRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
@@ -122,13 +122,13 @@ fun ProfileScreen(
     Column(modifier.fillMaxSize()) {
         if (profile == null) {
             // どのタブがあるかは、利用者か organization かが分かるまで決まらない
-            ProfileBar(state, initialTab, onBack, onOpenSettings, onShare)
+            ProfileBar(state, initialTab, onBack, home, onShare)
             HorizontalDivider(color = OctavoTheme.colors.line)
             overview()
         } else {
             val tabs =
                 rememberTabPagerState(profile.tabs, initialTab.takeIf { it in profile.tabs } ?: ProfileTab.Overview)
-            ProfileBar(state, tabs.selected, onBack, onOpenSettings, onShare)
+            ProfileBar(state, tabs.selected, onBack, home, onShare)
             TabStrip(
                 tabs = profile.tabs.map { TabItem(it, it.label, profile.count(it)) },
                 state = tabs,
@@ -199,11 +199,11 @@ private fun ProfileBar(
     state: ProfileUiState,
     tab: ProfileTab,
     onBack: (() -> Unit)?,
-    onOpenSettings: (() -> Unit)?,
+    home: HomeActions?,
     onShare: (SharedLink) -> Unit,
 ) = NamedBar(state.login.orEmpty(), onBack) {
     state.url(tab)?.let { url -> ShareButton(SharedLink(url, state.login.orEmpty()), onShare) }
-    if (onOpenSettings != null) GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
+    if (home != null) HomeButtons(home)
 }
 
 /** 固定したものか、よく見られるリポジトリ */

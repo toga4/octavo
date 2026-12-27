@@ -25,6 +25,8 @@ import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.HomeActions
+import dev.clomie.octavo.core.design.HomeButtons
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -40,7 +42,7 @@ import kotlin.time.Instant
 fun RepositoriesRoute(
     viewModel: RepositoriesViewModel,
     onOpen: (RepositoryRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -50,7 +52,7 @@ fun RepositoriesRoute(
         onRefresh = { viewModel.refresh(byUser = true) },
         viewModel::show,
         onOpen,
-        onOpenSettings,
+        home,
         modifier,
     )
 }
@@ -63,7 +65,7 @@ fun RepositoriesScreen(
     /** 画面に見えている [RepositoryItem.id] が変わった */
     onShow: (List<String>) -> Unit,
     onOpen: (RepositoryRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
@@ -79,9 +81,9 @@ fun RepositoriesScreen(
                 ).padding(start = ScreenEdge, end = 4.dp),
         ) {
             Logo(20.dp)
-            SearchField(search, "Find a repository", Modifier.weight(1f).padding(start = 14.dp))
+            SearchField(search, "Find a repository", Modifier.weight(1f).padding(start = 14.dp), Glyph.Filter)
             if (search.text.isNotEmpty()) GlyphButton(Glyph.Close, "Clear filter", onClick = search::clearText)
-            GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
+            HomeButtons(home)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }

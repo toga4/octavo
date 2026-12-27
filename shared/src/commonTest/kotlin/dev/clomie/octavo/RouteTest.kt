@@ -19,6 +19,7 @@ import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.pull.PullTab
 import dev.clomie.octavo.feature.pull.PullView
 import dev.clomie.octavo.feature.repository.RepositoryTab
+import dev.clomie.octavo.feature.search.SearchKind
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.descriptors.elementNames
@@ -79,6 +80,8 @@ class RouteTest {
             Route.Profile("hana-k"),
             Route.Profile("hana-k", ProfileTab.Stars),
             Route.People("hana-k", PeopleGroup.Followers),
+            Route.Search(),
+            Route.Search(run.repository, SearchKind.Issues, "一覧"),
         )
 
     /** 登録が漏れた画面は、開いたままアプリを離れたときに保存に失敗し、アプリが落ちる */
@@ -116,6 +119,7 @@ class RouteTest {
                     "File",
                     "Profile",
                     "People",
+                    "Search",
                 )
 
         assertEquals(names.map { "dev.clomie.octavo.Route.$it" }, routes.map(::storedName).distinct())

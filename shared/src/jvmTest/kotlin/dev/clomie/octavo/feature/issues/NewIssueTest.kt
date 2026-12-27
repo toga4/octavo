@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.pick.Choices
@@ -189,7 +190,7 @@ class NewIssueTest {
                     onPerformNewIssue = ::perform,
                     onWrite = { isWriting = it },
                     onOpenIssue = { opened += it },
-                    onOpenSettings = {},
+                    home = HomeActions(onSearch = {}, onOpenSettings = {}),
                 )
             }
         }

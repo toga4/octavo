@@ -49,4 +49,4 @@ fun found(
     vararg items: String,
     next: String? = null,
     total: Int = items.size,
-): String = """{"issueCount": $total, """ + nodes(*items, next = next).drop(1)
+): String = """{"total": $total, """ + nodes(*items, next = next).drop(1)

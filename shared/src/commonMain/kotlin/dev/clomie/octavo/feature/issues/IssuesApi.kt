@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.RepositoryNode
+import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.github.search
 import dev.clomie.octavo.core.github.searchPage
 import dev.clomie.octavo.core.issue.IssueStatus
@@ -73,7 +74,8 @@ class IssuesApi(
     suspend fun page(
         query: String,
         after: String?,
-    ): FoundPage<IssueItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after).map(ItemNode::toItem)
+        target: SearchTarget = SearchTarget.Items,
+    ): FoundPage<IssueItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after, target).map(ItemNode::toItem)
 
     suspend fun statuses(ids: List<String>): Map<String, IssueStatus> = gitHub.issueStatuses(ids)
 

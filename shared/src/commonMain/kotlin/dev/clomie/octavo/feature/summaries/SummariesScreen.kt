@@ -80,8 +80,8 @@ fun SummariesScreen(
         ListBar {
             SummaryFilterBar(state, hasPrivate, onPerform)
             GlyphButton(
-                Glyph.Search,
-                "Search",
+                Glyph.Filter,
+                "Filter by words",
                 onClick = { isSearching = true },
                 glyphSize = 17.dp,
                 tint = OctavoTheme.colors.subtle,
@@ -97,6 +97,7 @@ fun SummariesScreen(
                     search("")
                     isSearching = false
                 },
+                glyph = Glyph.Filter,
             )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)

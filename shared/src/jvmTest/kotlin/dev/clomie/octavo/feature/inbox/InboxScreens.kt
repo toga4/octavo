@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.design.StateLook
@@ -96,7 +97,14 @@ class InboxScreens {
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         Column {
-            InboxScreen(state, onPerform, onRefresh = {}, onOpenSettings = {}, Modifier.weight(1f), NOW)
+            InboxScreen(
+                state,
+                onPerform,
+                onRefresh = {},
+                home = HomeActions(onSearch = {}, onOpenSettings = {}),
+                Modifier.weight(1f),
+                NOW,
+            )
             SectionBar(
                 listOf(
                     SectionItem(0, "Notifications", Glyph.Inbox, hasNews = state.hasUnread),

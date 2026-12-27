@@ -38,7 +38,7 @@ class RepositoryScreens {
         state: RepositoryUiState,
         darkTheme: Boolean,
     ) = renderScreen(name, darkTheme) {
-        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onShare = {}) { tab, _, _ ->
+        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onSearch = {}, onShare = {}) { tab, _, _ ->
             Text(tab.name)
         }
     }

@@ -18,6 +18,7 @@ import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.search
@@ -81,7 +82,8 @@ class PullsApi(
     suspend fun page(
         query: String,
         after: String?,
-    ): FoundPage<PullItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after).map(ItemNode::toItem)
+        target: SearchTarget = SearchTarget.Items,
+    ): FoundPage<PullItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after, target).map(ItemNode::toItem)
 
     /** [ids] の PR の状態。読めない PR は、結果に含めない */
     suspend fun statuses(ids: List<String>): Map<String, PullStatus> {

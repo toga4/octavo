@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.profile
 
 import dev.clomie.octavo.core.code.Document
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -95,7 +96,7 @@ class ProfileScreens {
             onRefresh = {},
             onFollow = {},
             onBack = {}.takeUnless { isOwn },
-            onOpenSettings = {}.takeIf { isOwn },
+            home = HomeActions(onSearch = {}, onOpenSettings = {}).takeIf { isOwn },
             onOpenRepository = {},
             onOpenInBrowser = {},
             onShare = {},

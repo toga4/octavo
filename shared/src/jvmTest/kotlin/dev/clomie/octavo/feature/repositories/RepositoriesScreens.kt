@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.repositories
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.Actor
@@ -47,7 +48,7 @@ class RepositoriesScreens {
                 onRefresh = {},
                 onShow = {},
                 onOpen = {},
-                onOpenSettings = {},
+                home = HomeActions(onSearch = {}, onOpenSettings = {}),
                 Modifier.weight(1f),
                 now = NOW,
             )

@@ -74,7 +74,11 @@ class RepositoryFindTest {
             remember {
                 markdownActions()
             }
-        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onShare = {}) { tab, _, holdFind ->
+        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onSearch = {}, onShare = {}) {
+            tab,
+            _,
+            holdFind,
+            ->
             if (tab != RepositoryTab.Overview) return@RepositoryScreen
             OverviewScreen(
                 overview,

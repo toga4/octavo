@@ -164,7 +164,7 @@ class SummariesViewModelTest : ViewModelTest() {
 
     private fun searchResponse(total: Int): String {
         val found = nodes(repositorySummaryNode("hana-k/wrap")).drop(1)
-        return """{"data": {"search": {"repositoryCount": $total, $found}}"""
+        return """{"data": {"search": {"total": $total, $found}}"""
     }
 
     private fun stars(

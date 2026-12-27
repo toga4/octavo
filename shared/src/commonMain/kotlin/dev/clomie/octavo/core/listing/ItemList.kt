@@ -20,7 +20,8 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.HomeActions
+import dev.clomie.octavo.core.design.HomeButtons
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -52,7 +53,7 @@ fun <T, I : ListedItem> ItemList(
     error: String?,
     onRefresh: () -> Unit,
     onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
     /** 絞るボタンの左に置くボタン */
     action: @Composable () -> Unit = {},
@@ -81,7 +82,7 @@ fun <T, I : ListedItem> ItemList(
                 val items = tabs.first { it.value == state.selected }.items
                 action()
                 FilterButton(owners, filter, items.orEmpty(), onChangeFilter)
-                GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
+                HomeButtons(home)
             }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)

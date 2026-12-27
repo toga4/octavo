@@ -43,14 +43,31 @@ class FoundPage<T>(
 /** GitHub が検索で返す数の上限 */
 const val SEARCH_LIMIT = 1000
 
-/** 検索の [query] に合う PR か Issue のうち、[after] の次の 50 件の、[fields] の項目を読む */
+/** 検索で探すもの */
+enum class SearchTarget(
+    @PublishedApi internal val type: String,
+    @PublishedApi internal val count: String,
+) {
+    /** PR と Issue */
+    Items("ISSUE", "issueCount"),
+
+    /** PR と Issue。[Items] と違い、`AND`・`OR`・括弧を使える */
+    ItemsByLogic("ISSUE_ADVANCED", "issueCount"),
+    Repositories("REPOSITORY", "repositoryCount"),
+
+    /** 利用者と organization */
+    People("USER", "userCount"),
+}
+
+/** 検索の [query] に合うもののうち、[after] の次の 50 件の、[fields] の項目を読む */
 suspend inline fun <reified T> GitHubClient.searchPage(
     query: String,
     fields: String,
     after: String?,
+    target: SearchTarget = SearchTarget.Items,
 ): FoundPage<T> {
     val response =
-        graphql<SearchData<T>>(searchQuery(fields)) {
+        graphql<SearchData<T>>(searchQuery(fields, target)) {
             put("query", query)
             put("after", after)
         }
@@ -58,11 +75,14 @@ suspend inline fun <reified T> GitHubClient.searchPage(
 }
 
 @PublishedApi
-internal fun searchQuery(fields: String): String =
+internal fun searchQuery(
+    fields: String,
+    target: SearchTarget,
+): String =
     """
     query(${'$'}query: String!, ${'$'}after: String) {
-      search(query: ${'$'}query, type: ISSUE, first: 50, after: ${'$'}after) {
-        issueCount
+      search(query: ${'$'}query, type: ${target.type}, first: 50, after: ${'$'}after) {
+        total: ${target.count}
         ${Nodes.PAGE_INFO}
         nodes { $fields }
       }
@@ -78,11 +98,56 @@ internal class SearchData<T>(
 @PublishedApi
 @Serializable
 internal class SearchNode<T>(
-    private val issueCount: Int,
+    private val total: Int,
     private val nodes: List<T?>,
     private val pageInfo: PageInfo,
 ) {
-    fun toPage(error: String?) = FoundPage(Nodes(nodes, pageInfo), issueCount, error)
+    fun toPage(error: String?) = FoundPage(Nodes(nodes, pageInfo), total, error)
+}
+
+/**
+ * 利用者が書いた検索の言葉を、前に付ける条件と組み合わせられるように、括弧で囲む。
+ *
+ * 囲まないと、`OR` の後ろが条件の外になり、ほかのリポジトリのものまで見つかる。
+ */
+fun String.toSearchGroup(): String {
+    val words = if (count { it == '"' } % 2 == 0) this else replace('"', ' ')
+    val plain = words.plainBrackets()
+    return "(${words.mapIndexed { index, char -> if (index in plain) ' ' else char }.joinToString("")})"
+}
+
+/**
+ * 条件をまとめる括弧ではないものの位置。
+ *
+ * 釣り合わない括弧があると、GitHub は何も見つけないか、[toSearchGroup] で囲んだ外まで探す。
+ * `main()` のような空の括弧と、`main(a)` のように言葉に付いた括弧でも、何も見つけない。引用符の中は、そのまま探す。
+ */
+private fun String.plainBrackets(): Set<Int> {
+    val plain = mutableSetOf<Int>()
+    val opened = ArrayDeque<Int>()
+    var isQuoted = false
+    forEachIndexed { index, char ->
+        if (char == '"') isQuoted = !isQuoted
+        if (isQuoted) return@forEachIndexed
+        if (char == '(') opened.addLast(index)
+        if (char == ')') {
+            val start = opened.removeLastOrNull()
+            if (start == null || !isGroup(start, index, plain)) plain += listOfNotNull(start, index)
+        }
+    }
+    return plain + opened
+}
+
+/** [start] と [end] の括弧が、言葉から離れていて、[plain] を除いた中身がある */
+private fun String.isGroup(
+    start: Int,
+    end: Int,
+    plain: Set<Int>,
+): Boolean {
+    val isApart =
+        getOrNull(start - 1).let { it == null || it.isWhitespace() || it == '(' } &&
+            getOrNull(end + 1).let { it == null || it.isWhitespace() || it == ')' }
+    return isApart && (start + 1..<end).any { !this[it].isWhitespace() && it !in plain }
 }
 
 /** GraphQL のリポジトリ。問い合わせには [FIELDS] を使う */

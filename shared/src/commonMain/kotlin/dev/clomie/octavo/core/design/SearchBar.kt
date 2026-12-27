@@ -23,6 +23,7 @@ fun SearchBar(
     onChange: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    glyph: Glyph = Glyph.Search,
 ) {
     val field = rememberTextFieldState(word)
     val currentOnChange by rememberUpdatedState(onChange)
@@ -33,7 +34,7 @@ fun SearchBar(
     LaunchedEffect(Unit) { if (field.text.isEmpty()) focus.requestFocus() }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
     ListBar(modifier.padding(end = 4.dp)) {
-        SearchField(field, hint, Modifier.weight(1f).padding(start = ScreenEdge).focusRequester(focus))
+        SearchField(field, hint, Modifier.weight(1f).padding(start = ScreenEdge).focusRequester(focus), glyph)
         GlyphButton(Glyph.Close, "Close search", onClose)
     }
 }

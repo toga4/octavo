@@ -61,6 +61,7 @@ fun RepositoryRoute(
     /** 初めに見せるタブ */
     tab: RepositoryTab,
     onBack: () -> Unit,
+    onSearch: (RepositoryTab) -> Unit,
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (RepositoryTab, RepositoryHead?, holdFind: @Composable (FindControl) -> Unit) -> Unit,
@@ -72,6 +73,7 @@ fun RepositoryRoute(
         onRetry = viewModel::refresh,
         viewModel::togglePin,
         onBack,
+        onSearch,
         onShare,
         modifier,
         tab,
@@ -90,6 +92,7 @@ fun RepositoryScreen(
     onRetry: () -> Unit,
     onTogglePin: () -> Unit,
     onBack: () -> Unit,
+    onSearch: (RepositoryTab) -> Unit,
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
@@ -99,8 +102,12 @@ fun RepositoryScreen(
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
     val finds = rememberTabFinds(tabs)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        val find = finds.current
-        if (find?.finding?.isOpen == true) FindBar(find) else Bar(state, tabs.selected, onTogglePin, onBack, onShare)
+        val find = finds.current?.takeIf { it.finding.isOpen }
+        if (find != null) {
+            FindBar(find)
+        } else {
+            Bar(state, tabs.selected, onTogglePin, onBack, onSearch, onShare)
+        }
         TabStrip(
             tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,
@@ -119,10 +126,12 @@ private fun Bar(
     tab: RepositoryTab,
     onTogglePin: () -> Unit,
     onBack: () -> Unit,
+    onSearch: (RepositoryTab) -> Unit,
     onShare: (SharedLink) -> Unit,
 ) = TopBar(
     onBack,
     buttons = {
+        GlyphButton(Glyph.Search, "Search in repository", onClick = { onSearch(tab) })
         if (state.head != null) {
             GlyphButton(
                 Glyph.Pin,

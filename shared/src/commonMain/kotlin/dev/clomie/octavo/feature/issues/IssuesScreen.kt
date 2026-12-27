@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.listing.ItemList
 import dev.clomie.octavo.core.listing.ItemTab
@@ -23,7 +24,7 @@ fun IssuesRoute(
     isWriting: Boolean,
     onWrite: (Boolean) -> Unit,
     onOpenIssue: (IssueRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -38,7 +39,7 @@ fun IssuesRoute(
         newIssueViewModel::perform,
         onWrite,
         onOpenIssue,
-        onOpenSettings,
+        home,
         modifier,
     )
 }
@@ -54,7 +55,7 @@ fun IssuesScreen(
     onPerformNewIssue: (NewIssueAction) -> Unit,
     onWrite: (Boolean) -> Unit,
     onOpenIssue: (IssueRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
     initialTab: IssuesTab = IssuesTab.Assigned,
     now: Instant = Clock.System.now(),
@@ -70,7 +71,7 @@ fun IssuesScreen(
             error = state.error,
             onRefresh = onRefresh,
             onChangeFilter = onChangeFilter,
-            onOpenSettings = onOpenSettings,
+            home = home,
             action = { GlyphButton(Glyph.Add, "New issue", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
         ) { _, item ->
             IssueRow(item, state.statuses[item.id], now, onClick = { onOpenIssue(item.ref) })

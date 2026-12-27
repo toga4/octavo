@@ -18,6 +18,7 @@ import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.pull.PullTab
 import dev.clomie.octavo.feature.pull.PullView
 import dev.clomie.octavo.feature.repository.RepositoryTab
+import dev.clomie.octavo.feature.search.SearchKind
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -210,6 +211,17 @@ sealed interface Route : NavKey {
         val login: String,
         /** 初めに見せる集まり */
         val group: PeopleGroup,
+    ) : Route
+
+    /** GitHub の全体か、1 つのリポジトリの中の検索 */
+    @Serializable
+    data class Search(
+        /** 検索を開いたリポジトリ。null なら GitHub の全体だけを探す */
+        val repository: RepositoryRef? = null,
+        /** 初めに見せる種類 */
+        val kind: SearchKind = SearchKind.Pulls,
+        /** 初めに探す言葉 */
+        val words: String = "",
     ) : Route
 
     @Serializable

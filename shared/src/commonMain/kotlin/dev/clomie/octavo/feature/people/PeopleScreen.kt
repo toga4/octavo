@@ -117,7 +117,7 @@ private val PeopleGroup.shownTogether: List<PeopleGroup>
 
 /** 押すと、その人のページを開く */
 @Composable
-private fun PersonRow(person: PersonItem) {
+internal fun PersonRow(person: PersonItem) {
     val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(11.dp),
