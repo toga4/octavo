@@ -3,15 +3,9 @@ package dev.clomie.octavo.feature.pull
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,7 +13,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.ChecksLine
-import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -117,25 +110,20 @@ private fun ReviewersLine(
     pick: Pick<Candidate>?,
 ) {
     val colors = OctavoTheme.colors
-    PickLine(pick, label = "Choose reviewers", hint = "Find by name", item = { ReviewerChoice(pull, it) }) { button ->
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(vertical = 9.dp),
-        ) {
-            val reviewTint =
-                when (pull.isReviewSatisfied) {
-                    true -> colors.added
-                    false -> colors.removed
-                    null -> colors.subtle
-                }
-            FactLabel(Glyph.Person, "Reviewers", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
-            pull.reviewers.forEach { ReviewerName(it) }
-            // 押せる範囲を広げたまま、行の高さを抑える
-            Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
+    val tint =
+        when (pull.isReviewSatisfied) {
+            true -> colors.added
+            false -> colors.removed
+            null -> colors.subtle
         }
-    }
+    PickLine(
+        Glyph.Person,
+        "Reviewers",
+        isEmpty = pull.reviewers.isEmpty(),
+        pick,
+        item = { ReviewerChoice(pull, it) },
+        tint = tint,
+    ) { pull.reviewers.forEach { ReviewerName(it) } }
 }
 
 @Composable

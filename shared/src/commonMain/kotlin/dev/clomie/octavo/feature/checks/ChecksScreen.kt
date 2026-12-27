@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.checks
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.actions.RerunButton
@@ -182,7 +180,7 @@ private fun CheckList(
                 HorizontalDivider(color = OctavoTheme.colors.line)
             }
             items(workflow.running, key = { "running:${it.id}" }) { check ->
-                RunningItem(check, state.previousDurationOf(check), now, Modifier.opensLog(check, onOpenLog))
+                RunningItem(check, state.previousDurationOf(check), now, onOpenLog)
                 HorizontalDivider(color = OctavoTheme.colors.line)
             }
             if (key in open) finished(workflow.finished, now, showsAge = false, onOpenLog)
@@ -205,19 +203,13 @@ private fun LazyListScope.finished(
     onOpenLog: (Check) -> Unit,
 ) {
     items(checks, key = { "finished:${it.id}" }) {
-        FinishedItem(it, now, showsAge, Modifier.opensLog(it, onOpenLog))
+        FinishedItem(it, now, showsAge, onOpenLog)
     }
     item { HorizontalDivider(color = OctavoTheme.colors.line) }
 }
 
 private val Checks.isEmpty: Boolean
     get() = failed.isEmpty() && running.isEmpty() && passed.isEmpty() && skipped.isEmpty() && superseded.isEmpty()
-
-/** 押すと、[check] のログを開く */
-private fun Modifier.opensLog(
-    check: Check,
-    onOpenLog: (Check) -> Unit,
-) = clickable(enabled = check.hasPage, onClickLabel = "View logs", role = Role.Button) { onOpenLog(check) }
 
 @Composable
 private fun NoChecks() {

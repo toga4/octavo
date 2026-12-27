@@ -177,7 +177,7 @@ private fun LogRow.Line.toText(
         }
         for (start in placesOf(word, line.plain)) {
             val range = prefix.length + start
-            addStyle(SpanStyle(background = colors.markBackground, color = colors.text), range, range + word.length)
+            addStyle(SpanStyle(background = colors.nameBackground, color = colors.text), range, range + word.length)
         }
     }
 }

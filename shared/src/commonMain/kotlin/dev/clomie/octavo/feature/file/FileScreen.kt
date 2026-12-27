@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.code.lineText
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -128,6 +130,7 @@ fun FileScreen(
         }
         state.selection?.let { selection ->
             SelectionBar(
+                state.place.path,
                 selection,
                 onCopyLink = { onCopy(state.permalink()) },
                 onCopyBranchLink = state.branchLink()?.let { link -> { onCopy(link) } },
@@ -223,6 +226,7 @@ private const val PANEL_HEIGHT = 0.45f
 /** 選んだ行に使う操作 */
 @Composable
 private fun SelectionBar(
+    path: String,
     selection: LineRange,
     onCopyLink: () -> Unit,
     /** ブランチを見ていなければ null */
@@ -237,7 +241,13 @@ private fun SelectionBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
         ) {
-            Text("$selection", style = OctavoTheme.type.code(13.sp), modifier = Modifier.weight(1f))
+            Text(
+                placeText(path, lineText(selection.first, selection.last)),
+                style = OctavoTheme.type.label,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.weight(1f),
+            )
             GlyphButton(Glyph.Link, "Copy permalink", onCopyLink, glyphSize = 17.dp)
             if (onCopyBranchLink != null) {
                 GlyphButton(Glyph.Branch, "Copy link on this branch", onCopyBranchLink, glyphSize = 17.dp)

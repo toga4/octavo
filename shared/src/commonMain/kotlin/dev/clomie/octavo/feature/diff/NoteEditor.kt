@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.code.insertAtCursor
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.code.sourceText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -78,7 +79,7 @@ internal fun NoteEditor(
         onBack = { onPerform(NoteAction.ClearSelection) },
         top = {
             EditorHeader(
-                title = if (size.isExpanded) "${path.substringAfterLast('/')} ${anchor.range}" else anchor.range,
+                title = if (size.isExpanded) placeText(path, anchor.range) else anchor.range,
                 size = size,
                 onClose = {
                     draft.clearText()

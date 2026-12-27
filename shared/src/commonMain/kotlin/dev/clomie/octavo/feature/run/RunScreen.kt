@@ -178,7 +178,7 @@ private fun ListedJob(
             ?.singleOrNull()
             ?.environment
     JobItem(run, job, now, onOpen = { onOpen(RunPage.JobLog(job.ref)) }, waitsFor = waits) {
-        if (job.state == RunState.Failed) FailureDetail(state, job, onPerform, onOpen)
+        if (job.state == RunState.Failed) FailedJobDetail(state, job, onPerform, onOpen)
     }
 }
 

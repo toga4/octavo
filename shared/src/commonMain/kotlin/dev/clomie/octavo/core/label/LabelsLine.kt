@@ -4,14 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -19,7 +15,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
@@ -33,25 +28,15 @@ fun LabelsLine(
     labels: List<Label>,
     pick: Pick<Label>?,
     modifier: Modifier = Modifier,
-) {
-    PickLine(pick, label = "Choose labels", hint = "Find by name", item = { LabelChoice(it) }, modifier) { button ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp),
-        ) {
-            FactLabel(Glyph.Tag, "Labels", showsName = labels.isEmpty())
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-            ) {
-                labels.forEach { LabelChip(it) }
-            }
-            button()
-        }
-    }
-}
+) = PickLine(
+    Glyph.Tag,
+    "Labels",
+    isEmpty = labels.isEmpty(),
+    pick,
+    item = { LabelChoice(it) },
+    modifier,
+    gap = 5.dp,
+) { labels.forEach { LabelChip(it) } }
 
 /** ラベルを選ぶ一覧。[onFind] は、候補を読むときに呼ぶ */
 fun labelPick(

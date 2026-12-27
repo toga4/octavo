@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -31,14 +32,7 @@ fun NoteItem(
     Column(modifier) {
         HorizontalDivider(color = OctavoTheme.colors.line)
         Column(Modifier.padding(top = 8.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    note.path.substringAfterLast('/'),
-                    style = type.label.copy(fontSize = 12.sp),
-                    modifier = Modifier.weight(1f),
-                )
-                Text(note.range, style = type.body.copy(fontSize = 12.sp), color = OctavoTheme.colors.subtle)
-            }
+            Text(placeText(note.path, note.range), style = type.label.copy(fontSize = 12.sp))
             CodeSnippet(note.path, note.code, note.side, type.code(11.sp))
             NoteBubble(note, onRemove, showsRange = false)
         }

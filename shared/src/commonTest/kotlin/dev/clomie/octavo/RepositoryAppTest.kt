@@ -217,7 +217,7 @@ abstract class RepositoryAppTest {
             onNodeWithText("App.kt").performClick()
             waitForOne(hasText("b()"))
             onNodeWithText("b()").performClick()
-            waitForOne(hasText("L2"))
+            waitForOne(hasText("App.kt:2"))
             onNodeWithContentDescription("Copy permalink").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)

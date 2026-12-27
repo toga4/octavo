@@ -145,6 +145,21 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 画面ごとに書くと、`DiffLine.kt 26` や `L26` のように分かれる。`placeText` と `lineText` を使う */
+    @Test
+    fun writesPlacesInOneForm() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PlaceText.kt" }
+                .filter { OwnPlace.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnPlace.containsMatchIn("""Text("${'$'}{path.substringAfterLast('/')} ${'$'}{note.range}")"""))
+        assertTrue(OwnPlace.containsMatchIn("""if (start == end) "${'$'}start" else "${'$'}start–${'$'}end""""))
+    }
+
     /** GitHub の Web に日本語は無い。訳すと、GitHub のどの言葉に当たるのかが分からなくなるため、画面の文言は英語で書く */
     @Test
     fun speaksEnglish() {
@@ -300,6 +315,9 @@ class ArchitectureTest {
 
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
+
+        /** ファイルの名前に続けて書く文と、行の番号を「–」でつなぐ文 */
+        val OwnPlace = Regex("""substringAfterLast\('/'\)}[ :]|[\w}]–\$""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */

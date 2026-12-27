@@ -2,16 +2,12 @@ package dev.clomie.octavo.feature.issue
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,10 +20,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Avatar
-import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
@@ -124,26 +120,25 @@ private fun RowScope.AssigneeChoice(assignee: Assignee) {
 private fun AssigneesLine(
     assignees: List<Assignee>,
     pick: Pick<Assignee>?,
+) = PickLine(
+    Glyph.Person,
+    "Assignees",
+    isEmpty = assignees.isEmpty(),
+    pick,
+    item = { AssigneeChoice(it) },
 ) {
-    PickLine(pick, label = "Choose assignees", hint = "Find by name", item = { AssigneeChoice(it) }) { button ->
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = LineHeight).padding(vertical = 6.dp),
+    assignees.forEach { assignee ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            FactLabel(Glyph.Person, "Assignees", showsName = assignees.isEmpty())
-            assignees.forEach { assignee ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Avatar(assignee.actor, size = 20.dp)
-                    Text(assignee.actor.name, style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium))
-                }
-            }
-            // 押せる範囲を広げたまま、行の高さを抑える
-            Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }
+            Avatar(assignee.actor, size = 20.dp)
+            Text(
+                assignee.actor.name,
+                style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
