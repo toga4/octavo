@@ -119,6 +119,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 - 親・sub-issue・ブロックの関係・つながっている PR は、行を押すと開くため、「Add」の一覧から変える。今つながっているものは、一覧の上にチェックを付けて並べ、もう一度押すと外す
 - PR の本文に書いた `Closes #番号` でつながったものは、GitHub の API では外せない。一覧では鍵を付け、押せなくする
 - sub-issue は、閉じた数の割合を棒で示し、棒の行を押すと一覧を畳む。残っているものが目に入るように、閉じたものの題名を薄くする
+- sub-issue は、行を長押ししてから上下に引くと並べ替えられる。引く操作ができなくても、読み上げのメニューから 1 つずつ動かせる
 - 状態は、GitHub の Draft・Backlog・Todo・In progress・In review・Done・Not planned・Duplicate を、押して選ぶ。Done・Not planned・Duplicate を選ぶと Issue が閉じ、ほかを選ぶと開き直る
 - 一覧の行は、左端に状態のアイコンを、題名の下に担当者・sub-issue の進み具合・つながっている開いた PR・コメントの数を示す
 - 状態のアイコンは、円の中の弧の長さで進み具合を示す。一覧・Issue の画面・sub-issue の行で同じものを使う。色は、開いているものを緑、完了を紫、Draft・Not planned・Duplicate を灰にする

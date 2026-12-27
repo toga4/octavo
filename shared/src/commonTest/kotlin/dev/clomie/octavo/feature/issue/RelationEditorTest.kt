@@ -62,6 +62,23 @@ class RelationEditorTest : ViewModelTest() {
             assertContains(sent[1], "removeSubIssue(input")
         }
 
+    /** 先頭へは次の Issue の前に、ほかの位置へは前の Issue の次に動かす */
+    @Test
+    fun movesSubIssue() =
+        runTest {
+            val editor = editor()
+            editor.perform(shown.value!!, IssueAction.SetSubIssue(other, isOn = true))
+
+            editor.perform(shown.value!!, IssueAction.MoveSubIssue(other, to = 0))
+            assertEquals(listOf("other", "child"), shown.value?.subIssues?.map { it.id })
+            editor.perform(shown.value!!, IssueAction.MoveSubIssue(other, to = 1))
+            assertEquals(listOf("child", "other"), shown.value?.subIssues?.map { it.id })
+
+            waitForSent(3)
+            assertContains(sent[1], """"input":{"issueId":"issue","subIssueId":"other","beforeId":"child"}""")
+            assertContains(sent[2], """"input":{"issueId":"issue","subIssueId":"other","afterId":"child"}""")
+        }
+
     /** 「Blocked by」と「Blocking」は、同じ関係を逆の側から見たものである */
     @Test
     fun setsBlockers() =

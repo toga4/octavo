@@ -79,6 +79,12 @@ sealed interface IssueAction {
         val isOn: Boolean,
     ) : Relate
 
+    /** sub-issue の [issue] を、一覧の [to] の位置に動かす */
+    data class MoveSubIssue(
+        val issue: RelatedIssue,
+        val to: Int,
+    ) : Relate
+
     /** [issue] が閉じるまで進められないことにするか、やめる */
     data class SetBlockedBy(
         val issue: RelatedIssue,

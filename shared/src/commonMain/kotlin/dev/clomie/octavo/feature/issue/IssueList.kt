@@ -58,7 +58,14 @@ internal fun IssueList(
         val issue = state.issue ?: return@LazyColumn
         item(key = ISSUE) { Heading(issue, state, onPerform, onOpen, actions, now) }
         if (issue.subIssues.isNotEmpty()) {
-            item { SubIssues(issue, onOpen, Modifier.padding(start = ScreenEdge, top = 9.dp, end = ScreenEdge)) }
+            item {
+                SubIssues(
+                    issue,
+                    onOpen,
+                    onMove = { child, to -> onPerform(IssueAction.MoveSubIssue(child, to)) },
+                    Modifier.padding(start = ScreenEdge, top = 9.dp, end = ScreenEdge),
+                )
+            }
         }
         stickyHeader(key = "comments") {
             Column {

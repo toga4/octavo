@@ -101,6 +101,19 @@ class IssueScreens {
             issue.copy(blockedBy = originals.drop(2), blocking = List(6) { originals[1].copy(id = "$it") }),
         )
 
+    /** 1 つ目の sub-issue を長押しし、2 つ目の下まで引いている */
+    @Test
+    fun movingSubIssue() =
+        render("issue-moving", empty) {
+            down(SUB_ISSUE_X, SUB_ISSUE_Y)
+            advance(LONG_PRESS_MILLIS)
+            for (distance in 1..MOVED) {
+                move(SUB_ISSUE_X, SUB_ISSUE_Y + distance)
+                advance(1)
+            }
+            advance(LONG_PRESS_MILLIS)
+        }
+
     /** PR の本文でつながったものには鍵を付ける */
     @Test
     fun linkingPull() =
@@ -334,6 +347,12 @@ class IssueScreens {
 
         /** 状態のメニューの、Duplicate の位置 */
         const val DUPLICATE_Y = 412f
+
+        /** 1 つ目の sub-issue の位置と、引く長さ */
+        const val SUB_ISSUE_X = 120f
+        const val SUB_ISSUE_Y = 385f
+        const val MOVED = 40
+        const val LONG_PRESS_MILLIS = 600L
 
         /** ラベルを選ぶボタンの位置 */
         const val LABELS_X = 390f
