@@ -143,6 +143,7 @@ private fun TalkPosts(
                     onPerform(TalkAction.SetReaction(post.reactions.subjectId, kind, isOn))
                 },
                 onEdit = { onPerform(TalkAction.Edit(SourceAction.Open(it))) },
+                onDelete = { onPerform(TalkAction.Delete(it)) },
                 actions,
                 now,
             ) {

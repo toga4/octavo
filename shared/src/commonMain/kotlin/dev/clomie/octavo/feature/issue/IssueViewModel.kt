@@ -88,7 +88,7 @@ class IssueViewModel(
     private val posts =
         PostChanger(api.sources, find = { state.value.postOf(it) }) { id, change, send ->
             if (id == state.value.issue?.id) {
-                changes.perform({ it.copy(body = change(it.body)) }, send = send)
+                changes.perform({ it.copy(body = change(it.body) ?: it.body) }, send = send)
             } else {
                 timeline.changeComment(id, change, send)
             }
@@ -160,6 +160,7 @@ class IssueViewModel(
         when (action) {
             is IssueAction.ToggleTask -> posts.toggleTask(action.post, action.index)
             is IssueAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
+            is IssueAction.DeleteComment -> posts.delete(action.comment)
         }
 
     private fun setField(

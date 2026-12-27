@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.discussion
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.discussion.DiscussionCategory
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reaction
@@ -249,7 +250,7 @@ class DiscussionViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = loaded()
 
-            viewModel.perform(DiscussionAction.DeleteComment("b"))
+            viewModel.perform(DiscussionAction.DeleteComment(DeletableComment(DeletableComment.Kind.Discussion, "b")))
             comments.removeLast()
             advanceUntilIdle()
 

@@ -55,7 +55,6 @@ data class DiscussionComment(
     val isAnswer: Boolean = false,
     /** 答えに選ぶか、答えに選ばれていれば外せる */
     val canSetAnswer: Boolean = false,
-    val canDelete: Boolean = false,
     val upvotes: Upvotes = Upvotes(),
     /** 書いた順。返事への返事は無い */
     val replies: List<DiscussionComment> = emptyList(),

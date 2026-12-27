@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.talk
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -145,6 +146,7 @@ internal object TalkSamples {
         readMarkdown(body),
         Reactions("$author $age", reactions.toList(), canReact = true),
         EditableBody(EditableBody.Kind.ReviewComment, "$age"),
+        DeletableComment(DeletableComment.Kind.Review, "$age").takeIf { author == me },
         isMine = author == me,
     )
 

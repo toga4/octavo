@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.MoreItem
@@ -22,6 +23,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -31,22 +33,32 @@ import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
-/** 書いた人・文・リアクション。自分が書いた文は、右上の鉛筆から [onEdit] で直す。[buttons] は、リアクションと同じ行の右端に置く */
+/**
+ * 書いた人・文・リアクション。
+ *
+ * 自分が書いた文は、右上の鉛筆から [onEdit] で直す。
+ * 消せるコメントは、右上のメニューで確かめてから [onDelete] で消す。
+ * [buttons] は、リアクションと同じ行の右端に置く。
+ */
 @Composable
 fun PostItem(
     post: Post,
     onToggleTask: (Int) -> Unit,
     onSetReaction: (ReactionKind, Boolean) -> Unit,
     onEdit: (EditableBody) -> Unit,
+    onDelete: (DeletableComment) -> Unit,
     actions: MarkdownActions,
     now: Instant,
     modifier: Modifier = Modifier,
     /** 右上のメニューに並べる、この文だけの操作 */
     more: List<MoreItem> = emptyList(),
+    /** 別の変更を送っていて、終わるまで消せない */
+    isChanging: Boolean = false,
     /** リアクションの前に並べる札 */
     leading: @Composable () -> Unit = {},
     buttons: @Composable () -> Unit = {},
 ) {
+    val items = more + listOfNotNull(post.deletable?.let { deleteItem(enabled = !isChanging) { onDelete(it) } })
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         ReviewerAvatar(
             Reviewer(post.author, post.verdict, isRequested = false),
@@ -70,7 +82,7 @@ fun PostItem(
                 )
                 if (post.isPending) PendingMark(Modifier.alignByBaseline())
                 val body = post.editableBody.takeIf { post.isMine }
-                if (body != null || more.isNotEmpty()) Spacer(Modifier.weight(1f))
+                if (body != null || items.isNotEmpty()) Spacer(Modifier.weight(1f))
                 // 押せる広さを保ったまま、名前の行を高くしない
                 val corner = Modifier.height(18.dp).offset(x = 10.dp).requiredSize(36.dp)
                 if (body != null) {
@@ -83,7 +95,7 @@ fun PostItem(
                         tint = OctavoTheme.colors.subtle,
                     )
                 }
-                MoreMenu(more, corner, glyphSize = 16.dp, tint = OctavoTheme.colors.subtle)
+                MoreMenu(items, corner, name = "Comment actions", glyphSize = 16.dp, tint = OctavoTheme.colors.subtle)
             }
             MarkdownView(
                 post.body,
@@ -96,6 +108,22 @@ fun PostItem(
             }
         }
     }
+}
+
+private fun deleteItem(
+    enabled: Boolean,
+    onDelete: () -> Unit,
+) = MoreItem("Delete comment", Glyph.Trash, isDangerous = true) { isOpen, onClose ->
+    ConfirmMenu(
+        isOpen,
+        "The comment will be gone for good.",
+        "Delete comment",
+        Glyph.Trash,
+        onClose,
+        onConfirm = onDelete,
+        isDangerous = true,
+        enabled = enabled,
+    )
 }
 
 /** まだ送っていないレビューに入っていることを示す */

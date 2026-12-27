@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.post
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Reviewer
@@ -22,6 +23,8 @@ data class Post(
     val reactions: Reactions,
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? = null,
+    /** 消せないときは null */
+    val deletable: DeletableComment? = null,
     /** 自分が書いた文 */
     val isMine: Boolean = false,
     /** 送っていないレビューに入っていて、自分にだけ見えるコメント */
@@ -51,6 +54,7 @@ class PostNode(
     /** GitHub が畳んで見せるコメント */
     val isMinimized: Boolean,
     private val viewerCanUpdate: Boolean,
+    private val viewerCanDelete: Boolean,
     private val viewerDidAuthor: Boolean,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
@@ -66,6 +70,7 @@ class PostNode(
             body = readMarkdown(bodyHTML),
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
+            deletable = if (viewerCanDelete) kind.toDeletable(id) else null,
             isMine = viewerDidAuthor,
             isPending = state == "PENDING",
             verdict =
@@ -78,9 +83,17 @@ class PostNode(
 
     companion object {
         const val FIELDS =
-            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate viewerDidAuthor " +
-                ReactionGroupNode.FIELDS
+            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate viewerCanDelete " +
+                "viewerDidAuthor ${ReactionGroupNode.FIELDS}"
         const val FIELDS_IN_REVIEW = "$FIELDS state"
         const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"
     }
 }
+
+/** レビューに添えた文は、レビューと一緒にしか消せないため、消せるコメントに含めない */
+private fun EditableBody.Kind.toDeletable(id: String): DeletableComment? =
+    when (this) {
+        EditableBody.Kind.Comment -> DeletableComment(DeletableComment.Kind.Whole, id)
+        EditableBody.Kind.ReviewComment -> DeletableComment(DeletableComment.Kind.Review, id)
+        else -> null
+    }

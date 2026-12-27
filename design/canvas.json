@@ -1186,6 +1186,14 @@
    "h": 915,
    "title": "Discussions の一覧を、条件を選んで絞る",
    "is_interactive": true
+  },
+  "PostCorner.dc.html": {
+   "x": 852,
+   "y": 560,
+   "w": 79,
+   "h": 36,
+   "title": "コメントの右上のボタン (PostCorner)",
+   "page": "parts"
   }
  },
  "order": [
@@ -1319,6 +1327,7 @@
   "SegmentedChoice.dc.html",
   "ChoicePill.dc.html",
   "ChoiceLine.dc.html",
+  "PostCorner.dc.html",
   "PillButton.dc.html",
   "ToggleChip.dc.html",
   "SearchBar.dc.html",

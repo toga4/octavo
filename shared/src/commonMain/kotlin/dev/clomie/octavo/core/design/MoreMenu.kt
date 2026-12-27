@@ -33,11 +33,16 @@ class MoreItem private constructor(
 /** [MoreMenu] から続けて開く、メニューか一覧 */
 typealias MorePanel = @Composable (isOpen: Boolean, onClose: () -> Unit) -> Unit
 
-/** 画面の右上の「More」。めったに使わない操作を置く。[items] が空なら、ボタンも見せない */
+/**
+ * 画面や、コメントの右上の「More」。めったに使わない操作を置く。[items] が空なら、ボタンも見せない。
+ *
+ * 同じ画面に 2 つ以上あるときは、読み上げで区別できるように、[name] に何の操作かを書く。
+ */
 @Composable
 fun MoreMenu(
     items: List<MoreItem>,
     modifier: Modifier = Modifier,
+    name: String = "More",
     glyphSize: Dp = 18.dp,
     tint: Color = LocalContentColor.current,
 ) {
@@ -47,7 +52,7 @@ fun MoreMenu(
     Box(modifier) {
         GlyphButton(
             Glyph.More,
-            "More",
+            name,
             onClick = { isOpen = true },
             glyphSize = glyphSize,
             tint = tint,

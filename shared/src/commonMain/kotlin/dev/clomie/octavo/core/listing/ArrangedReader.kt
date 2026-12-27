@@ -67,11 +67,11 @@ class ArrangedReader<T : Any>(
         return true
     }
 
-    /** 読んだものをそれぞれ [change] で変えて見せ、[send] で送る。GitHub の応答は待たない */
+    /** 読んだものをそれぞれ [change] で変えて見せ、[send] で送る。null にしたものは除く。GitHub の応答は待たない */
     fun change(
-        change: (T) -> T,
+        change: (T) -> T?,
         send: suspend () -> Unit,
-    ) = changes.perform({ it.copy(items = it.items.map(change)) }, send = send)
+    ) = changes.perform({ it.copy(items = it.items.mapNotNull(change)) }, send = send)
 
     private fun pagesOf(order: ActivityOrder) = CursorPages { after -> load(order, after) }
 

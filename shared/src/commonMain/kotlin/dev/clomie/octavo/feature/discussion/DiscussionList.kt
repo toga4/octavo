@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
@@ -151,9 +150,11 @@ private fun Comment(
                 onToggleTask = { onPerform(DiscussionAction.ToggleTask(post, it)) },
                 onSetReaction = { kind, isOn -> onPerform(DiscussionAction.SetReaction(post.id, kind, isOn)) },
                 onEdit = { onPerform(DiscussionAction.Edit(SourceAction.Open(it))) },
+                onDelete = { onPerform(DiscussionAction.DeleteComment(it)) },
                 actions,
                 now,
-                more = moreItems(row.comment, isChanging, onPerform),
+                more = moreItems(row.comment, onPerform),
+                isChanging = isChanging,
                 leading = {
                     UpvoteChip(
                         row.comment.upvotes,
@@ -171,25 +172,12 @@ private fun Comment(
 /** コメントのメニューに並べる操作 */
 private fun moreItems(
     comment: DiscussionComment,
-    isChanging: Boolean,
     onPerform: (DiscussionAction) -> Unit,
 ): List<MoreItem> =
     listOfNotNull(
         MoreItem(if (comment.isAnswer) "Unmark as answer" else "Mark as answer", Glyph.Check) {
             onPerform(DiscussionAction.SetAnswer(comment, isOn = !comment.isAnswer))
         }.takeIf { comment.canSetAnswer },
-        MoreItem("Delete comment", Glyph.Trash, isDangerous = true) { isOpen, onClose ->
-            ConfirmMenu(
-                isOpen,
-                "The comment will be gone for good.",
-                "Delete comment",
-                Glyph.Trash,
-                onClose,
-                onConfirm = { onPerform(DiscussionAction.DeleteComment(comment.id)) },
-                isDangerous = true,
-                enabled = !isChanging,
-            )
-        }.takeIf { comment.canDelete },
     )
 
 /** 返事だけが残っているコメント */

@@ -52,7 +52,7 @@ class DiscussionViewModel(
     private val posts =
         PostChanger(apis.discussion.sources, find = { state.value.postOf(it) }) { id, change, send ->
             if (id == state.value.discussion?.id) {
-                changes.perform({ it.copy(body = change(it.body)) }, send = send)
+                changes.perform({ it.copy(body = change(it.body) ?: it.body) }, send = send)
             } else {
                 comments.change({ it.change(id) { comment -> comment.copy(post = comment.post?.let(change)) } }, send)
             }
@@ -164,7 +164,7 @@ class DiscussionViewModel(
                 }
 
                 is DiscussionAction.DeleteComment -> {
-                    apis.changes.deleteComment(action.commentId)
+                    apis.discussion.sources.delete(action.comment)
                 }
 
                 DiscussionAction.Delete -> {
