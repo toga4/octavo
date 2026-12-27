@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -90,6 +91,12 @@ fun RepositoriesScreen(
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
+                if (state.items != null && pinned.isEmpty() && others.isEmpty()) {
+                    item(key = "empty") {
+                        val text = if (search.text.isBlank()) "No repositories" else "No matching repositories"
+                        EmptyNotice(Glyph.Repository, text)
+                    }
+                }
                 itemsIndexed(pinned + others, key = { _, item -> item.id }) { index, item ->
                     Column {
                         RepositoryRow(

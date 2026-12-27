@@ -34,14 +34,17 @@ import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.isImagePath
 import dev.clomie.octavo.core.code.treeGuides
 import dev.clomie.octavo.core.code.treeIndent
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.Notice
@@ -93,7 +96,7 @@ fun CodeScreen(
         } else {
             RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), tree) {
-                    if (state.isEmpty) item(key = "empty") { Notice("No commits yet") }
+                    if (state.isEmpty) item(key = "empty") { EmptyNotice(Glyph.Commit, "No commits yet") }
                     items(rows, key = { "entry:${it.entry.path}" }, contentType = { "row" }) { row ->
                         EntryRow(row, onPerform, onOpenFile, onOpenSubmodule, onOpenHistory)
                     }
@@ -209,7 +212,7 @@ private fun EntryRow(
     ) {
         EntryIcon(row)
         PathText(row.label, OctavoTheme.type.body, Modifier.weight(1f))
-        if (row.isReading) GlyphIcon(Glyph.Running, "Loading", size = 14.dp, tint = colors.subtle)
+        if (row.isReading) Spinner(size = 14.dp)
         if (row.isOpen) {
             GlyphButton(
                 Glyph.History,
@@ -254,22 +257,15 @@ private fun SearchResult(
     onRetry: () -> Unit,
 ) {
     val hits = search.hits
-    LazyColumn(Modifier.fillMaxSize()) {
-        search.error?.let { item(key = "error") { ErrorRow(it, onRetry) } }
-        when {
-            hits == null -> {
-                if (search.error == null) item(key = "reading") { Notice("Loading") }
+    LoadingBox(isLoading = hits == null && search.error == null) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            search.error?.let { item(key = "error") { ErrorRow(it, onRetry) } }
+            if (hits?.isEmpty() == true) item(key = "none") { EmptyNotice(Glyph.Search, "No matching files") }
+            items(hits.orEmpty(), key = { "hit:$it" }, contentType = { "hit" }) { path ->
+                HitRow(path, onClick = { onOpenFile(path) })
             }
-
-            hits.isEmpty() -> {
-                item(key = "none") { Notice("No matching files") }
-            }
-
-            else -> {
-                items(hits, key = { "hit:$it" }, contentType = { "hit" }) { HitRow(it, onClick = { onOpenFile(it) }) }
-            }
+            if (search.isCut) item(key = "cut") { Notice("Too many files, so some can't be found by name") }
         }
-        if (search.isCut) item(key = "cut") { Notice("Too many files, so some can't be found by name") }
     }
 }
 

@@ -47,6 +47,7 @@ fun OctavoTheme(
                 surface = colors.background,
                 onSurface = colors.text,
                 onSurfaceVariant = colors.subtle,
+                surfaceContainerHigh = colors.raised,
                 outline = colors.line,
                 error = colors.removed,
             ),

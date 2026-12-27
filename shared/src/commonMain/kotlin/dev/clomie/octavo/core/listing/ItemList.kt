@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -43,6 +44,9 @@ class ItemTab<T, I : ListedItem>(
 fun <T, I : ListedItem> ItemList(
     tabs: List<ItemTab<T, I>>,
     initialTab: T,
+    /** 並べるものの名前とアイコン */
+    noun: String,
+    glyph: Glyph,
     filter: RepositoryFilter,
     isLoading: Boolean,
     error: String?,
@@ -91,8 +95,14 @@ fun <T, I : ListedItem> ItemList(
         error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(isLoading, onRefresh, Modifier.weight(1f)) {
             TabPager(state, Modifier.fillMaxSize()) { tab ->
+                val items = shown.getValue(tab)
                 LazyColumn(state = listStates.getValue(tab), modifier = Modifier.fillMaxSize()) {
-                    items(shown.getValue(tab).orEmpty(), key = { it.id }) {
+                    if (items?.isEmpty() == true) {
+                        item(key = "empty") {
+                            EmptyNotice(glyph, if (filter.scopes.isEmpty()) "No open $noun" else "No matching $noun")
+                        }
+                    }
+                    items(items.orEmpty(), key = { it.id }) {
                         Column {
                             row(tab, it)
                             HorizontalDivider(color = OctavoTheme.colors.line)

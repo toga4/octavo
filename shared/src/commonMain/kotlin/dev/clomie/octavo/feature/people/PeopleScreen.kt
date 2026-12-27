@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -35,7 +36,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.github.PeopleGroup
-import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.platform.SharedLink
 
@@ -108,7 +108,7 @@ internal fun PeopleList(
                     }
                 }
                 moreRow(list, onReadMore)
-                if (list.items.isEmpty()) item { Notice("No people") }
+                if (list.items.isEmpty()) item { EmptyNotice(Glyph.People, "No people") }
             }
         }
     }

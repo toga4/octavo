@@ -43,6 +43,7 @@ import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
@@ -249,9 +250,14 @@ private fun LogNotice(
     onOpenInBrowser: () -> Unit,
 ) {
     val colors = OctavoTheme.colors
+    if (log == LogState.Loading) {
+        LoadingRow()
+        HorizontalDivider(color = colors.line)
+        return
+    }
     val text =
         when (log) {
-            LogState.Loading -> "Loading"
+            LogState.Loading -> return
             LogState.Unfinished -> "Logs are available after the job finishes"
             LogState.Missing -> "The logs have expired"
             is LogState.Found -> if (log.log.isCut) "Only the end of this large log is shown" else "No logs"
@@ -262,15 +268,13 @@ private fun LogNotice(
             modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 33.dp, end = 4.dp),
         ) {
             Text(text, style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
-            if (log != LogState.Loading) {
-                GlyphButton(
-                    Glyph.External,
-                    "View logs in browser",
-                    onOpenInBrowser,
-                    glyphSize = 16.dp,
-                    tint = colors.subtle,
-                )
-            }
+            GlyphButton(
+                Glyph.External,
+                "View logs in browser",
+                onOpenInBrowser,
+                glyphSize = 16.dp,
+                tint = colors.subtle,
+            )
         }
         HorizontalDivider(color = colors.line)
     }

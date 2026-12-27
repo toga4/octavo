@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ShareButton
@@ -128,7 +129,7 @@ fun CommitScreen(
             Column {
                 picker?.let { CommitRangeBar(it) }
                 state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-                Box(Modifier.weight(1f)) {
+                LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
                     FileList(
                         state,
                         talks = null,
@@ -154,7 +155,6 @@ fun CommitScreen(
                             }
                         }
                     }
-                    if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
                     CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
                 }
             }

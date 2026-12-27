@@ -30,6 +30,9 @@ class RepositoriesScreens {
     fun beforeStatuses() = render("repositories-listed", state.copy(statuses = emptyMap()))
 
     @Test
+    fun empty() = render("repositories-empty", RepositoriesUiState(items = emptyList()))
+
+    @Test
     fun loading() = render("repositories-loading", RepositoriesUiState(progress = Progress(isLoading = true)))
 
     /** デザインと見比べられるように、下のタブも付けて描く */

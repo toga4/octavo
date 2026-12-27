@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.PillPadding
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 
 /** マージのボタンの見た目。マージできるかを、文ではなく色で示す */
@@ -214,7 +216,11 @@ private fun ConfirmButton(
     Box(modifier) {
         val onClick = { onPerform(MergeAction.Merge) }
         val content: @Composable () -> Unit = {
-            GlyphIcon(if (isChanging) Glyph.Running else Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
+            if (isChanging) {
+                Spinner(description = "Merging", size = 17.dp, tint = LocalContentColor.current)
+            } else {
+                GlyphIcon(Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
+            }
             // base の名前が長くても、マージの方法は残す
             Row {
                 Text("${method.label} into ", maxLines = 1)

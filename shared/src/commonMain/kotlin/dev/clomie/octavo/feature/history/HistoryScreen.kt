@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.code.RefPicker
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.commit.CommitRow
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -34,7 +35,6 @@ import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.ListHeading
-import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.platform.SharedLink
@@ -114,7 +114,7 @@ fun HistoryScreen(
                 }
                 if (list != null) {
                     moreRow(list, onReadMore = { onPerform(HistoryAction.ReadMore) })
-                    if (list.items.isEmpty()) item(key = "empty") { Notice(state.place.emptyNotice) }
+                    if (list.items.isEmpty()) item(key = "empty") { EmptyNotice(Glyph.Commit, state.place.emptyNotice) }
                 }
             }
         }

@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.file
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,6 +30,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LineDisplayButton
+import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ShareButton
@@ -116,17 +116,8 @@ fun FileScreen(
         FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
             FileBody(state, onPerform, openInBrowser, onCopy, actions, onOpenCommit, now)
-            if (state.progress.isLoading) {
-                GlyphIcon(
-                    Glyph.Running,
-                    "Loading",
-                    Modifier.align(Alignment.Center),
-                    size = 24.dp,
-                    tint = OctavoTheme.colors.subtle,
-                )
-            }
         }
         state.selection?.let { selection ->
             SelectionBar(

@@ -45,6 +45,10 @@ class PullsScreens {
     @Test
     fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "Can't reach GitHub")))
 
+    /** 開いている PR が 1 つも無い */
+    @Test
+    fun empty() = render("pulls-empty", darkTheme = true, PullsUiState(PullLists(emptyList(), emptyList())))
+
     /** 絞った一覧。札で、選んだものを 1 つずつ外せる */
     @Test
     fun filtered() = render("pulls-filtered", darkTheme = true, filtered)

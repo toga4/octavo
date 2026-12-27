@@ -72,7 +72,7 @@ fun <T> StateBadge(
             Text(look.label, style = OctavoTheme.type.label, color = contentColor)
             if (choices.isNotEmpty()) {
                 if (isChanging) {
-                    GlyphIcon(Glyph.Running, null, size = 12.dp, tint = contentColor, strokeWidth = 3f)
+                    Spinner(description = "Changing status", size = 12.dp, tint = contentColor)
                 } else {
                     MenuMark(tint = contentColor)
                 }

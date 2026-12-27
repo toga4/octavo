@@ -1,10 +1,7 @@
 package dev.clomie.octavo.feature.checks
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,22 +14,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.actions.RerunButton
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksSubject
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.notes.HandBar
@@ -192,7 +186,7 @@ private fun CheckList(
             }
             if (SUPERSEDED in open) finished(checks.superseded, now, showsAge = true, onOpenLog)
         }
-        if (checks.isEmpty) item(key = "empty") { NoChecks() }
+        if (checks.isEmpty) item(key = "empty") { EmptyNotice(Glyph.Passed, "No checks") }
     }
 }
 
@@ -210,18 +204,6 @@ private fun LazyListScope.finished(
 
 private val Checks.isEmpty: Boolean
     get() = failed.isEmpty() && running.isEmpty() && passed.isEmpty() && skipped.isEmpty() && superseded.isEmpty()
-
-@Composable
-private fun NoChecks() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
-    ) {
-        GlyphIcon(Glyph.Passed, null, size = 28.dp, tint = OctavoTheme.colors.line)
-        Text("No checks", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-    }
-}
 
 private const val SHA_LENGTH = 7
 

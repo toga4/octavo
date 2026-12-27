@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
@@ -45,7 +46,7 @@ internal fun LazyListScope.activity(
     }
     state.progress.error?.let { item(key = "activity-error") { ErrorRow(it, onRetry) } }
     if (calendar == null) {
-        if (state.progress.error == null) item(key = "activity-reading") { ReadingLine() }
+        if (state.progress.error == null) item(key = "activity-reading") { LoadingRow() }
         return
     }
     item(key = "graph") {
@@ -72,15 +73,6 @@ private fun RowScope.YearFilter(
     modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
     defaultLabel = RECENT,
 )
-
-@Composable
-private fun ReadingLine() =
-    Text(
-        "Loading",
-        style = OctavoTheme.type.meta,
-        color = OctavoTheme.colors.subtle,
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-    )
 
 @Composable
 private fun MonthSection(

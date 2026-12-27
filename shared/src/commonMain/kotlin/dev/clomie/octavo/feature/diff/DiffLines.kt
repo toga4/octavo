@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.color
@@ -105,13 +106,11 @@ fun GapLine(
                 ).heightIn(min = 20.dp),
     ) {
         Box(Modifier.width(layout.gutterWidth).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) {
-            GlyphIcon(
-                if (isLoading) Glyph.Running else Glyph.Unfold,
-                contentDescription = null,
-                size = 12.dp,
-                tint = colors.subtle,
-                strokeWidth = 2.4f,
-            )
+            if (isLoading) {
+                Spinner(size = 12.dp)
+            } else {
+                GlyphIcon(Glyph.Unfold, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
+            }
         }
         Text(gap.hidden?.toString().orEmpty(), style = layout.style, color = colors.subtle)
     }

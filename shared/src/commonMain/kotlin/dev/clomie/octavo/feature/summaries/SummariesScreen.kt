@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -113,7 +114,10 @@ fun SummariesScreen(
                     if (state.isCut) {
                         item { Notice("Too many repositories to load them all. Filters may show the rest") }
                     } else if (list.items.isEmpty()) {
-                        item { Notice(if (filter.isPlain) "No repositories" else "No matching repositories") }
+                        item {
+                            val text = if (filter.isPlain) "No repositories" else "No matching repositories"
+                            EmptyNotice(Glyph.Repository, text)
+                        }
                     }
                 }
             }

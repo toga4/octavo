@@ -67,6 +67,7 @@ fun RepositoryIssuesScreen(
         state.listing,
         state.progress,
         noun = "issues",
+        glyph = Glyph.Issue,
         states = IssueStates,
         onPerform,
         onRefresh,
