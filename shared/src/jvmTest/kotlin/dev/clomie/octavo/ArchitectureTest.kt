@@ -166,6 +166,21 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 描くたびに作った検索の操作を見出しに渡すと、描き直しが終わらなくなる。`rememberFindControl` を使う */
+    @Test
+    fun remembersFindControl() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { it.extension == "kt" && it.name != "FindControl.kt" && it.name != "ArchitectureTest.kt" }
+                .filter { OwnFindControl.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnFindControl.containsMatchIn("val find = FindControl(state.found"))
+        assertTrue(!OwnFindControl.containsMatchIn("val find = rememberFindControl(state.found"))
+    }
+
     /** 画面ごとに印を選ぶと、同じ「∨」が、開いている行と閉じている行の両方に付く。`FoldMark`・`NextMark`・`MenuMark` を使う */
     @Test
     fun choosesMarksInOnePlace() {
@@ -371,6 +386,7 @@ class ArchitectureTest {
         val CoilImage = Regex("""\bcoil3\.compose\.(?:\w*AsyncImage|rememberAsyncImagePainter)\b""")
 
         /** 前か次へ動かすボタンのように、`GlyphButton` に渡す矢印は除く */
+        val OwnFindControl = Regex("""\bFindControl\(""")
         val OwnMark = Regex("""(?<!Button\(\s{0,40})\bGlyph\.(?:Up|Down|Next)\b""")
 
         /** URL の `//` は、コメントの始まりではない */

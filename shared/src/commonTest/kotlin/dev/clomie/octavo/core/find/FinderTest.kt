@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.find
 
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import dev.clomie.octavo.core.design.DarkOctavoColors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -130,6 +131,14 @@ class FinderTest {
             }
         assertEquals("3" to 9..<13, text.shownMark()?.let { it.item to (it.start..<it.end) })
         assertNull(Finding<Int>().marksAt(0))
+    }
+
+    /** 文字の無い所へは、行の中の位置を合わせない。文字の位置を測ると落ちる */
+    @Test
+    fun skipsEmptyMark() {
+        val text = buildAnnotatedString { addHighlight(Highlight(0..-1, SpanStyle(), serial = 1)) }
+
+        assertNull(text.shownMark())
     }
 
     private fun TestScope.finder() =

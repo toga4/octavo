@@ -125,6 +125,20 @@ class JobScreenTest {
             assertTrue(word > 0 && word < onRoot().fetchSemanticsNode().size.width, "言葉の左端が $word にある")
         }
 
+    /** 文の無いエラーの行へ移っても落ちない */
+    @Test
+    fun movesToEmptyError() =
+        runComposeUiTest {
+            state = longState(secondError = "")
+            show()
+            waitForOne(hasText("Error: 1 つ目"))
+
+            state = state.move(1)
+
+            waitForOne(hasText("line 349"))
+            onNodeWithText("line 349").assertIsDisplayed()
+        }
+
     @Test
     fun switchesLineDisplay() =
         runComposeUiTest {
@@ -161,7 +175,7 @@ class JobScreenTest {
             }
         }
 
-    private fun longState(): JobUiState {
+    private fun longState(secondError: String = "2 つ目"): JobUiState {
         val start = Instant.parse("2026-01-01T00:00:10Z")
         val steps = listOf(Step(1, "Run ./gradlew test", RunState.Failed, start, start))
         val job = Job(REF, "job", "test", "CI", 1, RunState.Failed, start, start, steps)
@@ -170,7 +184,7 @@ class JobScreenTest {
                 it[150] = "2026-01-01T00:00:10.0Z ##[error]1 つ目"
                 it[151] = "2026-01-01T00:00:10.0Z $WIDE_LINE"
                 it[152] = "2026-01-01T00:00:10.0Z $OTHER_LINE"
-                it[350] = "2026-01-01T00:00:10.0Z ##[error]2 つ目"
+                it[350] = "2026-01-01T00:00:10.0Z ##[error]$secondError"
             }
         return JobUiState(REF)
             .show(JobPage(job, runNumber = 1, lastAttempt = 1, isRunActive = false))

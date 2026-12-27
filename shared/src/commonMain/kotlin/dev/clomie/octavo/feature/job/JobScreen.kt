@@ -115,7 +115,10 @@ fun JobScreen(
     val scroll = rememberFindScroll()
     ShowFound(state.marks, scroll, list) { state.marks.shown?.let { sections.itemOf(it.place) } }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        val find = rememberFindControl(state.marks, "Search logs") { onPerform(JobAction.Find(it)) }
+        val find =
+            rememberFindControl(state.marks, "Search logs", state.foundLog?.isCut == true) {
+                onPerform(JobAction.Find(it))
+            }
         if (state.marks.isOpen) {
             FindBar(find)
         } else {

@@ -48,8 +48,8 @@ fun AnnotatedString.Builder.addHighlight(
     highlight.serial?.let { addStringAnnotation(SHOWN, "$it", range.first, end) }
 }
 
-/** 今見せている所。折り返しで分かれていれば、その初め */
+/** 今見せている所。折り返しで分かれていれば、その初め。空の行のエラーのように、文字が無ければ null */
 internal fun AnnotatedString.shownMark(): AnnotatedString.Range<String>? =
-    getStringAnnotations(SHOWN, 0, length).firstOrNull()
+    getStringAnnotations(SHOWN, 0, length).firstOrNull { it.start < it.end }
 
 private const val SHOWN = "octavo.shown"
