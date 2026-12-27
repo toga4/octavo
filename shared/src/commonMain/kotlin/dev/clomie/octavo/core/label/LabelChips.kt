@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -18,45 +20,42 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
-import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickLine
+import dev.clomie.octavo.core.pick.PickFact
 
-/** ラベルを並べた行。[pick] があれば、右端のボタンから選べる */
-@Composable
-fun LabelsLine(
+/** 題名の下に並べるラベル。[pick] が null なら変えられない */
+fun labelsFact(
     labels: List<Label>,
     pick: Pick<Label>?,
-    modifier: Modifier = Modifier,
-) = PickLine(
-    Glyph.Tag,
-    "Labels",
-    isEmpty = labels.isEmpty(),
-    pick,
-    item = { LabelChoice(it) },
-    modifier,
-    gap = 5.dp,
-) { labels.forEach { LabelChip(it) } }
-
-/** ラベルを選ぶ一覧。[onFind] は、候補を読むときに呼ぶ */
-fun labelPick(
-    labels: List<Label>,
-    choices: Choices<Label>,
-    onFind: () -> Unit,
-    onSet: (Label, Boolean) -> Unit,
-): Pick<Label> =
-    Pick(
-        picked = labels,
-        choices = choices,
-        onFind = { onFind() },
-        onPick = { label -> onSet(label, labels.none { it.id == label.id }) },
-    )
+): PickFact<Label> =
+    PickFact(
+        Glyph.Tag,
+        "Labels",
+        hasValue = labels.isNotEmpty(),
+        pick,
+        item = { LabelChoice(it) },
+        gap = 5.dp,
+    ) { labels.forEach { LabelChip(it.name, it.color) } }
 
 @Composable
-internal fun RowScope.LabelChoice(label: Label) {
-    LabelChip(label)
+internal fun RowScope.LabelChoice(label: Label) =
+    ChipChoice(label.name, label.color, label.description, Modifier.weight(1f))
+
+/** 選ぶ一覧に置く、色の付いた名前と説明 */
+@Composable
+fun ChipChoice(
+    name: String,
+    color: LabelColor?,
+    description: String?,
+    modifier: Modifier = Modifier,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = modifier,
+) {
+    LabelChip(name, color)
     Text(
-        label.description.orEmpty(),
+        description.orEmpty(),
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         maxLines = 1,
@@ -81,25 +80,27 @@ fun LabelChips(
 /** 小さいラベル。一覧の行と、文の間に並べるときに使う */
 @Composable
 fun SmallLabelChip(label: Label) =
-    LabelChip(label, OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp)
+    LabelChip(label.name, label.color, style = OctavoTheme.type.meta.copy(fontSize = 11.sp), horizontalPadding = 7.dp)
 
-/** リポジトリで設定した色で描く。色が読めなかったラベルは、画面の配色の灰色で描く */
+/** 名前を [color] で塗った札。色が読めなかったものは、画面の配色の灰色で描く */
 @Composable
-private fun LabelChip(
-    label: Label,
+fun LabelChip(
+    name: String,
+    color: LabelColor?,
+    modifier: Modifier = Modifier,
     style: TextStyle = OctavoTheme.type.body.copy(fontSize = 12.sp),
     horizontalPadding: Dp = 9.dp,
 ) {
     val colors = OctavoTheme.colors
-    val look = label.color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
+    val look = color?.style(colors.isDark) ?: LabelStyle(colors.raised, colors.text, Color.Transparent)
     Text(
-        label.name,
+        name,
         style = style,
         color = look.content,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
-            Modifier
+            modifier
                 .background(look.background, CircleShape)
                 .border(1.dp, look.border, CircleShape)
                 .padding(horizontal = horizontalPadding, vertical = 1.dp),

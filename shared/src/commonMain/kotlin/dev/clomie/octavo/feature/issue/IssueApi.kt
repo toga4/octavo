@@ -1,5 +1,9 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.attribute.Attributes
+import dev.clomie.octavo.core.attribute.IssueTypeNode
+import dev.clomie.octavo.core.attribute.MilestoneNode
+import dev.clomie.octavo.core.attribute.toAssignees
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.EditableBody
@@ -117,11 +121,10 @@ class IssueApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 issue(number: ${'$'}number) {
                   ${RelatedIssueNode.FIELDS}
-                  bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen viewerCanAssign viewerCanLabel
+                  bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
-                  assignedActors(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.PERSON_FIELDS} } }
-                  ${LabelNode.FIELDS}
+                  ${Attributes.FIELDS} ${Attributes.ISSUE_FIELDS}
                   parent { ${RelatedIssueNode.FIELDS} }
                   duplicateOf { ${RelatedIssueNode.FIELDS} }
                   subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
@@ -178,6 +181,10 @@ private class IssueNode(
     val author: ActorNode? = null,
     val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
+    val milestone: MilestoneNode? = null,
+    val viewerCanSetMilestone: Boolean,
+    val issueType: IssueTypeNode? = null,
+    val viewerCanType: Boolean? = null,
     val parent: RelatedIssueNode? = null,
     val duplicateOf: RelatedIssueNode? = null,
     val subIssues: Nodes<RelatedIssueNode>? = null,
@@ -205,12 +212,19 @@ private class IssueNode(
             status = status,
             statusChoices = statuses?.choices()?.ifEmpty { null } ?: basicChoices(status),
             duplicateOf = duplicateOf?.toRelated(statusOf),
-            // 担当者は 10 人、sub-issue は 100 件までしか付けられない。PR も、100 件を超えれば並べても読めない
-            assignees = assignedActors?.firstPage().orEmpty().map { it.toAssignee() },
-            canSetAssignees = viewerCanAssign,
-            labels = LabelNode.toLabels(labels),
-            canSetLabels = viewerCanLabel,
+            attributes =
+                Attributes(
+                    assignees = assignedActors.toAssignees(),
+                    canSetAssignees = viewerCanAssign,
+                    labels = LabelNode.toLabels(labels),
+                    canSetLabels = viewerCanLabel,
+                    milestone = milestone?.toMilestone(),
+                    canSetMilestone = viewerCanSetMilestone,
+                    type = issueType?.toIssueType(),
+                    canSetType = viewerCanType == true,
+                ),
             parent = parent?.toRelated(statusOf),
+            // PR は、100 件を超えれば並べても読めない。sub-issue は、100 件までしか付けられない
             pulls = closedByPullRequestsReferences?.firstPage().orEmpty().map { it.toRelated() },
             subIssues = subIssues?.firstPage().orEmpty().map { it.toRelated(statusOf) },
             error = error,

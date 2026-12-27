@@ -75,12 +75,12 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
 
         MergeBlocker.ChangesRequested -> {
-            Reason(Glyph.Person, "Changes requested", ReasonPlace.Reviewers)
+            Reason(Glyph.Reviewer, "Changes requested", ReasonPlace.Reviewers)
         }
 
         is MergeBlocker.Approvals -> {
             Reason(
-                Glyph.Person,
+                Glyph.Reviewer,
                 if (given < required) "Approvals $given/$required" else "Review required",
                 ReasonPlace.Reviewers,
             )

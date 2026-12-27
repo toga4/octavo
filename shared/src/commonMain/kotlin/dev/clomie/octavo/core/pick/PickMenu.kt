@@ -1,16 +1,10 @@
 package dev.clomie.octavo.core.pick
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.FlowRowScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,18 +19,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuPanel
@@ -64,63 +54,12 @@ class Pick<T : Choice>(
     val onFind: (word: String) -> Unit,
     /** 押したとき。すぐに変え、続けて選べるように、一覧は開いたままにする */
     val onPick: (T) -> Unit,
+    /** 1 つだけを選ぶ。選ぶと一覧を閉じる */
+    val isSingle: Boolean = false,
     val stateOf: (T) -> PickState = { item ->
         if (picked.any { it.key == item.key }) PickState.Picked else PickState.None
     },
 )
-
-/**
- * レビュアーやラベルのように、いくつでも選べるものを並べる行。[FactPanel] の中に置く。
- *
- * 左端に [glyph] を、右端に選ぶボタンを置き、その間で [content] を折り返す。
- * ボタンを押すと、行の下に、行と同じ幅の一覧を開き、項目を [item] で描く。
- * 選べないときは [pick] が null で、ボタンを描かない。まだ何も選んでいなければ、[isEmpty] を true にして [name] を見せる。
- */
-@Composable
-fun <T : Choice> PickLine(
-    glyph: Glyph,
-    name: String,
-    isEmpty: Boolean,
-    pick: Pick<T>?,
-    item: @Composable RowScope.(T) -> Unit,
-    modifier: Modifier = Modifier,
-    tint: Color = OctavoTheme.colors.subtle,
-    /** [content] に並べるものの間 */
-    gap: Dp = 11.dp,
-    content: @Composable FlowRowScope.() -> Unit,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-    MeasuredBox(modifier) { width ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp),
-        ) {
-            FactLabel(glyph, name, showsName = isEmpty, tint = tint)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(gap),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).padding(vertical = 6.dp),
-                content = content,
-            )
-            if (pick != null) {
-                GlyphButton(
-                    Glyph.Add,
-                    "Choose ${name.lowercase()}",
-                    onClick = { isOpen = true },
-                    // 印の右端を、ほかの行の右端にそろえる
-                    modifier = Modifier.offset(x = 10.dp),
-                    size = 34.dp,
-                    glyphSize = 14.dp,
-                )
-            }
-        }
-        if (pick != null) {
-            PickMenu(isOpen, pick, hint = "Find by name", width, onClose = { isOpen = false }, item = item)
-        }
-    }
-}
 
 /** 自分の幅を [content] に渡す。[PickMenu] を、開くボタンのある行と同じ幅にするために使う */
 @Composable
@@ -143,13 +82,15 @@ fun <T : Choice> PickMenu(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     item: @Composable RowScope.(T) -> Unit,
-) = MenuPanel(isOpen, onClose, modifier) { PickList(pick, hint, item, Modifier.width(width)) }
+) = MenuPanel(isOpen, onClose, modifier) { PickList(pick, hint, item, onClose, Modifier.width(width)) }
 
+/** [PickMenu] の中身。別のメニューから続けて選ぶときは、[MenuPanel] の中に直接置く */
 @Composable
-private fun <T : Choice> PickList(
+internal fun <T : Choice> PickList(
     pick: Pick<T>,
     hint: String,
     item: @Composable RowScope.(T) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val search = rememberTextFieldState()
@@ -173,7 +114,13 @@ private fun <T : Choice> PickList(
             (top + rest).forEachIndexed { index, choice ->
                 key(choice.key) {
                     if (index > 0 && index == top.size) HorizontalDivider(color = OctavoTheme.colors.line)
-                    PickRow(pick.stateOf(choice), onClick = { pick.onPick(choice) }) { item(choice) }
+                    PickRow(
+                        pick.stateOf(choice),
+                        onClick = {
+                            pick.onPick(choice)
+                            if (pick.isSingle) onClose()
+                        },
+                    ) { item(choice) }
                 }
             }
             choices.error?.let { ErrorRow(it, onRetry = { pick.onFind(word) }) }

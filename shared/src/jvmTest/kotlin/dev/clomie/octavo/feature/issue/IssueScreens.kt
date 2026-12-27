@@ -1,6 +1,11 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.attribute.Assignee
+import dev.clomie.octavo.core.attribute.AttributeChoices
+import dev.clomie.octavo.core.attribute.Attributes
+import dev.clomie.octavo.core.attribute.IssueType
+import dev.clomie.octavo.core.attribute.Milestone
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
@@ -23,6 +28,7 @@ import dev.clomie.octavo.core.timeline.TimelineSamples
 import dev.clomie.octavo.core.timeline.timelineOf
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -75,13 +81,22 @@ class IssueScreens {
     @Test
     fun readingComments() = render("issue-reading", issue.copy(subIssues = emptyList()), timeline = IssueTimeline())
 
-    /** 値が無くても、何の行かが分かるようにする */
+    /** 値の無い属性は行を並べず、「Add」から選ぶ */
     @Test
-    fun withoutPeople() =
-        render(
-            "issue-without-people",
-            issue.copy(assignees = emptyList(), labels = emptyList(), parent = null, pulls = emptyList()),
-        )
+    fun withoutAttributes() = render("issue-without-attributes", empty)
+
+    @Test
+    fun adding() =
+        render("issue-adding", empty) {
+            tap("Add")
+        }
+
+    @Test
+    fun addingType() =
+        render("issue-adding-type", empty) {
+            tap("Add")
+            tap("Type")
+        }
 
     /** 古い順に、出来事の間にコメントを挟む */
     @Test
@@ -108,10 +123,7 @@ class IssueScreens {
                 body = issue.body.copy(editableBody = null, reactions = Reactions("0", emptyList(), canReact = false)),
                 status = IssueStatus.of("CLOSED", "NOT_PLANNED"),
                 statusChoices = emptyList(),
-                assignees = emptyList(),
-                canSetAssignees = false,
-                labels = emptyList(),
-                canSetLabels = false,
+                attributes = Attributes(),
                 parent = null,
                 pulls = emptyList(),
                 subIssues = emptyList(),
@@ -132,7 +144,11 @@ class IssueScreens {
                     issue.ref,
                     issue,
                     timeline,
-                    labelChoices = Choices(labels, isSearching = false),
+                    attributeChoices =
+                        AttributeChoices(
+                            labels = Choices(labels, isSearching = false),
+                            types = Choices(types, isSearching = false),
+                        ),
                     originalChoices = Choices(originals, isSearching = false),
                 ),
             timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
@@ -181,6 +197,13 @@ class IssueScreens {
             Label("4", "とても長い名前のラベルを付けたとき", LabelColor.parse("0e8a16"), "説明も長いため、途中から省いて 1 行に収める"),
         )
 
+    private val types =
+        listOf(
+            IssueType("1", "Task", LabelColor.parse("9a6700"), "まとまった作業の 1 つ"),
+            IssueType("2", "Bug", LabelColor.parse("d1242f"), "動きが仕様と違う"),
+            IssueType("3", "Feature", LabelColor.parse("0969da"), "新しい機能"),
+        )
+
     private val issue =
         Issue(
             id = "issue",
@@ -202,10 +225,17 @@ class IssueScreens {
             status = statuses[3],
             statusChoices = statuses,
             duplicateOf = null,
-            assignees = listOf(Assignee("me", me)),
-            canSetAssignees = true,
-            labels = labels.take(2),
-            canSetLabels = true,
+            attributes =
+                Attributes(
+                    assignees = listOf(Assignee("me", me)),
+                    canSetAssignees = true,
+                    labels = labels.take(2),
+                    canSetLabels = true,
+                    milestone = Milestone("1", "検索を使いやすくする", LocalDate(2026, 1, 30)),
+                    canSetMilestone = true,
+                    type = types.last(),
+                    canSetType = true,
+                ),
             parent = child(IssueRef("toga4", "octavo", 26), "差分の画面から、語句を検索する", statuses[2]),
             pulls = listOf(RelatedPull(PullRequestRef("toga4", "octavo", 81), "検索の結果に見出しを付ける", PullState.Open)),
             subIssues =
@@ -224,6 +254,15 @@ class IssueScreens {
 
     private val shownTimeline =
         IssueTimeline(list = PagedList(comments.map { TimelineEntry.Said(it) }, nextPage = null))
+
+    /** 変えられるが、まだ値の無い Issue */
+    private val empty =
+        issue.copy(
+            attributes =
+                Attributes(canSetAssignees = true, canSetLabels = true, canSetMilestone = true, canSetType = true),
+            parent = null,
+            pulls = emptyList(),
+        )
 
     private fun child(
         ref: IssueRef,

@@ -90,18 +90,18 @@ class ArchitectureTest {
         assertTrue(OwnTopBar.containsMatchIn("""GlyphButton(Glyph.Back, "Back", onBack)"""))
     }
 
-    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickLine` を使う */
+    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickFact` を使う */
     @Test
     fun choosesPeopleAndLabelsInOneLine() {
         val outside =
             File("src")
                 .walk()
-                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PickLine.kt" }
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PickFact.kt" }
                 .filter { OwnPickLine.containsMatchIn(it.readText()) }
                 .toList()
 
         assertEquals(emptyList(), outside)
-        assertTrue(OwnPickLine.containsMatchIn("GlyphButton(Glyph.Add, label, onClick = { isOpen = true })"))
+        assertTrue(OwnPickLine.containsMatchIn("GlyphIcon(Glyph.Add, null)"))
         assertFalse(OwnPickLine.containsMatchIn("""GlyphButton(Glyph.Add, "New issue", onWrite)"""))
     }
 
@@ -124,7 +124,7 @@ class ArchitectureTest {
     @Test
     fun showsEmptyScreensInOneForm() {
         // メニューとシートは狭いため、左上に文だけを出す
-        val narrow = setOf("PickLine.kt", "DispatchSheet.kt")
+        val narrow = setOf("PickMenu.kt", "DispatchSheet.kt")
         val outside =
             File("src")
                 .walk()

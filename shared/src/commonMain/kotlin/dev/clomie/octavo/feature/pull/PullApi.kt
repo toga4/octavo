@@ -1,5 +1,8 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.attribute.Attributes
+import dev.clomie.octavo.core.attribute.MilestoneNode
+import dev.clomie.octavo.core.attribute.toAssignees
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CheckNode
@@ -20,7 +23,6 @@ import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
-import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
@@ -53,9 +55,8 @@ data class Pull(
     val isReviewSatisfied: Boolean?,
     val unresolvedThreads: PartialCount,
     val commits: Int,
-    val labels: List<Label>,
+    val attributes: Attributes,
     val canUpdate: Boolean,
-    val canSetLabels: Boolean,
     val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
     val isMine: Boolean,
@@ -114,6 +115,8 @@ class PullApi(
             merge = if (canMerge) mergeStatus(ref, repository, facts) else null,
             isBaseFrozen = facts.isBaseFrozen && pull.isOpen,
             canSetReviewers = repository.canTriage && pull.isOpen,
+            // GitHub は、PR の Milestone を変えられるかを返さない
+            attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
         )
     }
@@ -189,12 +192,12 @@ class PullApi(
                   }
                   baseRef { ${BaseRefNode.FIELDS} }
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
-                  headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerCanLabel viewerDidAuthor
+                  headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
-                  ${LabelNode.FIELDS}
+                  ${Attributes.FIELDS}
                   commits { totalCount }
                   lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
@@ -291,6 +294,7 @@ private class PullNode(
     val baseRefName: String,
     val reviewDecision: String? = null,
     val viewerCanUpdate: Boolean,
+    val viewerCanAssign: Boolean,
     val viewerCanLabel: Boolean,
     val viewerDidAuthor: Boolean,
     val viewerCanReact: Boolean,
@@ -299,7 +303,9 @@ private class PullNode(
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
     val reviewThreads: Nodes<ReviewThreadNode>,
+    val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
+    val milestone: MilestoneNode? = null,
     val commits: Count,
     val lastCommit: Last<CommitNode>,
 ) {
@@ -325,9 +331,15 @@ private class PullNode(
         isReviewSatisfied = reviewDecision?.let { it == "APPROVED" },
         unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
         commits = commits.totalCount,
-        labels = LabelNode.toLabels(labels),
+        attributes =
+            Attributes(
+                assignees = assignedActors.toAssignees(),
+                canSetAssignees = viewerCanAssign,
+                labels = LabelNode.toLabels(labels),
+                canSetLabels = viewerCanLabel,
+                milestone = milestone?.toMilestone(),
+            ),
         canUpdate = viewerCanUpdate,
-        canSetLabels = viewerCanLabel,
         isMine = viewerDidAuthor,
         headCommit = headRefOid,
     )

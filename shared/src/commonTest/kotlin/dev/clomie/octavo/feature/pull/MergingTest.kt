@@ -1,9 +1,9 @@
 package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -381,7 +381,7 @@ class MergingTest : ViewModelTest() {
                 PullRequestRef("toga4", "octavo", 42),
                 PullApi(gitHub),
                 ReviewerApi(gitHub),
-                LabelApi(gitHub),
+                AttributeApis(gitHub),
             )
         viewModel.refresh(byUser = false)
         val _ = viewModel.state.first { it.pull != null && it.progress == Progress() }

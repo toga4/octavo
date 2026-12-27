@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.attribute.attributeFacts
 import dev.clomie.octavo.core.checks.ChecksLine
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.Glyph
@@ -19,15 +20,16 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Reviewer
-import dev.clomie.octavo.core.label.LabelsLine
-import dev.clomie.octavo.core.label.labelPick
+import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickLine
+import dev.clomie.octavo.core.pick.PickFact
+import dev.clomie.octavo.core.pick.PickFactLines
 import dev.clomie.octavo.core.pick.PickState
+import dev.clomie.octavo.core.pick.rememberFactAdding
 
-/** CI の結果・レビュアー・ラベル */
+/** CI の結果・レビュアーと、担当者やラベルなどの属性 */
 @Composable
 internal fun PullFacts(
     pull: Pull,
@@ -35,16 +37,14 @@ internal fun PullFacts(
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
 ) = FactPanel {
+    val reviewers = reviewersFact(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
+    val attributes =
+        attributeFacts(pull.attributes, state.attributeChoices, onPerform = { onPerform(PullAction.Attribute(it)) })
+    val facts = listOf(reviewers) + attributes
+    val adding = rememberFactAdding()
     PullChecksLine(pull, onClick = onOpenChecks)
-    ReviewersLine(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
-    val labelPick =
-        labelPick(
-            pull.labels,
-            state.labelChoices,
-            onFind = { onPerform(PullAction.FindLabels) },
-            onSet = { label, isOn -> onPerform(PullAction.SetLabel(label, isOn)) },
-        ).takeIf { pull.canSetLabels }
-    if (pull.labels.isNotEmpty() || labelPick != null) LabelsLine(pull.labels, labelPick)
+    PickFactLines(facts, adding)
+    AddFactLine(facts, adding)
 }
 
 /** レビュアーを選ぶ一覧。レビューを終えた人を押すと、もう一度頼む */
@@ -103,26 +103,26 @@ private fun PullChecksLine(
     )
 }
 
-/** レビュアー。[pick] があれば、選べる */
+/** レビュアー。承認が足りないと、頼む相手を選ぶまでマージできないことがあるため、まだ選んでいなくても並べる */
 @Composable
-private fun ReviewersLine(
+private fun reviewersFact(
     pull: Pull,
     pick: Pick<Candidate>?,
-) {
+): PickFact<Candidate> {
     val colors = OctavoTheme.colors
-    val tint =
-        when (pull.isReviewSatisfied) {
-            true -> colors.added
-            false -> colors.removed
-            null -> colors.subtle
-        }
-    PickLine(
-        Glyph.Person,
+    return PickFact(
+        Glyph.Reviewer,
         "Reviewers",
-        isEmpty = pull.reviewers.isEmpty(),
+        hasValue = pull.reviewers.isNotEmpty() || pull.isReviewSatisfied != null,
         pick,
         item = { ReviewerChoice(pull, it) },
-        tint = tint,
+        tint =
+            when (pull.isReviewSatisfied) {
+                true -> colors.added
+                false -> colors.removed
+                null -> colors.subtle
+            },
+        showsName = pull.reviewers.isEmpty(),
     ) { pull.reviewers.forEach { ReviewerName(it) } }
 }
 

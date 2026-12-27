@@ -2,12 +2,12 @@ package dev.clomie.octavo.feature.issue
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.attribute.AttributeChoices
+import dev.clomie.octavo.core.attribute.AttributeEditor
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
@@ -36,7 +36,7 @@ class IssueViewModel(
     ref: IssueRef,
     private val api: IssueApi,
     timelineApi: TimelineApi,
-    private val choices: IssueChoiceApis,
+    choices: IssueChoiceApis,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
     private val mutableState =
@@ -60,6 +60,17 @@ class IssueViewModel(
             reload = { read { readAgain() } },
             onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
             onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+        )
+
+    private val attributes =
+        AttributeEditor(
+            ref,
+            choices.attributes,
+            viewModelScope,
+            changes,
+            onFind = { find -> mutableState.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
+            edit = { issue, change -> issue.copy(attributes = change(issue.attributes)) },
+            onSent = ::readEvents,
         )
 
     private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
@@ -110,8 +121,7 @@ class IssueViewModel(
             is IssueAction.ToggleTask -> posts.toggleTask(state.value, action)
             is IssueAction.SetReaction -> posts.setReaction(issue, action)
             is IssueAction.Send -> send(issue, action.text)
-            is IssueAction.SetAssignee -> setAssignee(issue, action.assignee, action.isOn)
-            is IssueAction.SetLabel -> setLabel(issue, action.label, action.isOn)
+            is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
@@ -132,31 +142,6 @@ class IssueViewModel(
 
     private fun arrange(order: ActivityOrder) =
         tasks.runAlongside { settings.update { it.copy(activityOrder = order) } }
-
-    /** GitHub は、人数の上限を超えた担当者を無視するため、送った後に読み直す */
-    private fun setAssignee(
-        issue: Issue,
-        assignee: Assignee,
-        isOn: Boolean,
-    ) = changes.perform(
-        { shown ->
-            val others = shown.assignees.filterNot { it.id == assignee.id }
-            shown.copy(assignees = others + listOfNotNull(assignee.takeIf { isOn }))
-        },
-        reloadsAfter = true,
-    ) {
-        choices.assignees.set(issue, assignee, isOn)
-        readEvents()
-    }
-
-    private fun setLabel(
-        issue: Issue,
-        label: Label,
-        isOn: Boolean,
-    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) {
-        choices.labels.set(issue.id, label, isOn)
-        readEvents()
-    }
 
     /** 送った変更で加わった出来事を見せる。読めなくても、次に画面を開いたときに読む */
     private fun readEvents() = tasks.readAlongside(onFailure = {}) { timeline.readNew() }
@@ -187,8 +172,7 @@ data class IssueUiState(
     val sentTo: Recipient? = null,
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
-    val assigneeChoices: Choices<Assignee> = Choices(),
-    val labelChoices: Choices<Label> = Choices(),
+    val attributeChoices: AttributeChoices = AttributeChoices(),
     /** Duplicate にするときに選ぶ、元の Issue の候補 */
     val originalChoices: Choices<RelatedIssue> = Choices(),
 ) {

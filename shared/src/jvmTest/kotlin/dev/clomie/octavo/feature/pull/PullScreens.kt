@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.attribute.AttributeChoices
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -68,7 +70,7 @@ class PullScreens {
                 checks = CheckSummary(emptyList(), running = 0, passed = 5),
                 reviewers = emptyList(),
                 unresolvedThreads = PartialCount(0),
-                labels = emptyList(),
+                attributes = draft.attributes.copy(labels = emptyList()),
             ),
         )
 
@@ -358,7 +360,7 @@ class PullScreens {
 
     @Test
     fun merged() =
-        render("pull-merged", draft.copy(state = PullState.Merged, labels = emptyList(), canSetReviewers = false))
+        render("pull-merged", draft.copy(state = PullState.Merged, attributes = Attributes(), canSetReviewers = false))
 
     @Test
     fun pickingReviewers() =
@@ -388,7 +390,7 @@ class PullScreens {
                     pull,
                     merging,
                     candidates,
-                    Choices(PullSamples.labels, isSearching = false),
+                    AttributeChoices(labels = Choices(PullSamples.labels, isSearching = false)),
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             timeline = timeline,

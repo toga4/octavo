@@ -1,13 +1,13 @@
 package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.attribute.AttributeAction
+import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
-import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.reaction.Reaction
@@ -142,45 +142,30 @@ class PullViewModelTest : ViewModelTest() {
         }
 
     @Test
-    fun findsReviewersAndLabels() =
+    fun findsReviewers() =
         runTest {
             val viewModel = loadedViewModel()
 
             viewModel.perform(PullAction.FindReviewers(""))
-            viewModel.perform(PullAction.FindLabels)
-            val found = viewModel.state.first { !it.reviewerChoices.isSearching && !it.labelChoices.isSearching }
+            val found = viewModel.state.first { !it.reviewerChoices.isSearching }
 
             assertEquals(listOf("ren-m"), found.reviewerChoices.items.map { it.actor.name })
-            assertEquals(listOf("bug"), found.labelChoices.items.map { it.name })
         }
 
     @Test
-    fun setsLabel() =
+    fun setsAttribute() =
         runTest {
             val viewModel = loadedViewModel()
-            val label = Label("1", "bug", color = null)
+            viewModel.perform(PullAction.Attribute(AttributeAction.FindLabels))
+            val found = viewModel.state.first { !it.attributeChoices.labels.isSearching }
+            val label =
+                found.attributeChoices.labels.items
+                    .single()
 
-            viewModel.perform(PullAction.SetLabel(label, isOn = true))
-            assertEquals(
-                listOf(label),
-                viewModel.state.value.pull
-                    ?.labels,
-            )
-            val _ = viewModel.state.first { it.progress == Progress() }
-            assertEquals(
-                listOf(label),
-                viewModel.state.value.pull
-                    ?.labels,
-            )
+            viewModel.perform(PullAction.Attribute(AttributeAction.SetLabel(label, isOn = true)))
 
-            viewModel.perform(PullAction.SetLabel(label, isOn = false))
-            val _ = viewModel.state.first { it.progress == Progress() }
-            assertEquals(
-                emptyList(),
-                viewModel.state.value.pull
-                    ?.labels,
-            )
-            assertEquals(2, mutations)
+            val done = viewModel.state.first { it.progress == Progress() && mutations == 1 }
+            assertEquals(listOf(label), done.pull?.attributes?.labels)
         }
 
     private fun person(login: String) = Actor(login, avatarUrl = null, isPerson = true)
@@ -242,7 +227,7 @@ class PullViewModelTest : ViewModelTest() {
                 PullRequestRef("toga4", "octavo", 42),
                 PullApi(gitHub),
                 ReviewerApi(gitHub),
-                LabelApi(gitHub),
+                AttributeApis(gitHub),
             )
         viewModel.refresh(byUser = false)
         viewModel.state.first { it.pull != null && it.progress == Progress() }

@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -54,22 +54,9 @@ sealed interface IssueAction {
         val word: String,
     ) : Find
 
-    /** 名前が [word] に合う、担当者の候補を探す */
-    data class FindAssignees(
-        val word: String,
-    ) : Find
-
-    data class SetAssignee(
-        val assignee: Assignee,
-        val isOn: Boolean,
-    ) : IssueAction
-
-    /** ラベルの候補を読む */
-    data object FindLabels : Find
-
-    data class SetLabel(
-        val label: Label,
-        val isOn: Boolean,
+    /** 担当者やラベルなどを選ぶ */
+    data class Attribute(
+        val action: AttributeAction,
     ) : IssueAction
 
     /** 題名と本文か、コメントを書き換える */

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
@@ -123,9 +124,8 @@ class MergeButtonTest {
                 isReviewSatisfied = null,
                 unresolvedThreads = PartialCount(0),
                 commits = 1,
-                labels = emptyList(),
+                attributes = Attributes(),
                 canUpdate = true,
-                canSetLabels = true,
                 isMine = true,
                 headCommit = "head",
             )
