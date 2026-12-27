@@ -19,6 +19,8 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.settings.InboxSwipes
+import dev.clomie.octavo.core.settings.Triage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -49,6 +51,22 @@ class InboxScreenTest {
             assertEquals(listOf<InboxAction>(InboxAction.Finish(setOf("1"))), performed)
         }
 
+    /** 設定で選んだ操作をする。左右に同じ操作も選べる */
+    @Test
+    fun swipesAsChosen() =
+        runComposeUiTest {
+            state = state.copy(swipes = InboxSwipes(right = Triage.Unsubscribe, left = Triage.Unsubscribe))
+            showInbox()
+
+            swipe("題名 1", by = 200f)
+            swipe("題名 2", by = -200f)
+
+            assertEquals(
+                listOf<InboxAction>(InboxAction.Unsubscribe(setOf("1")), InboxAction.Unsubscribe(setOf("2"))),
+                performed,
+            )
+        }
+
     /** 少しだけ滑らせて離したときと、既読の行を右へ滑らせたときは、何も起きない */
     @Test
     fun ignoresOtherSwipes() =
@@ -68,7 +86,7 @@ class InboxScreenTest {
         runComposeUiTest {
             showInbox()
 
-            onNodeWithText("題名 1").performCustomAccessibilityActionWithLabel("Mark as done")
+            onNodeWithText("題名 1").performCustomAccessibilityActionWithLabel("Done")
 
             assertEquals(listOf<InboxAction>(InboxAction.Finish(setOf("1"))), performed)
         }

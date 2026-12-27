@@ -135,4 +135,5 @@ private fun IssuesSection(
 
 /** 未読の印を付けるため、ほかの一覧を見ている間も読む。どこから呼んでも、同じものを返す */
 @Composable
-private fun inboxViewModel(container: AppContainer) = viewModel { InboxViewModel(container.inboxApi) }
+private fun inboxViewModel(container: AppContainer) =
+    viewModel { InboxViewModel(container.inboxApi, container.inboxSwipes) }

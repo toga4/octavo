@@ -36,7 +36,7 @@ class Component extends DCLogic {
   renderVals() {
     const { gone } = this.state, view = this.props.view || 'list';
     // 選んでいる行と、滑らせている行
-    const picks = view === 'select' ? [0, 2] : [], signs = view === 'swipe' ? { 0: { side: 'flex-start', icon: 'M4 9.600l8-6 8 6v9.500H4zM4 9.600l8 5.500 8-5.500', label: 'Mark as read', bg: 'var(--kw)', by: 138 }, 2: { side: 'flex-end', icon: 'M5 12.5l4.500 4.500L19 7.500', label: 'Mark as done', bg: 'var(--adt)', by: -138 } } : {};
+    const picks = view === 'select' ? [0, 2] : [], signs = view === 'swipe' ? { 0: { side: 'flex-start', icon: 'M4 9.600l8-6 8 6v9.500H4zM4 9.600l8 5.500 8-5.500', label: 'Mark as read', bg: 'var(--kw)', by: 138 }, 2: { side: 'flex-end', icon: 'M5 12.5l4.500 4.500L19 7.500', label: 'Done', bg: 'var(--adt)', by: -138 } } : {};
     const looks = (i) => { const on = picks.includes(i), sign = signs[i]; return { sign, shift: sign ? `translateX(${sign.by}px)` : 'none', bg: on ? 'var(--mkb)' : 'var(--bg)', plain: !picks.length, mark: picks.length ? { on, line: on ? 'var(--mk)' : 'var(--sub)', bg: on ? 'var(--mk)' : 'transparent' } : null }; };
     return { theme: this.props.theme === 'light' ? 'lt' : '', picked: picks.length, browsing: !picks.length, chips: ['All', 'Reason', 'Repository'], gone: gone.length, undo: () => this.setState({ gone: [] }),
       rows: ROWS.map(([state, icon, tint, title, place, ask, who, event, time, unread, to], i) => ({ state, icon, tint, title, place, ask, who: who && { ...AV[who], name: who }, event, time, unread, to, i, weight: unread ? 600 : 500, fg: unread ? 'var(--tx)' : 'var(--sub)', ...looks(i) })).filter((r) => !gone.includes(r.i)),

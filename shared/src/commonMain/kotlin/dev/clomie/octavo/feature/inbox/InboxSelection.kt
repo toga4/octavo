@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.settings.Triage
 
 /** 選んでいる途中に、絞り込みの代わりに上へ置く、選んだ数とすべてを選ぶボタン */
 @Composable
@@ -60,19 +61,18 @@ internal fun SelectionActions(
     Column(modifier.background(colors.surface)) {
         HorizontalDivider(color = colors.line)
         Row(Modifier.fillMaxWidth()) {
-            val hasUnread = items.any { it.isUnread }
-            ActionCell(Glyph.MailOpen, "Mark as read", isEnabled = hasUnread) { onPerform(InboxAction.MarkRead(ids)) }
-            ActionCell(Glyph.Check, "Done") { onPerform(InboxAction.Finish(ids)) }
-            ActionCell(Glyph.BellOff, "Unsubscribe") { onPerform(InboxAction.Unsubscribe(ids)) }
+            Triage.entries.forEach { triage ->
+                val isEnabled = triage != Triage.MarkRead || items.any { it.isUnread }
+                TriageCell(triage, isEnabled) { onPerform(triage.on(ids)) }
+            }
         }
     }
 }
 
 @Composable
-private fun RowScope.ActionCell(
-    glyph: Glyph,
-    label: String,
-    isEnabled: Boolean = true,
+private fun RowScope.TriageCell(
+    triage: Triage,
+    isEnabled: Boolean,
     onClick: () -> Unit,
 ) {
     val tint = if (isEnabled) OctavoTheme.colors.text else OctavoTheme.colors.faint
@@ -85,7 +85,7 @@ private fun RowScope.ActionCell(
                 .clickable(enabled = isEnabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = 48.dp),
     ) {
-        GlyphIcon(glyph, null, size = 17.dp, tint = tint)
-        Text(label, style = OctavoTheme.type.label, color = tint, maxLines = 1)
+        GlyphIcon(triage.glyph, null, size = 17.dp, tint = tint)
+        Text(triage.label, style = OctavoTheme.type.label, color = tint, maxLines = 1)
     }
 }

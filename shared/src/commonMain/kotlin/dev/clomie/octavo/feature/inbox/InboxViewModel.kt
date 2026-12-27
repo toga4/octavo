@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.VisibleReader
+import dev.clomie.octavo.core.settings.InboxSwipes
+import dev.clomie.octavo.core.settings.Triage
+import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -22,9 +25,10 @@ import kotlin.time.Instant
 /** 通知の一覧を読み、片付ける */
 class InboxViewModel(
     private val api: InboxApi,
+    private val swipes: JsonFile<InboxSwipes>,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(InboxUiState())
+    private val mutableState = MutableStateFlow(InboxUiState(swipes = swipes.state.value))
     val state: StateFlow<InboxUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -51,6 +55,12 @@ class InboxViewModel(
 
     /** 取り消せる間、送るのを待っている */
     private var waiting: Job? = null
+
+    init {
+        viewModelScope.launch {
+            swipes.state.collect { chosen -> mutableState.update { it.copy(swipes = chosen) } }
+        }
+    }
 
     /** [byUser] が false なら、見せている一覧を残したまま、進行を見せずに読み直す。GitHub が求める間隔より短ければ、読まない */
     fun refresh(byUser: Boolean) {
@@ -146,6 +156,14 @@ class InboxViewModel(
     }
 }
 
+/** [ids] の通知を片付ける操作 */
+internal fun Triage.on(ids: Set<String>): InboxAction =
+    when (this) {
+        Triage.MarkRead -> InboxAction.MarkRead(ids)
+        Triage.Finish -> InboxAction.Finish(ids)
+        Triage.Unsubscribe -> InboxAction.Unsubscribe(ids)
+    }
+
 /** 利用者の操作 */
 sealed interface InboxAction {
     /** [ids] の行が画面に見えた */
@@ -216,6 +234,7 @@ data class InboxUiState(
     val filter: InboxFilter = InboxFilter(),
     /** まとめて片付けるために選んだ通知の [InboxItem.id] */
     val selected: Set<String> = emptySet(),
+    val swipes: InboxSwipes = InboxSwipes(),
     val progress: Progress = Progress(),
 ) {
     /** 消したものを除いた、絞る前の一覧 */

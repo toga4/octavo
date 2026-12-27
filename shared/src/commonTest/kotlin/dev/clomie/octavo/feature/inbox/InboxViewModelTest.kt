@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.inbox
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.reference.ReferenceApi
+import dev.clomie.octavo.core.settings.InboxSwipes
+import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.timeline.LatestApi
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -11,11 +13,13 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -28,6 +32,7 @@ import kotlin.time.Instant
 class InboxViewModelTest : ViewModelTest() {
     /** GitHub に送った変更。読んだだけの要求は含まない */
     private val sent = mutableListOf<String>()
+    private val swipes = savedFile(serializer<InboxSwipes>(), InboxSwipes())
     private var reads = 0
     private var isBroken = false
     private var now = Instant.parse("2026-12-26T03:00:00Z")
@@ -58,6 +63,17 @@ class InboxViewModelTest : ViewModelTest() {
             assertEquals(false, viewModel.state.value.hasUnread)
             assertEquals(listOf("PATCH /notifications/threads/1", "PATCH /notifications/threads/3"), sent)
             assertNull(viewModel.state.value.progress.error)
+        }
+
+    /** 設定で選び直すと、開いたままの一覧でも、滑らせたときの操作が変わる */
+    @Test
+    fun followsChosenSwipes() =
+        runTest {
+            val viewModel = shown()
+
+            swipes.update { it.copy(right = Triage.Unsubscribe) }
+
+            viewModel.state.first { it.swipes == InboxSwipes(right = Triage.Unsubscribe) }
         }
 
     /** GitHub の API には完了を戻す方法が無いため、少しの間は送らずに待つ */
@@ -349,7 +365,7 @@ class InboxViewModelTest : ViewModelTest() {
             object : Clock {
                 override fun now() = now
             }
-        val viewModel = InboxViewModel(InboxApi(gitHub, ReferenceApi(gitHub), LatestApi(gitHub)), clock)
+        val viewModel = InboxViewModel(InboxApi(gitHub, ReferenceApi(gitHub), LatestApi(gitHub)), swipes, clock)
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel
