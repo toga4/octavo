@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.listing.moreRow
@@ -131,7 +132,7 @@ private fun LatestRelease(
         Column(
             Modifier
                 .clickable(onClickLabel = "Open ${release.title}") { onOpen(release.ref) }
-                .padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 9.dp),
+                .padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 9.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             Row(
@@ -165,7 +166,7 @@ private fun LatestRelease(
                 state.downloads[file.file.key],
                 onDownload = { onPerform(ReleasesAction.Download(file.file)) },
                 onCancel = { onPerform(ReleasesAction.CancelDownload(file.file)) },
-                Modifier.padding(horizontal = 12.dp),
+                Modifier.padding(horizontal = ScreenEdge),
             )
         }
         if (release.files.size > MAX_FILES) {
@@ -187,7 +188,7 @@ private fun MoreFiles(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 38.dp)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = ScreenEdge),
 ) {
     val colors = OctavoTheme.colors
     Text(countText(count, "more file"), Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
@@ -207,7 +208,7 @@ private fun ReleaseRow(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 42.dp)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = ScreenEdge),
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type

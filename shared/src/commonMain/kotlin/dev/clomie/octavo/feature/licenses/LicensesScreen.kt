@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 @Composable
@@ -66,7 +67,7 @@ fun LicensesScreen(
                             Text(
                                 paragraph,
                                 style = OctavoTheme.type.body,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                                modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 5.dp),
                             )
                         }
                         item(key = "$key:end", contentType = "end") {
@@ -98,7 +99,7 @@ private fun SoftwareRow(
                         role = Role.Button,
                         onClick = onClick,
                     ).heightIn(min = 38.dp)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = ScreenEdge),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

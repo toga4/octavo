@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.CodeBand
@@ -76,7 +77,7 @@ private fun TracedNote(
         modifier =
             Modifier
                 .clickable(onClickLabel = "View in diff", onClick = onOpen)
-                .padding(start = 12.dp, top = 5.dp, bottom = 9.dp),
+                .padding(start = ScreenEdge, top = 5.dp, bottom = 9.dp),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(7.dp),

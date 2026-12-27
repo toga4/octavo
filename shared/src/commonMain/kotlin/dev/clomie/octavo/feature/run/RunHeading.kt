@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.actions.badgeColor
 import dev.clomie.octavo.core.actions.look
@@ -15,6 +14,7 @@ import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.StateBadge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
@@ -35,7 +35,7 @@ internal fun RunHeading(
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
     Column(modifier) {
-        Column(Modifier.padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(horizontal = ScreenEdge)) {
             Text(run.title, style = type.title)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IdentityLine(run.actor, run.startedAt, now, Modifier.weight(1f)) {

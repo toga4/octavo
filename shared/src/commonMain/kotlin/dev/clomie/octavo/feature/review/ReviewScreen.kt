@@ -37,6 +37,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
@@ -81,7 +82,7 @@ fun ReviewScreen(
             Verdict.entries.map { Segment(it, it.label, it.glyph, it.color) },
             state.verdict,
             onSelect = { onPerform(ReviewAction.Choose(it)) },
-            Modifier.padding(horizontal = 12.dp),
+            Modifier.padding(horizontal = ScreenEdge),
             isWide = true,
         )
         MentionBox(
@@ -90,7 +91,7 @@ fun ReviewScreen(
             ListPlace.Below,
             onFind = { onPerform(ReviewAction.FindPeople(it)) },
             // 候補は、下に並ぶコメントに重ねる
-            Modifier.zIndex(1f).padding(start = 12.dp, top = 6.dp, end = 2.dp, bottom = 12.dp),
+            Modifier.zIndex(1f).padding(start = ScreenEdge, top = 6.dp, end = 2.dp, bottom = 12.dp),
         ) {
             EditorField(
                 draft,
@@ -100,7 +101,7 @@ fun ReviewScreen(
             )
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
             modifier = Modifier.weight(1f),
         ) {
             items(state.notes, key = { it.id }) { note ->
@@ -112,7 +113,7 @@ fun ReviewScreen(
                 draft,
                 Modifier
                     .background(OctavoTheme.colors.raised)
-                    .padding(start = 12.dp, top = 2.dp, bottom = 6.dp),
+                    .padding(start = ScreenEdge, top = 2.dp, bottom = 6.dp),
             ) { SendButton(state, draft, send) { GlyphIcon(Glyph.Send, "Submit", size = 17.dp, strokeWidth = 2.2f) } }
         } else {
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -120,7 +121,7 @@ fun ReviewScreen(
                 state,
                 draft,
                 send,
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp),
             ) { Text(if (state.notes.isEmpty()) "Submit" else "Submit ${state.notes.size}") }
         }
     }
@@ -135,7 +136,7 @@ private fun Header(
     Row(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+        modifier = Modifier.padding(start = ScreenEdge, end = 4.dp),
     ) {
         Text("Submit review", style = OctavoTheme.type.heading)
         Text("${state.ref.repo} #${state.ref.number}", style = OctavoTheme.type.meta, color = subtle, maxLines = 1)

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.selection.SelectionState
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,6 +36,7 @@ import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
@@ -173,7 +173,6 @@ internal fun CommitFrame(
     content: @Composable () -> Unit,
 ) = Column {
     CommitBar(state, onBack, onOpen, onShare, onCopy)
-    HorizontalDivider(color = OctavoTheme.colors.line)
     Box(Modifier.weight(1f)) { content() }
 }
 
@@ -241,8 +240,9 @@ private fun CommitHeading(
     now: Instant,
 ) {
     val commit = state.commit
-    Column(Modifier.padding(vertical = 8.dp)) {
-        Column(Modifier.padding(horizontal = 14.dp)) {
+    // PR の中では、上に見るコミットを選ぶ行があるため、間を空ける
+    Column(Modifier.padding(top = if (isInPull) 8.dp else 0.dp, bottom = 8.dp)) {
+        Column(Modifier.padding(horizontal = ScreenEdge)) {
             if (!isInPull) Text(state.title, style = OctavoTheme.type.title)
             if (commit == null) return@Column
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

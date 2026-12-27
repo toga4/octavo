@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.time.toShortText
@@ -54,7 +55,7 @@ internal fun BlameHeading(
                 .height(BlameHeadingHeight)
                 .background(colors.surface)
                 .clickable(onClickLabel = "View commit") { onOpenCommit(range.sha) }
-                .padding(start = 10.dp),
+                .padding(start = ScreenEdge),
     ) {
         if (commit == null) {
             Text(range.sha.shortCommit(), style = type.metaCode, color = colors.subtle)

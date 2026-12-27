@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.design.FactText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.github.CodePlace
@@ -135,7 +136,7 @@ private fun Introduction(
     val about = overview.about
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, top = 12.dp, end = ScreenEdge, bottom = 6.dp),
     ) {
         if (about.description.isNotEmpty()) MarkdownView(about.description, actions)
         if (about.hasFacts) AboutFacts(about)

@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.download.FileRow
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.platform.DownloadState
@@ -33,7 +33,7 @@ internal fun ArtifactItem(
             state,
             onDownload.takeUnless { isExpired },
             onCancel,
-            Modifier.padding(horizontal = 12.dp),
+            Modifier.padding(horizontal = ScreenEdge),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
     }

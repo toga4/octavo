@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /** 失敗したジョブやチェックの行の下に続ける、原因・その場所・再実行・コピーする印 */
@@ -44,7 +45,7 @@ fun FailureDetail(
     isSelected: Boolean,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
-) = Column(modifier.padding(start = 12.dp, end = 12.dp, bottom = 2.dp)) {
+) = Column(modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 2.dp)) {
     CauseView(cause, onRetry)
     // 印の右端を、上の行の右端にそろえる
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = 10.dp)) {

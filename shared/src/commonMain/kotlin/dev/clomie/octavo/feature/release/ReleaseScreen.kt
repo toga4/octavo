@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
@@ -110,7 +111,7 @@ fun ReleaseScreen(
                         Heading(release, state.changes, onOpenCommit, onOpenChanges, onOpenInBrowser, now)
                     }
                     item(key = "body") {
-                        Column(Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)) {
+                        Column(Modifier.padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 10.dp)) {
                             if (release.body.isNotEmpty()) {
                                 MarkdownView(release.body, actions, Modifier.padding(bottom = 12.dp))
                             }
@@ -128,7 +129,7 @@ fun ReleaseScreen(
                             state.downloads[file.file.key],
                             onDownload = { onPerform(ReleaseAction.Download(file.file)) },
                             onCancel = { onPerform(ReleaseAction.CancelDownload(file.file)) },
-                            Modifier.padding(horizontal = 12.dp),
+                            Modifier.padding(horizontal = ScreenEdge),
                             isTall = true,
                         )
                         HorizontalDivider(color = OctavoTheme.colors.line)
@@ -151,7 +152,7 @@ private fun Heading(
 ) {
     val colors = OctavoTheme.colors
     Column {
-        Column(Modifier.padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(horizontal = ScreenEdge)) {
             Text(release.title, style = OctavoTheme.type.title)
             IdentityLine(release.author, release.publishedAt, now) { ReleaseMark(release.kind, isFilled = true) }
         }

@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.ListHeading
@@ -50,7 +51,7 @@ internal fun UsagesPanel(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 4.dp),
         ) {
             Text(
                 usages.name,
@@ -74,7 +75,7 @@ internal fun UsagesPanel(
                         "Too many files use this name, so only some are shown",
                         style = OctavoTheme.type.meta,
                         color = colors.subtle,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 8.dp),
                     )
                 }
             }
@@ -91,7 +92,7 @@ private fun LazyListScope.usageItems(
     item { ListHeading(label, usages.size) }
     usages.groupBy { it.path }.forEach { (path, found) ->
         item {
-            Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 7.dp, bottom = 2.dp)) {
+            Row(Modifier.padding(start = ScreenEdge, end = ScreenEdge, top = 7.dp, bottom = 2.dp)) {
                 PathText(path, OctavoTheme.type.meta)
             }
         }
@@ -113,7 +114,7 @@ private fun UsageRow(
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = ScreenEdge, vertical = 7.dp),
     ) {
         Text(
             "${usage.number}",

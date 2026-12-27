@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
@@ -136,7 +137,7 @@ fun ProfileScreen(
             TabStrip(
                 tabs = profile.tabs.map { TabItem(it, it.label, profile.count(it)) },
                 state = tabs,
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = ScreenEdge),
             )
             HorizontalDivider(color = OctavoTheme.colors.line)
             TabPager(tabs, Modifier.weight(1f)) { tab ->
@@ -207,7 +208,7 @@ private fun TopBar(
     onShare: (SharedLink) -> Unit,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(start = if (onBack == null) 14.dp else 0.dp, end = 4.dp).heightIn(min = 40.dp),
+    modifier = Modifier.padding(start = if (onBack == null) ScreenEdge else 0.dp, end = 4.dp).heightIn(min = 40.dp),
 ) {
     if (onBack != null) GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
     Text(

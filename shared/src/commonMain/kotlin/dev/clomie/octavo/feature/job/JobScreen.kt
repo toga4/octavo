@@ -46,6 +46,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RunRef
@@ -220,7 +221,7 @@ private fun StepHeading(
                         role = Role.Button,
                     ) { onPerform(JobAction.ToggleStep(step.number)) }
                     .heightIn(min = 36.dp)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = ScreenEdge),
         ) {
             GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 3f)
             Text(

@@ -1,7 +1,5 @@
 package dev.clomie.octavo.core.design
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -9,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -35,8 +32,8 @@ fun SearchBar(
     // 探して見つけたものを開き、戻ってきたときは、キーボードで一覧を隠さない
     LaunchedEffect(Unit) { if (field.text.isEmpty()) focus.requestFocus() }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
-    Row(modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        SearchField(field, hint, Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus))
+    ListBar(modifier.padding(end = 4.dp)) {
+        SearchField(field, hint, Modifier.weight(1f).padding(start = ScreenEdge).focusRequester(focus))
         GlyphButton(Glyph.Close, "Close search", onClose)
     }
 }

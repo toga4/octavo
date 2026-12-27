@@ -9,12 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,7 +31,8 @@ import kotlin.test.assertEquals
 /**
  * スマートフォンの大きさ (412 x 915 dp) で画面を描き、`build/screens/<name>.png` に書く。
  *
- * デザインと見比べるための画像で、見た目の合否は判定しない。ただし、幅が無くて見えない文字があれば失敗させる。
+ * デザインと見比べるための画像で、見た目の合否は判定しない。ただし、幅が無くて見えない文字と、
+ * 左端がほかの行とそろわない文字があれば失敗させる。
  */
 fun renderScreen(
     name: String,
@@ -42,6 +45,7 @@ fun renderScreen(
     interact()
     save(name)
     assertEquals(emptyList(), hiddenTexts(), "幅が無く、見えない文字")
+    assertEquals(emptyList(), misplacedTexts(), "左端が ScreenEdge とずれている文字とアイコン")
 }
 
 /**
@@ -85,6 +89,27 @@ class Stage internal constructor(
                 .map { it.text }
                 .filter { it.isNotBlank() }
         return (if (size.width == 0) texts else emptyList()) + children.flatMap { it.hiddenTexts() }
+    }
+
+    /**
+     * 画面の左端の近くで始まるのに、[ScreenEdge] とずれている文字とアイコン。
+     *
+     * 行の中で字下げしたものと、押せる広さを取ったボタンのアイコンは、ずれていても構わない。
+     * [ScreenEdge] から大きく離れたものは字下げとみなし、ボタンの中は調べない。
+     */
+    fun misplacedTexts(): List<String> = scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.misplacedTexts() }
+
+    private fun SemanticsNode.misplacedTexts(): List<String> {
+        val isSmallButton = config.getOrNull(SemanticsProperties.Role) == Role.Button && size.width <= BUTTON * SCALE
+        if (isSmallButton) return emptyList()
+        val texts = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+        val isImage = config.getOrNull(SemanticsProperties.Role) == Role.Image
+        val images = if (isImage) config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() else emptyList()
+        val left = positionInRoot.x / SCALE
+        val isMisplaced = left in ScreenEdge.value - NEAR..ScreenEdge.value + NEAR && left != ScreenEdge.value
+        // 1 文字は、画像の無いアバターの頭文字である
+        val own = if (isMisplaced) (texts + images).filter { it.length > 1 }.map { "$it ($left)" } else emptyList()
+        return own + children.flatMap { it.misplacedTexts() }
     }
 
     /** 画面の [x] と [y] (幅と高さに対する割合) にある点の色 (ARGB) */
@@ -204,6 +229,12 @@ private fun onMainThread(block: () -> Unit) {
 }
 
 private const val WIDTH = 412
+
+/** 押せる広さを取った、アイコンだけのボタンの幅 (dp) */
+private const val BUTTON = 40
+
+/** [ScreenEdge] との差がこれより小さければ、字下げではなく、ずれとみなす (dp) */
+private const val NEAR = 3.5f
 private const val HEIGHT = 915
 private const val SCALE = 2
 private const val DRAG_STEPS = 10

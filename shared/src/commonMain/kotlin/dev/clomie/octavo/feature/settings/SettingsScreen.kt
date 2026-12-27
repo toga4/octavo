@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
@@ -178,7 +179,7 @@ private fun SettingRow(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 44.dp)
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         GlyphIcon(glyph, contentDescription = null, tint = OctavoTheme.colors.subtle)
         Text(label, style = OctavoTheme.type.item, modifier = Modifier.weight(1f))

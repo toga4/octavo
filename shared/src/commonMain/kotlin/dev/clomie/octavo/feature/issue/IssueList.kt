@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
@@ -55,7 +56,7 @@ internal fun IssueList(
         val issue = state.issue ?: return@LazyColumn
         item { Heading(issue, state, onPerform, onOpen, actions, now) }
         if (issue.subIssues.isNotEmpty()) {
-            item { SubIssues(issue, onOpen, Modifier.padding(start = 14.dp, top = 9.dp, end = 14.dp)) }
+            item { SubIssues(issue, onOpen, Modifier.padding(start = ScreenEdge, top = 9.dp, end = ScreenEdge)) }
         }
         stickyHeader(key = "comments") {
             Column {
@@ -119,7 +120,7 @@ private fun Heading(
 ) {
     val body = issue.body
     Column(Modifier.padding(bottom = 9.dp)) {
-        Column(Modifier.padding(horizontal = 14.dp)) {
+        Column(Modifier.padding(horizontal = ScreenEdge)) {
             Text(issue.title, style = OctavoTheme.type.title)
             StatusLine(issue, state, now, onPerform)
         }
@@ -127,14 +128,14 @@ private fun Heading(
         MarkdownView(
             body.body,
             actions,
-            Modifier.padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 14.dp),
+            Modifier.padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 14.dp),
             onToggleTask =
                 if (body.editableBody == null) null else ({ onPerform(IssueAction.ToggleTask(body, it)) }),
         )
         ReactionRow(
             body.reactions,
             onSet = { kind, isOn -> onPerform(IssueAction.SetReaction(body.reactions.subjectId, kind, isOn)) },
-            Modifier.padding(horizontal = 14.dp),
+            Modifier.padding(horizontal = ScreenEdge),
         )
     }
 }
@@ -157,7 +158,7 @@ private fun Comment(
             onEdit,
             actions,
             now,
-            Modifier.padding(start = 14.dp, top = 7.dp, end = 14.dp, bottom = 4.dp),
+            Modifier.padding(start = ScreenEdge, top = 7.dp, end = ScreenEdge, bottom = 4.dp),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
     }

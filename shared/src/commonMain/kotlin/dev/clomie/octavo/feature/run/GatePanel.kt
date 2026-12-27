@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TextBox
 import dev.clomie.octavo.core.time.toLeftText
@@ -56,7 +57,7 @@ internal fun GatePanel(
         HorizontalDivider(color = OctavoTheme.colors.line)
         Column(
             verticalArrangement = Arrangement.spacedBy(9.dp),
-            modifier = Modifier.padding(start = 12.dp, top = 9.dp, end = 12.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = ScreenEdge, top = 9.dp, end = ScreenEdge, bottom = 14.dp),
         ) {
             gates.forEach { gate ->
                 val id = gate.environmentId

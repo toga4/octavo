@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
@@ -162,7 +163,7 @@ private fun HistoryHeader(
             PathText(
                 place.path,
                 OctavoTheme.type.heading,
-                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp),
+                Modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 9.dp),
             )
         }
     }

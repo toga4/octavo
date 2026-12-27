@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
 
@@ -39,12 +40,12 @@ fun ReadmeSection(
                     .fillMaxWidth()
                     .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onOpen)
                     .heightIn(min = 36.dp)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = ScreenEdge),
         ) {
             GlyphIcon(Glyph.File, null, size = 13.dp, tint = colors.subtle)
             PathText(label, OctavoTheme.type.label)
         }
         HorizontalDivider(color = colors.line)
-        MarkdownView(readme.blocks, actions, Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+        MarkdownView(readme.blocks, actions, Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp))
     }
 }

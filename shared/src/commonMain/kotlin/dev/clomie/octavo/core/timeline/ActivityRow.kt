@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
@@ -67,7 +68,7 @@ internal fun ActivityRow(
     Column(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().then(open).padding(horizontal = 14.dp, vertical = 5.dp),
+            modifier = Modifier.fillMaxWidth().then(open).padding(horizontal = ScreenEdge, vertical = 5.dp),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp, LineHeight)) {
                 val tint = main.kind.tone.color(OctavoTheme.colors)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -34,10 +33,12 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.FilterBar
@@ -78,10 +79,7 @@ fun InboxScreen(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
         if (selected.isEmpty()) {
-            Row(
-                insets.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            ListBar(insets.padding(start = ScreenEdge, end = 4.dp)) {
                 Logo(20.dp)
                 InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
                 GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
@@ -179,7 +177,7 @@ private fun UndoBar(
     val colors = OctavoTheme.colors
     Column(Modifier.background(colors.surface)) {
         HorizontalDivider(color = colors.line)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = ScreenEdge)) {
             GlyphIcon(Glyph.Check, null, size = 14.dp, tint = colors.added, strokeWidth = 3f)
             Text(
                 "$count marked as done",

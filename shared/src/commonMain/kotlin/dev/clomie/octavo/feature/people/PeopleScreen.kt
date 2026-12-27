@@ -28,6 +28,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
@@ -83,7 +84,7 @@ fun PeopleScreen(
         TabStrip(
             tabs = groups.map { TabItem(it, it.label, count = null) },
             state = tabs,
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = ScreenEdge),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
         TabPager(tabs, Modifier.weight(1f)) { content(it) }
@@ -132,7 +133,7 @@ private fun PersonRow(person: PersonItem) {
             Modifier
                 .opensPage(person.actor)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = ScreenEdge, vertical = 8.dp),
     ) {
         Avatar(person.actor, size = 34.dp)
         Column(Modifier.weight(1f).align(Alignment.CenterVertically)) {

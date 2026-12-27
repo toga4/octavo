@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -158,7 +159,7 @@ internal fun PullActivity(
                         onPerform,
                         actions,
                         now,
-                        Modifier.padding(horizontal = 14.dp),
+                        Modifier.padding(horizontal = ScreenEdge),
                     )
                     HorizontalDivider(color = OctavoTheme.colors.line)
                 }

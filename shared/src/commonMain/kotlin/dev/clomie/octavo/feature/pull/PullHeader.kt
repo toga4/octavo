@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
@@ -75,7 +76,7 @@ internal fun PullHeader(
                 TabStrip(
                     PullTab.entries.map { it.toItem(unresolved, pull?.changedFiles, colors) },
                     state = tabs,
-                    modifier = Modifier.padding(horizontal = 14.dp),
+                    modifier = Modifier.padding(horizontal = ScreenEdge),
                 )
                 HorizontalDivider(color = colors.line)
             }
@@ -112,7 +113,7 @@ private fun Heading(
     onCopy: (String) -> Unit,
     onPerform: (PullAction) -> Unit,
     now: Instant,
-) = Column(Modifier.padding(horizontal = 14.dp)) {
+) = Column(Modifier.padding(horizontal = ScreenEdge)) {
     Text(pull.title, style = OctavoTheme.type.title)
     IdentityLine(pull.author, pull.createdAt, now) {
         PullStateBadge(

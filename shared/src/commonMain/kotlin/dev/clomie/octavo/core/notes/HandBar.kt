@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /**
@@ -46,7 +47,7 @@ fun HandBar(
     var isCopied by rememberSaveable(chosen.noteIds, chosen.failures) { mutableStateOf(false) }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp),
     ) {
         val optionalCount = handoff.countOf(optional)
         if (optionalCount > 0) PartToggle(optional, optionalCount, isIncluded, onChange = { isIncluded = it })

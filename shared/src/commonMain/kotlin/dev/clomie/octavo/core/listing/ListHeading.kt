@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /** 一覧の区切りの見出し */
@@ -37,7 +38,7 @@ fun ListHeading(
                     .fillMaxWidth()
                     .background(colors.surface)
                     .heightIn(min = 32.dp)
-                    .padding(start = 12.dp, end = 4.dp),
+                    .padding(start = ScreenEdge, end = 4.dp),
         ) {
             Text(label, style = OctavoTheme.type.label)
             Text(count?.toString().orEmpty(), Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)

@@ -26,6 +26,7 @@ import dev.clomie.octavo.core.checks.FailureDetail
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.time.toClockText
@@ -55,7 +56,7 @@ internal fun FailedItem(
                     .fillMaxWidth()
                     .opensLog(check, onOpenLog)
                     .heightIn(min = 34.dp)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = ScreenEdge),
         ) {
             GlyphIcon(Glyph.Close, "Failure", size = 14.dp, tint = colors.removed, strokeWidth = 3f)
             Text(
