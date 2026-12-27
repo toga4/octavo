@@ -45,6 +45,10 @@ abstract class ProfileAppTest {
                         followed(request.headers["Authorization"])
                     }
 
+                    "viewerPermission" in body || "homepageUrl" in body -> {
+                        REPOSITORY
+                    }
+
                     "defaultBranchRef" in body -> {
                         """{"data": {"repository": null}}"""
                     }
@@ -75,10 +79,6 @@ abstract class ProfileAppTest {
 
                     "followers(first: 50" in body -> {
                         peopleResponse("""{"login": "tanuki", "name": "たぬき"}""")
-                    }
-
-                    "viewerPermission" in body -> {
-                        REPOSITORY
                     }
 
                     else -> {
@@ -234,7 +234,7 @@ abstract class ProfileAppTest {
             "verification_uri": "https://github.com/login/device", "interval": 1}"""
         const val MISSING_SCOPE =
             """{"errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
-        const val REPOSITORY = """{"data": {"repository": {"name": "wrap", "viewerPermission": "READ",
+        const val REPOSITORY = """{"data": {"repository": {"id": "R_1", "name": "wrap", "viewerPermission": "READ",
             "isArchived": false, "owner": {"__typename": "User", "login": "hana-k", "avatarUrl": "https://a/h"}}}}"""
     }
 }

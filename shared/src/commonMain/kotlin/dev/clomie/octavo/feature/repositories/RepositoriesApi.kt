@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CheckedCommitNode
+import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
@@ -161,9 +162,4 @@ private class BranchNode(
 @Serializable
 private class ReleaseNode(
     val tagName: String,
-)
-
-@Serializable
-private class CountNode(
-    val totalCount: Int,
 )

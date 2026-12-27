@@ -147,10 +147,10 @@ sealed interface Route : NavKey {
     @Serializable
     data class Repository(
         val ref: RepositoryRef,
-        /** 初めに見せるタブ */
-        val tab: RepositoryTab = RepositoryTab.Code,
         /** コードのタブで初めに見せる場所。null なら、既定のブランチの根 */
         val target: CodePlace? = null,
+        /** 初めに見せるタブ。概要のタブが無かった版は、コードのタブで開いたフォルダーを、タブを書かずに保存した */
+        val tab: RepositoryTab = if (target == null) RepositoryTab.Overview else RepositoryTab.Code,
         /** Actions のタブの一覧を、初めに絞る条件 */
         val runs: RunQuery = RunQuery(),
     ) : InRepository

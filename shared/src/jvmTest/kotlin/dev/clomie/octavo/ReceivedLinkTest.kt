@@ -56,8 +56,14 @@ class ReceivedLinkTest {
     /** [paths] が、画面のある URL の種類をすべて含む */
     @Test
     fun coversEveryKindOfLink() {
-        // 利用者のページは、GitHub の案内のページと見分けられないため、共有メニューからだけ開く
-        val excluded = setOf(GitHubLink.Profile::class, GitHubLink.People::class, GitHubLink.Unsupported::class)
+        // 利用者とリポジトリのページは、GitHub の案内や設定のページと見分けられないため、共有メニューからだけ開く
+        val excluded =
+            setOf(
+                GitHubLink.Profile::class,
+                GitHubLink.People::class,
+                GitHubLink.Repository::class,
+                GitHubLink.Unsupported::class,
+            )
         val expected = leavesOf(GitHubLink::class.java) - excluded.map { it.java }.toSet()
 
         assertEquals(expected, paths.map { GitHubLink.of("https://github.com/toga4/octavo/$it").javaClass }.toSet())

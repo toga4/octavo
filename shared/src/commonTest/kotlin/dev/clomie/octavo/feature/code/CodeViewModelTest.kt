@@ -51,7 +51,7 @@ class CodeViewModelTest : ViewModelTest() {
     private var isOffline = false
 
     @Test
-    fun showsRootAndReadme() =
+    fun showsRoot() =
         runTest {
             val viewModel = loadedViewModel()
 
@@ -60,9 +60,8 @@ class CodeViewModelTest : ViewModelTest() {
             assertEquals("c1", state.commit)
             // フォルダーを先に並べる
             assertEquals(listOf("app", "docs", "lib", "README.md"), viewModel.labels)
-            assertEquals("README.md", state.readme?.path)
             // すべてのファイルは、名前で探すまで読まない
-            assertEquals(listOf("readme"), rest)
+            assertEquals(emptyList(), rest)
         }
 
     /** 中身がフォルダー 1 つだけなら、その先も続けて開く */
@@ -139,16 +138,19 @@ class CodeViewModelTest : ViewModelTest() {
     fun readsAgainOnlyAfterPush() =
         runTest {
             val viewModel = loadedViewModel()
+            viewModel.perform(CodeAction.Toggle("docs"))
+            advanceUntilIdle()
+            places.clear()
             viewModel.refresh(byUser = false)
             advanceUntilIdle()
-            assertEquals(listOf("readme"), rest)
+            assertTrue(places.none { it.endsWith(":docs") }, "$places")
 
             heads["main"] = "c3"
             viewModel.refresh(byUser = false)
             advanceUntilIdle()
 
             assertEquals("c3", viewModel.state.value.commit)
-            assertEquals(listOf("readme", "readme"), rest)
+            assertTrue("c3:docs" in places, "$places")
         }
 
     /** フォルダーの URL から開いたら、その場所まで開いて見せる */
@@ -177,7 +179,7 @@ class CodeViewModelTest : ViewModelTest() {
             val viewModel = loadedViewModel()
             viewModel.perform(CodeAction.Search(""))
             advanceUntilIdle()
-            assertEquals(listOf("readme"), rest)
+            assertEquals(emptyList(), rest)
 
             isCut = true
             viewModel.perform(CodeAction.Search("app"))
@@ -198,7 +200,7 @@ class CodeViewModelTest : ViewModelTest() {
                     ?.hits,
             )
             // 同じコミットのファイルは、1 回だけ読む
-            assertEquals(listOf("readme", "trees/c1"), rest)
+            assertEquals(listOf("trees/c1"), rest)
             viewModel.perform(CodeAction.CloseSearch)
             assertNull(viewModel.state.value.search)
         }
@@ -214,7 +216,7 @@ class CodeViewModelTest : ViewModelTest() {
             viewModel.perform(CodeAction.SelectRef(RefChoice("v1", isTag = true)))
             advanceUntilIdle()
 
-            assertEquals(listOf("trees/c1", "trees/c2"), rest.filter { it != "readme" })
+            assertEquals(listOf("trees/c1", "trees/c2"), rest)
             assertEquals(
                 listOf("app/src/App.kt"),
                 viewModel.state.value.search
@@ -253,7 +255,7 @@ class CodeViewModelTest : ViewModelTest() {
         val gitHub = gitHub()
         val clock = testDispatcher()
         val viewModel =
-            CodeViewModel(octavo, CodeApi(gitHub), DocumentApi(gitHub, clock), RefApi(gitHub), target, clock)
+            CodeViewModel(octavo, CodeApi(gitHub), RefApi(gitHub), target, clock)
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel
@@ -265,11 +267,6 @@ class CodeViewModelTest : ViewModelTest() {
             when {
                 isOffline -> {
                     status(HttpStatusCode.BadGateway, "Bad Gateway")
-                }
-
-                path.endsWith("/readme") -> {
-                    rest += "readme"
-                    respond("""<div id="readme" class="md" data-path="README.md"><p>説明</p></div>""")
                 }
 
                 "/git/trees/" in path -> {

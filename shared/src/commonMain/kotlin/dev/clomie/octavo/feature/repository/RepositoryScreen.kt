@@ -39,7 +39,8 @@ enum class RepositoryTab(
     /** GitHub の Web で同じ内容を見せる場所 */
     private val path: String,
 ) {
-    Code("コード", ""),
+    Overview("概要", ""),
+    Code("コード", "tree/HEAD"),
     Issues("Issue", "issues"),
     Pulls("PR", "pulls"),
     Actions("Actions", "actions"),
@@ -83,7 +84,7 @@ fun RepositoryScreen(
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
-    initialTab: RepositoryTab = RepositoryTab.Code,
+    initialTab: RepositoryTab = RepositoryTab.Overview,
     content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
 ) {
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
@@ -93,7 +94,7 @@ fun RepositoryScreen(
             Name(state, Modifier.weight(1f))
             if (state.head != null) {
                 GlyphButton(
-                    Glyph.Star,
+                    Glyph.Pin,
                     if (state.isPinned) "一覧の上に固定するのをやめる" else "一覧の上に固定する",
                     onTogglePin,
                     isFilled = state.isPinned,
@@ -102,7 +103,7 @@ fun RepositoryScreen(
             ShareButton(SharedLink(tabs.selected.urlIn(state.ref), "${state.ref}"), onShare)
         }
         TabStrip(
-            tabs = RepositoryTab.entries.map { TabItem(it, it.label, count = null) },
+            tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,
             modifier = Modifier.padding(horizontal = 14.dp),
         )
@@ -111,6 +112,14 @@ fun RepositoryScreen(
         TabPager(tabs, Modifier.weight(1f)) { content(it, state.head) }
     }
 }
+
+/** タブに添える、開いているものの数 */
+private fun RepositoryHead.count(tab: RepositoryTab): Int? =
+    when (tab) {
+        RepositoryTab.Issues -> issues
+        RepositoryTab.Pulls -> pulls
+        RepositoryTab.Overview, RepositoryTab.Code, RepositoryTab.Actions, RepositoryTab.Releases -> null
+    }
 
 /** 持ち主を押すと、そのページを開く */
 @Composable

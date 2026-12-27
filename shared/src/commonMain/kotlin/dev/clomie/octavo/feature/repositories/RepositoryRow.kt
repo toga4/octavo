@@ -81,7 +81,7 @@ private fun Title(
             }
         }
         if (isPinned) {
-            GlyphIcon(Glyph.Star, "上に固定している", size = 14.dp, tint = colors.subtle, isFilled = true)
+            GlyphIcon(Glyph.Pin, "上に固定している", size = 14.dp, tint = colors.subtle, isFilled = true)
         }
     }
 }

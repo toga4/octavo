@@ -18,6 +18,8 @@ import dev.clomie.octavo.feature.issues.RepositoryIssuesRoute
 import dev.clomie.octavo.feature.issues.RepositoryIssuesViewModel
 import dev.clomie.octavo.feature.job.JobRoute
 import dev.clomie.octavo.feature.job.JobViewModel
+import dev.clomie.octavo.feature.overview.OverviewRoute
+import dev.clomie.octavo.feature.overview.OverviewViewModel
 import dev.clomie.octavo.feature.pulls.RepositoryPullsRoute
 import dev.clomie.octavo.feature.pulls.RepositoryPullsViewModel
 import dev.clomie.octavo.feature.release.ReleaseRoute
@@ -65,6 +67,10 @@ private fun RepositoryEntry(
         onShare = container.platform::share,
     ) { tab, head ->
         when (tab) {
+            RepositoryTab.Overview -> {
+                OverviewTabEntry(route.ref, container, navigator)
+            }
+
             RepositoryTab.Code -> {
                 CodeTabEntry(route, container, navigator)
             }
@@ -110,21 +116,33 @@ private fun RepositoryEntry(
 }
 
 @Composable
+private fun OverviewTabEntry(
+    repository: RepositoryRef,
+    container: AppContainer,
+    navigator: Navigator,
+) = OverviewRoute(
+    viewModel { OverviewViewModel(repository, container.overviewApi, container.documentApi) },
+    onOpenFile = { place, commit -> navigator.open(Route.File(place, commit)) },
+    onOpenHistory = { navigator.open(Route.History(it)) },
+    onOpenRelease = { navigator.open(Route.Release(it)) },
+    onCopy = container.platform::copyText,
+    markdownRenderers = container.markdownRenderers,
+)
+
+@Composable
 private fun CodeTabEntry(
     route: Route.Repository,
     container: AppContainer,
     navigator: Navigator,
 ) = CodeRoute(
     viewModel {
-        CodeViewModel(route.ref, container.codeApi, container.documentApi, container.refApi, route.target)
+        CodeViewModel(route.ref, container.codeApi, container.refApi, route.target)
     },
     onOpenFile = { path, revision, commit ->
         navigator.open(Route.File(CodePlace(route.ref, revision, path), commit))
     },
     onOpenSubmodule = { navigator.open(GitHubLink.Folder(it)) },
     onOpenHistory = { path, revision -> navigator.open(Route.History(CodePlace(route.ref, revision, path))) },
-    onCopy = container.platform::copyText,
-    markdownRenderers = container.markdownRenderers,
 )
 
 @Composable
@@ -146,7 +164,9 @@ private fun FileEntry(
                 )
             },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.place.repository, RepositoryTab.Code)) },
+        onOpenRepository = {
+            navigator.openOrReturn(Route.Repository(route.place.repository, tab = RepositoryTab.Code))
+        },
         onOpenFolder = navigator::replaceWithFolder,
         onOpenNext = { navigator.open(Route.File(it.place, it.commit, it.lines, it.isBlame, it.line, it.name)) },
         onOpenCommit = { repository, sha -> navigator.open(Route.RepositoryCommit(repository, sha)) },
@@ -168,7 +188,7 @@ private fun HistoryEntry(
     HistoryRoute(
         viewModel = viewModel { HistoryViewModel(route.place, container.historyApi, container.refApi) },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openOrReturn(Route.Repository(repository, RepositoryTab.Code)) },
+        onOpenRepository = { navigator.openOrReturn(Route.Repository(repository, tab = RepositoryTab.Code)) },
         onOpenCommit = { navigator.open(Route.RepositoryCommit(repository, it)) },
         onOpenCode = { place ->
             // 根でなければ、ファイルかフォルダーかを、開いてから確かめる
@@ -217,7 +237,9 @@ private fun ReleaseEntry(
                 ReleaseViewModel(route.ref, container.releaseApi, container.releaseChangesApi, container.downloader)
             },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Releases)) },
+        onOpenRepository = {
+            navigator.openOrReturn(Route.Repository(route.ref.repository, tab = RepositoryTab.Releases))
+        },
         onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
         onOpenChanges = { previous -> navigator.open(Route.Comparison(route.ref.repository, previous, route.ref.tag)) },
         onOpenInBrowser = container.platform::openInBrowser,

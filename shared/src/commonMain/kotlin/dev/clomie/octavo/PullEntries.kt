@@ -41,7 +41,9 @@ internal fun PullEntry(
         timelineViewModel =
             viewModel { TimelineViewModel(route.ref, container.timelineApi, container.displaySettings) },
         onBack = navigator::back,
-        onOpenRepository = { navigator.openOrReturn(Route.Repository(route.ref.repository, RepositoryTab.Pulls)) },
+        onOpenRepository = {
+            navigator.openOrReturn(Route.Repository(route.ref.repository, tab = RepositoryTab.Pulls))
+        },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
         onOpenItem = navigator::open,

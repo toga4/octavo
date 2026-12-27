@@ -90,7 +90,6 @@ class CodeScreens {
             onOpenFile = {},
             onOpenSubmodule = {},
             onOpenHistory = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
         )
     }
 
@@ -113,14 +112,6 @@ class CodeScreens {
                     "$ROOT/core" to
                         folders("$ROOT/core", "design", "diff") +
                         files("$ROOT/core", "AVeryLongFileNameThatDoesNotFit.kt"),
-                ),
-            readme =
-                Document(
-                    "README.md",
-                    readMarkdown(
-                        """<h1>Octavo</h1><p>GitHub を手元で読み書きするための、自分用の Android アプリ。</p>
-                        <h2>機能</h2><ul><li>PR の差分を読む</li><li><a href="https://example.com">コードを読む</a></li></ul>""",
-                    ),
                 ),
         )
 

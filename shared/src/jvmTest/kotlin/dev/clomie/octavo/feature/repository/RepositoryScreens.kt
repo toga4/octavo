@@ -16,6 +16,11 @@ class RepositoryScreens {
     @Test
     fun light() = render("repository-light", RepositoryUiState(REF, HEAD), darkTheme = false)
 
+    /** 数が多くても、数の桁は増えない。幅に収まらないタブは、横に送って見る */
+    @Test
+    fun crowded() =
+        render("repository-crowded", RepositoryUiState(REF, HEAD.copy(issues = 9_412, pulls = 1_208)), darkTheme = true)
+
     /** 見出しが読めなくても、タブの中身は使える */
     @Test
     fun failed() =
@@ -40,6 +45,13 @@ class RepositoryScreens {
 
     private companion object {
         val REF = RepositoryRef("toga4", "octavo")
-        val HEAD = RepositoryHead(REF, Actor("toga4", avatarUrl = null, isPerson = true), canWrite = true)
+        val HEAD =
+            RepositoryHead(
+                REF,
+                Actor("toga4", avatarUrl = null, isPerson = true),
+                canWrite = true,
+                issues = 4,
+                pulls = 2,
+            )
     }
 }

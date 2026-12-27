@@ -1,11 +1,15 @@
 package dev.clomie.octavo.core.design
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,11 +29,14 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import dev.clomie.octavo.core.text.toShortCount
+import kotlin.math.ceil
 
 /**
  * 画面の見出しに並べる、一覧の切り替え。
  *
  * 選んだタブの下線は、[state] のページの動きに合わせて、隣のタブへ動く。
+ * 幅に収まらなければ横に送れるようにし、選んだタブが見える所まで送る。
  */
 @Composable
 fun <T> TabStrip(
@@ -41,8 +48,15 @@ fun <T> TabStrip(
     // 下線を描くために測る、各タブの左端と幅
     val starts = rememberFloats(tabs.size)
     val widths = rememberFloats(tabs.size)
+    val scroll = rememberScrollState()
+    val target = tabs.indexOfFirst { it.value == state.target }
+    // 幅に収まるかどうかは、並べた後に決まる
+    LaunchedEffect(target, scroll.maxValue) {
+        if (target >= 0) scroll.show(starts[target], widths[target])
+    }
     Row(
         modifier
+            .horizontalScroll(scroll)
             .selectableGroup()
             .drawBehind {
                 val place = state.position.coerceIn(0f, (tabs.size - 1).toFloat())
@@ -70,6 +84,19 @@ fun <T> TabStrip(
                     },
             )
         }
+    }
+}
+
+/** [start] から [width] の幅が見えるように、足りない分だけ送る */
+private suspend fun ScrollState.show(
+    start: Float,
+    width: Float,
+) {
+    val end = start + width - viewportSize
+    if (start < value) {
+        animateScrollTo(start.toInt())
+    } else if (end > value) {
+        animateScrollTo(ceil(end).toInt())
     }
 }
 
@@ -110,12 +137,12 @@ private fun TabButton(
         Text(
             buildAnnotatedString {
                 append(tab.label)
-                if (tab.count != null && !isCountApart) withStyle(count) { append(" ${tab.count}") }
+                if (tab.count != null && !isCountApart) withStyle(count) { append(" ${tab.count.toShortCount()}") }
             },
             style = style,
             color = if (isSelected) colors.text else colors.subtle,
         )
         if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = count.color, strokeWidth = 2.4f)
-        if (tab.count != null && isCountApart) Text("${tab.count}", style = style.merge(count))
+        if (tab.count != null && isCountApart) Text(tab.count.toShortCount(), style = style.merge(count))
     }
 }

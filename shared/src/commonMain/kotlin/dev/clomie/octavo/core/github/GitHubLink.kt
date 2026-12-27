@@ -35,6 +35,11 @@ sealed interface GitHubLink {
     /** リポジトリの中の画面 */
     sealed interface InRepository : GitHubLink
 
+    /** リポジトリの概要 */
+    data class Repository(
+        val repository: RepositoryRef,
+    ) : InRepository
+
     /** リポジトリの 1 つのコミット */
     data class RepositoryCommit(
         val repository: RepositoryRef,
@@ -85,7 +90,7 @@ sealed interface GitHubLink {
         val isBlame: Boolean = false,
     ) : InRepository
 
-    /** リポジトリか、その中のフォルダー */
+    /** リポジトリの中のフォルダー。根も含む */
     data class Folder(
         val place: CodePlace,
     ) : InRepository

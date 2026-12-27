@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.timeline
 
+import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
@@ -181,9 +182,4 @@ private class ItemNode(
         ActivityNode,
     >,
     val comments: CountNode? = null,
-)
-
-@Serializable
-private class CountNode(
-    val totalCount: Int,
 )

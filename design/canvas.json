@@ -530,8 +530,16 @@
    "title": "リポジトリの一覧",
    "is_interactive": true
   },
-  "Repo.dc.html": {
+  "RepoOverview.dc.html": {
    "x": 492,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの概要",
+   "is_interactive": true
+  },
+  "Repo.dc.html": {
+   "x": 984,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -539,7 +547,7 @@
    "is_interactive": true
   },
   "RepoFlow.dc.html": {
-   "x": 984,
+   "x": 1476,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -547,7 +555,7 @@
    "is_interactive": true
   },
   "RepoRun.dc.html": {
-   "x": 1476,
+   "x": 1968,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -555,7 +563,7 @@
    "is_interactive": true
   },
   "Run.dc.html": {
-   "x": 1968,
+   "x": 2460,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -563,7 +571,7 @@
    "is_interactive": true
   },
   "RunAgain.dc.html": {
-   "x": 2460,
+   "x": 2952,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -571,7 +579,7 @@
    "is_interactive": true
   },
   "RunLive.dc.html": {
-   "x": 2952,
+   "x": 3444,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -579,7 +587,7 @@
    "is_interactive": true
   },
   "RunWait.dc.html": {
-   "x": 3444,
+   "x": 3936,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -587,7 +595,7 @@
    "is_interactive": true
   },
   "Job.dc.html": {
-   "x": 3936,
+   "x": 4428,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -595,7 +603,7 @@
    "is_interactive": true
   },
   "JobLive.dc.html": {
-   "x": 4428,
+   "x": 4920,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -603,7 +611,7 @@
    "is_interactive": true
   },
   "RepoReleases.dc.html": {
-   "x": 4920,
+   "x": 5412,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -611,7 +619,7 @@
    "is_interactive": true
   },
   "Release.dc.html": {
-   "x": 5412,
+   "x": 5904,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -619,7 +627,7 @@
    "is_interactive": true
   },
   "RunGraph.dc.html": {
-   "x": 5904,
+   "x": 6396,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -627,7 +635,7 @@
    "is_interactive": true
   },
   "RunGraphLive.dc.html": {
-   "x": 6396,
+   "x": 6888,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -635,7 +643,7 @@
    "is_interactive": true
   },
   "RepoIssues.dc.html": {
-   "x": 6888,
+   "x": 7380,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -643,7 +651,7 @@
    "is_interactive": true
   },
   "RepoPulls.dc.html": {
-   "x": 7380,
+   "x": 7872,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -651,7 +659,7 @@
    "is_interactive": true
   },
   "RepoPullsState.dc.html": {
-   "x": 7872,
+   "x": 8364,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -659,7 +667,7 @@
    "is_interactive": true
   },
   "RepoCode.dc.html": {
-   "x": 8364,
+   "x": 8856,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -667,7 +675,7 @@
    "is_interactive": true
   },
   "RepoRefs.dc.html": {
-   "x": 8856,
+   "x": 9348,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -675,7 +683,7 @@
    "is_interactive": true
   },
   "File.dc.html": {
-   "x": 9348,
+   "x": 9840,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -683,7 +691,7 @@
    "is_interactive": true
   },
   "FileDocument.dc.html": {
-   "x": 9840,
+   "x": 10332,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -747,7 +755,7 @@
    "is_interactive": true
   },
   "Commit.dc.html": {
-   "x": 10332,
+   "x": 10824,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -771,7 +779,7 @@
    "is_interactive": true
   },
   "History.dc.html": {
-   "x": 10824,
+   "x": 11316,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -787,7 +795,7 @@
    "is_interactive": true
   },
   "FileBlame.dc.html": {
-   "x": 11316,
+   "x": 11808,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -803,7 +811,7 @@
    "is_interactive": true
   },
   "FileUsages.dc.html": {
-   "x": 11808,
+   "x": 12300,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -827,7 +835,7 @@
    "is_interactive": true
   },
   "CiCommit.dc.html": {
-   "x": 12300,
+   "x": 12792,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -835,7 +843,7 @@
    "is_interactive": true
   },
   "Compare.dc.html": {
-   "x": 12792,
+   "x": 13284,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -843,7 +851,7 @@
    "is_interactive": true
   },
   "CompareTags.dc.html": {
-   "x": 13284,
+   "x": 13776,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -867,7 +875,7 @@
    "is_interactive": true
   },
   "RunTangled.dc.html": {
-   "x": 13776,
+   "x": 14268,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -875,7 +883,7 @@
    "is_interactive": true
   },
   "RunPicked.dc.html": {
-   "x": 14268,
+   "x": 14760,
    "y": 11200,
    "w": 412,
    "h": 915,
@@ -971,6 +979,7 @@
   "IssueFind.dc.html",
   "IssueDuplicate.dc.html",
   "HomeRepos.dc.html",
+  "RepoOverview.dc.html",
   "Repo.dc.html",
   "RepoFlow.dc.html",
   "RepoRun.dc.html",
@@ -1069,7 +1078,7 @@
    "y": 10940,
    "text": "リポジトリ",
    "kind": "title1",
-   "maxW": 11236
+   "maxW": 11728
   },
   "row10": {
    "x": 0,

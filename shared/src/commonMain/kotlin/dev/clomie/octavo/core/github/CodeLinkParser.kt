@@ -8,7 +8,7 @@ internal fun parseCode(url: String): GitHubLink? {
     RepositoryUrl.matchEntire(url)?.let { match ->
         val (owner, repo) = match.destructured
         if (owner.lowercase() in ReservedNames) return null
-        return GitHubLink.Folder(CodePlace(RepositoryRef(owner, repo.removeSuffix(".git"))))
+        return GitHubLink.Repository(RepositoryRef(owner, repo.removeSuffix(".git")))
     }
     val (owner, repo, kind, rest, fragment) = CodeUrl.matchEntire(url)?.destructured ?: return null
     val place = placeOf(RepositoryRef(owner, repo), rest) ?: return null

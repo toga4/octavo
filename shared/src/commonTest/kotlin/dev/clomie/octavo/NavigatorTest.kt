@@ -28,9 +28,9 @@ class NavigatorTest {
     fun opensRepositoryOverItem() {
         navigator.open(issue)
 
-        navigator.openOrReturn(Route.Repository(octavo, RepositoryTab.Issues))
+        navigator.openOrReturn(Route.Repository(octavo, tab = RepositoryTab.Issues))
 
-        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Issues)), backStack)
+        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, tab = RepositoryTab.Issues)), backStack)
     }
 
     @Test
@@ -39,7 +39,7 @@ class NavigatorTest {
         navigator.open(GitHubLink.Listing(octavo, GitHubLink.Listing.Kind.Pulls))
 
         val tabs = listOf(RepositoryTab.Issues, RepositoryTab.Pulls)
-        assertEquals(tabs.map<RepositoryTab, NavKey> { Route.Repository(octavo, it) }, backStack)
+        assertEquals(tabs.map<RepositoryTab, NavKey> { Route.Repository(octavo, tab = it) }, backStack)
     }
 
     /** 同じリポジトリの一覧を見ていても、別の条件で絞った一覧は、上に重ねる */
@@ -49,18 +49,18 @@ class NavigatorTest {
         navigator.open(GitHubLink.Runs(octavo))
         repeat(2) { navigator.open(GitHubLink.Runs(octavo, ci)) }
 
-        val actions = Route.Repository(octavo, RepositoryTab.Actions)
+        val actions = Route.Repository(octavo, tab = RepositoryTab.Actions)
         assertEquals(listOf<NavKey>(actions, actions.copy(runs = ci)), backStack)
     }
 
     /** リポジトリの画面から開いた画面では、同じ画面を重ねずに、見ていたタブへ戻る */
     @Test
     fun returnsToRepository() {
-        val releases = Route.Repository(octavo, RepositoryTab.Releases)
+        val releases = Route.Repository(octavo, tab = RepositoryTab.Releases)
         navigator.open(releases)
         navigator.open(issue)
 
-        navigator.openOrReturn(Route.Repository(octavo, RepositoryTab.Issues))
+        navigator.openOrReturn(Route.Repository(octavo, tab = RepositoryTab.Issues))
 
         assertEquals(listOf<NavKey>(releases), backStack)
     }
@@ -74,7 +74,7 @@ class NavigatorTest {
 
         navigator.replaceWithFolder(folder)
 
-        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, RepositoryTab.Code, folder)), backStack)
+        assertEquals(listOf<NavKey>(issue, Route.Repository(octavo, folder)), backStack)
     }
 
     /** 実行の画面から PR のコミットを開いても、戻ると実行の画面が出る */
@@ -98,9 +98,17 @@ class NavigatorTest {
 
     @Test
     fun opensRepositoryLink() {
+        navigator.open(GitHubLink.Repository(octavo))
+
+        assertEquals(listOf<NavKey>(Route.Repository(octavo, tab = RepositoryTab.Overview)), backStack)
+    }
+
+    /** 根のフォルダーのリンクは、概要ではなくコードを開く */
+    @Test
+    fun opensRootFolder() {
         navigator.open(GitHubLink.Folder(CodePlace(octavo)))
 
-        assertEquals(listOf<NavKey>(Route.Repository(octavo)), backStack)
+        assertEquals(listOf<NavKey>(Route.Repository(octavo, tab = RepositoryTab.Code)), backStack)
     }
 
     /** Checks から原因の行へ移り、その差分から Checks を開き直しても、同じ画面を重ねない */

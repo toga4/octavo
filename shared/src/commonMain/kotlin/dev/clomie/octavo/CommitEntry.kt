@@ -9,6 +9,7 @@ import dev.clomie.octavo.feature.diff.CommitRoute
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.diff.NoteTools
+import dev.clomie.octavo.feature.repository.RepositoryTab
 
 /** リポジトリの 1 つのコミットの画面 */
 @Composable
@@ -54,7 +55,7 @@ internal fun Navigator.open(
     page: CommitPage,
     repository: RepositoryRef,
 ) = when (page) {
-    CommitPage.Repository -> openOrReturn(Route.Repository(repository))
+    CommitPage.Repository -> openOrReturn(Route.Repository(repository, tab = RepositoryTab.Code))
     is CommitPage.Checks -> openOrReturn(Route.CommitChecks(repository, page.sha))
     is CommitPage.Pull -> open(page.ref)
     is CommitPage.Commit -> open(Route.RepositoryCommit(repository, page.sha))

@@ -40,16 +40,16 @@ class CodeScreenTest {
     @Test
     fun allowsAnyFileName() =
         runComposeUiTest {
-            state = stateOf(listOf("readme", "empty")).copy(readme = Document("docs/README", emptyList()))
+            state = stateOf(listOf("empty")).copy(isEmpty = true)
             show()
-            onNodeWithText("readme").performClick()
+            onNodeWithText("empty").performClick()
 
             val names = listOf("cut", "none", "reading", "error")
             state = state.copy(search = FileSearch("e", names, isCut = true, error = "GitHub に接続できない"))
             waitForIdle()
             names.forEach { onNodeWithText(it).performClick() }
 
-            assertEquals(listOf("readme") + names, opened)
+            assertEquals(listOf("empty") + names, opened)
         }
 
     private fun stateOf(names: List<String>) =
@@ -65,7 +65,6 @@ class CodeScreenTest {
                     onOpenFile = { opened += it },
                     onOpenSubmodule = {},
                     onOpenHistory = {},
-                    MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
                 )
             }
         }
