@@ -16,11 +16,12 @@ import io.ktor.client.request.HttpResponseData
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-/** 通信をせずに、[isReadable] に合う URL の画像を、[width] x [height] 画素の 1 色の画像にする。合わない URL は失敗させる */
+/** 通信をせずに、[isReadable] に合う URL の画像を、[width] x [height] 画素の [color] の画像にする。合わない URL は失敗させる */
 @OptIn(DelicateCoilApi::class)
 fun installImages(
     width: Int = 1080,
     height: Int = 1920,
+    color: Int = IMAGE_COLOR,
     dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
     isReadable: (String) -> Boolean,
 ) {
@@ -29,7 +30,7 @@ fun installImages(
             .Builder()
             .intercept(
                 predicate = { it is String && isReadable(it) },
-                image = ColorImage(IMAGE_COLOR, width = width, height = height),
+                image = ColorImage(color, width = width, height = height),
             ).build()
     val loader =
         ImageLoader

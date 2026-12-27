@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.issues
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.task.Progress
@@ -15,6 +16,7 @@ import kotlin.test.assertEquals
 class IssuesViewModelTest : ViewModelTest() {
     private var lists = issuesResponse()
     private val statuses = CompletableDeferred<String>()
+    private val owner = """{"data": {"repositoryOwner": {"__typename": "Organization", "login": "nagi"}}}"""
 
     @Test
     fun showsListsBeforeStatuses() =
@@ -63,9 +65,31 @@ class IssuesViewModelTest : ViewModelTest() {
             )
         }
 
-    private suspend fun viewModel() =
-        IssuesViewModel(
-            IssuesApi(fakeGitHub { body -> if ("search(" in body) lists else statuses.await() }),
-            savedFile(serializer<RepositoryFilter>(), RepositoryFilter()),
+    /** 一覧に 1 件も無い持ち主は、アイコンを見せるために GitHub から読む */
+    @Test
+    fun readsOwnerWithoutItems() =
+        runTest {
+            val viewModel = viewModel(RepositoryFilter(listOf(RepositoryScope("nagi"), RepositoryScope("toga4"))))
+            viewModel.refresh(byUser = false)
+
+            val state = viewModel.state.first { it.filter.owners.size == 2 }
+
+            assertEquals(listOf("nagi" to false, "toga4" to true), state.filter.owners.map { it.name to it.isPerson })
+        }
+
+    private suspend fun viewModel(filter: RepositoryFilter = RepositoryFilter()): IssuesViewModel {
+        val gitHub =
+            fakeGitHub { body ->
+                when {
+                    "search(" in body -> lists
+                    "repositoryOwner(" in body -> owner
+                    else -> statuses.await()
+                }
+            }
+        return IssuesViewModel(
+            IssuesApi(gitHub),
+            savedFile(serializer<RepositoryFilter>(), filter),
+            OwnerApi(gitHub),
         )
+    }
 }

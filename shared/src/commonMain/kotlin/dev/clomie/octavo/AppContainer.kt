@@ -17,6 +17,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemFilterApi
+import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.ReferenceStore
@@ -97,6 +98,7 @@ class AppContainer(
     val talkApi = TalkApi(gitHub)
     val timelineApi = TimelineApi(gitHub)
     val issuesApi = IssuesApi(gitHub)
+    val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val labelApi = LabelApi(gitHub)

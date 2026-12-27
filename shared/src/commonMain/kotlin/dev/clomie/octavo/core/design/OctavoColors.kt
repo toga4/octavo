@@ -42,7 +42,11 @@ data class OctavoColors(
     /** 押したコードの名前と同じ名前の、背景の色。黄色は [mark] だけに使うため、リンクの色を薄く塗る */
     val nameBackground: Color get() = accent.copy(alpha = NAME_ALPHA)
 
+    /** 透けた画像の後ろの色。GitHub と同じにする。黒で描いたロゴは、画面の背景の上では読めないことがある */
+    val imageBackground: Color get() = if (isDark) Color.White.copy(alpha = IMAGE_ALPHA) else Color.White
+
     private companion object {
+        const val IMAGE_ALPHA = 0.1f
         const val NAME_ALPHA = 0.23f
     }
 }

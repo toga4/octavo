@@ -112,7 +112,7 @@ private fun PullsSection(
     onOpen: (ItemRef) -> Unit,
     onOpenSettings: () -> Unit,
 ) = PullsRoute(
-    viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter) },
+    viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter, container.ownerApi) },
     onOpen,
     onOpenSettings,
 )
@@ -125,7 +125,7 @@ private fun IssuesSection(
     onOpen: (ItemRef) -> Unit,
     onOpenSettings: () -> Unit,
 ) = IssuesRoute(
-    viewModel { IssuesViewModel(container.issuesApi, container.issueFilter) },
+    viewModel { IssuesViewModel(container.issuesApi, container.issueFilter, container.ownerApi) },
     viewModel { NewIssueViewModel(container.newIssueApi, container.peopleApi, HomeDraft(container.issueDraft)) },
     isWriting,
     onWrite,

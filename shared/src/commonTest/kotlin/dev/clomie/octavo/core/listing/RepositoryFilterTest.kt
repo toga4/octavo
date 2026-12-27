@@ -61,6 +61,29 @@ class RepositoryFilterTest {
         )
     }
 
+    /** 選んだまま一覧から無くなった持ち主も、覚えたアイコンで見せる */
+    @Test
+    fun remembersOwnersOfPickedScopes() {
+        val toga4 = Actor("toga4", "https://example.com/toga4.png", isPerson = true)
+        val web = Actor("web", "https://example.com/web.png", isPerson = false)
+
+        val filter = RepositoryFilter(listOf(octavo)).withOwners(listOf(toga4, web))
+
+        assertEquals(listOf("toga4"), filter.owners.map { it.name })
+        assertEquals(toga4, emptyList<ListedItem>().owners(filter).single().actor)
+        assertEquals(filter, filter.withOwners(emptyList()))
+        assertEquals(emptyList(), filter.remove(octavo).withOwners(emptyList()).owners)
+    }
+
+    @Test
+    fun readsOnlyUnknownOwners() {
+        val filter =
+            RepositoryFilter(listOf(octavo, api, web)).withOwners(listOf(Actor("toga4", null, isPerson = true)))
+
+        assertEquals(listOf("nagi"), filter.unknownOwners(emptyList()))
+        assertEquals(emptyList(), filter.unknownOwners(listOf(Actor("nagi", null, isPerson = false))))
+    }
+
     private fun item(
         owner: String,
         repo: String,

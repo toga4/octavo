@@ -2,7 +2,9 @@ package dev.clomie.octavo.feature.pulls
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.learnOwners
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
@@ -18,6 +20,7 @@ class PullsViewModel(
     private val api: PullsApi,
     private val notes: JsonFile<Notes>,
     private val filter: JsonFile<RepositoryFilter>,
+    private val owners: OwnerApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullsUiState())
     val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
@@ -38,7 +41,10 @@ class PullsViewModel(
         tasks.load(isShown = byUser || state.value.lists == null) {
             val lists = api.lists()
             mutableState.update { it.copy(lists = lists) }
-            loadStatuses(lists)
+            coroutineScope {
+                launch { filter.learnOwners(lists.mine + lists.requested, owners) }
+                loadStatuses(lists)
+            }
         }
 
     fun changeFilter(transform: (RepositoryFilter) -> RepositoryFilter) =

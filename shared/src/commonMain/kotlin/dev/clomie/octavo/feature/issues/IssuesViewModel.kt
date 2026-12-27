@@ -3,7 +3,9 @@ package dev.clomie.octavo.feature.issues
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.learnOwners
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -17,6 +19,7 @@ import kotlinx.coroutines.launch
 class IssuesViewModel(
     private val api: IssuesApi,
     private val filter: JsonFile<RepositoryFilter>,
+    private val owners: OwnerApi,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(IssuesUiState())
     val state: StateFlow<IssuesUiState> = mutableState.asStateFlow()
@@ -34,7 +37,10 @@ class IssuesViewModel(
         tasks.load(isShown = byUser || state.value.lists == null) {
             val lists = api.lists()
             mutableState.update { it.copy(lists = lists) }
-            loadStatuses(lists)
+            coroutineScope {
+                launch { filter.learnOwners(lists.assigned + lists.created, owners) }
+                loadStatuses(lists)
+            }
         }
 
     fun changeFilter(transform: (RepositoryFilter) -> RepositoryFilter) =
