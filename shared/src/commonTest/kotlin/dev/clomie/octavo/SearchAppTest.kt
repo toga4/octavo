@@ -16,8 +16,9 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
+/** GitHub の検索の、アプリ全体のテスト。JVM と、Robolectric の Android の両方で動かす */
 @OptIn(ExperimentalTestApi::class)
-class SearchAppTest {
+abstract class SearchAppTest {
     private val searches = Records<String>()
     private val platform =
         FakePlatform(token = "token-1") { request ->
