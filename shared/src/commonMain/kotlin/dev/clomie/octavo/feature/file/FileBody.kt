@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import dev.clomie.octavo.core.code.CodeLayout
@@ -35,6 +36,10 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ZoomBox
 import dev.clomie.octavo.core.download.fileSizeText
+import dev.clomie.octavo.core.find.Highlight
+import dev.clomie.octavo.core.find.ListItem
+import dev.clomie.octavo.core.find.ShowFound
+import dev.clomie.octavo.core.find.rememberFindScroll
 import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.markdown.FullImage
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -94,45 +99,42 @@ private fun CodeLines(
     now: Instant,
 ) {
     val blame = state.blame?.takeIf { state.view == FileView.Blame }
-    val colors = OctavoTheme.colors
     val metrics = rememberCodeMetrics(state.display.codeSize)
     val textSelection = remember { SelectionState() }
     val sideways = remember { HorizontalOffset() }
     ShownEffect(lines) { keys -> onPerform(FileAction.ShowLines(keys.map { it.toInt() + 1 })) }
     ShowTarget(state.target, lines, onShow = { onPerform(FileAction.TargetShown) })
     KeepInView(state.usages?.number, lines)
+    val scroll = rememberFindScroll()
+    ShowFound(state.found, scroll, lines) { state.found.shown?.let { ListItem(it.place - 1, it.place - 1) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val offset = sideways.takeIf { state.display.fileDisplay == LineDisplay.Scroll }
         val layout =
-            CodeLayout.of(metrics, code.lines.size, code.maxColumns, maxWidth, offset) { textSelection.hasSelectedText }
+            CodeLayout(metrics, code.lines.size, code.maxColumns, maxWidth, offset, scroll) {
+                textSelection.hasSelectedText
+            }
         CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lines,
-                contentPadding = PaddingValues(top = if (blame == null) 4.dp else 0.dp, bottom = 24.dp),
+                // 最後の行が、右下のボタンに隠れないようにする
+                contentPadding =
+                    PaddingValues(
+                        top = if (blame == null) 4.dp else 0.dp,
+                        bottom = if (state.found.isOpen) 72.dp else 24.dp,
+                    ),
                 modifier =
                     Modifier
                         .fillMaxSize()
                         .pinchToResize(state.display.codeSize) { onPerform(FileAction.SetCodeSize(it)) },
             ) {
                 items(code.lines.size, key = { it }, contentType = { "line" }) { index ->
-                    val line = code.lines[index]
                     val number = index + 1
-                    val text =
-                        remember(line, layout.columns, colors, state.name) {
-                            line.toAnnotatedString(
-                                layout.columns,
-                                colors.syntax,
-                                state.name?.let(line::occurrences).orEmpty(),
-                                colors.nameBackground,
-                                marksNames = code.hasDefinitions,
-                            )
-                        }
                     Column {
                         blame?.startingAt(number)?.let { RangeHeading(state, it, onPerform, onOpenCommit, now) }
                         NumberedLine(
                             // 差分と同じく、番号とコードの間を 1 文字空ける
                             "$number ",
-                            text,
+                            rememberLineText(state, code, number, layout.columns),
                             layout,
                             isSelected = state.selection?.contains(number) == true,
                             onClick = { onPerform(FileAction.SelectLine(number)) },
@@ -147,6 +149,29 @@ private fun CodeLines(
             }
         }
         if (blame != null) PinnedBlameHeading(blame, lines) { RangeHeading(state, it, onPerform, onOpenCommit, now) }
+    }
+}
+
+/** [number] 行目に、押した名前と、探している言葉の色を付ける */
+@Composable
+private fun rememberLineText(
+    state: FileUiState,
+    code: SourceCode,
+    number: Int,
+    columns: Int?,
+): AnnotatedString {
+    val colors = OctavoTheme.colors
+    val line = code.lines[number - 1]
+    val marks = state.found.marksAt(number)
+    return remember(line, columns, colors, state.name, marks) {
+        val names = state.name?.let(line::occurrences).orEmpty()
+        line.toAnnotatedString(
+            columns,
+            colors.syntax,
+            names.map { Highlight(it, colors.nameBackground) } +
+                marks?.highlightsIn(line.findableText, colors).orEmpty(),
+            marksNames = code.hasDefinitions,
+        )
     }
 }
 

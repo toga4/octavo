@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.find.Highlight
 import dev.clomie.octavo.core.listing.ListHeading
 
 /** 押した名前の、定義と参照元の一覧。右端のボタンのほか、「戻る」の操作でも閉じる */
@@ -138,6 +139,12 @@ private fun Usage.toShownText(
     name: String,
     colors: OctavoColors,
 ): AnnotatedString {
-    val text = line.toAnnotatedString(columns = null, colors.syntax, line.occurrences(name), colors.nameBackground)
+    val text =
+        line
+            .toAnnotatedString(
+                columns = null,
+                colors.syntax,
+                line.occurrences(name).map { Highlight(it, colors.nameBackground) },
+            )
     return text.subSequence(text.indexOfFirst { it != ' ' }.coerceAtLeast(0), text.length)
 }

@@ -92,6 +92,8 @@ class DesignTest {
         val SharedParts =
             mapOf(
                 setOf("TopBar") to Regex("""aria-label="Back""""),
+                setOf("SearchBar") to Regex("""aria-label="Close search""""),
+                setOf("FindMover") to Regex("""aria-label="Next (?:match|error|\{\{kind\}\})""""),
                 setOf("TabStrip") to Regex("""role="tab"""),
                 setOf("SectionBar") to Regex("""aria-label="Main navigation""""),
                 setOf("SegmentedChoice", "ChoicePill") to Regex("""role="radio""""),

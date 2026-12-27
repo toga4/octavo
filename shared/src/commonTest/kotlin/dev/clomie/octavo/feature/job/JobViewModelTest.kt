@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.actions.TestRun
 import dev.clomie.octavo.core.actions.jobResponse
 import dev.clomie.octavo.core.actions.runResponse
 import dev.clomie.octavo.core.actions.stepResponse
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -45,9 +46,11 @@ class JobViewModelTest : ViewModelTest() {
             val state = loaded().state.value
 
             assertEquals("test" to 207, state.page?.job?.name to state.page?.runNumber)
-            assertEquals(listOf(LogPosition(2, 2), LogPosition(2, 4), LogPosition(3, 1)), state.marks)
-            assertEquals(LogPosition(2, 2), state.target?.position)
-            assertEquals(0, state.marked)
+            assertEquals(
+                listOf(LogPosition(2, 2), LogPosition(2, 4), LogPosition(3, 1)),
+                state.marks.hits.map { it.place },
+            )
+            assertEquals(LogPosition(2, 2), state.marks.shown?.place)
             assertTrue(state.openSteps.containsAll(setOf(2, 3)))
         }
 
@@ -56,22 +59,22 @@ class JobViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = loaded()
 
-            viewModel.perform(JobAction.Move(-1))
+            viewModel.perform(JobAction.Find(FindAction.Move(-1)))
             assertEquals(
                 LogPosition(3, 1),
-                viewModel.state.value.target
-                    ?.position,
+                viewModel.state.value.marks.shown
+                    ?.place,
             )
-            viewModel.perform(JobAction.Move(1))
+            viewModel.perform(JobAction.Find(FindAction.Move(1)))
             assertEquals(
                 LogPosition(2, 2),
-                viewModel.state.value.target
-                    ?.position,
+                viewModel.state.value.marks.shown
+                    ?.place,
             )
             // 閉じたステップのエラーへ移ると、ステップを開く
             viewModel.perform(JobAction.ToggleStep(3))
             assertFalse(3 in viewModel.state.value.openSteps)
-            viewModel.perform(JobAction.Move(-1))
+            viewModel.perform(JobAction.Find(FindAction.Move(-1)))
             assertTrue(3 in viewModel.state.value.openSteps)
         }
 
@@ -95,35 +98,35 @@ class JobViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = loaded()
 
-            viewModel.perform(JobAction.Search("JAVA_HOME"))
+            viewModel.perform(JobAction.Find(FindAction.Search("JAVA_HOME")))
             advanceUntilIdle()
 
             val found = viewModel.state.value
-            assertEquals(listOf(LogPosition(2, 1)), found.marks)
+            assertEquals(listOf(LogPosition(2, 1)), found.marks.hits.map { it.place })
             assertEquals(setOf(LogPosition(2, 0)), found.openGroups)
-            assertTrue(sectionsOf(found).indexOf(LogPosition(2, 1)) != null)
+            assertTrue(sectionsOf(found).itemOf(LogPosition(2, 1)) != null)
 
-            viewModel.perform(JobAction.Search("どこにも無い"))
+            viewModel.perform(JobAction.Find(FindAction.Search("どこにも無い")))
             advanceUntilIdle()
-            assertEquals(emptyList(), viewModel.state.value.marks)
+            assertEquals(emptyList(), viewModel.state.value.marks.hits)
 
-            viewModel.perform(JobAction.CloseSearch)
-            assertNull(viewModel.state.value.search)
-            assertEquals(3, viewModel.state.value.marks.size)
+            viewModel.perform(JobAction.Find(FindAction.Close))
+            assertFalse(viewModel.state.value.marks.isOpen)
+            assertEquals(3, viewModel.state.value.marks.hits.size)
         }
 
     @Test
     fun foldsGroupsAndSteps() =
         runTest {
             val viewModel = loaded()
-            assertNull(sectionsOf(viewModel.state.value).indexOf(LogPosition(2, 1)))
+            assertNull(sectionsOf(viewModel.state.value).itemOf(LogPosition(2, 1))?.index)
 
             viewModel.perform(JobAction.ToggleGroup(LogPosition(2, 0)))
             // 1 つ目のステップの見出し・2 つ目の見出し・まとまりの見出しの次
-            assertEquals(3, sectionsOf(viewModel.state.value).indexOf(LogPosition(2, 1)))
+            assertEquals(3, sectionsOf(viewModel.state.value).itemOf(LogPosition(2, 1))?.index)
 
             viewModel.perform(JobAction.ToggleStep(2))
-            assertNull(sectionsOf(viewModel.state.value).indexOf(LogPosition(2, 0)))
+            assertNull(sectionsOf(viewModel.state.value).itemOf(LogPosition(2, 0))?.index)
         }
 
     /** 動いている間は、GitHub がログを返さない。終わったら読む */

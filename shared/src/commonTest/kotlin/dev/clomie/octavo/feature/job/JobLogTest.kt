@@ -210,8 +210,11 @@ class JobLogTest {
                 step(2, "Upload", 3, 4, RunState.Failed),
             )
 
-        assertEquals(listOf(LogPosition(1, 3), LogPosition(2, 1)), log.errors.filter { it != LogPosition(1, 1) })
-        assertEquals(listOf(LogPosition(1, 1), LogPosition(1, 2)), log.search("failed"))
+        assertEquals(
+            listOf(LogPosition(1, 3), LogPosition(2, 1)),
+            log.errors.map { it.place }.filter { it != LogPosition(1, 1) },
+        )
+        assertEquals(listOf(LogPosition(1, 1), LogPosition(1, 2)), log.search("failed").map { it.place })
         assertEquals(emptyList(), log.search(""))
     }
 

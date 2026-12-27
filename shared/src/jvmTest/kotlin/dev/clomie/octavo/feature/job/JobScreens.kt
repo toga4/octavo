@@ -30,8 +30,7 @@ class JobScreens {
 
     @Test
     fun searching() {
-        val log = (failedState.log as LogState.Found).log
-        render("job-search", failedState.copy(search = LogSearch("test", log.search("test")), marked = -1).move(1))
+        render("job-search", failedState.search("test"))
     }
 
     @Test
@@ -202,3 +201,9 @@ class JobScreens {
             ).joinToString("\n")
     }
 }
+
+internal fun JobUiState.move(distance: Int): JobUiState = show(marks.move(distance))
+
+/** [word] を探し、最初に見つけた所を見せる */
+internal fun JobUiState.search(word: String): JobUiState =
+    show(marks.copy(word = word, hits = foundLog?.search(word).orEmpty(), isDone = true, current = -1).move(1))

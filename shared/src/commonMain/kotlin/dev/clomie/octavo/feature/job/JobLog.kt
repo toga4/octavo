@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.actions.Step
 import dev.clomie.octavo.core.checks.causeInLog
 import dev.clomie.octavo.core.checks.colorfulLogLine
 import dev.clomie.octavo.core.checks.withoutColors
+import dev.clomie.octavo.core.find.Hit
+import dev.clomie.octavo.core.find.occurrencesOf
 import dev.clomie.octavo.core.github.FileTail
 
 /** ジョブのログ。GitHub はジョブ全体を 1 つの文で返すため、ステップごとに分けて持つ */
@@ -20,15 +22,15 @@ class JobLog(
     fun of(step: Int): List<LogLine> = sections[step].orEmpty()
 
     /** 失敗の原因か、`##[error]` の行。ログの順に並ぶ */
-    val errors: List<LogPosition> = find { it.isCause || it.kind == LogLine.Kind.Error }
+    val errors: List<Hit<LogPosition>> =
+        find { line -> if (line.isCause || line.kind == LogLine.Kind.Error) listOf(0..0) else emptyList() }
 
-    /** [word] を含む行。大文字と小文字を区別しない */
-    fun search(word: String): List<LogPosition> =
-        if (word.isEmpty()) emptyList() else find { it.plain.contains(word, ignoreCase = true) }
+    /** [word] と書いてある所 */
+    fun search(word: String): List<Hit<LogPosition>> = find { it.plain.occurrencesOf(word) }
 
-    private fun find(matches: (LogLine) -> Boolean): List<LogPosition> =
+    private fun find(rangesIn: (LogLine) -> List<IntRange>): List<Hit<LogPosition>> =
         sections.entries.sortedBy { it.key }.flatMap { (step, lines) ->
-            lines.indices.filter { matches(lines[it]) }.map { LogPosition(step, it) }
+            lines.flatMapIndexed { index, line -> rangesIn(line).map { Hit(LogPosition(step, index), it) } }
         }
 
     companion object {

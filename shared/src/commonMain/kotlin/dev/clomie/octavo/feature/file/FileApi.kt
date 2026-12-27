@@ -7,6 +7,8 @@ import dev.clomie.octavo.core.code.columns
 import dev.clomie.octavo.core.code.findCode
 import dev.clomie.octavo.core.code.isImagePath
 import dev.clomie.octavo.core.diff.Syntax
+import dev.clomie.octavo.core.find.Hit
+import dev.clomie.octavo.core.find.occurrencesOf
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -42,6 +44,10 @@ class SourceCode(
 ) {
     /** いちばん長い行の、半角の文字数 */
     val maxColumns: Int = lines.maxOfOrNull { it.shownText().columns() } ?: 0
+
+    /** [word] と書いてある所。場所は、1 から数えた行の番号である */
+    fun search(word: String): List<Hit<Int>> =
+        lines.flatMapIndexed { index, line -> line.findableText.occurrencesOf(word).map { Hit(index + 1, it) } }
 }
 
 class FileApi(

@@ -827,6 +827,14 @@
    "title": "定義と参照元",
    "is_interactive": true
   },
+  "FileFind.dc.html": {
+   "x": 15252,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "コードの中を探す",
+   "is_interactive": true
+  },
   "FilesList.dc.html": {
    "x": 3444,
    "y": 0,
@@ -1002,6 +1010,22 @@
    "h": 30,
    "title": "押すと入と切が変わるボタン (ToggleChip)",
    "page": "parts"
+  },
+  "SearchBar.dc.html": {
+   "x": 852,
+   "y": 160,
+   "w": 412,
+   "h": 42,
+   "title": "画面の中を探す欄 (SearchBar)",
+   "page": "parts"
+  },
+  "FindMover.dc.html": {
+   "x": 852,
+   "y": 320,
+   "w": 126,
+   "h": 42,
+   "title": "前と次へ順に移るボタン (FindMover)",
+   "page": "parts"
   }
  },
  "order": [
@@ -1111,6 +1135,7 @@
   "History.dc.html",
   "FileBlame.dc.html",
   "FileUsages.dc.html",
+  "FileFind.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",
@@ -1120,7 +1145,9 @@
   "SegmentedChoice.dc.html",
   "ChoicePill.dc.html",
   "PillButton.dc.html",
-  "ToggleChip.dc.html"
+  "ToggleChip.dc.html",
+  "SearchBar.dc.html",
+  "FindMover.dc.html"
  ],
  "notes": {
   "row1": {
