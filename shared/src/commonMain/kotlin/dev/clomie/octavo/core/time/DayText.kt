@@ -16,11 +16,14 @@ fun LocalDate.toDayText(today: LocalDate): String =
         this == today -> "Today"
         this == today.minus(1, DateTimeUnit.DAY) -> "Yesterday"
         year == today.year -> toDateText()
-        else -> "${toDateText()}, $year"
+        else -> toFullDateText()
     }
 
 /** 曜日と月日 */
 fun LocalDate.toDateText(): String = format(DateFormat)
+
+/** 曜日と年月日。期限のように、別の年と取り違えられる日付に使う */
+fun LocalDate.toFullDateText(): String = "${toDateText()}, $year"
 
 /** 時と分 */
 fun LocalTime.toMinuteText(): String = "$hour:${"$minute".padStart(2, '0')}"

@@ -19,6 +19,7 @@ data class Issue(
     /** Duplicate にしたときの、元の Issue */
     val duplicateOf: RelatedIssue?,
     val attributes: Attributes,
+    val fields: IssueFields = IssueFields(),
     val parent: RelatedIssue?,
     /** この Issue より先に閉じる Issue */
     val blockedBy: List<RelatedIssue> = emptyList(),

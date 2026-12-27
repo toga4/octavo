@@ -386,6 +386,37 @@ class IssueViewModelTest : ViewModelTest() {
             assertEquals(2, reads.size)
         }
 
+    /** 項目は応答を待たずに変え、送れなければ元に戻す。変えた後は、出来事を読み足す */
+    @Test
+    fun setsField() =
+        runTest {
+            val viewModel = viewModel()
+            val field =
+                viewModel
+                    .load()
+                    .fields.items
+                    .single()
+
+            viewModel.perform(IssueAction.SetField(field, FieldValue.Number(5.0)))
+            assertEquals(FieldValue.Number(5.0), viewModel.shownField())
+            advanceUntilIdle()
+            assertContains(sent.single(), """"fieldId":"estimate","numberValue":5.0""")
+            assertEquals(2, reads.size)
+
+            isOffline = true
+            viewModel.perform(IssueAction.SetField(field, value = null))
+            assertEquals(null, viewModel.shownField())
+            advanceUntilIdle()
+            assertEquals(FieldValue.Number(5.0), viewModel.shownField())
+        }
+
+    private fun IssueViewModel.shownField() =
+        state.value.issue
+            ?.fields
+            ?.items
+            ?.single()
+            ?.value
+
     private fun IssueViewModel.shownLabels() =
         state.value.issue
             ?.attributes
@@ -469,6 +500,10 @@ class IssueViewModelTest : ViewModelTest() {
                         answerTimeline(request)
                     }
 
+                    "issueFieldValues" in request -> {
+                        FIELDS
+                    }
+
                     "planningStatuses" in request -> {
                         statusResponse(status)
                     }
@@ -549,6 +584,14 @@ class IssueViewModelTest : ViewModelTest() {
         val Body = Regex(""""body":"([^"]*)"""")
         val After = Regex(""""after":"([^"]*)"""")
         val StatusId = Regex(""""statusId":"([^"]*)"""")
+        const val FIELDS =
+            """{"data": {"repository": {
+                "issueFields": {"pageInfo": {"hasNextPage": false}, "nodes": [
+                  {"__typename": "IssueFieldNumber", "id": "estimate", "name": "Estimate"}]},
+                "issue": {"viewerCanSetFields": true,
+                  "issueFieldValues": {"pageInfo": {"hasNextPage": false}, "nodes": [
+                    {"field": {"id": "estimate", "name": "Estimate"}, "number": 3.0}]}}
+            }}}"""
         val LABELS =
             """{"data": {"repository": {"labels": ${nodes(
                 """{"id": "label-2", "name": "bug", "color": "d73a4a"}""",

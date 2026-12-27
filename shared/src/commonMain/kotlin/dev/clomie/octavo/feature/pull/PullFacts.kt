@@ -23,12 +23,13 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.EditableFact
+import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickFact
-import dev.clomie.octavo.core.pick.PickFactLines
 import dev.clomie.octavo.core.pick.PickState
-import dev.clomie.octavo.core.pick.rememberFactAdding
+import dev.clomie.octavo.core.pick.pickFact
+import dev.clomie.octavo.core.pick.rememberFactEditing
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.FIND_ITEM_HINT
 import dev.clomie.octavo.core.relation.IssueChoice
@@ -49,15 +50,15 @@ internal fun PullFacts(
     val attributes =
         attributeFacts(pull.attributes, state.attributeChoices, onPerform = { onPerform(PullAction.Attribute(it)) })
     val facts = listOf(reviewers) + attributes + closingIssuesFact(pull, state, onPerform)
-    val adding = rememberFactAdding()
+    val editing = rememberFactEditing()
     PullChecksLine(pull, onClick = onOpenChecks)
-    PickFactLines(facts, adding)
+    EditableFactLines(facts, editing)
     RelatedLines(pull.closingIssues) { issue ->
         RelatedLine(issue.title, issue.ref, pull.ref, onClick = { onOpen(issue.ref) }, relation = "Closes") {
             IssueStatusIcon(issue.status)
         }
     }
-    AddFactLine(facts, adding)
+    AddFactLine(facts, editing)
 }
 
 /** 「Add」から変える、マージすると閉じる Issue */
@@ -65,7 +66,7 @@ private fun closingIssuesFact(
     pull: Pull,
     state: PullUiState,
     onPerform: (PullAction) -> Unit,
-) = PickFact(
+) = pickFact(
     Glyph.Issue,
     "Closing issues",
     hasLine = false,
@@ -141,9 +142,9 @@ private fun PullChecksLine(
 private fun reviewersFact(
     pull: Pull,
     pick: Pick<Candidate>?,
-): PickFact<Candidate> {
+): EditableFact {
     val colors = OctavoTheme.colors
-    return PickFact(
+    return pickFact(
         Glyph.Reviewer,
         "Reviewers",
         hasLine = pull.reviewers.isNotEmpty() || pull.isReviewSatisfied != null,

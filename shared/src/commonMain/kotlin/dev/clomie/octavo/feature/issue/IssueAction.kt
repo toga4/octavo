@@ -34,13 +34,16 @@ sealed interface IssueAction {
     /** Issue を移せるリポジトリを探す */
     data object FindTargets : Find
 
+    /** コメントと出来事の読み方を変える */
+    sealed interface Read : IssueAction
+
     /** コメントと出来事の並び順を変える */
     data class Arrange(
         val order: ActivityOrder,
-    ) : IssueAction
+    ) : Read
 
     /** コメントと出来事の一覧の、最後が画面に入った */
-    data object ReadMore : IssueAction
+    data object ReadMore : Read
 
     /** 本文かコメントを、書き直さずに変える */
     sealed interface ChangePost : IssueAction
@@ -71,6 +74,12 @@ sealed interface IssueAction {
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
         val action: AttributeAction,
+    ) : IssueAction
+
+    /** 項目 [field] の値を [value] にする。null なら外す */
+    data class SetField(
+        val field: IssueField,
+        val value: FieldValue?,
     ) : IssueAction
 
     /** 購読・ロック・固定を変える */

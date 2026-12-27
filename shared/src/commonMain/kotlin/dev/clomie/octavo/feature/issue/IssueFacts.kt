@@ -32,9 +32,9 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.pick.AddFactLine
-import dev.clomie.octavo.core.pick.PickFactLines
+import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.isNotBlank
-import dev.clomie.octavo.core.pick.rememberFactAdding
+import dev.clomie.octavo.core.pick.rememberFactEditing
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.IssueStatusIcon
 import dev.clomie.octavo.core.relation.RelatedIssue
@@ -50,9 +50,9 @@ internal fun IssueFacts(
 ) {
     val attributes =
         attributeFacts(issue.attributes, state.attributeChoices, onPerform = { onPerform(IssueAction.Attribute(it)) })
-    val facts = attributes + relationFacts(issue, state, onPerform)
+    val facts = attributes + fieldFacts(issue.fields, onPerform) + relationFacts(issue, state, onPerform)
     if (!issue.hasRelated && !facts.isNotBlank()) return
-    val adding = rememberFactAdding()
+    val editing = rememberFactEditing()
     FactPanel(modifier) {
         issue.duplicateOf?.let { original ->
             RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
@@ -60,9 +60,9 @@ internal fun IssueFacts(
                 IssueStatusIcon(original.status)
             }
         }
-        PickFactLines(facts, adding)
+        EditableFactLines(facts, editing)
         RelationLines(issue, onOpen)
-        AddFactLine(facts, adding)
+        AddFactLine(facts, editing)
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -28,6 +29,8 @@ fun TextBox(
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    /** キーボードの完了を押したとき。null なら、キーボードを閉じる */
+    onDone: (() -> Unit)? = null,
 ) {
     val colors = OctavoTheme.colors
     BasicTextField(
@@ -36,6 +39,7 @@ fun TextBox(
         cursorBrush = SolidColor(colors.mark),
         lineLimits = lineLimits,
         keyboardOptions = keyboardOptions,
+        onKeyboardAction = onDone?.let { done -> KeyboardActionHandler { done() } },
         modifier = modifier.fillMaxWidth().semantics { contentDescription = label },
         decorator = { field ->
             Box(Modifier.box(), contentAlignment = Alignment.CenterStart) {

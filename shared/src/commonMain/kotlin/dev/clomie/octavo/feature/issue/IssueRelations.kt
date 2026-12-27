@@ -6,7 +6,8 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.ItemRef
-import dev.clomie.octavo.core.pick.PickFact
+import dev.clomie.octavo.core.pick.EditableFact
+import dev.clomie.octavo.core.pick.pickFact
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.FIND_ITEM_HINT
 import dev.clomie.octavo.core.relation.IssueChoice
@@ -64,14 +65,14 @@ internal fun relationFacts(
     issue: Issue,
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
-): List<PickFact<*>> {
+): List<EditableFact> {
     fun issuesFact(
         glyph: Glyph,
         name: String,
         linked: List<RelatedIssue>,
         isSingle: Boolean = false,
         onSet: (RelatedIssue, Boolean) -> IssueAction,
-    ): PickFact<RelatedIssue> {
+    ): EditableFact {
         val pick =
             relationPick(
                 linked,
@@ -80,7 +81,7 @@ internal fun relationFacts(
                 onSet = { item, isOn -> onPerform(onSet(item, isOn)) },
                 isSingle,
             )
-        return PickFact(
+        return pickFact(
             glyph,
             name,
             hasLine = false,
@@ -110,7 +111,7 @@ private fun pullsFact(
     issue: Issue,
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
-) = PickFact(
+) = pickFact(
     Glyph.Merge,
     "Pull requests",
     hasLine = false,

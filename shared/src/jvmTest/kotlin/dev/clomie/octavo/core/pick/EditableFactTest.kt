@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
-class PickFactTest {
+class EditableFactTest {
     private data class Name(
         override val key: String,
     ) : Choice {
@@ -129,6 +129,52 @@ class PickFactTest {
             onNodeWithText("Add").assertDoesNotExist()
         }
 
+    /** すべて外しても、一覧を閉じるまでは続けて選べる。隣の行の一覧は開かない */
+    @Test
+    fun keepsChoosingAfterClearing() =
+        runComposeUiTest {
+            var labels by mutableStateOf(listOf(NameChoice("bug")))
+            setContent {
+                OctavoTheme {
+                    val editing = rememberFactEditing()
+                    val facts =
+                        listOf(
+                            nameFact("Labels", labels, listOf("bug", "docs")) { labels = labels.toggle(it) },
+                            nameFact("Projects", listOf(NameChoice("app")), listOf("app", "web")) {},
+                        )
+                    Column {
+                        EditableFactLines(facts, editing)
+                        AddFactLine(facts, editing)
+                    }
+                }
+            }
+
+            onNodeWithContentDescription("Choose labels").performClick()
+            waitForOne(hasText("bug"))
+            onNodeWithText("bug").performClick()
+            assertEquals(emptyList(), labels)
+            waitForIdle()
+            onNodeWithText("web").assertDoesNotExist()
+            onNodeWithText("docs").performClick()
+
+            assertEquals(listOf(NameChoice("docs")), labels)
+        }
+
+    private fun nameFact(
+        name: String,
+        picked: List<NameChoice>,
+        choices: List<String>,
+        onPick: (NameChoice) -> Unit,
+    ) = pickFact(
+        Glyph.Tag,
+        name,
+        hasLine = picked.isNotEmpty(),
+        Pick(picked, Choices(choices.map(::NameChoice), isSearching = false), onFind = {}, onPick = onPick),
+        item = { Text(it.name) },
+    )
+
+    private fun List<NameChoice>.toggle(choice: NameChoice) = if (choice in this) this - choice else this + choice
+
     /** 1 つだけを選ぶ属性は、選ぶと一覧を閉じる */
     @Test
     fun closesAfterPickingSingle() =
@@ -170,7 +216,7 @@ class PickFactTest {
     private fun ComposeUiTest.showFacts() =
         setContent {
             OctavoTheme {
-                val adding = rememberFactAdding()
+                val editing = rememberFactEditing()
                 val pick =
                     Pick(
                         picked = picked.map(::Name),
@@ -188,7 +234,7 @@ class PickFactTest {
                     )
                 val facts =
                     listOf(
-                        PickFact(
+                        pickFact(
                             Glyph.Tag,
                             "Labels",
                             hasLine = picked.isNotEmpty(),
@@ -197,8 +243,8 @@ class PickFactTest {
                         ) {},
                     )
                 Column {
-                    PickFactLines(facts, adding)
-                    AddFactLine(facts, adding)
+                    EditableFactLines(facts, editing)
+                    AddFactLine(facts, editing)
                 }
             }
         }

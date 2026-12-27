@@ -42,6 +42,11 @@ import kotlin.time.Instant
 import dev.clomie.octavo.core.issue.IssueStatus.Stage as Step
 
 class IssueScreens {
+    private val priorities =
+        listOf("High" to "RED", "Medium" to "YELLOW", "Low" to "GRAY").map { (name, color) ->
+            FieldOption(name, name, LabelColor.named(color))
+        }
+
     @Test
     fun open() = render("issue-open", issue)
 
@@ -169,6 +174,19 @@ class IssueScreens {
         }
 
     @Test
+    fun fields() = render("issue-fields", withFields)
+
+    @Test
+    fun writingNumber() = render("issue-field-number", withFields) { tap("Choose estimate") }
+
+    @Test
+    fun choosingDate() = render("issue-field-date", withFields) { tap("Choose start date") }
+
+    @Test
+    fun choosingDateLight() =
+        render("issue-field-date-light", withFields, darkTheme = false) { tap("Choose start date") }
+
+    @Test
     fun addingType() =
         render("issue-adding-type", empty) {
             tap("Add")
@@ -274,6 +292,31 @@ class IssueScreens {
             Label("2", "ui", LabelColor.parse("d4c5f9")),
             Label("3", "bug", LabelColor.parse("d73a4a"), "動きが仕様と違う"),
             Label("4", "とても長い名前のラベルを付けたとき", LabelColor.parse("0e8a16"), "説明も長いため、途中から省いて 1 行に収める"),
+        )
+
+    /** organization が決めた項目。文の項目だけ、まだ値が無い */
+    private val withFields get() =
+        issue.copy(
+            fields =
+                IssueFields(
+                    listOf(
+                        IssueField(
+                            "priority",
+                            "Priority",
+                            IssueField.Kind.Select(priorities, isMultiple = false),
+                            FieldValue.Selected(priorities.take(1)),
+                        ),
+                        IssueField("estimate", "Estimate", IssueField.Kind.Number, FieldValue.Number(3.0)),
+                        IssueField(
+                            "start",
+                            "Start date",
+                            IssueField.Kind.Date,
+                            FieldValue.Date(LocalDate(2026, 1, 20)),
+                        ),
+                        IssueField("team", "Team", IssueField.Kind.Text),
+                    ),
+                    canSet = true,
+                ),
         )
 
     private val targets =

@@ -20,15 +20,16 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.pick.EditableFact
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickFact
+import dev.clomie.octavo.core.pick.pickFact
 
 /** 題名の下に並べるラベル。[pick] が null なら変えられない */
 fun labelsFact(
     labels: List<Label>,
     pick: Pick<Label>?,
-): PickFact<Label> =
-    PickFact(
+): EditableFact =
+    pickFact(
         Glyph.Tag,
         "Labels",
         hasLine = labels.isNotEmpty(),

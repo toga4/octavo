@@ -29,23 +29,10 @@ class IssueTypeNode(
     private val color: String,
     private val description: String? = null,
 ) {
-    fun toIssueType() = IssueType(id, name, Colors[color]?.let(LabelColor::parse), description?.ifBlank { null })
+    fun toIssueType() = IssueType(id, name, LabelColor.named(color), description?.ifBlank { null })
 
     companion object {
         const val FIELDS = "id name color description"
-
-        /** GitHub は色を名前で返す。Web が明るい画面で使う色と合わせる */
-        private val Colors =
-            mapOf(
-                "GRAY" to "59636e",
-                "BLUE" to "0969da",
-                "GREEN" to "1a7f37",
-                "YELLOW" to "9a6700",
-                "ORANGE" to "bc4c00",
-                "RED" to "d1242f",
-                "PINK" to "bf3989",
-                "PURPLE" to "8250df",
-            )
     }
 }
 
