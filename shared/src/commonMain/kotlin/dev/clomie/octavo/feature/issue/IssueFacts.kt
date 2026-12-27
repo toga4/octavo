@@ -90,13 +90,13 @@ internal fun SubIssues(
                 keyOf = { it.id },
                 canMove = issue.canSetRelations && issue.subIssues.size > 1,
                 onMove = onMove,
-            ) { child ->
+            ) { child, moves ->
                 RelatedLine(
                     title = child.title,
                     ref = child.ref,
                     current = issue.ref,
                     onClick = { onOpen(child.ref) },
-                    modifier = Modifier.padding(start = 27.dp),
+                    modifier = moves.padding(start = 27.dp),
                     minHeight = 32.dp,
                     gap = 8.dp,
                     titleColor = if (child.status.isClosed) colors.faint else colors.text,

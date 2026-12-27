@@ -29,6 +29,7 @@ import kotlin.math.roundToInt
  * 長押ししてから上下に引くと、並べ替えられる一覧。離すと、動かした先を [onMove] に渡す。
  *
  * 引いた長さから動かす先を決めるため、[row] は、どれも同じ高さで描く。
+ * [row] は、渡した Modifier を、行を押す操作と同じ要素に付ける。別の要素に付けると、読み上げのメニューに、動かす操作が出ない。
  */
 @Composable
 fun <T : Any> ReorderColumn(
@@ -37,15 +38,18 @@ fun <T : Any> ReorderColumn(
     canMove: Boolean,
     onMove: (item: T, to: Int) -> Unit,
     modifier: Modifier = Modifier,
-    row: @Composable (T) -> Unit,
+    row: @Composable (T, Modifier) -> Unit,
 ) {
     // 離してから、[items] が新しい並びになるまでの間も、動かした後の並びを見せる
     var moved by remember(items) { mutableStateOf<List<T>?>(null) }
     val shown = moved ?: items
     val drag = remember { RowDrag() }
     val haptic = LocalHapticFeedback.current
-    val drop by rememberUpdatedState { item: T, to: Int ->
-        if (to != shown.indexOf(item)) {
+    // 引く操作は、始めたときの値を持ち続ける。一覧が変わった後も、今の件数で動かす先を決める
+    val last by rememberUpdatedState(shown.lastIndex)
+    val drop by rememberUpdatedState { item: T, target: Int ->
+        val to = target.coerceAtMost(shown.lastIndex)
+        if (item in shown && to != shown.indexOf(item)) {
             moved = shown.move(item, to)
             onMove(item, to)
         }
@@ -61,7 +65,7 @@ fun <T : Any> ReorderColumn(
                             detectDragGesturesAfterLongPress(
                                 onDragStart = {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    drag.start(position, shown.lastIndex, size.height)
+                                    drag.start(position, last, size.height)
                                 },
                                 onDrag = { change, amount ->
                                     change.consume()
@@ -80,12 +84,15 @@ fun <T : Any> ReorderColumn(
                     }
                 Box(
                     // 行と一緒に動く座標で指を測ると、引いた長さが短くなる。そのため、動かすより外側で測る
-                    gesture
-                        .placeIn(drag, index)
-                        .semantics {
+                    gesture.placeIn(drag, index),
+                ) {
+                    row(
+                        item,
+                        Modifier.semantics {
                             if (canMove) customActions = moves(index, shown.lastIndex) { drop(item, it) }
                         },
-                ) { row(item) }
+                    )
+                }
             }
         }
     }

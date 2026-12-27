@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.TouchInjectionScope
-import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -58,6 +57,34 @@ class ReorderColumnTest {
             assertEquals(listOf("b" to 0), moves)
         }
 
+    /** 初めに描いた後で行が減っても、今ある行の終わりまでに収まる */
+    @Test
+    fun staysInsideShortenedList() =
+        runComposeUiTest {
+            show()
+            touch("a")
+            items = listOf("a", "b")
+            waitForIdle()
+
+            drag("a", rows = 5f)
+
+            assertEquals(listOf("a" to 1), moves)
+        }
+
+    /** 初めに描いた後で足した行より、下へも動かせる */
+    @Test
+    fun reachesAddedRow() =
+        runComposeUiTest {
+            show()
+            touch("a")
+            items = items + "e"
+            waitForIdle()
+
+            drag("a", rows = 5f)
+
+            assertEquals(listOf("a" to 4), moves)
+        }
+
     /** 長押ししなければ、行を開く操作と、画面を送る操作のままである */
     @Test
     fun opensWhenTapped() =
@@ -95,7 +122,8 @@ class ReorderColumnTest {
         }
 
     private fun ComposeUiTest.actionsOf(item: String) =
-        onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) and hasAnyDescendant(hasText(item)))
+        // 読み上げは、押せる行で止まる。その行に操作が付いていなければ、メニューに出ない
+        onNode(hasText(item) and hasClickAction() and SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
             .fetchSemanticsNode()
             .config[SemanticsActions.CustomActions]
 
@@ -110,11 +138,17 @@ class ReorderColumnTest {
                         moves += item to to
                         items = items.move(item, to)
                     },
-                ) { item ->
-                    Box(Modifier.fillMaxWidth().height(40.dp).clickable { opened += item }) { Text(item) }
+                ) { item, moves ->
+                    Box(moves.fillMaxWidth().height(40.dp).clickable { opened += item }) { Text(item) }
                 }
             }
         }
+
+    /** 引く操作は、行に初めて触れたときの値で始まる。一覧が変わる前に触れておき、古い値を使っていないことを確かめる */
+    private fun ComposeUiTest.touch(item: String) {
+        onNodeWithText(item).performClick()
+        waitForIdle()
+    }
 
     private fun ComposeUiTest.drag(
         item: String,
