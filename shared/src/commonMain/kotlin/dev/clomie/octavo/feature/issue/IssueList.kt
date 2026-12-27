@@ -167,6 +167,7 @@ private fun Comment(
                 onPerform(IssueAction.SetReaction(post.reactions.subjectId, kind, isOn))
             },
             onEdit,
+            onDelete = { onPerform(IssueAction.DeleteComment(it)) },
             actions,
             now,
             Modifier.padding(start = ScreenEdge, top = 7.dp, end = ScreenEdge, bottom = 4.dp),

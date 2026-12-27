@@ -27,7 +27,7 @@ internal fun commentNode(
     isMinimized: Boolean = false,
 ): String =
     """{"__typename": "IssueComment", "id": "$id", "createdAt": "2026-01-02T00:00:00Z",
-        "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate,
+        "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "isMinimized": $isMinimized, "viewerCanUpdate": $canUpdate, "viewerCanDelete": $canUpdate,
         "viewerDidAuthor": true, "viewerCanReact": true}"""
 
 /** [type] の出来事。[fields] は、種類ごとの項目 */

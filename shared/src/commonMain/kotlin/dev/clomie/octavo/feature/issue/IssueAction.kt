@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.AttributeAction
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlAction
 import dev.clomie.octavo.core.post.Post
@@ -45,7 +46,7 @@ sealed interface IssueAction {
     /** コメントと出来事の一覧の、最後が画面に入った */
     data object ReadMore : Read
 
-    /** 本文かコメントを、書き直さずに変える */
+    /** 本文かコメントを、書き直さずに変えるか、コメントを消す */
     sealed interface ChangePost : IssueAction
 
     /** 本文かコメントの [post] の [index] 番目のチェックボックスを切り替える */
@@ -59,6 +60,10 @@ sealed interface IssueAction {
         val subjectId: String,
         val kind: ReactionKind,
         val isOn: Boolean,
+    ) : ChangePost
+
+    data class DeleteComment(
+        val comment: DeletableComment,
     ) : ChangePost
 
     /** コメントを付ける */

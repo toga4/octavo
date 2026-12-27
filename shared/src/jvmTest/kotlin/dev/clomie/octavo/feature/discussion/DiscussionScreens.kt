@@ -4,6 +4,7 @@ import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.label.Label
@@ -153,7 +154,6 @@ class DiscussionScreens {
                             "own",
                             post("own", "hana-k", 1.days, "<p>差分の画面です。</p>", isMine = true),
                             canSetAnswer = true,
-                            canDelete = true,
                             upvotes = Upvotes(1, isMine = false, canVote = true),
                         ),
                         DiscussionComment(
@@ -221,6 +221,7 @@ class DiscussionScreens {
             canReact = true,
         ),
         editableBody = EditableBody(EditableBody.Kind.DiscussionComment, id).takeIf { isMine },
+        deletable = DeletableComment(DeletableComment.Kind.Discussion, id).takeIf { isMine },
         isMine = isMine,
     )
 }

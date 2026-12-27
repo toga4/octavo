@@ -74,6 +74,7 @@ class TalkViewModel(
             is TalkAction.ToggleTask -> posts.toggleTask(action.post, action.index)
             is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
             is TalkAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
+            is TalkAction.Delete -> posts.delete(action.comment)
             is TalkAction.Send -> send(action.to, action.text)
             is TalkAction.FindPeople -> finder.find(action.word)
             is TalkAction.Edit -> sources.perform(action.action)
@@ -156,4 +157,6 @@ data class TalkUiState(
     val unresolved: List<Talk>? get() = talks?.filter { it.isUnresolved }
 }
 
-private fun List<Talk>.changePosts(change: (Post) -> Post): List<Talk> = map { it.copy(posts = it.posts.map(change)) }
+/** 文が残らなかった会話は除く */
+private fun List<Talk>.changePosts(change: (Post) -> Post?): List<Talk> =
+    map { it.copy(posts = it.posts.mapNotNull(change)) }.filter { it.posts.isNotEmpty() }

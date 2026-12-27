@@ -147,6 +147,19 @@ class PullScreens {
         )
     }
 
+    /** もう一度押して確かめてから消す */
+    @Test
+    fun deletingComment() =
+        render(
+            "pull-talks-delete",
+            draft,
+            tab = PullTab.Activity,
+            interact = {
+                tap("Comment actions")
+                tap("Delete comment")
+            },
+        )
+
     @Test
     fun reactionMenu() =
         render(

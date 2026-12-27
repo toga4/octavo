@@ -1,9 +1,11 @@
 package dev.clomie.octavo.core.post
 
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.SourceText
+import dev.clomie.octavo.core.github.delete
 import dev.clomie.octavo.core.github.readSource
 import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.github.writeSource
@@ -30,7 +32,7 @@ sealed interface SourceAction {
     ) : SourceAction
 }
 
-/** GitHub にある文を読み書きし、リアクションを付ける */
+/** GitHub にある文を読み書きし、消し、リアクションを付ける */
 class SourceApi(
     private val gitHub: GitHubClient,
 ) {
@@ -47,6 +49,8 @@ class SourceApi(
         shown: List<MarkdownTask>,
         index: Int,
     ) = gitHub.toggleTask(body, shown, index)
+
+    suspend fun delete(comment: DeletableComment) = gitHub.delete(comment)
 
     suspend fun setReaction(
         subjectId: String,

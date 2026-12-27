@@ -60,13 +60,12 @@ internal class IssueTimelineReader(
 
     fun arrange(order: ActivityOrder): Boolean = reader.arrange(order)
 
-    /** [id] のコメントを、GitHub の応答を待たずに変える */
+    /** [id] のコメントを、GitHub の応答を待たずに変える。[change] が null を返したら除く */
     fun changeComment(
         id: String,
-        change: (Post) -> Post,
+        change: (Post) -> Post?,
         send: suspend () -> Unit,
-    ) = reader
-        .change({ if (it is TimelineEntry.Said && it.id == id) TimelineEntry.Said(change(it.post)) else it }, send)
+    ) = reader.change({ if (it is TimelineEntry.Said && it.id == id) change(it.post)?.toEntry() else it }, send)
 
     private suspend fun load(
         order: ActivityOrder,
@@ -94,3 +93,5 @@ internal val TimelineEntry<Post>.id: String
             is TimelineEntry.Happened -> activity.id
             is TimelineEntry.Said -> post.id
         }
+
+private fun Post.toEntry(): TimelineEntry<Post> = TimelineEntry.Said(this)

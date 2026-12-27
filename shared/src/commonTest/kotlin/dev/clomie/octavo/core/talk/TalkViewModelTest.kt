@@ -250,6 +250,31 @@ class TalkViewModelTest : ViewModelTest() {
             assertEquals(emptyList(), failed.unresolved)
         }
 
+    /** 消すとすぐに見えなくなり、文が残らない会話も無くなる。消せなければ、元の所に戻す */
+    @Test
+    fun deletesAtOnceAndRevertsWhenOffline() =
+        runTest {
+            replies += "返事"
+            val viewModel = viewModel()
+            viewModel.load()
+
+            viewModel.delete("a")
+            assertEquals(mapOf("thread" to 2), viewModel.shownPosts())
+            viewModel.delete("post-0")
+            assertEquals(mapOf("thread" to 1), viewModel.shownPosts())
+            val _ = viewModel.state.first { it.progress == Progress() }
+            assertContains(sent[0], "deleteIssueComment")
+            assertContains(sent[0], """"input":{"id":"a"}""")
+            assertContains(sent[1], "deletePullRequestReviewComment")
+            assertContains(sent[1], """"input":{"id":"post-0"}""")
+
+            isOffline = true
+            viewModel.delete("post-1")
+            assertEquals(emptyMap(), viewModel.shownPosts())
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+            assertEquals(mapOf("thread" to 1), viewModel.shownPosts())
+        }
+
     @Test
     fun findsPeopleToMention() =
         runTest {
@@ -260,6 +285,19 @@ class TalkViewModelTest : ViewModelTest() {
             val found = viewModel.state.first { it.people.size == 2 }
             assertEquals(listOf("hana-k", "ritsu"), found.people.map { it.login })
         }
+
+    private fun TalkViewModel.delete(id: String) {
+        val post =
+            state.value.talks!!
+                .flatMap { it.posts }
+                .single { it.id == id }
+        perform(TalkAction.Delete(post.deletable!!))
+    }
+
+    /** 会話ごとの、文の数 */
+    private fun TalkViewModel.shownPosts() =
+        state.value.talks!!
+            .associate { it.id to it.posts.size }
 
     @IgnorableReturnValue
     private suspend fun TalkViewModel.load(): TalkUiState {
@@ -351,7 +389,7 @@ class TalkViewModelTest : ViewModelTest() {
 
     private fun comment() =
         """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
-            "isMinimized": false, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
+            "isMinimized": false, "viewerCanUpdate": true, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
     private fun thread(
         id: String,
@@ -360,7 +398,7 @@ class TalkViewModelTest : ViewModelTest() {
         val posts =
             replies.mapIndexed { index, text ->
                 """{"id": "post-$index", "createdAt": "2026-01-01T00:0$index:00Z", "bodyHTML": "$text",
-                    "isMinimized": false, "viewerCanUpdate": false, "viewerDidAuthor": true, "viewerCanReact": true}"""
+                    "isMinimized": false, "viewerCanUpdate": false, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
             }
         return """{"id": "$id", "isResolved": false, "path": "a.kt", "diffSide": "RIGHT", "line": $line,
             "viewerCanReply": true, "viewerCanResolve": true, "viewerCanUnresolve": false,

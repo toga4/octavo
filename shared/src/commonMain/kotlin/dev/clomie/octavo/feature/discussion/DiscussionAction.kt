@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.discussion
 
 import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.discussion.DiscussionCategory
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
@@ -71,7 +72,7 @@ sealed interface DiscussionAction {
     ) : Manage
 
     data class DeleteComment(
-        val commentId: String,
+        val comment: DeletableComment,
     ) : Manage
 
     /** Discussion を消す。終わると [DiscussionUiState.isGone] が true になる */

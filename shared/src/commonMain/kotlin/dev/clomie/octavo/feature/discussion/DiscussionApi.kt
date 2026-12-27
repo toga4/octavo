@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.discussion.CategoryNode
 import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
@@ -280,7 +281,6 @@ private class CommentNode(
             if (isGone) null else toPost(),
             isAnswer,
             canSetAnswer = if (isAnswer) viewerCanUnmarkAsAnswer else viewerCanMarkAsAnswer,
-            canDelete = viewerCanDelete,
             Upvotes(upvoteCount, viewerHasUpvoted, viewerCanUpvote),
             replies,
         )
@@ -293,6 +293,7 @@ private class CommentNode(
             body = readMarkdown(bodyHTML),
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(EditableBody.Kind.DiscussionComment, id) else null,
+            deletable = if (viewerCanDelete) DeletableComment(DeletableComment.Kind.Discussion, id) else null,
             isMine = viewerDidAuthor,
         )
 

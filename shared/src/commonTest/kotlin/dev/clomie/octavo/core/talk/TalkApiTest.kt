@@ -235,7 +235,7 @@ class TalkApiTest {
         state: String = "SUBMITTED",
     ) =
         """{"id": "comment-$minute", "state": "$state", "author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true,
+        "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
     private fun comment(
@@ -249,7 +249,7 @@ class TalkApiTest {
         """{"id": "$id", ${state?.let { """"state": "$it",""" }.orEmpty()} "reactionGroups": $reactionGroups, "author": ${author(
             "hana-k",
         )}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
-        "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
+        "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
 
     private fun author(login: String?) = login?.let { """{"__typename": "User", "login": "$it"}""" }
 }

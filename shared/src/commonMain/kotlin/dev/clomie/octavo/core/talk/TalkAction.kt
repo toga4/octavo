@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.talk
 
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
@@ -24,6 +25,10 @@ sealed interface TalkAction {
         val subjectId: String,
         val kind: ReactionKind,
         val isOn: Boolean,
+    ) : TalkAction
+
+    data class Delete(
+        val comment: DeletableComment,
     ) : TalkAction
 
     data class Send(

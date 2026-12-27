@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.attribute.IssueType
 import dev.clomie.octavo.core.attribute.Milestone
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -440,6 +441,7 @@ class IssueScreens {
         readMarkdown(body),
         Reactions(id, reactions.toList(), canReact = true),
         EditableBody(EditableBody.Kind.Comment, id),
+        DeletableComment(DeletableComment.Kind.Whole, id).takeIf { author == me },
         isMine = author == me,
     )
 

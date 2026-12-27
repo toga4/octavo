@@ -193,6 +193,31 @@ class IssueViewModelTest : ViewModelTest() {
             assertContains(sent.single(), """"subjectId":"issue","content":"HEART"""")
         }
 
+    /** コメントはすぐに見えなくなり、数も減る。消せなければ、元の所に戻す */
+    @Test
+    fun deletesCommentAtOnceAndRevertsWhenOffline() =
+        runTest {
+            comments += "- [ ] c"
+            val viewModel = viewModel()
+            viewModel.load()
+            val (newer, older) = viewModel.shownComments()
+            val target = newer.deletable!!
+
+            isOffline = true
+            viewModel.perform(IssueAction.DeleteComment(target))
+            assertEquals(listOf(older), viewModel.shownComments())
+            val _ = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+            assertEquals(listOf(newer, older), viewModel.shownComments())
+
+            isOffline = false
+            viewModel.perform(IssueAction.DeleteComment(target))
+            val done = viewModel.state.first { it.progress == Progress() }
+            assertContains(sent.single(), "deleteIssueComment")
+            assertContains(sent.single(), """"input":{"id":"${newer.id}"}""")
+            assertEquals(listOf(older), viewModel.shownComments())
+            assertEquals(1, done.timeline.commentCount)
+        }
+
     @Test
     fun sendsAndShowsComment() =
         runTest {

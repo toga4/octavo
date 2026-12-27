@@ -66,7 +66,5 @@ class DiscussionChangeApi(
         put("categoryId", category.id)
     }
 
-    suspend fun deleteComment(commentId: String) = gitHub.mutate("deleteDiscussionComment") { put("id", commentId) }
-
     suspend fun delete(discussionId: String) = gitHub.mutate("deleteDiscussion") { put("id", discussionId) }
 }
