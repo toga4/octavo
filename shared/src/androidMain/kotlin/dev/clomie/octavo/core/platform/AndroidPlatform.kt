@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.platform
 
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -21,6 +22,7 @@ import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.WebViewDiagramRenderer
+import dev.clomie.octavo.core.settings.AppTheme
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import okio.FileSystem
@@ -122,6 +124,18 @@ class AndroidPlatform(
         return state.isLinkHandlingAllowed &&
             state.hostToStateMap["github.com"] == DomainVerificationUserState.DOMAIN_STATE_SELECTED
     }
+
+    override fun useTheme(theme: AppTheme) =
+        context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (theme) {
+                // 説明には時刻や場所で切り替えるとあるが、アプリごとの配色では、端末の設定に従う
+                AppTheme.System -> UiModeManager.MODE_NIGHT_AUTO
+
+                AppTheme.Light -> UiModeManager.MODE_NIGHT_NO
+
+                AppTheme.Dark -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
 
     override fun openLinkSettings() {
         context.startActivity(

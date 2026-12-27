@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -40,6 +41,8 @@ class SettingsViewModel(
             inboxSwipes.state.collect { swipes -> mutableState.update { it.copy(inboxSwipes = swipes) } }
         }
     }
+
+    fun selectTheme(theme: AppTheme) = tasks.runAlongside { displaySettings.update { it.copy(theme = theme) } }
 
     /** 続けて押しても、押した回数ぶん進めるように、画面が持つ値ではなく保存してある値を変える */
     fun selectLineDisplay(lineDisplay: LineDisplay) =

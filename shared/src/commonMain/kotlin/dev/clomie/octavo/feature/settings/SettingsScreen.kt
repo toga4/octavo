@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
 
@@ -61,6 +62,7 @@ fun SettingsRoute(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     SettingsScreen(
         state = state,
+        onSelectTheme = viewModel::selectTheme,
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
         onSelectCodeTheme = viewModel::selectCodeTheme,
@@ -79,6 +81,7 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
+    onSelectTheme: (AppTheme) -> Unit,
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
     onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
@@ -99,6 +102,8 @@ fun SettingsScreen(
         state.progress.error?.let { ErrorRow(it, onRetry = null) }
         // 低い画面でも、最後の行まで見られるようにする
         Column(Modifier.verticalScroll(rememberScrollState())) {
+            ThemeRow(display.theme, onSelectTheme)
+            HorizontalDivider(color = OctavoTheme.colors.line)
             SettingRow(Glyph.Wrap, "Long lines") {
                 SegmentedChoice(
                     options = listOf(Segment(LineDisplay.Wrap, "Wrap"), Segment(LineDisplay.Scroll, "Scroll")),
@@ -146,6 +151,14 @@ fun SettingsScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
     }
+}
+
+@Composable
+private fun ThemeRow(
+    selected: AppTheme,
+    onSelect: (AppTheme) -> Unit,
+) = SettingRow(Glyph.Contrast, "Theme") {
+    SegmentedChoice(AppTheme.entries.map { Segment(it, it.name) }, selected, onSelect)
 }
 
 @Composable
