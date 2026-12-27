@@ -1,15 +1,11 @@
 package dev.clomie.octavo.core.design
 
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.PopupProperties
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -34,6 +30,7 @@ fun <T> ChoiceMenu(
     choices: List<MenuChoice<T>>,
     onClose: () -> Unit,
     onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
     /** 文を書いている途中で開く。焦点を取ると、キーボードが閉じる */
     isWriting: Boolean = false,
 ) {
@@ -41,32 +38,23 @@ fun <T> ChoiceMenu(
         // 焦点の無いメニューは「戻る」を受け取れず、代わりに後ろの入力欄が閉じる
         NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
     }
-    DropdownMenu(
-        expanded = isOpen,
-        onDismissRequest = onClose,
-        properties = PopupProperties(focusable = !isWriting),
-        shape = RoundedCornerShape(12.dp),
-        containerColor = OctavoTheme.colors.raised,
-    ) {
+    MenuPanel(isOpen, onClose, modifier, isFocusable = !isWriting) {
         choices.forEach { choice ->
             if (choice.startsGroup) HorizontalDivider(color = OctavoTheme.colors.line)
-            DropdownMenuItem(
-                // Material の高さでは、Issue の状態を並べたときに画面の半分を覆う
-                modifier = Modifier.height(40.dp),
-                text = { Text(choice.label, style = OctavoTheme.type.label.copy(fontSize = 13.sp)) },
-                leadingIcon = choice.icon,
-                trailingIcon = {
-                    if (choice.isCurrent) {
-                        GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
-                    } else if (choice.opensMore) {
-                        NextMark()
-                    }
-                },
-                onClick = {
+            MenuRow(
+                Modifier.clickable(role = Role.Button) {
                     onClose()
                     onSelect(choice.value)
                 },
-            )
+            ) {
+                choice.icon?.invoke()
+                Text(choice.label, style = OctavoTheme.type.label, maxLines = 1, modifier = Modifier.weight(1f))
+                if (choice.isCurrent) {
+                    GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
+                } else if (choice.opensMore) {
+                    NextMark()
+                }
+            }
         }
     }
 }

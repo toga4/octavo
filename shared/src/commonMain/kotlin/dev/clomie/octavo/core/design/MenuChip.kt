@@ -20,15 +20,15 @@ import androidx.compose.ui.unit.dp
 /**
  * 今の値を見せ、押すとほかの値を選ぶメニューを開くボタン。[description] は、何を選ぶかを伝える。
  *
- * 値を選んでいないときは、[isChosen] を false にし、[label] に何を選ぶかを書く。
+ * [isChosen] は、既定の値から変えたかである。変えたときだけ塗る。
  */
 @Composable
 fun MenuChip(
     label: String,
     description: String,
     onClick: () -> Unit,
+    isChosen: Boolean,
     modifier: Modifier = Modifier,
-    isChosen: Boolean = true,
     /** 何を選ぶかを表すアイコン */
     glyph: Glyph? = null,
 ) {

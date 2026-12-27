@@ -28,9 +28,9 @@ fun ToggleChip(
     count: Int?,
     isOn: Boolean,
     onToggle: () -> Unit,
-    glyph: Glyph,
-    glyphTint: Color,
     modifier: Modifier = Modifier,
+    glyph: Glyph? = null,
+    glyphTint: Color = OctavoTheme.colors.subtle,
     isGlyphFilled: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
@@ -47,7 +47,9 @@ fun ToggleChip(
                 .heightIn(min = 30.dp)
                 .padding(horizontal = 11.dp),
     ) {
-        GlyphIcon(glyph, null, size = 13.dp, tint = glyphTint, strokeWidth = 2.4f, isFilled = isGlyphFilled)
+        glyph?.let {
+            GlyphIcon(it, null, size = 13.dp, tint = glyphTint, strokeWidth = 2.4f, isFilled = isGlyphFilled)
+        }
         Text(
             buildAnnotatedString {
                 append(label)

@@ -99,7 +99,10 @@ class HistoryViewModel(
         return CursorPages { after ->
             val page = api.page(found, after)
             found = page.place
-            mutableState.update { if (it.place == place) it.copy(place = page.place, isTag = page.isTag) else it }
+            mutableState.update {
+                val known = it.copy(defaultBranch = page.defaultBranch)
+                if (it.place == place) known.copy(place = page.place, isTag = page.isTag) else known
+            }
             page.items
         }
     }
@@ -129,6 +132,8 @@ data class HistoryUiState(
     /** 履歴を見ている場所。既定のブランチの名前をまだ読んでいなければ、版が null になる */
     val place: CodePlace,
     val isTag: Boolean = false,
+    /** リポジトリの既定のブランチ。まだ読んでいなければ null */
+    val defaultBranch: String? = null,
     /** まだ読んでいなければ null */
     val list: PagedList<HistoryItem>? = null,
     /** [HistoryItem.id] ごとの CI の結果。画面に見えた行の分だけを読む */
@@ -136,6 +141,9 @@ data class HistoryUiState(
     val refs: Choices<RefChoice> = Choices(),
     val progress: Progress = Progress(),
 ) {
+    /** 既定のブランチを見ている。既定のブランチをまだ読んでいなければ、そうみなす */
+    val isDefault: Boolean get() = !isTag && (defaultBranch == null || place.revision == defaultBranch)
+
     val isLoading: Boolean get() = progress.isLoading || (list == null && progress.error == null)
 }
 

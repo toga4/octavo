@@ -2,8 +2,6 @@ package dev.clomie.octavo.feature.code
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.code.Document
-import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.github.CodePlace
@@ -87,6 +85,7 @@ class CodeViewModel(
             it.copy(
                 revision = place.revision,
                 isTag = found.isTag,
+                defaultBranch = found.defaultBranch,
                 commit = found.commit,
                 isEmpty = false,
                 folders = if (root == null) folders else folders + ("" to root),
@@ -200,6 +199,8 @@ data class CodeUiState(
     /** 見ているブランチ・タグ・コミットの名前。既定のブランチの名前をまだ読んでいなければ null */
     val revision: String? = null,
     val isTag: Boolean = false,
+    /** リポジトリの既定のブランチ。まだ読んでいなければ null */
+    val defaultBranch: String? = null,
     /** [revision] が指すコミット。まだ読んでいなければ null */
     val commit: String? = null,
     /** コミットが 1 つも無い */
@@ -216,4 +217,7 @@ data class CodeUiState(
     /** フォルダーを開けなかった理由 */
     val folderError: String? = null,
     val progress: Progress = Progress(),
-)
+) {
+    /** 既定のブランチを見ている。既定のブランチをまだ読んでいなければ、そうみなす */
+    val isDefault: Boolean get() = !isTag && (defaultBranch == null || revision == defaultBranch)
+}

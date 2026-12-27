@@ -61,7 +61,7 @@ fun CommentsFilter(
     count: Int?,
     isOn: Boolean,
     onToggle: () -> Unit,
-) = ToggleChip("コメント", count, isOn, onToggle, Glyph.Talk, OctavoTheme.colors.subtle)
+) = ToggleChip("コメント", count, isOn, onToggle, glyph = Glyph.Talk)
 
 /** 今の並び順。押すと逆の順にする */
 @Composable

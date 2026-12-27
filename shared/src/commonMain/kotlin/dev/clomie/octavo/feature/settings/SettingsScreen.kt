@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NamedBar
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -90,7 +91,7 @@ fun SettingsScreen(
         Column(Modifier.verticalScroll(rememberScrollState())) {
             SettingRow(Glyph.Wrap, "長い行") {
                 SegmentedChoice(
-                    options = listOf(LineDisplay.Wrap to "折り返し", LineDisplay.Scroll to "横送り"),
+                    options = listOf(Segment(LineDisplay.Wrap, "折り返し"), Segment(LineDisplay.Scroll, "横送り")),
                     selected = display.lineDisplay,
                     onSelect = onSelectLineDisplay,
                 )

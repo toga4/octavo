@@ -145,6 +145,7 @@ private fun HistoryHeader(
                 place.revision?.let { name ->
                     RefPicker(
                         Revision(name, state.isTag),
+                        state.isDefault,
                         state.refs,
                         onFind = { onPerform(HistoryAction.FindRefs(it)) },
                         onSelect = { onPerform(HistoryAction.SelectRef(it)) },

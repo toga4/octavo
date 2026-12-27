@@ -1,7 +1,6 @@
 package dev.clomie.octavo.feature.code
 
 import dev.clomie.octavo.ViewModelTest
-import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.github.CodePlace
@@ -57,6 +56,7 @@ class CodeViewModelTest : ViewModelTest() {
 
             val state = viewModel.state.value
             assertEquals("main", state.revision)
+            assertTrue(state.isDefault)
             assertEquals("c1", state.commit)
             // フォルダーを先に並べる
             assertEquals(listOf("app", "docs", "lib", "README.md"), viewModel.labels)
@@ -129,6 +129,7 @@ class CodeViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             assertEquals("c2", viewModel.state.value.commit)
+            assertTrue(!viewModel.state.value.isDefault)
             assertTrue("  a.md" in viewModel.labels)
             assertTrue(places.drop(1).all { it.startsWith("c2:") }, "$places")
         }

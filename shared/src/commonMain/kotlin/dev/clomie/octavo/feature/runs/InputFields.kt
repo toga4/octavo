@@ -1,20 +1,14 @@
 package dev.clomie.octavo.feature.runs
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -37,8 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.BoxShape
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.ChoicePill
 import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
@@ -145,35 +138,12 @@ private fun Pills(
     values: List<String>,
     selected: String,
     onSelect: (String) -> Unit,
+) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(7.dp),
+    verticalArrangement = Arrangement.spacedBy(7.dp),
+    modifier = Modifier.selectableGroup(),
 ) {
-    val colors = OctavoTheme.colors
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-        modifier = Modifier.selectableGroup(),
-    ) {
-        values.forEach { value ->
-            val isOn = value == selected
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .then(
-                            if (isOn) {
-                                Modifier.background(colors.text)
-                            } else {
-                                Modifier
-                                    .border(1.dp, colors.line, CircleShape)
-                            },
-                        ).selectable(isOn, role = Role.RadioButton) { onSelect(value) }
-                        .heightIn(min = 34.dp)
-                        .padding(horizontal = 14.dp),
-            ) {
-                Text(value, style = OctavoTheme.type.label, color = if (isOn) colors.background else colors.text)
-            }
-        }
-    }
+    values.forEach { ChoicePill(it, isSelected = it == selected, onSelect = { onSelect(it) }) }
 }
 
 @Composable

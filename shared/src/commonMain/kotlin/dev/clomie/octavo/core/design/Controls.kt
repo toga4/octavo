@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -113,14 +114,23 @@ fun OutlinedPillButton(
     )
 }
 
-/** 並べた選択肢から 1 つを選ぶ */
+/** [SegmentedChoice] の選択肢 */
+class Segment<T>(
+    val value: T,
+    val label: String,
+    val glyph: Glyph? = null,
+    /** 選んでいるときの、アイコンの色 */
+    val tint: Color = Color.Unspecified,
+)
+
+/** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、同じ幅に分けて、横いっぱいに並べる */
 @Composable
 fun <T> SegmentedChoice(
-    options: List<Pair<T, String>>,
+    options: List<Segment<T>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
+    isWide: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
     Row(
@@ -130,21 +140,51 @@ fun <T> SegmentedChoice(
                 .padding(2.dp)
                 .selectableGroup(),
     ) {
-        options.forEach { (value, label) ->
-            val on = value == selected
-            Box(
-                contentAlignment = Alignment.Center,
+        options.forEach { option ->
+            val isOn = option.value == selected
+            val color = if (isOn) colors.text else colors.subtle
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier =
-                    Modifier
+                    (if (isWide) Modifier.weight(1f) else Modifier)
                         .clip(CircleShape)
-                        .background(if (on) colors.line else Color.Transparent)
-                        .selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onSelect(value) }
+                        .background(if (isOn) colors.line else Color.Transparent)
+                        .selectable(isOn, role = Role.RadioButton) { onSelect(option.value) }
                         .heightIn(min = 32.dp)
                         .padding(horizontal = 14.dp),
             ) {
-                Text(label, style = OctavoTheme.type.label, color = if (on) colors.text else colors.subtle)
+                option.glyph?.let {
+                    val tint = if (isOn) option.tint.takeOrElse { color } else color
+                    GlyphIcon(it, null, size = 14.dp, tint = tint, strokeWidth = 2.6f)
+                }
+                Text(option.label, style = OctavoTheme.type.label, color = color, maxLines = 1)
             }
         }
+    }
+}
+
+/** 数が変わる選択肢の 1 つ。離して並べ、`selectableGroup` でまとめて使う */
+@Composable
+fun ChoicePill(
+    label: String,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .background(if (isSelected) colors.text else Color.Transparent)
+                .border(1.dp, if (isSelected) Color.Transparent else colors.subtle, CircleShape)
+                .selectable(isSelected, role = Role.RadioButton, onClick = onSelect)
+                .heightIn(min = 32.dp)
+                .padding(horizontal = 13.dp),
+    ) {
+        Text(label, style = OctavoTheme.type.label, color = if (isSelected) colors.background else colors.text)
     }
 }
 

@@ -1,13 +1,9 @@
 package dev.clomie.octavo.feature.diff
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.diff.FileKind
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.notes.FailedCheck
-import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk

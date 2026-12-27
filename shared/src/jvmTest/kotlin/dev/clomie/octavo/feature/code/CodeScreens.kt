@@ -1,11 +1,7 @@
 package dev.clomie.octavo.feature.code
 
 import dev.clomie.octavo.Stage
-import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.RefChoice
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
-import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
@@ -96,6 +92,7 @@ class CodeScreens {
     private val state =
         CodeUiState(
             revision = "main",
+            defaultBranch = "main",
             commit = "c0ffee",
             folders =
                 mapOf(

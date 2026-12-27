@@ -22,6 +22,8 @@ import dev.clomie.octavo.core.pick.PickMenu
 @Composable
 fun RefPicker(
     revision: Revision,
+    /** [revision] が、リポジトリの既定のブランチである */
+    isDefault: Boolean,
     refs: Choices<RefChoice>,
     onFind: (String) -> Unit,
     onSelect: (RefChoice) -> Unit,
@@ -29,7 +31,13 @@ fun RefPicker(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier) {
-        MenuChip(revision.label, "ブランチかタグを選ぶ", onClick = { isOpen = true }, glyph = revision.glyph)
+        MenuChip(
+            revision.label,
+            "ブランチかタグを選ぶ",
+            onClick = { isOpen = true },
+            isChosen = !isDefault,
+            glyph = revision.glyph,
+        )
         PickMenu(
             isOpen,
             Pick(

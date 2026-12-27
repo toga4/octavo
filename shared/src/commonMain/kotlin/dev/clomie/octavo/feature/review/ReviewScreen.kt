@@ -7,14 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
@@ -28,11 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +37,8 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.Segment
+import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.editor.EditorField
 import dev.clomie.octavo.core.editor.FormatBar
@@ -81,7 +77,13 @@ fun ReviewScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Header(state, onClose)
         state.progress.error?.let { ErrorRow(it, onRetry = null) }
-        VerdictChoice(state.verdict, onSelect = { onPerform(ReviewAction.Choose(it)) })
+        SegmentedChoice(
+            Verdict.entries.map { Segment(it, it.label, it.glyph, it.color) },
+            state.verdict,
+            onSelect = { onPerform(ReviewAction.Choose(it)) },
+            Modifier.padding(horizontal = 12.dp),
+            isWide = true,
+        )
         MentionBox(
             draft,
             state.people,
@@ -152,37 +154,6 @@ private fun Header(
 }
 
 @Composable
-private fun VerdictChoice(
-    selected: Verdict,
-    onSelect: (Verdict) -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(horizontal = 12.dp).selectableGroup(),
-    ) {
-        Verdict.entries.forEach { verdict ->
-            val isSelected = verdict == selected
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .clip(VerdictShape)
-                        .background(if (isSelected) verdict.color else colors.surface)
-                        .selectable(isSelected, role = Role.RadioButton) { onSelect(verdict) }
-                        .heightIn(min = 42.dp),
-            ) {
-                val content = if (isSelected) colors.background else colors.subtle
-                GlyphIcon(verdict.glyph, null, size = 15.dp, tint = content, strokeWidth = 2.6f)
-                Text(verdict.label, style = OctavoTheme.type.label, color = content)
-            }
-        }
-    }
-}
-
-@Composable
 private fun SendButton(
     state: ReviewUiState,
     draft: TextFieldState,
@@ -222,5 +193,3 @@ private val Verdict.color: Color
             Verdict.Approve -> OctavoTheme.colors.added
             Verdict.RequestChanges -> OctavoTheme.colors.removed
         }
-
-private val VerdictShape = RoundedCornerShape(10.dp)

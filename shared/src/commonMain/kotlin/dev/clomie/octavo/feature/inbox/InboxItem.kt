@@ -4,7 +4,6 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.timeline.LatestEvent
 import kotlin.time.Instant
 
 /** 完了にしていない通知。新しいものから順に並ぶ */

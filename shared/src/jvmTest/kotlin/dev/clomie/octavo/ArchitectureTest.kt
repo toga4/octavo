@@ -118,6 +118,33 @@ class ArchitectureTest {
         assertTrue(!OwnMark.containsMatchIn("GlyphButton(\n    Glyph.Up,"))
     }
 
+    /** Material の行は、アイコンと文の間が広い。メニューごとに行を作ると、間と印の濃さがずれる。`MenuPanel` と `MenuRow` を使う */
+    @Test
+    fun opensMenusInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "MenuPanel.kt" }
+                .filter { "DropdownMenu" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
+    /** 画面ごとに作ると、選んでいる印が、白・緑・枠の色と分かれる。`SegmentedChoice` か `ChoicePill` を使う */
+    @Test
+    fun picksOneInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && "/core/design/" !in it.path }
+                // 配色は、差分の見本を描いたカードから選ぶ
+                .filter { it.name != "CodeThemeSheet.kt" && "Role.RadioButton" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =

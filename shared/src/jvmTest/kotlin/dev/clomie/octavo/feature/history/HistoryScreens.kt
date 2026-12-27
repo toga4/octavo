@@ -83,6 +83,7 @@ class HistoryScreens {
         val state =
             HistoryUiState(
                 CodePlace(octavo, "main", "shared/src/commonMain/kotlin/dev/clomie/octavo/core/diff/LineWrap.kt"),
+                defaultBranch = "main",
                 list =
                     PagedList(
                         listOf(
