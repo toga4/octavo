@@ -10,14 +10,14 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImageServer
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForCondition
+import dev.clomie.octavo.waitForNone
 import dev.clomie.octavo.waitForOne
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -26,6 +26,7 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
+import java.util.concurrent.atomic.AtomicInteger
 import javax.imageio.ImageIO
 import kotlin.test.Test
 
@@ -55,25 +56,33 @@ class InlineImageTest {
             waitForCondition { isDrawn() }
         }
 
-    /** 読めなければ説明の文を見せ、利用者が読み直すと、もう一度読む */
+    /**
+     * 読めなければ説明の文を見せ、利用者が読み直すと、もう一度読む。
+     *
+     * 画像を見せている間も、文は説明を含む。そのため、読めなかったことは、画像が消えたことで確かめる。
+     */
     @Test
     fun showsDescriptionWhenFailed() =
         runComposeUiTest {
-            var isOnline = false
+            val isRefused = CompletableDeferred<Unit>()
+            val requests = AtomicInteger()
             installImageServer {
-                if (isOnline) {
-                    respond(png(), headers = headersOf(HttpHeaders.ContentType, "image/png"))
-                } else {
+                if (requests.incrementAndGet() == 1) {
+                    isRefused.await()
                     respond("", HttpStatusCode.ServiceUnavailable)
+                } else {
+                    respond(png(), headers = headersOf(HttpHeaders.ContentType, "image/png"))
                 }
             }
             show()
-            waitForOne(hasText("絵文字 :octocat: を見る"))
+            waitForOne(Picture)
+            val _ = isRefused.complete(Unit)
+            waitForNone(Picture)
+            onNodeWithText("絵文字 :octocat: を見る").assertExists()
 
-            isOnline = true
             actions.retry()
 
-            waitForOne(hasContentDescription(":octocat:"))
+            waitForOne(Picture)
             waitForCondition { isDrawn() }
         }
 
@@ -88,11 +97,12 @@ class InlineImageTest {
         }
 
     private fun ComposeUiTest.isDrawn(): Boolean {
-        val pixels = onNodeWithContentDescription(":octocat:").captureToImage().toPixelMap()
+        val pixels = onNode(Picture).captureToImage().toPixelMap()
         return pixels.buffer.any { it == IMAGE_COLOR }
     }
 
     private companion object {
+        val Picture = hasContentDescription(":octocat:")
         const val IMAGE_COLOR = 0xFF00FF00.toInt()
         val Blocks =
             readMarkdown(

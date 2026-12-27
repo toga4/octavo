@@ -18,6 +18,13 @@ fun ComposeUiTest.waitForOne(matcher: SemanticsMatcher) =
         onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
     }
 
+/** [matcher] に合う部品が、すべて消えるまで待つ */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.waitForNone(matcher: SemanticsMatcher) =
+    waitForCondition("${matcher.description} に合う部品が無い") {
+        onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+    }
+
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.waitForCondition(
     description: String? = null,
