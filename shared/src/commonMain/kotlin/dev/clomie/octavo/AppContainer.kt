@@ -55,6 +55,7 @@ import dev.clomie.octavo.feature.overview.OverviewApi
 import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
+import dev.clomie.octavo.feature.pull.BranchApi
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.PullChoiceApis
 import dev.clomie.octavo.feature.pull.ReviewerApi
@@ -131,7 +132,7 @@ class AppContainer(
     val peopleApi = PeopleApi(gitHub)
     private val relationApis = RelationApis(gitHub)
     private val controlApi = ItemControlApi(gitHub)
-    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relationApis, controlApi)
+    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relationApis, controlApi, BranchApi(gitHub))
     val issueChoiceApis =
         IssueChoiceApis(attributeApis, relationApis, controlApi, IssueMoveApi(gitHub), peopleApi)
     private val referenceApi = ReferenceApi(gitHub)

@@ -22,6 +22,8 @@ data class DiffUiState(
     val isMine: Boolean? = null,
     /** 見せている差分の、先端のコミット */
     val headCommit: String = "",
+    /** PR の差分を比べた、マージする先のブランチ。読むまでは null */
+    val base: String? = null,
     val files: List<DiffFileState> = emptyList(),
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,
@@ -65,6 +67,9 @@ data class DiffUiState(
     /** 差分を読んだ後に push があり、PR の最新のコミットが [latestCommit] に変わった。どちらかを読んでいなければ false */
     fun isOlderThan(latestCommit: String): Boolean =
         headCommit.isNotEmpty() && latestCommit.isNotEmpty() && headCommit != latestCommit
+
+    /** 差分を読んだ後に、マージする先が [latestBase] に変わった。どちらかを読んでいなければ false */
+    fun isAgainstOtherThan(latestBase: String?): Boolean = base != null && latestBase != null && base != latestBase
 
     /** 選んだ行を、コメントの場所に直したもの */
     val selectionAnchor: NoteAnchor?

@@ -387,6 +387,7 @@ class MergingTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelationApis(gitHub),
                     ItemControlApi(gitHub),
+                    BranchApi(gitHub),
                 ),
             )
         viewModel.refresh(byUser = false)

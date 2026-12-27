@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
+import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -362,6 +363,36 @@ class PullScreens {
         MergeStatus(blockers.toList(), canBypass = false, MergeMethod.Merge)
 
     @Test
+    fun choosingBase() = render("pull-base", draft) { tap("main") }
+
+    @Test
+    fun changingBase() =
+        render("pull-base-confirm", draft) {
+            tap("main")
+            tap("release")
+        }
+
+    @Test
+    fun updatingBranch() =
+        render("pull-update", draft) {
+            tap("More")
+            tap("Update branch")
+        }
+
+    /** 消したブランチの名前には、線を引く */
+    @Test
+    fun deletedBranch() =
+        render(
+            "pull-branch-deleted",
+            draft.copy(
+                state = PullState.Merged,
+                canSetBase = false,
+                headBranch = HeadBranch(id = null, canRestore = true),
+                canRevert = true,
+            ),
+        ) { tap("More") }
+
+    @Test
     fun reverting() =
         render("pull-revert", draft.copy(state = PullState.Merged, canRevert = true)) {
             tap("More")
@@ -401,6 +432,8 @@ class PullScreens {
                     merging,
                     candidates,
                     AttributeChoices(labels = Choices(PullSamples.labels, isSearching = false)),
+                    baseChoices =
+                        Choices(listOf("main", "release").map { RefChoice(it, isTag = false) }, isSearching = false),
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             timeline = timeline,

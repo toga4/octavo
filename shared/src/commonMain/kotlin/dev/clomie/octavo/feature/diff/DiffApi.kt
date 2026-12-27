@@ -22,6 +22,8 @@ data class Diff(
     val id: String,
     val title: String,
     val headCommit: String,
+    /** PR をマージする先のブランチ。PR の差分でだけ使う */
+    val base: String? = null,
     /** 自分が作った PR。1 つのコミットの差分では null */
     val isMine: Boolean?,
     /** 1 つのコミットの差分で、見出しに見せること。PR の差分と、GitHub が返せなかったときは null */
@@ -83,6 +85,7 @@ class DiffApi(
                 id = pull.id,
                 title = pull.title,
                 headCommit = pull.headRefOid,
+                base = pull.baseRefName,
                 isMine = pull.viewerDidAuthor,
                 files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) },
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
@@ -195,7 +198,7 @@ class DiffApi(
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 pullRequest(number: ${'$'}number) {
-                  id title headRefOid baseRefOid changedFiles viewerDidAuthor
+                  id title headRefOid baseRefOid baseRefName changedFiles viewerDidAuthor
                   files(first: 100, after: ${'$'}after) {
                     ${Nodes.PAGE_INFO}
                     nodes { path changeType viewerViewedState }
@@ -247,6 +250,7 @@ private class PullNode(
     val headRefOid: String,
     val viewerDidAuthor: Boolean,
     val baseRefOid: String,
+    val baseRefName: String,
     val changedFiles: Int,
     val files: Nodes<EntryNode>,
 )

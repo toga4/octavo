@@ -56,6 +56,8 @@ internal object PullSamples {
             createdAt = TalkSamples.now - 3.hours,
             head = "line-display",
             base = "main",
+            canSetBase = true,
+            headBranch = HeadBranch(id = "head-ref", canUpdate = true),
             additions = 866,
             deletions = 88,
             changedFiles = 24,

@@ -91,7 +91,7 @@ fun PullRoute(
     val currentOnOpenItem by rememberUpdatedState(onOpenItem)
     LaunchedEffect(viewModel, state.revert) {
         state.revert?.let {
-            viewModel.perform(PullAction.RevertOpened)
+            viewModel.perform(RevertAction.Opened)
             currentOnOpenItem(it)
         }
     }
@@ -290,7 +290,7 @@ private fun PullPages(
             }
 
             PullTab.Diff -> {
-                diff(view.diffTab(header, writing, actions))
+                diff(view.diffTab(state.pull?.base, header, writing, actions))
             }
         }
     }

@@ -53,6 +53,8 @@ data class Pull(
     val createdAt: Instant,
     val head: String,
     val base: String,
+    val canSetBase: Boolean = false,
+    val headBranch: HeadBranch,
     val additions: Int,
     val deletions: Int,
     val changedFiles: Int,
@@ -132,6 +134,7 @@ class PullApi(
             attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
             controls = pull.controls.copy(canLock = repository.canMerge),
             canRevert = repository.canMerge && pull.state == PullState.Merged,
+            canSetBase = pull.canUpdate && pull.isOpen,
             closingIssues = closingIssues(node),
             canSetClosingIssues = repository.canMerge,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
@@ -225,6 +228,7 @@ class PullApi(
                   }
                   baseRef { ${BaseRefNode.FIELDS} }
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
+                  headRef { id } headRepository { id viewerPermission } viewerCanUpdateBranch viewerCanDeleteHeadRef
                   headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
                   ${ReactionGroupNode.FIELDS}
                   author { ${ActorNode.FIELDS} }
@@ -339,6 +343,10 @@ private class PullNode(
     val additions: Int,
     val deletions: Int,
     val changedFiles: Int,
+    private val headRef: HeadRefNode? = null,
+    private val headRepository: HeadRepositoryNode? = null,
+    private val viewerCanUpdateBranch: Boolean,
+    private val viewerCanDeleteHeadRef: Boolean,
     val headRefName: String,
     val headRefOid: String,
     val baseRefName: String,
@@ -365,6 +373,16 @@ private class PullNode(
     val commits: Count,
     val lastCommit: Last<CommitNode>,
 ) {
+    /** 開いている PR のブランチを消すと、GitHub が PR を閉じる。そのため、消すのは終わった PR だけにする */
+    private fun headBranch(isOpen: Boolean) =
+        HeadBranch(
+            id = headRef?.id,
+            repositoryId = headRepository?.id,
+            canUpdate = isOpen && viewerCanUpdateBranch,
+            canDelete = !isOpen && headRef != null && viewerCanDeleteHeadRef,
+            canRestore = !isOpen && headRef == null && headRepository?.canWrite == true,
+        )
+
     fun toPull(
         ref: PullRequestRef,
         checks: CheckSummary,
@@ -379,6 +397,7 @@ private class PullNode(
         createdAt = createdAt,
         head = headRefName,
         base = baseRefName,
+        headBranch = headBranch(isOpen = state == "OPEN"),
         additions = additions,
         deletions = deletions,
         changedFiles = changedFiles,

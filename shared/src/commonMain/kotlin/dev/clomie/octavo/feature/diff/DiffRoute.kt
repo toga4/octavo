@@ -30,6 +30,8 @@ fun DiffRoute(
     talkViewModel: TalkViewModel,
     /** 対象ごとに別の ViewModel を渡す。範囲を変えて戻したときに、読んでいた位置と付けた印を残すためである */
     viewModelOf: @Composable (DiffSubject) -> DiffViewModel,
+    /** 概要で見せている、マージする先のブランチ。まだ読んでいなければ null */
+    base: String?,
     frame: HeaderFrame,
     /** 開いたパネルを見せる [DiffPanels] と、同じものを渡す */
     panels: DiffPanelState,
@@ -60,16 +62,18 @@ fun DiffRoute(
     // 範囲を変えて戻したときに、見ていた位置を保つ
     rememberSaveableStateHolder().SaveableStateProvider("$shown") {
         if (shown == null) {
+            val onPerform = { action: DiffAction ->
+                if (action == DiffAction.Load) commitsViewModel.refresh(byUser = false)
+                viewModel.perform(action)
+            }
+            FollowBase(base, state, onReload = { onPerform(DiffAction.Load) })
             DiffScreen(
                 state,
                 talks,
                 writing,
                 picker,
                 frame,
-                onPerform = {
-                    if (it == DiffAction.Load) commitsViewModel.refresh(byUser = false)
-                    viewModel.perform(it)
-                },
+                onPerform,
                 talkViewModel::perform,
                 onReloadTalks = {
                     talkActions.retry()
@@ -101,10 +105,30 @@ fun DiffRoute(
             )
         }
     }
+    RangeSheet(picking, commits, onRetry = { commitsViewModel.refresh(byUser = true) })
+}
+
+/** 差分で見るコミットの範囲を選ぶ一覧 */
+@Composable
+private fun RangeSheet(
+    picking: RangeState,
+    commits: CommitsUiState,
+    onRetry: () -> Unit,
+) {
     if (picking.isChoosing) {
-        val onRetry = { commitsViewModel.refresh(byUser = true) }
-        CommitsSheet(commits, shown, onRetry, onPick = picking::pick, onClose = picking::close)
+        CommitsSheet(commits, picking.range, onRetry, onPick = picking::pick, onClose = picking::close)
     }
+}
+
+/** マージする先を変えると、差分とコミットがまるごと変わり、読んでいた位置に意味が無くなる。そのため、差分を読み直す */
+@Composable
+private fun FollowBase(
+    base: String?,
+    state: DiffUiState,
+    onReload: () -> Unit,
+) {
+    val currentOnReload by rememberUpdatedState(onReload)
+    LaunchedEffect(base, state.base) { if (state.isAgainstOtherThan(base)) currentOnReload() }
 }
 
 /** [place] の範囲を見せてから ([isReady])、その中の場所へ移る */

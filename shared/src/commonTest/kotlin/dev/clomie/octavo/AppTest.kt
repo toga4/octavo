@@ -747,7 +747,7 @@ abstract class AppTest {
         }"""
         const val ENTRIES = """
             {"data": {"repository": {"pullRequest": {
-              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+              "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
               "changedFiles": 1,
               "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
             }}}}

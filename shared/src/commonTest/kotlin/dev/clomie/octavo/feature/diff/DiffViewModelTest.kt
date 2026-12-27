@@ -667,7 +667,7 @@ class DiffViewModelTest : ViewModelTest() {
                 """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
             }
         return """{"data": {"repository": {"pullRequest": {
-            "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+            "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
             "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
         }}}}"""
     }

@@ -116,6 +116,7 @@ class MergeButtonTest {
                 createdAt = Instant.DISTANT_PAST,
                 head = "line-display",
                 base = "main",
+                headBranch = HeadBranch(id = "head-ref"),
                 additions = 1,
                 deletions = 1,
                 changedFiles = 1,
