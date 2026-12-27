@@ -105,6 +105,18 @@ follow_cancelled() {
   done
 }
 
+# 最新の版が $1 (コミット) を含むことを確かめ、版の名前と APK の URL を出す
+show_release() {
+  local tag relation
+  tag=$(gh release view --json tagName --jq .tagName)
+  relation=$(gh api "repos/{owner}/{repo}/compare/$1...$tag" --jq .status)
+  if [[ $relation != ahead && $relation != identical ]]; then
+    echo "最新の版 $tag に、この PR の変更が入っていない" >&2
+    return 1
+  fi
+  gh release view "$tag" --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
+}
+
 require_success() {
   if [[ $conclusion != success ]]; then
     echo 'CI が成功していないため、やめる' >&2
@@ -143,12 +155,15 @@ land() {
     sleep 5
     merged=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)
   done
+  # この PR のコミットを含む別の PR をマージすると、GitHub はこの PR もマージ済みにし、mergeCommit をブランチの先頭にする。
+  # そのコミットの CI は PR のもので、版を作らないため、main の CI を待つ
+  [[ $merged != "$head" ]] || merged=main
   run=$(find_run "$merged")
   wait_for "$run"
   # マージが続くと、GitHub は組み立てている途中の古い CI を取り消し、最新のコミットの CI で、まとめて版を作る
   follow_cancelled main
   require_success
-  gh release view --json tagName,assets --jq '.tagName, (.assets[].url | select(endswith(".apk")))'
+  show_release "$head"
 }
 
 land; exit
