@@ -1106,6 +1106,22 @@
    "h": 915,
    "title": "検索の条件を選んで書く",
    "is_interactive": true
+  },
+  "RepoPullsWriting.dc.html": {
+   "x": 16728,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "PR の一覧を、条件を選んで絞る",
+   "is_interactive": true
+  },
+  "QuerySuggestions.dc.html": {
+   "x": 852,
+   "y": 240,
+   "w": 412,
+   "h": 45,
+   "title": "検索の条件の候補 (QuerySuggestions)",
+   "page": "parts"
   }
  },
  "order": [
@@ -1222,6 +1238,7 @@
   "FileFind.dc.html",
   "RepoPullsLabel.dc.html",
   "RepoIssuesLabel.dc.html",
+  "RepoPullsWriting.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",
@@ -1233,6 +1250,7 @@
   "PillButton.dc.html",
   "ToggleChip.dc.html",
   "SearchBar.dc.html",
+  "QuerySuggestions.dc.html",
   "FindMover.dc.html",
   "Search.dc.html",
   "SearchRecent.dc.html",

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 検索の条件の候補</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+<div style="display: flex; gap: 7px; padding: 6px 12px; overflow-x: auto; border-top: 1px solid {{line}}; background: {{back}}; color: var(--tx); font: 13px/1.45 Roboto, 'Noto Sans JP', sans-serif"><sc-for list="{{helps}}" as="h" hint-placeholder-count="4"><button onClick="{{h.go}}" style="flex-shrink: 0; min-height: 32px; padding: 0 11px; border: 1px solid var(--ln); border-radius: 16px; font-weight: 500; white-space: nowrap">{{h.text}}</button></sc-for></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":412,"height":45}}'>
+// アプリの core/query/QuerySuggestions.kt と同じ部品。書きかけの言葉に合う条件か、その値を、キーボードの上に並べる。
+// kind: 探すものの種類。word: 欄に書いた文。pick: 選んだものを入れた文を受け取る
+// 何も渡さなければ、部品だけを見せるための値を使う
+const NAMES = { PRs: ['is', 'author', 'label', 'assignee', 'review', 'review-requested', 'reviewed-by', 'status', 'milestone', 'created'], Issues: ['is', 'author', 'label', 'assignee', 'milestone', 'type', 'reason', 'created'], Code: ['language', 'path', 'filename', 'extension', 'in', 'size'], Commits: ['is', 'author', 'author-date', 'committer', 'merge', 'hash'], Repositories: ['is', 'language', 'stars', 'topic', 'license', 'pushed'], People: ['is', 'type', 'language', 'location', 'followers'] };
+const VALUES = { is: ['open', 'closed', 'merged', 'draft'], author: ['@me', 'hana-k', 'ren-m'], assignee: ['@me', 'hana-k', 'ren-m'], label: ['bug', 'enhancement', 'good first issue'], review: ['none', 'required', 'approved'], language: ['Kotlin', 'TypeScript', 'Go', 'Python'], type: ['Bug', 'Feature', 'Task'] };
+class Component extends DCLogic {
+  renderVals() {
+    const { kind = 'PRs', word = '', pick } = this.props, last = /\S*$/.exec(word)[0], before = word.slice(0, word.length - last.length);
+    const [, key, value] = /^-?([a-z-]+):"?(.*)$/.exec(last) ?? [], quoted = (v) => (v.includes(' ') ? `"${v}"` : v);
+    const found = key
+      ? (NAMES[kind].includes(key) ? (VALUES[key] ?? []) : []).filter((v) => v.includes(value)).map((v) => [v, `${key}:${quoted(v)} `])
+      : NAMES[kind].filter((name) => name.startsWith(last)).map((name) => [`${name}:`, `${name}:`]);
+    return { line: found.length ? 'var(--ln)' : 'transparent', back: found.length ? 'var(--sf)' : 'transparent', helps: found.map(([text, full]) => ({ text, go: () => pick?.(before + full) })) };
+  }
+}
+</script>
+</body>
+</html>

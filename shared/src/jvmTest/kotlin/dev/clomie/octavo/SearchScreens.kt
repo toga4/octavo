@@ -33,7 +33,6 @@ import dev.clomie.octavo.feature.search.SearchKind
 import dev.clomie.octavo.feature.search.SearchScreen
 import dev.clomie.octavo.feature.search.SearchUiState
 import dev.clomie.octavo.feature.search.Snippet
-import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -264,8 +263,7 @@ class SearchScreens {
         interact: Stage.() -> Unit = {},
         content: @Composable () -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
-        val today = LocalDate(2026, 1, 10)
-        SearchScreen(state, kind, onPerform = {}, onBack = {}, today = today) { _, _ -> content() }
+        SearchScreen(state, kind, onPerform = {}, onBack = {}) { _, _ -> content() }
     }
 
     private fun label(

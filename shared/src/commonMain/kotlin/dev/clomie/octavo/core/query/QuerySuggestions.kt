@@ -36,6 +36,9 @@ import dev.clomie.octavo.core.editor.change
 import dev.clomie.octavo.core.editor.content
 import dev.clomie.octavo.core.label.LabelChip
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
  * 検索欄 [field] に書いている言葉に合う条件か、書いている条件の値を、横一列に並べる。
@@ -47,9 +50,9 @@ fun QuerySuggestions(
     field: TextFieldState,
     scope: QueryScope,
     found: Map<RemoteValues, List<Suggestion>>,
-    today: LocalDate,
     onFind: (RemoteValues, word: String) -> Unit,
     modifier: Modifier = Modifier,
+    today: LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()),
 ) {
     val draft by remember(field) { derivedStateOf { field.content.queryDraft() } }
     val currentOnFind by rememberUpdatedState(onFind)

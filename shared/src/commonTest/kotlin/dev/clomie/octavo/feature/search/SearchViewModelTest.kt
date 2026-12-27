@@ -1,13 +1,10 @@
 package dev.clomie.octavo.feature.search
 
 import dev.clomie.octavo.ViewModelTest
-import dev.clomie.octavo.core.attribute.MilestoneApi
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemKind
-import dev.clomie.octavo.core.mention.PeopleApi
-import dev.clomie.octavo.core.query.QueryApi
 import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.queryApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -92,7 +89,7 @@ class SearchViewModelTest : ViewModelTest() {
         words: String,
     ): SearchViewModel {
         val gitHub = fakeGitHub { error("候補を読んでいない") }
-        val api = QueryApi(gitHub, LabelApi(gitHub), MilestoneApi(gitHub), PeopleApi(gitHub))
+        val api = queryApi(gitHub)
         return SearchViewModel(repository, words, recent, api)
     }
 }

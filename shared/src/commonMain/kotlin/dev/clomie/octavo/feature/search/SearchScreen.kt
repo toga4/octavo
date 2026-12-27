@@ -55,10 +55,6 @@ import dev.clomie.octavo.core.query.QueryScope
 import dev.clomie.octavo.core.query.QuerySuggestions
 import dev.clomie.octavo.core.query.UnsupportedNotice
 import dev.clomie.octavo.core.query.withoutUnfinished
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.todayIn
-import kotlin.time.Clock
 
 @Composable
 fun SearchRoute(
@@ -86,7 +82,6 @@ fun SearchScreen(
     onPerform: (SearchAction) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    today: LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()),
     content: @Composable (SearchKind, SearchRequest) -> Unit,
 ) {
     val field = rememberTextFieldState(state.words)
@@ -143,7 +138,6 @@ fun SearchScreen(
                 field,
                 scope,
                 state.values,
-                today,
                 onFind = { values, word -> onPerform(SearchAction.FindValues(values, word)) },
             )
         }

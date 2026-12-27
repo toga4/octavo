@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,8 +26,10 @@ fun SearchBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     glyph: Glyph = Glyph.Search,
+    field: TextFieldState = rememberTextFieldState(word),
+    /** 書いた文字の見せ方。色を付けるときに使う */
+    look: OutputTransformation? = null,
 ) {
-    val field = rememberTextFieldState(word)
     val currentOnChange by rememberUpdatedState(onChange)
     val text = field.text.toString()
     LaunchedEffect(text) { currentOnChange(text) }
@@ -34,7 +38,13 @@ fun SearchBar(
     LaunchedEffect(Unit) { if (field.text.isEmpty()) focus.requestFocus() }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
     ListBar(modifier.padding(end = 4.dp)) {
-        SearchField(field, hint, Modifier.weight(1f).padding(start = ScreenEdge).focusRequester(focus), glyph)
+        SearchField(
+            field,
+            hint,
+            Modifier.weight(1f).padding(start = ScreenEdge).focusRequester(focus),
+            glyph,
+            look = look,
+        )
         GlyphButton(Glyph.Close, "Close search", onClose)
     }
 }

@@ -11,9 +11,13 @@ import dev.clomie.octavo.core.listing.ItemOrder
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
 import dev.clomie.octavo.core.notes.Notes
+import dev.clomie.octavo.core.query.QueryScope
+import dev.clomie.octavo.core.query.QueryTarget
+import dev.clomie.octavo.core.query.RemoteValues
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.found
 import dev.clomie.octavo.nodes
+import dev.clomie.octavo.queryApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -148,6 +152,20 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
             assertEquals("行番号 author:", viewModel.state.value.listing.filter.words)
         }
 
+    /** 言葉の欄に `label:` と書くと、このリポジトリのラベルを候補にする */
+    @Test
+    fun findsValuesOfCondition() =
+        runTest {
+            val viewModel = loadedViewModel()
+
+            viewModel.perform(ListingAction.FindValues(RemoteValues.Labels, "不"))
+            advanceUntilIdle()
+
+            val listing = viewModel.state.value.listing
+            assertEquals(QueryScope(QueryTarget.Pulls, RepositoryRef("toga4", "octavo")), listing.scope)
+            assertEquals(listOf("不具合", "要望"), listing.values[RemoteValues.Labels]?.map { it.text })
+        }
+
     /** GitHub の検索は bot を返さないため、一覧にある作者も候補にする */
     @Test
     fun findsBotsInList() =
@@ -246,7 +264,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
         return RepositoryPullsViewModel(
             RepositoryRef("toga4", "octavo"),
             PullsApi(gitHub),
-            ItemFilterApi(gitHub, LabelApi(gitHub)),
+            ItemFilterApi(gitHub, LabelApi(gitHub), queryApi(gitHub)),
             savedFile(serializer<Notes>(), Notes()),
             filter,
         )

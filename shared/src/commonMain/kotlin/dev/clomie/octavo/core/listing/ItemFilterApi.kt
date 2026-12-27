@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.pick.ActorChoice
+import dev.clomie.octavo.core.query.QueryApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -15,6 +16,8 @@ import kotlinx.serialization.json.put
 class ItemFilterApi(
     private val gitHub: GitHubClient,
     private val labelApi: LabelApi,
+    /** 検索欄に書く条件の値の候補 */
+    internal val values: QueryApi,
 ) {
     suspend fun labels(repository: RepositoryRef): List<Label> = labelApi.all(repository)
 

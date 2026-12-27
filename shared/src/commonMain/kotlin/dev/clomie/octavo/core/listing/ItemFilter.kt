@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.query.Qualifier
+import dev.clomie.octavo.core.query.QueryTarget
 import dev.clomie.octavo.core.query.SearchTerm
 import dev.clomie.octavo.core.query.quoted
 import dev.clomie.octavo.core.query.toSearchGroup
@@ -13,9 +14,10 @@ import dev.clomie.octavo.core.query.withoutPlaces
 /** リポジトリの中の一覧の種類 */
 enum class ItemKind(
     internal val qualifier: String,
+    internal val target: QueryTarget,
 ) {
-    Pull("is:pr"),
-    Issue("is:issue"),
+    Pull("is:pr", QueryTarget.Pulls),
+    Issue("is:issue", QueryTarget.Issues),
 }
 
 /** リポジトリの PR か Issue を絞る条件 */

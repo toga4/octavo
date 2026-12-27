@@ -504,14 +504,16 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("差分を読みやすくする"))
 
             onNodeWithContentDescription("Filter by words").performClick()
-            onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号")
-            waitForCondition { queries.all.any { "is:open (行番号) sort:" in it } }
+            onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号 aut")
+            onNodeWithText("author:").performClick()
+            onNodeWithText("@me").performClick()
+            waitForCondition { queries.all.any { "is:open (行番号 author:@me) sort:" in it } }
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("差分を読みやすくする").performClick()
             waitForOne(hasContentDescription("Back"))
             onNodeWithContentDescription("Back").performClick()
 
-            waitForOne(hasText("行番号"))
+            waitForOne(hasText("行番号 author:@me", substring = true))
         }
 
     /** Releases のリンクから一覧を開き、1 つの Release へ移って、ファイルを端末に保存する */

@@ -1,8 +1,12 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.attribute.MilestoneApi
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.github.TokenStore
+import dev.clomie.octavo.core.label.LabelApi
+import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.query.QueryApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -50,3 +54,6 @@ fun found(
     next: String? = null,
     total: Int = items.size,
 ): String = """{"total": $total, """ + nodes(*items, next = next).drop(1)
+
+/** 検索の条件の値の候補を [gitHub] から読む */
+fun queryApi(gitHub: GitHubClient) = QueryApi(gitHub, LabelApi(gitHub), MilestoneApi(gitHub), PeopleApi(gitHub))

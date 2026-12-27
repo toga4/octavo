@@ -3,15 +3,20 @@ package dev.clomie.octavo.core.listing
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.EmptyNotice
@@ -27,6 +32,9 @@ import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.github.SEARCH_LIMIT
 import dev.clomie.octavo.core.label.LabelFilter
 import dev.clomie.octavo.core.pick.PersonLabel
+import dev.clomie.octavo.core.query.QueryHighlight
+import dev.clomie.octavo.core.query.QuerySuggestions
+import dev.clomie.octavo.core.query.UnsupportedNotice
 import dev.clomie.octavo.core.task.Progress
 
 /** リポジトリの PR か Issue を、条件で絞って並べる。[noun] と [glyph] は、一覧に並べるものの名前とアイコンである */
@@ -51,6 +59,8 @@ fun <T : ListedItem> FilteredList(
     val list = listing.list
     val rows = rememberLazyListState()
     var isSearching by rememberSaveable { mutableStateOf(filter.words.isNotEmpty()) }
+    val field = rememberTextFieldState(filter.words)
+    var isWriting by remember { mutableStateOf(false) }
     ShownEffect(rows) { ids ->
         onPerform(ListingAction.Show(ids.filter { id -> list?.items.orEmpty().any { it.id == id } }))
     }
@@ -73,34 +83,55 @@ fun <T : ListedItem> FilteredList(
                 hint = "Search titles and descriptions",
                 onChange = { onPerform(ListingAction.Filter(filter.copy(words = it))) },
                 onClose = {
+                    field.clearText()
                     onPerform(ListingAction.Filter(filter.copy(words = "")))
                     isSearching = false
                 },
+                Modifier.onFocusChanged { isWriting = it.hasFocus },
                 glyph = Glyph.Filter,
+                field = field,
+                look = QueryHighlight(listing.scope, OctavoTheme.colors),
             )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         (progress.error ?: listing.error)?.let { ErrorRow(it, onRefresh) }
+        UnsupportedNotice(filter.words, listing.scope)
         RefreshBox(progress.isLoading || (list == null && progress.error == null), onRefresh, Modifier.weight(1f)) {
-            LazyColumn(Modifier.fillMaxSize(), rows) {
-                if (list != null) {
-                    items(list.items, key = { it.id }) {
-                        Column {
-                            row(it)
-                            HorizontalDivider(color = OctavoTheme.colors.line)
-                        }
-                    }
-                    moreRow(list, onReadMore = { onPerform(ListingAction.ReadMore) })
-                    if (listing.isCut) {
-                        item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add filters to see the rest") }
-                    } else if (list.items.isEmpty()) {
-                        item {
-                            EmptyNotice(glyph, if (filter == ItemFilter()) "No open $noun" else "No matching $noun")
-                        }
-                    }
-                }
-            }
+            FoundItems(listing, rows, noun, glyph, onReadMore = { onPerform(ListingAction.ReadMore) }, row)
         }
+        if (isSearching && isWriting) {
+            QuerySuggestions(
+                field,
+                listing.scope,
+                listing.values,
+                onFind = { values, word -> onPerform(ListingAction.FindValues(values, word)) },
+            )
+        }
+    }
+}
+
+/** 見つけたものの行と、続きの行。まだ読んでいなければ空にする */
+@Composable
+private fun <T : ListedItem> FoundItems(
+    listing: ItemListing<T>,
+    rows: LazyListState,
+    noun: String,
+    glyph: Glyph,
+    onReadMore: () -> Unit,
+    row: @Composable (T) -> Unit,
+) = LazyColumn(Modifier.fillMaxSize(), rows) {
+    val list = listing.list ?: return@LazyColumn
+    items(list.items, key = { it.id }) {
+        Column {
+            row(it)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
+    }
+    moreRow(list, onReadMore)
+    if (listing.isCut) {
+        item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add filters to see the rest") }
+    } else if (list.items.isEmpty()) {
+        item { EmptyNotice(glyph, if (listing.filter == ItemFilter()) "No open $noun" else "No matching $noun") }
     }
 }
 
