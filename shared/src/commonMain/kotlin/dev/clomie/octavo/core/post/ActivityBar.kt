@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.settings.ActivityOrder
@@ -44,7 +45,7 @@ fun ActivityBar(
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 4.dp),
         ) {
             filters()
             Spacer(Modifier.weight(1f))

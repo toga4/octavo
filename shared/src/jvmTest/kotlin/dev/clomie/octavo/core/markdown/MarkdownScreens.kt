@@ -13,8 +13,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
@@ -250,7 +250,7 @@ class MarkdownScreens {
     ) = MarkdownView(
         blocks,
         actions,
-        Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = 14.dp),
+        Modifier.verticalScroll(rememberScrollState(scroll * 2)).padding(horizontal = ScreenEdge),
     )
 
     private fun HtmlNode.visibleTexts(): List<String> =

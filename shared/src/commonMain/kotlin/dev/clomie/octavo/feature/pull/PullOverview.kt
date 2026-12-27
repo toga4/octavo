@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -85,7 +86,7 @@ private fun Description(
                 .padding(top = 6.dp, bottom = 12.dp),
         ) {
             PullFacts(pull, state, onPerform, onOpenChecks)
-            Column(Modifier.padding(horizontal = 14.dp)) {
+            Column(Modifier.padding(horizontal = ScreenEdge)) {
                 MarkdownView(
                     pull.body,
                     actions,
@@ -152,7 +153,7 @@ private fun Buttons(
     val isChanging = state.progress.isChanging
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp),
     ) {
         pull.nextChange?.let { next ->
             OutlinedPillButton(

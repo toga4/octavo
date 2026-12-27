@@ -40,6 +40,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuPanel
 import dev.clomie.octavo.core.design.MenuRow
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /** organization とリポジトリを選んで、一覧を絞るボタン。[items] は、見ているタブの絞る前の一覧で、件数に使う */
@@ -137,7 +138,7 @@ internal fun FilterChips(
             modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = ScreenEdge, vertical = 6.dp),
     ) {
         filter.scopes.forEach { scope ->
             Row(

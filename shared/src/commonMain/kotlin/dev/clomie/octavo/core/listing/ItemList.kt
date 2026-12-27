@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -16,16 +15,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.TabStrip
@@ -64,15 +64,12 @@ fun <T, I : ListedItem> ItemList(
     val shown = tabs.associate { tab -> tab.value to tab.items?.filter { filter.shows(it.ref) } }
     val owners = tabs.flatMap { it.items.orEmpty() }.owners(filter)
     Column(modifier.fillMaxSize()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    ).fillMaxWidth()
-                    .padding(start = 12.dp, end = 4.dp),
+        ListBar(
+            Modifier
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ).padding(start = ScreenEdge, end = 4.dp),
+            Arrangement.spacedBy(14.dp),
         ) {
             Logo(20.dp)
             TabStrip(

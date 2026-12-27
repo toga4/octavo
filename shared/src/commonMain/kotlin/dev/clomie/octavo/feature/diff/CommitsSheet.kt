@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
@@ -101,7 +102,7 @@ private fun AllRow(
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 46.dp)
-            .padding(end = 12.dp),
+            .padding(end = ScreenEdge),
 ) {
     PickedMark(isPicked)
     val type = OctavoTheme.type
@@ -112,6 +113,6 @@ private fun AllRow(
 /** 選んでいない行でも、題名の左端をそろえる */
 @Composable
 private fun PickedMark(isPicked: Boolean) =
-    Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.width(30.dp)) {
+    Box(Modifier.padding(start = ScreenEdge).size(16.dp)) {
         if (isPicked) GlyphIcon(Glyph.Check, "Selected", size = 16.dp, strokeWidth = 2.6f)
     }

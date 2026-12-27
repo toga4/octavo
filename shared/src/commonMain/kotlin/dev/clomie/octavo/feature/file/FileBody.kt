@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.design.BrowserNotice
 import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ZoomBox
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.listing.ShownEffect
@@ -65,7 +66,9 @@ internal fun FileBody(
         state.view == FileView.Preview -> {
             state.document?.let {
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item { MarkdownView(it.blocks, actions, Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) }
+                    item {
+                        MarkdownView(it.blocks, actions, Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp))
+                    }
                 }
             }
         }

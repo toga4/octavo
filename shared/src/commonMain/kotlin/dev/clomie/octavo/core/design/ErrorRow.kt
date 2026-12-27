@@ -30,7 +30,7 @@ fun ErrorRow(
                 .fillMaxWidth()
                 .background(colors.removedBackground)
                 .then(retry)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = ScreenEdge, vertical = 9.dp),
     ) {
         Text(message, style = OctavoTheme.type.body, color = colors.removed, modifier = Modifier.weight(1f))
         if (onRetry != null) GlyphIcon(Glyph.Reload, contentDescription = null, tint = colors.removed)

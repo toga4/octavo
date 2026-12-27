@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.LineDisplayButton
 import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
@@ -178,7 +179,7 @@ private fun FileHeader(
         PathText(
             state.place.path,
             OctavoTheme.type.heading,
-            Modifier.padding(start = 14.dp, end = 14.dp, bottom = 9.dp),
+            Modifier.padding(start = ScreenEdge, end = ScreenEdge, bottom = 9.dp),
         )
     }
 }
@@ -230,7 +231,7 @@ private fun SelectionBar(
         HorizontalDivider(color = colors.line)
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 4.dp),
         ) {
             Text(
                 placeText(path, lineText(selection.first, selection.last)),

@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.ChoiceLabel
 import dev.clomie.octavo.core.pick.Choices
@@ -63,7 +64,7 @@ private fun DispatchPanel(
 ) {
     val workflow = state.workflow
     Column(Modifier.padding(top = 4.dp, bottom = 14.dp)) {
-        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = ScreenEdge), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) {
                 if (workflow != null) WorkflowButton(workflow, state.workflows.orEmpty(), onPerform)
             }
@@ -82,7 +83,7 @@ private fun DispatchPanel(
                 Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 12.dp),
+                    .padding(start = ScreenEdge, end = ScreenEdge, top = 4.dp, bottom = 12.dp),
         ) {
             state.branch?.let { branch ->
                 PickField(
@@ -111,7 +112,7 @@ private fun DispatchPanel(
             PillButton(
                 onClick = { onPerform(DispatchAction.Start) },
                 enabled = state.canStart,
-                modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+                modifier = Modifier.padding(horizontal = ScreenEdge).fillMaxWidth(),
             ) {
                 GlyphIcon(Glyph.Play, null, size = 15.dp, strokeWidth = 2.4f)
                 Text("Run on ${state.branch}", maxLines = 1, overflow = TextOverflow.MiddleEllipsis)

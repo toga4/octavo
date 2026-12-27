@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
@@ -88,7 +89,7 @@ fun ListRow(
                     Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 },
             ).fillMaxWidth()
-            .padding(start = 11.dp, end = if (end == null) 12.dp else 2.dp),
+            .padding(start = ScreenEdge, end = if (end == null) ScreenEdge else 2.dp),
 ) {
     Box(Modifier.padding(top = 8.dp)) { icon() }
     // 余白を行の全体に付けると、[end] の高さが足されて、文字の下だけが広く空く

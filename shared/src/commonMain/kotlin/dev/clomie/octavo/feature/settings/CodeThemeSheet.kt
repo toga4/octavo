@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
@@ -50,7 +51,7 @@ internal fun CodeThemeSheet(
     // 今の画面の配色から選び始める
     val isDarkNow = OctavoTheme.colors.isDark
     var isDark by remember { mutableStateOf(isDarkNow) }
-    Row(Modifier.padding(start = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(start = ScreenEdge, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SegmentedChoice(
             options = listOf(Segment(true, "Dark"), Segment(false, "Light")),
             selected = isDark,
@@ -66,7 +67,7 @@ internal fun CodeThemeSheet(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .selectableGroup()
-                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 20.dp),
+                .padding(start = ScreenEdge, end = ScreenEdge, top = 8.dp, bottom = 20.dp),
     ) {
         CodeTheme.choices(isDark).chunked(COLUMNS).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

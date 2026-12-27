@@ -40,9 +40,11 @@ import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
@@ -114,7 +116,7 @@ private fun CodeBar(
     onOpenHistory: () -> Unit,
 ) {
     if (state.search == null) {
-        Row(Modifier.heightIn(min = 40.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        ListBar(Modifier.padding(start = ScreenEdge)) {
             Box(Modifier.weight(1f)) {
                 state.revision?.let { name ->
                     RefPicker(
@@ -284,7 +286,7 @@ private fun HitRow(
                 .fillMaxWidth()
                 .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onClick)
                 .heightIn(min = 38.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         GlyphIcon(if (isImagePath(path)) Glyph.Picture else Glyph.File, null, size = 13.dp, tint = colors.subtle)
         Text(

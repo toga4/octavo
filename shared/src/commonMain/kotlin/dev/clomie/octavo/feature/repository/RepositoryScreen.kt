@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPager
@@ -105,7 +106,7 @@ fun RepositoryScreen(
         TabStrip(
             tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier.padding(horizontal = ScreenEdge),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry) }

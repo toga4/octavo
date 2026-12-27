@@ -26,6 +26,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.NextMarkSize
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.time.toAgoText
@@ -53,7 +54,7 @@ internal fun RunningItem(
                 .requiredRule(check.isRequired, colors.subtle)
                 .opensLog(check, onOpenLog)
                 .heightIn(min = 34.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         GlyphIcon(Glyph.Running, "In progress", size = 14.dp, tint = colors.subtle, strokeWidth = 3f)
         Text(
@@ -110,7 +111,7 @@ internal fun FinishedItem(
                 .requiredRule(check.isRequired, tint)
                 .opensLog(check, onOpenLog)
                 .heightIn(min = 27.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         GlyphIcon(glyph, description, size = 13.dp, tint = tint, strokeWidth = 3f)
         Text(

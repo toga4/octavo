@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.ChecksIcon
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.github.Actor
@@ -43,7 +44,7 @@ fun CommitRow(
     Row(modifier.fillMaxWidth().then(click), verticalAlignment = Alignment.CenterVertically) {
         Column(
             verticalArrangement = Arrangement.spacedBy(2.dp),
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = ScreenEdge, vertical = 8.dp),
         ) {
             Text(commit.title, style = type.body.copy(fontWeight = FontWeight.Medium))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {

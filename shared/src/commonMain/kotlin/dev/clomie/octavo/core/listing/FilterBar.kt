@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.design.ChoiceMenu
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.Choices
@@ -38,7 +39,7 @@ fun FilterBar(
         modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = ScreenEdge),
     content = content,
 )
 

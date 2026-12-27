@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.time.toClockText
@@ -60,7 +61,7 @@ internal fun JobItem(
         Column(
             Modifier
                 .clickable(onClickLabel = "View logs", role = Role.Button, onClick = onOpen)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = ScreenEdge),
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -184,7 +185,7 @@ internal fun NoticeItem(
     Column(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 7.dp),
         ) {
             GlyphIcon(
                 Glyph.Warning,

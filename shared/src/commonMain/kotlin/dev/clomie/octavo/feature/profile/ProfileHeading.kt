@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.FactText
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
@@ -44,7 +45,7 @@ internal fun ProfileHeading(
     action: @Composable () -> Unit = {},
 ) {
     val about = profile.about
-    Column(modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 10.dp)) {
+    Column(modifier.fillMaxWidth().padding(start = ScreenEdge, top = 12.dp, end = ScreenEdge, bottom = 10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(profile.actor, size = 58.dp)
             Column(Modifier.weight(1f)) { Names(profile) }

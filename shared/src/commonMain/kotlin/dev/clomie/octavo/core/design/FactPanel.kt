@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 /**
  * 題名の下に並べる行のまとまり。薄い背景に置き、続く本文や一覧との境目を見せる。
  *
- * 周りの文を左右に [OutsidePadding] だけ空けて置くと、中の行と左端がそろう。
+ * 周りの文を左右に [ScreenEdge] だけ空けて置くと、中の行と左端がそろう。
  */
 @Composable
 fun FactPanel(
@@ -26,7 +26,7 @@ fun FactPanel(
 ) = Column(
     modifier
         .fillMaxWidth()
-        .padding(horizontal = OutsidePadding - InsidePadding, vertical = 4.dp)
+        .padding(horizontal = ScreenEdge - InsidePadding, vertical = 4.dp)
         .background(OctavoTheme.colors.surface, RoundedCornerShape(10.dp))
         .padding(horizontal = InsidePadding, vertical = 3.dp),
     content = content,
@@ -49,5 +49,4 @@ fun FactLabel(
     if (showsName) Text(name, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle, maxLines = 1)
 }
 
-private val OutsidePadding = 14.dp
 private val InsidePadding = 8.dp

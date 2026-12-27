@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.notes.HandBar
@@ -52,7 +53,7 @@ fun NotesPanel(
     val currentOnPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(Unit) { currentOnPerform(NoteAction.FindFailures) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = ScreenEdge, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) { append("#$number ") }
@@ -64,7 +65,7 @@ fun NotesPanel(
             GlyphButton(Glyph.Close, "Close", onClose)
         }
         LazyColumn(
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),
+            contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
             modifier = Modifier.weight(1f),
         ) {
             items(shown, key = { it.id }) { note ->

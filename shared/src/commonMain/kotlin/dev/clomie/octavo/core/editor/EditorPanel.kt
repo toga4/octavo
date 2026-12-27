@@ -30,6 +30,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerField
 
@@ -59,7 +60,7 @@ fun EditorPanel(
                 .fillMaxWidth()
                 .background(OctavoTheme.colors.raised, if (size.isExpanded) RectangleShape else PanelShape)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-                .padding(start = 12.dp, bottom = 12.dp),
+                .padding(start = ScreenEdge, bottom = 12.dp),
     ) {
         top()
         Box(Modifier.weight(1f, fill = false)) { field() }

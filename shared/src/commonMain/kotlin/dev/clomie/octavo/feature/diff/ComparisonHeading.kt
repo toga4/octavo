@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.github.shortCommit
@@ -36,11 +37,11 @@ internal fun ComparisonHeading(
     onOpenInBrowser: (String) -> Unit,
 ) {
     val comparison = state.comparison ?: return
-    Column(Modifier.padding(vertical = 8.dp)) {
+    Column(Modifier.padding(bottom = 8.dp)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 2.dp),
         ) {
             VersionName(subject.before, Modifier.weight(1f, fill = false))
             GlyphIcon(Glyph.Forward, "to", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
@@ -82,7 +83,7 @@ private fun ExcludedBaseNote() =
         "Files changed only by base updates are hidden",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
-        modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
+        modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 2.dp),
     )
 
 /** コミット・ブランチ・タグの名前。長い名前どうしは、残りの幅を分け合って末尾を省く */

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.text.countText
 import dev.clomie.octavo.core.time.toDateText
@@ -62,7 +63,7 @@ internal fun ContributionGraph(
                 .fillMaxWidth()
                 // 幅に収まらない分は、右の端まで送った所から見せる
                 .horizontalScroll(rememberScrollState(initial = Int.MAX_VALUE))
-                .padding(horizontal = 14.dp)
+                .padding(horizontal = ScreenEdge)
                 .size(width = Step * calendar.weeks.size, height = LabelHeight + Step * DAYS)
                 .semantics { contentDescription = "Contributions: ${calendar.total}" }
                 .pointerInput(calendar) {
@@ -84,7 +85,7 @@ private fun Caption(selected: ContributionDay?) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 26.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge).heightIn(min = 26.dp),
     ) {
         Text(selected?.label().orEmpty(), Modifier.weight(1f), style = meta)
         Text("Less", style = meta, color = colors.subtle)

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /** 一覧の行の代わりに見せる文 */
@@ -16,5 +17,5 @@ fun Notice(
     text,
     style = OctavoTheme.type.body,
     color = OctavoTheme.colors.subtle,
-    modifier = modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+    modifier = modifier.padding(horizontal = ScreenEdge, vertical = 14.dp),
 )

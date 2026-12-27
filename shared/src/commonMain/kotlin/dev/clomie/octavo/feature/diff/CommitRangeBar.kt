@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.text.countText
@@ -50,7 +51,7 @@ internal fun CommitRangeBar(
                         .weight(1f)
                         .clickable(onClickLabel = "Choose commits", role = Role.Button, onClick = picker.onChoose)
                         .heightIn(min = 38.dp)
-                        .padding(start = 14.dp, top = 4.dp, end = 14.dp, bottom = 4.dp),
+                        .padding(start = ScreenEdge, top = 4.dp, end = ScreenEdge, bottom = 4.dp),
             ) {
                 GlyphIcon(Glyph.Commit, null, size = 14.dp, tint = colors.subtle, strokeWidth = 2.4f)
                 Text(

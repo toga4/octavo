@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.diff.FileKind
@@ -56,7 +57,7 @@ internal fun KindRow(
                         role = Role.Button,
                         onClick = onClick,
                     ).heightIn(min = 34.dp)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = ScreenEdge),
         ) {
             FoldMark(section.isOpen)
             Text(
@@ -100,7 +101,7 @@ internal fun FileHeader(
                         .weight(1f)
                         .clickable(onClickLabel = if (state.isOpen) "Collapse" else "Expand", onClick = onClick)
                         .heightIn(min = 34.dp)
-                        .padding(start = 10.dp, end = if (onToggleView == null) 10.dp else 0.dp),
+                        .padding(start = ScreenEdge, end = if (onToggleView == null) ScreenEdge else 0.dp),
             ) {
                 FileName(state, Modifier.weight(1f))
                 ChangeCount(state.file.additions, state.file.deletions)
@@ -199,7 +200,7 @@ internal fun BrowserRow(
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 40.dp)
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         Text(label, style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
         GlyphIcon(Glyph.External, "Open in browser", tint = colors.subtle)

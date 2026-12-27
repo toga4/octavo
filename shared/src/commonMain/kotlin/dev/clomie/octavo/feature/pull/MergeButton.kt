@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.PillPadding
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 
@@ -190,7 +191,7 @@ internal fun MergeConfirmation(
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp),
     ) {
         GlyphButton(Glyph.Close, "Cancel merge", { onPerform(MergeAction.Leave) }, size = 42.dp)
         ConfirmButton(pull, status, merging, isChanging, onPerform, Modifier.weight(1f))

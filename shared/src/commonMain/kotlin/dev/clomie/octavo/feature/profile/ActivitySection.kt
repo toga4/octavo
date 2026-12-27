@@ -26,6 +26,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.listing.MenuFilter
@@ -86,7 +87,7 @@ private fun MonthSection(
             activity.month.label,
             style = OctavoTheme.type.label,
             color = colors.subtle,
-            modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 2.dp),
+            modifier = Modifier.padding(start = ScreenEdge, top = 12.dp, bottom = 2.dp),
         )
         for (group in activity.groups) {
             ActivityRow(startIndent = 14.dp) {

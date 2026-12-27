@@ -28,6 +28,7 @@ import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
 /** 失敗・実行中・成功の割合を示す帯 */
@@ -45,7 +46,7 @@ internal fun StatusBand(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = ScreenEdge)
                     .semantics(mergeDescendants = true) {
                         contentDescription = "$failed failed, $running in progress, $passed passed"
                     },
@@ -56,7 +57,7 @@ internal fun StatusBand(
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = ScreenEdge, top = 6.dp, bottom = 8.dp),
         ) {
             Count(Glyph.Close, "Failure", failed, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
             Count(Glyph.Running, "In progress", running, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
@@ -155,7 +156,7 @@ private fun GroupHeader(
                         Modifier.clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
                     },
                 ).heightIn(min = 34.dp)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = ScreenEdge),
     ) {
         Text(
             label,
