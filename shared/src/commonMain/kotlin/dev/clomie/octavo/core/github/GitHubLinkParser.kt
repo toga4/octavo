@@ -2,13 +2,14 @@ package dev.clomie.octavo.core.github
 
 /** [url] の開き先。アプリに対応する画面が無ければ null */
 internal fun parseGitHubLink(url: String): GitHubLink? =
-    parsePull(url) ?: parseIssue(url) ?: parseCommit(url) ?: parseComparison(url) ?: parseRun(url)
+    parsePull(url) ?: parseIssue(url) ?: parseDiscussion(url) ?: parseCommit(url) ?: parseComparison(url)
+        ?: parseRun(url)
         ?: parseRuns(url) ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url)
         ?: parseProfile(url)
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
-    // Int に収まらない番号の PR と Issue は無い
+    // Int に収まらない番号の PR・Issue・Discussion は無い
     val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
     return when (page) {
         "" -> GitHubLink.Pull(ref)
@@ -22,6 +23,11 @@ private fun parsePull(url: String): GitHubLink? {
 private fun parseIssue(url: String): GitHubLink? {
     val (owner, repo, number) = IssueUrl.matchEntire(url)?.destructured ?: return null
     return GitHubLink.Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null))
+}
+
+private fun parseDiscussion(url: String): GitHubLink? {
+    val (owner, repo, number) = DiscussionUrl.matchEntire(url)?.destructured ?: return null
+    return GitHubLink.Discussion(DiscussionRef(owner, repo, number.toIntOrNull() ?: return null))
 }
 
 private fun parseCommit(url: String): GitHubLink? {
@@ -98,6 +104,13 @@ private val PullUrl =
 private val IssueUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** organization の画面にある Discussion の URL は、リポジトリの名前を含まないため、受け取らない */
+private val DiscussionUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/(?!orgs/)([\w-]+)/([\w.-]+)/discussions/(\d+)/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

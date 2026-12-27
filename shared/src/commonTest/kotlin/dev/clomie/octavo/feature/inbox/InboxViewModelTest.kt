@@ -318,6 +318,20 @@ class InboxViewModelTest : ViewModelTest() {
             )
         }
 
+    /** 通知が番号を持たない Discussion は、題名の同じものを探す */
+    @Test
+    fun findsDiscussionByTitle() =
+        runTest {
+            threads = listOf(threadNode("6", "Discussion", url = null), threadNode("7", "Discussion", "discussions/7"))
+            val viewModel = shown()
+
+            viewModel.perform(InboxAction.Show(listOf("6", "7")))
+            advanceUntilIdle()
+
+            val details = viewModel.state.value.details
+            assertEquals(mapOf("6" to "https://github.com/nagi/web/discussions/12"), details.mapValues { it.value.url })
+        }
+
     private fun InboxViewModel.ids() = state.value.items.map { it.id }
 
     private fun InboxViewModel.selected() = state.value.selectedItems.map { it.id }
@@ -329,7 +343,13 @@ class InboxViewModelTest : ViewModelTest() {
                 val path = request.url.encodedPath
                 when {
                     path == "/graphql" -> {
-                        respond(if ("timelineItems(" in body) LATEST else PULL)
+                        respond(
+                            when {
+                                "type: DISCUSSION" in body -> DISCUSSIONS
+                                "timelineItems(" in body -> LATEST
+                                else -> PULL
+                            },
+                        )
                     }
 
                     path.endsWith("/releases/4000") -> {
@@ -374,6 +394,11 @@ class InboxViewModelTest : ViewModelTest() {
     private companion object {
         const val PULL = """{"data": {"repository0": {"item42": {"id": "a", "title": "折り返す",
             "pullState": "MERGED", "isDraft": false}}}}"""
+        const val DISCUSSIONS =
+            """{"data": {"search": {"nodes": [
+                {"title": "Discussion 60", "url": "https://github.com/nagi/web/discussions/60"},
+                {"title": "Discussion 6", "url": "https://github.com/nagi/web/discussions/12"}]}}}"""
+
         val LATEST =
             """{"data": {"repository0": {"item42": {"timelineItems": ${nodes(
                 """{"__typename": "IssueComment", "id": "c", "createdAt": "2026-12-26T00:00:00Z", "text": "直しました"}""",

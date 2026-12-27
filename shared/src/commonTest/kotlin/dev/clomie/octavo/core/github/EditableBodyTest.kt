@@ -52,6 +52,16 @@ class EditableBodyTest {
             assertEquals(SourceText(title = null, "1 行目\n2 行目"), source)
         }
 
+    /** 題名を持つ種類では、題名もスキーマと照らす */
+    @Test
+    fun sendsTitleOfEveryKind() =
+        runTest {
+            val kinds = EditableBody.Kind.entries.filter { it.hasTitle }
+            kinds.forEach { gitHub().writeSource(EditableBody(it, "body-1"), SourceText("題名", "文")) }
+
+            assertEquals(kinds.size, sent.count { """"title":"題名"""" in it })
+        }
+
     @Test
     fun writesTitleOnlyWhereItExists() =
         runTest {

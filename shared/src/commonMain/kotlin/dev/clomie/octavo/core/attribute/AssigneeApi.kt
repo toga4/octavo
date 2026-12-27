@@ -3,8 +3,8 @@ package dev.clomie.octavo.core.attribute
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.TrackedRef
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.pick.Choice
@@ -36,7 +36,7 @@ class AssigneeApi(
 ) {
     /** 担当者にできる人と bot のうち、名前が [word] に合うもの */
     suspend fun candidates(
-        ref: ItemRef,
+        ref: TrackedRef,
         word: String,
     ): List<Assignee> =
         gitHub

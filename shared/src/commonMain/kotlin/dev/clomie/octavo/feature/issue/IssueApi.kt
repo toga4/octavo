@@ -13,21 +13,17 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
-import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatusNode
 import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.LabelNode
-import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
-import dev.clomie.octavo.core.reaction.ReactionKind
-import dev.clomie.octavo.core.reaction.setReaction
 import dev.clomie.octavo.core.relation.LinkedNode
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedIssueNode
@@ -109,19 +105,6 @@ class IssueApi(
         issue: Issue,
         text: String,
     ) = gitHub.addComment(issue.id, text)
-
-    suspend fun setReaction(
-        subjectId: String,
-        kind: ReactionKind,
-        isOn: Boolean,
-    ) = gitHub.setReaction(subjectId, kind, isOn)
-
-    /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
-    suspend fun toggleTask(
-        body: EditableBody,
-        shown: List<MarkdownTask>,
-        index: Int,
-    ) = gitHub.toggleTask(body, shown, index)
 
     private fun JsonObjectBuilder.put(ref: IssueRef) {
         put("owner", ref.owner)

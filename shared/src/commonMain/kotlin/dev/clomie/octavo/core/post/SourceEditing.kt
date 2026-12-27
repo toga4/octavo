@@ -5,7 +5,11 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.github.readSource
+import dev.clomie.octavo.core.github.toggleTask
 import dev.clomie.octavo.core.github.writeSource
+import dev.clomie.octavo.core.markdown.MarkdownTask
+import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.reaction.setReaction
 import dev.clomie.octavo.core.task.TaskRunner
 
 /** GitHub にある題名と本文を書き換える操作 */
@@ -26,7 +30,7 @@ sealed interface SourceAction {
     ) : SourceAction
 }
 
-/** GitHub にある文を読み書きする */
+/** GitHub にある文を読み書きし、リアクションを付ける */
 class SourceApi(
     private val gitHub: GitHubClient,
 ) {
@@ -36,6 +40,19 @@ class SourceApi(
         body: EditableBody,
         text: SourceText,
     ) = gitHub.writeSource(body, text)
+
+    /** [body] の、画面に見せていた [shown] の [index] 番目のチェックボックスを切り替える */
+    suspend fun toggleTask(
+        body: EditableBody,
+        shown: List<MarkdownTask>,
+        index: Int,
+    ) = gitHub.toggleTask(body, shown, index)
+
+    suspend fun setReaction(
+        subjectId: String,
+        kind: ReactionKind,
+        isOn: Boolean,
+    ) = gitHub.setReaction(subjectId, kind, isOn)
 }
 
 /** 書き換えるために読んだ、[body] の今の文。同じ文を開き直したときも、開いたことが分かるように、別のものとして比べる */

@@ -28,7 +28,9 @@ data class Post(
     val isPending: Boolean = false,
     /** レビューに添えた文なら、そのレビューの結果。承認と変更の要求だけを区別する */
     val verdict: Reviewer.State? = null,
-)
+) {
+    val id: String get() = reactions.subjectId
+}
 
 /** PR か Issue [subjectId] の全体に、コメントを付ける */
 suspend fun GitHubClient.addComment(

@@ -34,11 +34,10 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.post.CommentField
-import dev.clomie.octavo.core.post.PostEditor
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
-import dev.clomie.octavo.core.post.SourceEditor
 import dev.clomie.octavo.core.post.Writing
+import dev.clomie.octavo.core.post.WritingEditor
 import dev.clomie.octavo.core.post.rememberArrival
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
@@ -173,40 +172,18 @@ private fun Editor(
     onSend: () -> Unit,
     onPerform: (IssueAction) -> Unit,
     actions: MarkdownActions,
-) {
-    val to = writing.to ?: return
-    val canSend = !state.progress.isChanging
-    val onFindPeople = { word: String -> onPerform(IssueAction.FindPeople(word)) }
-    writing.Draft(to) {
-        when (to) {
-            is Recipient.NewPost -> {
-                PostEditor(
-                    replyTo = null,
-                    size = size,
-                    canSend = canSend,
-                    onSend = {
-                        onSend()
-                        onPerform(IssueAction.Send(it))
-                    },
-                    onClose = writing::stop,
-                    people = state.people,
-                    onFindPeople = onFindPeople,
-                    actions = actions,
-                )
-            }
-
-            is Recipient.Source -> {
-                SourceEditor(
-                    body = to.body,
-                    opened = state.opened,
-                    writing = writing,
-                    size = size,
-                    canSave = canSend,
-                    onPerform = { onPerform(IssueAction.Edit(it)) },
-                    people = state.people,
-                    onFindPeople = onFindPeople,
-                )
-            }
-        }
-    }
-}
+) = WritingEditor(
+    writing,
+    size,
+    canSend = !state.progress.isChanging,
+    replyTo = null,
+    state.opened,
+    state.people,
+    onFindPeople = { onPerform(IssueAction.FindPeople(it)) },
+    onSend = { _, text ->
+        onSend()
+        onPerform(IssueAction.Send(text))
+    },
+    onEdit = { onPerform(IssueAction.Edit(it)) },
+    actions,
+)

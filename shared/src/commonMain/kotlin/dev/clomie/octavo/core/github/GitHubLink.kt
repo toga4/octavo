@@ -66,6 +66,10 @@ sealed interface GitHubLink {
         val ref: IssueRef,
     ) : GitHubLink
 
+    data class Discussion(
+        val ref: DiscussionRef,
+    ) : GitHubLink
+
     /** リポジトリの中の一覧 */
     data class Listing(
         val repository: RepositoryRef,

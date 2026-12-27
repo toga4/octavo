@@ -23,6 +23,7 @@ class ReceivedLinkTest {
             "compare/v0.1.335...v0.1.337",
             "issues/7",
             "issues",
+            "discussions/7",
             "blob/main/a.kt",
             "tree/main/src",
             "releases/tag/v1",
@@ -48,9 +49,20 @@ class ReceivedLinkTest {
     fun leavesOthersToBrowser() {
         val others =
             listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki") +
+                // リポジトリの名前が分からない
+                listOf("/orgs/toga4/discussions/7") +
                 listOf("/toga4/octavo/compare/topic", "/toga4/octavo/actions/workflows/ci.yaml/badge.svg")
 
         assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
+    }
+
+    /** `orgs` だけを除き、似た名前の持ち主のものは受け取る */
+    @Test
+    fun receivesDiscussionsOfEveryOwner() {
+        val owners = listOf("a", "org", "orgz", "orbs", "oogs", "args", "orgs-x", "toga4")
+        val paths = owners.flatMap { listOf("/$it/octavo/discussions/7", "/$it/octavo/discussions/7/") }
+
+        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
     }
 
     /** [paths] が、画面のある URL の種類をすべて含む */

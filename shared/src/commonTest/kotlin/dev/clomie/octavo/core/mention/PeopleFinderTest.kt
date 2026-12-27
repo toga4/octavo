@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.mention
 
+import dev.clomie.octavo.core.github.DiscussionRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +60,26 @@ class PeopleFinderTest {
             )
         }
 
+    /** Discussion では、コメントを書いた人を、会話に参加した人として扱う */
+    @Test
+    fun findsPeopleOfDiscussion() =
+        runTest {
+            related = RELATED_TO_DISCUSSION
+
+            finder(DiscussionRef("toga4", "octavo", 7)).find("")
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(
+                    "hana-k" to Person.Role.DiscussionAuthor,
+                    "aoi-s" to Person.Role.Participant,
+                    "ritsu" to null,
+                    "ren-m" to null,
+                ),
+                found.map { it.login to it.role },
+            )
+        }
+
     /** 1 文字ごとには探さず、同じ名前は 1 回だけ探す */
     @Test
     fun searchesAfterTypingPauses() =
@@ -89,7 +111,7 @@ class PeopleFinderTest {
             assertEquals(5, found.size)
         }
 
-    private suspend fun TestScope.finder(): PeopleFinder {
+    private suspend fun TestScope.finder(ref: ItemRef = PullRequestRef("toga4", "octavo", 42)): PeopleFinder {
         val gitHub =
             fakeGitHub { body ->
                 if (isOffline) throw IOException("接続できない")
@@ -101,7 +123,7 @@ class PeopleFinderTest {
                     related
                 }
             }
-        return PeopleFinder(PullRequestRef("toga4", "octavo", 42), PeopleApi(gitHub), scope = this) { found = it }
+        return PeopleFinder(ref, PeopleApi(gitHub), scope = this) { found = it }
     }
 
     private companion object {
@@ -110,17 +132,22 @@ class PeopleFinderTest {
             {"login": "ritsu", "name": "律"}, {"login": "ren-m", "name": ""}, {"login": "me"}]}}}}"""
 
         // bot とチームは、空の値で返る
-        const val RELATED = """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {
+        const val RELATED = """{"data": {"viewer": {"login": "me"}, "repository": {"item": {
             "__typename": "PullRequest",
             "author": {"login": "hana-k", "name": "花"},
             "participants": {"nodes": [{"login": "aoi-s"}, {"login": "hana-k"}, {"login": "ren-m"}, {"login": "me"}]},
             "reviewRequests": {"nodes": [{"requestedReviewer": {"login": "ren-m", "name": ""}}, {"requestedReviewer": {}}]},
             "latestOpinionatedReviews": {"nodes": [{"author": {"login": "sora"}}, {"author": null}]}}}}}"""
 
-        const val RELATED_TO_ISSUE = """{"data": {"viewer": {"login": "me"}, "repository": {"issueOrPullRequest": {
+        const val RELATED_TO_ISSUE = """{"data": {"viewer": {"login": "me"}, "repository": {"item": {
             "__typename": "Issue",
             "author": {"login": "hana-k"},
             "participants": {"nodes": [{"login": "aoi-s"}, {"login": "ren-m"}, {"login": "me"}]},
             "assignees": {"nodes": [{"login": "ren-m"}, {"login": "hana-k"}]}}}}}"""
+
+        const val RELATED_TO_DISCUSSION = """{"data": {"viewer": {"login": "me"}, "repository": {"item": {
+            "__typename": "Discussion",
+            "author": {"login": "hana-k"},
+            "comments": {"nodes": [{"author": {"login": "aoi-s"}}, {"author": null}, {"author": {"login": "me"}}]}}}}}"""
     }
 }

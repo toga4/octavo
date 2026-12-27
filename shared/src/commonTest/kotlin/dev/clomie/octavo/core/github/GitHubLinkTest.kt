@@ -120,6 +120,21 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsDiscussion() {
+        listOf(
+            "https://github.com/toga4/octavo.app/discussions/7",
+            "https://github.com/toga4/octavo.app/discussions/7/",
+            "https://github.com/toga4/octavo.app/discussions/7#discussioncomment-12",
+            "https://github.com/toga4/octavo.app/discussions/7?sort=new",
+        ).forEach {
+            assertEquals(GitHubLink.Discussion(DiscussionRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it)
+        }
+        // organization の画面の URL からは、リポジトリの名前が分からない
+        val organization = "https://github.com/orgs/toga4/discussions/7"
+        assertEquals(GitHubLink.Unsupported(organization), GitHubLink.find(organization))
+    }
+
+    @Test
     fun findsIssue() {
         listOf(
             "https://github.com/toga4/octavo.app/issues/7",
