@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.MoreItem
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -43,6 +44,7 @@ internal fun DiscussionList(
     /** 下の端に空ける高さ */
     bottom: Dp,
     onPerform: (DiscussionAction) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     /** 渡した ID のコメントへの返事を書き始める */
     onReply: (String) -> Unit,
     actions: MarkdownActions,
@@ -51,7 +53,7 @@ internal fun DiscussionList(
     now: Instant,
 ) = LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
     val discussion = state.discussion ?: return@LazyColumn
-    item(key = DISCUSSION) { Heading(discussion, state, onPerform, actions, plainActions, now) }
+    item(key = DISCUSSION) { Heading(discussion, state, onPerform, onOpenLabel, actions, plainActions, now) }
     stickyHeader(key = "comments") {
         Column {
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -77,6 +79,7 @@ private fun Heading(
     discussion: Discussion,
     state: DiscussionUiState,
     onPerform: (DiscussionAction) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     actions: MarkdownActions,
     plainActions: MarkdownActions,
     now: Instant,
@@ -87,7 +90,7 @@ private fun Heading(
     Column(Modifier.padding(bottom = 9.dp)) {
         Text(discussion.title, inset, style = OctavoTheme.type.title)
         Column(inset) { StatusLine(discussion, isChanging, now, onPerform) }
-        DiscussionFacts(discussion, state.choices, onPerform)
+        DiscussionFacts(discussion, state.choices, onPerform, onOpenLabel)
         MarkdownView(
             body.body,
             actions,

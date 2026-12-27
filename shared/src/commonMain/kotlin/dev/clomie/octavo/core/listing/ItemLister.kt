@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.listing
 
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.FoundPage
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -21,13 +22,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-/** リポジトリの PR か Issue を絞った一覧 */
+/** リポジトリの PR・Issue・Discussion を絞った一覧 */
 data class ItemListing<T>(
     val filter: ItemFilter = ItemFilter(),
     /** まだ読んでいないか、絞り込みを変えて読み直していれば null */
     val list: PagedList<T>? = null,
     val people: Choices<ActorChoice> = Choices(),
     val labels: Choices<Label> = Choices(),
+    val categories: Choices<DiscussionCategory> = Choices(),
     /** 言葉の欄に書ける条件が決まる、一覧の種類と場所 */
     val scope: QueryScope = QueryScope(QueryTarget.Pulls),
     /** 言葉の欄に書いている条件の、値の候補 */
@@ -57,6 +59,11 @@ sealed interface ListingAction {
         val word: String,
     ) : ListingAction
 
+    /** 絞り込みに使うカテゴリの候補を探す */
+    data class FindCategories(
+        val word: String,
+    ) : ListingAction
+
     /** 名前が [word] に合う、条件の値の候補を探す */
     data class FindValues(
         val values: RemoteValues,
@@ -72,7 +79,7 @@ sealed interface ListingAction {
     data object ReadMore : ListingAction
 }
 
-/** [repository] の PR か Issue を条件で絞り、[find] で続きまで読む */
+/** [repository] の PR・Issue・Discussion を条件で絞り、[find] で続きまで読む */
 class ItemLister<T : ListedItem>(
     private val repository: RepositoryRef,
     private val kind: ItemKind,
@@ -111,6 +118,14 @@ class ItemLister<T : ListedItem>(
             search = { word -> allLabels.get().filter { it.matches(word) } },
             onShow = { found -> change { it.copy(labels = found) } },
         )
+    private val allCategories = SharedRead(scope) { api.categories(repository) }
+    private val categories =
+        ChoiceFinder(
+            scope,
+            search = { word -> allCategories.get().filter { it.matches(word) } },
+            onShow = { found -> change { it.copy(categories = found) } },
+        )
+
     private val values = QueryFinder(api.values, scope) { found -> change { it.copy(values = found) } }
     private var typing: Job? = null
 
@@ -127,6 +142,7 @@ class ItemLister<T : ListedItem>(
             is ListingAction.Filter -> filter(action.filter)
             is ListingAction.FindPeople -> people.find(action.word)
             is ListingAction.FindLabels -> labels.find(action.word)
+            is ListingAction.FindCategories -> categories.find(action.word)
             is ListingAction.FindValues -> values.find(action.values, repository, action.word)
             is ListingAction.Show -> source.onVisible(action.ids)
             ListingAction.ReadMore -> reader.readMore()

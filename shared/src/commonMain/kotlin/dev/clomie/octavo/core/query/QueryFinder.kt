@@ -66,6 +66,7 @@ class QueryFinder(
             RemoteValues.Labels -> api.labels(repository)
             RemoteValues.Milestones -> api.milestones(repository)
             RemoteValues.Languages -> api.languages(repository)
+            RemoteValues.Categories -> api.categories(repository)
             else -> emptyList()
         }
 }

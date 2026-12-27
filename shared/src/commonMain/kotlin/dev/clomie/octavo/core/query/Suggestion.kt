@@ -20,7 +20,7 @@ data class Suggestion(
 }
 
 /** 条件の値の候補のうち、GitHub から読むもの */
-enum class RemoteValues { People, Organizations, Repositories, Labels, Milestones, Languages }
+enum class RemoteValues { People, Organizations, Repositories, Labels, Milestones, Languages, Categories }
 
 /** [scope] の検索欄に [draft] を書いているときの候補。[found] は、GitHub から読んだ値である */
 internal fun suggestionsFor(

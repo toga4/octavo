@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.timeline.TimelineApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.discussion.DiscussionApis
+import dev.clomie.octavo.feature.discussions.DiscussionsApi
 import dev.clomie.octavo.feature.file.BlameApi
 import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.file.UsageApi
@@ -109,11 +110,13 @@ class AppContainer(
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
-    val discussionApis = DiscussionApis(gitHub)
     private val attributeApis = AttributeApis(gitHub)
     val peopleApi = PeopleApi(gitHub)
-    val queryApi = QueryApi(gitHub, attributeApis.labels, attributeApis.milestones, peopleApi)
-    val itemFilterApi = ItemFilterApi(gitHub, attributeApis.labels, queryApi)
+    val discussionApis = DiscussionApis(gitHub)
+    val discussionsApi = DiscussionsApi(gitHub)
+    val queryApi =
+        QueryApi(gitHub, attributeApis.labels, attributeApis.milestones, peopleApi, discussionApis.categories)
+    val itemFilterApi = ItemFilterApi(gitHub, attributeApis.labels, discussionApis.categories, queryApi)
     val causeApi = CauseApi(gitHub)
     val checksApi = ChecksApi(gitHub, causeApi)
     val repositoriesApi = RepositoriesApi(gitHub)

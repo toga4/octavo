@@ -9,7 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +55,9 @@ enum class RepositoryTab(
     Pulls("PRs", "pulls"),
     Actions("Actions", "actions"),
     Releases("Releases", "releases"),
+
+    /** 使うリポジトリだけに並べる。見出しを読んだ後に足しても、見ているタブの位置が変わらないように、一番右に置く */
+    Discussions("Discussions", "discussions"),
     ;
 
     internal fun urlIn(repository: RepositoryRef) = "https://github.com/$repository/$path".removeSuffix("/")
@@ -99,7 +107,8 @@ fun RepositoryScreen(
     initialTab: RepositoryTab = RepositoryTab.Overview,
     content: @Composable (RepositoryTab, RepositoryHead?, holdFind: @Composable (FindControl) -> Unit) -> Unit,
 ) {
-    val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
+    val shown = rememberShownTabs(state.head, initialTab)
+    val tabs = rememberTabPagerState(shown, initialTab)
     val finds = rememberTabFinds(tabs)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         val find = finds.current?.takeIf { it.finding.isOpen }
@@ -109,13 +118,26 @@ fun RepositoryScreen(
             Bar(state, tabs.selected, onTogglePin, onBack, onSearch, onShare)
         }
         TabStrip(
-            tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
+            tabs = shown.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,
             modifier = Modifier.padding(horizontal = ScreenEdge),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry) }
         TabPager(tabs, Modifier.weight(1f)) { tab -> content(tab, state.head) { finds.Hold(tab, it) } }
+    }
+}
+
+/** 並べるタブ。画面を作り直したときに、見出しを読み終える前でも、選んでいた Discussions のタブへ戻れるようにする */
+@Composable
+private fun rememberShownTabs(
+    head: RepositoryHead?,
+    initialTab: RepositoryTab,
+): List<RepositoryTab> {
+    var hasDiscussions by rememberSaveable { mutableStateOf(initialTab == RepositoryTab.Discussions) }
+    LaunchedEffect(head) { if (head?.discussions != null) hasDiscussions = true }
+    return remember(hasDiscussions) {
+        RepositoryTab.entries.filter { it != RepositoryTab.Discussions || hasDiscussions }
     }
 }
 
@@ -149,6 +171,7 @@ private fun RepositoryHead.count(tab: RepositoryTab): Int? =
     when (tab) {
         RepositoryTab.Issues -> issues
         RepositoryTab.Pulls -> pulls
+        RepositoryTab.Discussions -> discussions
         RepositoryTab.Overview, RepositoryTab.Code, RepositoryTab.Actions, RepositoryTab.Releases -> null
     }
 

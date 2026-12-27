@@ -4,9 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemFilter
-import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.ItemOrder
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
@@ -16,8 +14,8 @@ import dev.clomie.octavo.core.query.QueryTarget
 import dev.clomie.octavo.core.query.RemoteValues
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.found
+import dev.clomie.octavo.itemFilterApi
 import dev.clomie.octavo.nodes
-import dev.clomie.octavo.queryApi
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -264,7 +262,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
         return RepositoryPullsViewModel(
             RepositoryRef("toga4", "octavo"),
             PullsApi(gitHub),
-            ItemFilterApi(gitHub, LabelApi(gitHub), queryApi(gitHub)),
+            itemFilterApi(gitHub),
             savedFile(serializer<Notes>(), Notes()),
             filter,
         )

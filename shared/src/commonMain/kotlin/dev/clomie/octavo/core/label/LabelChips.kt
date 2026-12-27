@@ -27,11 +27,11 @@ import dev.clomie.octavo.core.pick.EditableFact
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.pickFact
 
-/** 題名の下に並べるラベル。[pick] が null なら変えられない。ラベルを押すと [onOpen] を呼び、行のほかの所では一覧を開く。[onOpen] が null なら、ラベルを押しても一覧を開く */
+/** 題名の下に並べるラベル。[pick] が null なら変えられない。ラベルを押すと [onOpen] を呼び、行のほかの所では一覧を開く */
 fun labelsFact(
     labels: List<Label>,
     pick: Pick<Label>?,
-    onOpen: ((Label) -> Unit)?,
+    onOpen: (Label) -> Unit,
 ): EditableFact =
     pickFact(
         Glyph.Tag,
@@ -40,11 +40,7 @@ fun labelsFact(
         pick,
         item = { LabelChoice(it) },
         gap = 5.dp,
-    ) {
-        labels.forEach { label ->
-            LabelChip(label.name, label.color, onOpen?.let { Modifier.opensLabel(label, it) } ?: Modifier)
-        }
-    }
+    ) { labels.forEach { LabelChip(it.name, it.color, Modifier.opensLabel(it, onOpen)) } }
 
 @Composable
 internal fun RowScope.LabelChoice(label: Label) =
@@ -99,7 +95,7 @@ fun SmallLabelChip(
     horizontalPadding = 7.dp,
 )
 
-/** 押すと、[label] の付いた PR と Issue の一覧を開く札にする */
+/** 押すと、[label] の付いた PR・Issue・Discussion の一覧を開く札にする */
 fun Modifier.opensLabel(
     label: Label,
     onOpen: (Label) -> Unit,

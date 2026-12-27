@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
@@ -54,6 +55,7 @@ fun DiscussionRoute(
     viewModel: DiscussionViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
@@ -76,6 +78,7 @@ fun DiscussionRoute(
         viewModel::perform,
         onBack,
         onOpenRepository,
+        onOpenLabel,
         onShare,
         actions,
         modifier,
@@ -90,6 +93,7 @@ fun DiscussionScreen(
     onPerform: (DiscussionAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onOpenLabel: (Label) -> Unit,
     onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -122,6 +126,7 @@ fun DiscussionScreen(
                     list,
                     bottom = if (isFinding) findMoverSpaceAtEdge() else 12.dp,
                     onPerform,
+                    onOpenLabel,
                     onReply = { writing.start(Recipient.Thread(it)) },
                     search.actions,
                     plainActions = actions,

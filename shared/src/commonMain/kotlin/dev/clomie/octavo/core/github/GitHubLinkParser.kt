@@ -131,10 +131,10 @@ private val ComparisonUrl =
 /** 比較の URL に付けると、PR を作る画面が開く */
 private val NewPullQuery = Regex("""\?(?:[^#]*&)?(?:expand|quick_pull)=1""")
 
-/** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない */
+/** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない。organization の画面にある Discussion の一覧も受け取らない */
 private val ListingUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(issues|pulls|releases)/?(?:#.*)?""",
+        """https?://(?:www\.)?github\.com/(?!orgs/)([\w-]+)/([\w.-]+)/(issues|pulls|releases|discussions)/?(?:#.*)?""",
         RegexOption.IGNORE_CASE,
     )
 

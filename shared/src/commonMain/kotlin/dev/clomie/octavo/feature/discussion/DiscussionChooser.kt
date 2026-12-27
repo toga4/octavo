@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.set

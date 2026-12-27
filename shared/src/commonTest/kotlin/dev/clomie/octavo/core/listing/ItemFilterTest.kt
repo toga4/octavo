@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.listing
 
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.Label
@@ -52,6 +53,33 @@ class ItemFilterTest {
         assertEquals(
             "repo:toga4/octavo is:pr (行番号 is:closed) sort:updated-desc",
             ItemFilter(words = "行番号 is:closed").query(ItemKind.Pull),
+        )
+    }
+
+    /** Discussion の検索は、種類を絞る条件が要らず、作った順に並べる名前が PR と Issue とは違う */
+    @Test
+    fun findsDiscussions() {
+        val questions = DiscussionCategory("qa", "Q&A", "🙏", isAnswerable = true)
+        val queries =
+            listOf(
+                ItemFilter(),
+                ItemFilter(ItemState.Unanswered, category = questions),
+                ItemFilter(ItemState.Answered, order = ItemOrder.Newest),
+                ItemFilter(ItemState.Closed, order = ItemOrder.Oldest),
+                ItemFilter(ItemState.All, order = ItemOrder.Upvotes),
+                ItemFilter(words = "is:unanswered"),
+            ).map { it.query(ItemKind.Discussion) }
+
+        assertEquals(
+            listOf(
+                "repo:toga4/octavo is:open sort:updated-desc",
+                """repo:toga4/octavo is:open is:unanswered category:"Q&A" sort:updated-desc""",
+                "repo:toga4/octavo is:answered sort:date_created-desc",
+                "repo:toga4/octavo is:closed -is:merged sort:date_created-asc",
+                "repo:toga4/octavo sort:top",
+                "repo:toga4/octavo (is:unanswered) sort:updated-desc",
+            ),
+            queries,
         )
     }
 

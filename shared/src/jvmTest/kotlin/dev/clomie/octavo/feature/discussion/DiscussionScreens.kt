@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.discussion
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
@@ -116,6 +118,7 @@ class DiscussionScreens {
             onPerform = {},
             onBack = {},
             onOpenRepository = {},
+            onOpenLabel = {},
             onShare = {},
             markdownActions(),
             now = now,

@@ -1,5 +1,8 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.CategoryApi
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.label.LabelApi

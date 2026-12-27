@@ -82,6 +82,7 @@ sealed interface GitHubLink {
             Issues("issues"),
             Pulls("pulls"),
             Releases("releases"),
+            Discussions("discussions"),
         }
     }
 

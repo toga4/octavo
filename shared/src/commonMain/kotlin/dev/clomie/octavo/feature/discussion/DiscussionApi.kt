@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.CategoryNode
+import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.DiscussionRef

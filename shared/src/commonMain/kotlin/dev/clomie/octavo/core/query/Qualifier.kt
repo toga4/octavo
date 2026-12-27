@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.query
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.query.QueryTarget.Code
 import dev.clomie.octavo.core.query.QueryTarget.Commits
+import dev.clomie.octavo.core.query.QueryTarget.Discussions
 import dev.clomie.octavo.core.query.QueryTarget.Issues
 import dev.clomie.octavo.core.query.QueryTarget.People
 import dev.clomie.octavo.core.query.QueryTarget.Pulls
@@ -18,6 +19,7 @@ enum class QueryTarget(
     Commits("commits"),
     Repositories("repositories"),
     People("people"),
+    Discussions("discussions"),
 }
 
 /**
@@ -29,9 +31,10 @@ enum class Qualifier(
     val key: String,
     val targets: Set<QueryTarget>,
 ) {
-    Is("is", Pulls, Issues, Commits, Repositories, People),
-    Author("author", Pulls, Issues, Commits),
-    Label("label", Pulls, Issues),
+    Is("is", Pulls, Issues, Commits, Repositories, People, Discussions),
+    Author("author", Pulls, Issues, Commits, Discussions),
+    Label("label", Pulls, Issues, Discussions),
+    Category("category", Discussions),
     Assignee("assignee", Pulls, Issues),
     Review("review", Pulls),
     ReviewRequested("review-requested", Pulls),
@@ -47,25 +50,26 @@ enum class Qualifier(
     Stars("stars", Repositories),
     Topic("topic", Repositories),
     Location("location", People),
-    In("in", Pulls, Issues, Code, Repositories, People),
-    No("no", Pulls, Issues),
+    In("in", Pulls, Issues, Code, Repositories, People, Discussions),
+    No("no", Pulls, Issues, Discussions),
     Has("has", Issues, Repositories),
     Linked("linked", Pulls, Issues),
-    Reason("reason", Issues),
+    Reason("reason", Issues, Discussions),
     Mentions("mentions", Pulls, Issues),
-    Commenter("commenter", Pulls, Issues),
-    Involves("involves", Pulls, Issues),
+    Commenter("commenter", Pulls, Issues, Discussions),
+    AnsweredBy("answered-by", Discussions),
+    Involves("involves", Pulls, Issues, Discussions),
     Team("team", Pulls, Issues),
     Project("project", Pulls, Issues),
     Head("head", Pulls),
     Base("base", Pulls),
     Draft("draft", Pulls),
     State("state", Pulls, Issues),
-    Created("created", Pulls, Issues, Repositories, People),
-    Updated("updated", Pulls, Issues),
-    Closed("closed", Pulls, Issues),
+    Created("created", Pulls, Issues, Repositories, People, Discussions),
+    Updated("updated", Pulls, Issues, Discussions),
+    Closed("closed", Pulls, Issues, Discussions),
     Merged("merged", Pulls),
-    Comments("comments", Pulls, Issues),
+    Comments("comments", Pulls, Issues, Discussions),
     Reactions("reactions", Pulls, Issues),
     Interactions("interactions", Pulls, Issues),
     AuthorDate("author-date", Commits),
@@ -92,7 +96,7 @@ enum class Qualifier(
     Template("template", Repositories),
     Mirror("mirror", Repositories),
     Archived("archived", Pulls, Issues, Repositories),
-    Sort("sort", Pulls, Issues, Commits, Repositories, People),
+    Sort("sort", Pulls, Issues, Commits, Repositories, People, Discussions),
     Repo("repo", QueryTarget.entries.toSet() - People),
     Org("org", QueryTarget.entries.toSet()),
     User("user", QueryTarget.entries.toSet()),

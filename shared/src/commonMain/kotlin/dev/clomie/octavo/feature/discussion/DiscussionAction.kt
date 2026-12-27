@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.discussion
 
+import dev.clomie.octavo.core.discussion.CloseReason
+import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
