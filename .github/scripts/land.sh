@@ -1,6 +1,7 @@
 #!/bin/bash
 # PR に auto-merge を予約し、main の CI が新しい版を Releases に置くまで待つ。
 # CI が成功したら GitHub がマージするため、途中でこのスクリプトが止まっても、マージは進む。
+# 止まったら、マージの前でも後でも、同じ PR の番号でもう一度動かせば、続きから待つ。
 # 使い方: .github/scripts/land.sh <PR の番号>
 set -euo pipefail
 
@@ -124,9 +125,9 @@ require_success() {
   fi
 }
 
-# bash はスクリプトを少しずつ読むため、待っている間に書き換えると、途中から別の行を実行する。
-# 関数にして、終わりの exit と同じ行で呼ぶと、実行する前にすべて読み終える
-land() {
+# auto-merge を予約し、マージするまで待つ。head に、マージしたコミットを入れる
+merge() {
+  local branch run smoke label
   # push した直後は、PR がまだ前のコミットを指していることがある。
   # そのまま使うと、前のコミットの CI の結果でマージすることがあるため、ブランチの先頭を読む
   branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
@@ -143,6 +144,14 @@ land() {
   gh pr ready "$pr"
   gh pr merge "$pr" --auto --merge --match-head-commit "$head"
   wait_for_merge
+}
+
+# bash はスクリプトを少しずつ読むため、待っている間に書き換えると、途中から別の行を実行する。
+# 関数にして、終わりの exit と同じ行で呼ぶと、実行する前にすべて読み終える
+land() {
+  # マージするとブランチが消える。マージした後に待ち直すときは、版だけを待つ
+  head=$(gh pr view "$pr" --json state,headRefOid --jq 'select(.state == "MERGED") | .headRefOid')
+  if [[ -z $head ]]; then merge; fi
 
   files=$(gh pr view "$pr" --json files --jq '.files[].path')
   if ! grep --quiet --invert-match '\.md$' <<<"$files"; then
