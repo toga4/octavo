@@ -21,8 +21,8 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 abstract class SearchAppTest {
     private val searches = Records<String>()
-    private val codeSearches = Records<String>()
-    private val platform =
+    protected val codeSearches = Records<String>()
+    protected val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
             if ("(octavo)" in body || "USER" in body) searches += body
@@ -94,21 +94,25 @@ abstract class SearchAppTest {
     fun opensFoundCode() =
         runComposeUiTest {
             showApp(AppContainer(platform))
-            openSearch()
-            onNodeWithContentDescription("Search GitHub").performTextInput("width")
-            onNodeWithContentDescription("Search GitHub").performImeAction()
-            waitForOne(hasText("No matching pull requests"))
+            openFoundCode()
 
-            onNodeWithText("Code").performScrollTo().performClick()
-            waitForOne(hasText("Row.kt"))
-            onNodeWithText("val width = 1").performClick()
-
-            waitForOne(hasText("fun height() = 2", substring = true))
             onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("Commits"))
             waitForOne(hasText("val width = 1"))
             assertEquals(listOf("width"), codeSearches.all)
         }
+
+    protected fun ComposeUiTest.openFoundCode() {
+        openSearch()
+        onNodeWithContentDescription("Search GitHub").performTextInput("width")
+        onNodeWithContentDescription("Search GitHub").performImeAction()
+        waitForOne(hasText("No matching pull requests"))
+
+        onNodeWithText("Code").performScrollTo().performClick()
+        waitForOne(hasText("Row.kt"))
+        onNodeWithText("val width = 1").performClick()
+        waitForOne(hasText("fun height() = 2", substring = true))
+    }
 
     private fun ComposeUiTest.openSearch() {
         waitForOne(hasContentDescription("Search GitHub"))

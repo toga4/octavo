@@ -40,4 +40,30 @@ class SearchRequestTest {
         assertEquals("\"val a = \\\"b\\\"\" c", "\"val a = \\\"b\\\"\" c".toCodeWords())
         assertEquals(" fun main ", "\"fun main(".toCodeWords())
     }
+
+    /** 名前だけなら言葉のまま、ほかは、書いたとおりに探す言葉にする */
+    @Test
+    fun searchesSelectedCodeAsWritten() {
+        assertEquals("searchPage", " searchPage\n".toCodePhrase())
+        assertEquals("\"fun main(\"", "\n    fun main(\n    a: Int,".toCodePhrase())
+        assertEquals("\"val a = \\\"b\\\"\"", "val a = \"b\"".toCodePhrase())
+        assertEquals("", " \n".toCodePhrase())
+        assertEquals("\"split('\\\\')\"", "split('\\')".toCodePhrase())
+        // GitHub が受け付ける長さに収める
+        assertEquals(
+            "\"${List(40) { "abcd" }.joinToString(" ")}\"",
+            List(80) { "abcd" }.joinToString(" ").toCodePhrase(),
+        )
+    }
+
+    /** 選んだコードは、検索の条件や、引用の終わりに見えるものを含んでいても、変えずに送る */
+    @Test
+    fun sendsSelectedCodeUnchanged() {
+        val codes = listOf("gh search prs repo:nagi/web --json", "x = \"user:hana-k\"", "'\\\\' -> index += 2", "a \\")
+        for (code in codes) {
+            val phrase = code.toCodePhrase()
+
+            assertEquals("repo:toga4/octavo $phrase", SearchRequest(phrase, octavo).toCodeQuery())
+        }
+    }
 }

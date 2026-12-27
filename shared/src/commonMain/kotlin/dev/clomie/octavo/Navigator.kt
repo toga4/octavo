@@ -38,6 +38,10 @@ internal class Navigator(
         val current = backStack.lastOrNull()
         if (route is Route.Pull && current?.isSamePageAs(route) == true) {
             requestedView = route.view
+        } else if (route is Route.Search) {
+            if (current?.isSamePageAs(route) != true) {
+                backStack.add(route.copy(depth = backStack.count { it is Route.Search }))
+            }
         } else if (current != route) {
             backStack.add(route)
         }
@@ -92,12 +96,13 @@ internal class Navigator(
     }
 }
 
-/** 初めに見せるタブや回が違っても、同じものを見せる画面なら同じとみなす */
+/** 初めに見せるタブ・回・重なっている数が違っても、同じものを見せる画面なら同じとみなす */
 private fun NavKey.isSamePageAs(route: Route): Boolean =
     when (route) {
         is Route.Repository -> this is Route.Repository && ref == route.ref
         is Route.Run -> this is Route.Run && ref == route.ref
         is Route.Pull -> this is Route.Pull && ref.isSameAs(route.ref)
+        is Route.Search -> this is Route.Search && copy(depth = route.depth) == route
         else -> this == route
     }
 

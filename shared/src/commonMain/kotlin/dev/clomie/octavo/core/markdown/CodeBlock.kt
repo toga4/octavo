@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.CodeSelectionArea
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoColors
@@ -54,9 +57,11 @@ internal fun CodeBlock(
         }
         WideContent(button = { CopyButton(code.source, actions.onCopy) }) { display ->
             val style = type.code(11.5.sp)
-            when (display) {
-                LineDisplay.Scroll -> ScrolledCode(code, style, actions.find)
-                LineDisplay.Wrap -> WrappedCode(code, style, actions.find)
+            CodeSelectionArea(remember { SelectionState() }, actions.onCopy) {
+                when (display) {
+                    LineDisplay.Scroll -> ScrolledCode(code, style, actions.find)
+                    LineDisplay.Wrap -> WrappedCode(code, style, actions.find)
+                }
             }
         }
     }
@@ -147,7 +152,7 @@ private fun LineNumber(
     text: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-) = Text(text, modifier.padding(start = 10.dp), style, OctavoTheme.colors.subtle, softWrap = false)
+) = DisableSelection { Text(text, modifier.padding(start = 10.dp), style, OctavoTheme.colors.subtle, softWrap = false) }
 
 /** 右にそろえた行番号。行番号の無いコードでは null */
 private fun MarkdownBlock.Code.numbers(): List<String>? {

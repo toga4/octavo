@@ -108,6 +108,15 @@ class RouteTest {
         assertEquals(all.toSet(), routes.map(::storedName).toSet())
     }
 
+    /** リポジトリを決め忘れた画面では、選んだコードを探す項目が出ない */
+    @Test
+    fun knowsRepository() {
+        val outside = routes.filter { it.repository == null }.map { storedName(it).substringAfterLast('.') }
+
+        assertEquals(setOf("Pulls", "Settings", "Licenses", "Profile", "People", "Search"), outside.toSet())
+        assertEquals(setOf(run.repository), routes.mapNotNull { it.repository }.toSet())
+    }
+
     /** 前の版が保存した画面の場所を読めないと、アプリを更新した後に落ちる。画面の名前を変えても、保存する名前は変えない */
     @Test
     fun keepsStoredNames() {

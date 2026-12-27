@@ -47,6 +47,19 @@ class NavigatorTest {
         assertEquals(listOf<NavKey>(Route.Repository(octavo)), backStack)
     }
 
+    /** 画面の状態は [Route] ごとに持つ。同じ言葉で探し直した画面と、下の画面で書き替えた言葉を共有しないようにする */
+    @Test
+    fun separatesRepeatedSearch() {
+        val search = Route.Search(octavo, words = "width")
+
+        navigator.open(search)
+        navigator.open(issue)
+        // ボタンを素早く 2 回押しても、続けて重ねない
+        repeat(2) { navigator.open(search) }
+
+        assertEquals(listOf<NavKey>(search, issue, search.copy(depth = 1)), backStack)
+    }
+
     @Test
     fun opensLinkedList() {
         navigator.open(GitHubLink.Listing(octavo, GitHubLink.Listing.Kind.Issues))
