@@ -1,11 +1,8 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +22,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -56,6 +50,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NoteCount
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.notes.unhanded
@@ -146,7 +141,12 @@ private fun Header(
             val counts = state.files.groupingBy { it.file.kind }.eachCount()
             if (counts.size > 1) {
                 FileKind.entries.filter { it in counts }.forEach { kind ->
-                    KindToggle(kind, counts.getValue(kind), kind !in treeState.hiddenKinds) { treeState.toggle(kind) }
+                    ToggleChip(
+                        kind.label,
+                        counts.getValue(kind),
+                        isOn = kind !in treeState.hiddenKinds,
+                        onToggle = { treeState.toggle(kind) },
+                    )
                 }
             }
         }
@@ -154,37 +154,6 @@ private fun Header(
         val (glyph, description) = if (isTree) Glyph.Bullets to "リストで見る" else Glyph.Tree to "ツリーで見る"
         GlyphButton(glyph, description, { onShowTree(!isTree) }, tint = OctavoTheme.colors.subtle)
         GlyphButton(Glyph.Close, "閉じて差分に戻る", onClose)
-    }
-}
-
-/** 種類ごとに、一覧に見せるかを切り替える */
-@Composable
-private fun KindToggle(
-    kind: FileKind,
-    count: Int,
-    isShown: Boolean,
-    onToggle: () -> Unit,
-) {
-    val colors = OctavoTheme.colors
-    Box(
-        contentAlignment = Alignment.Center,
-        // 見た目より広く押せるようにする
-        modifier = Modifier.toggleable(isShown, role = Role.Switch) { onToggle() }.heightIn(min = 42.dp),
-    ) {
-        Text(
-            buildAnnotatedString {
-                append(kind.label)
-                withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) { append(" $count") }
-            },
-            style = OctavoTheme.type.label.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-            color = if (isShown) colors.text else colors.subtle,
-            maxLines = 1,
-            modifier =
-                Modifier
-                    .background(if (isShown) colors.raised else Color.Transparent, CircleShape)
-                    .border(1.dp, if (isShown) colors.raised else colors.line, CircleShape)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
-        )
     }
 }
 

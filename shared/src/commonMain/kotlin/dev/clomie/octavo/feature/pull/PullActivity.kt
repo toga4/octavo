@@ -195,11 +195,12 @@ private fun TalkFilters(
         unresolved,
         filter == TalkFilter.Unresolved,
         onToggle = { onToggle(TalkFilter.Unresolved) },
-        Glyph.Talk,
-        when (unresolved) {
-            null -> colors.subtle
-            0 -> colors.added
-            else -> colors.removed
-        },
+        glyph = Glyph.Talk,
+        glyphTint =
+            when (unresolved) {
+                null -> colors.subtle
+                0 -> colors.added
+                else -> colors.removed
+            },
     )
 }

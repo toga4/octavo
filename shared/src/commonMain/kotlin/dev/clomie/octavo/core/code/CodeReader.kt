@@ -21,6 +21,8 @@ class FoundCode<T>(
     val commit: String,
     /** 版がタグだった */
     val isTag: Boolean,
+    /** リポジトリの既定のブランチ */
+    val defaultBranch: String?,
     val content: T,
 )
 
@@ -69,16 +71,17 @@ internal suspend fun <T> GitHubClient.findCode(
                 put("tag$index", "refs/tags/${candidate.revision.orEmpty()}")
             }
         }.complete().repository
-    val branch = repository.present("defaultBranchRef")
+    val branch = repository.present("defaultBranchRef")?.read<BranchNode>()?.name
     val found =
         places.withIndex().firstNotNullOfOrNull { (index, candidate) ->
             val content = repository.present("content$index")
             val oid = repository.present("commit$index")?.read<CommitNode>()?.oid
             if (content == null || oid == null) return@firstNotNullOfOrNull null
             FoundCode(
-                candidate.copy(revision = candidate.revision ?: branch?.read<BranchNode>()?.name),
+                candidate.copy(revision = candidate.revision ?: branch),
                 oid,
                 isTag = repository.present("tag$index") != null,
+                defaultBranch = branch,
                 GitHubJson.decodeFromJsonElement(deserializer, content),
             )
         }

@@ -41,7 +41,7 @@ private fun Catalog() {
             Glyph.entries.forEach { GlyphIcon(it, it.name, size = 24.dp) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            SegmentedChoice(listOf(true to "Draft", false to "Ready"), selected = true, onSelect = {})
+            SegmentedChoice(listOf(Segment(true, "Draft"), Segment(false, "Ready")), selected = true, onSelect = {})
             CheckMark(checked = true)
             CheckMark(checked = false)
         }

@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.colors
@@ -51,7 +52,7 @@ internal fun CodeThemeSheet(
     var isDark by remember { mutableStateOf(isDarkNow) }
     Row(Modifier.padding(start = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SegmentedChoice(
-            options = listOf(true to "暗い画面", false to "明るい画面"),
+            options = listOf(Segment(true, "暗い画面"), Segment(false, "明るい画面")),
             selected = isDark,
             onSelect = { isDark = it },
         )

@@ -197,8 +197,8 @@ private fun AttentionLine(
         stars,
         attention.isStarred,
         onToggle = { onStar(!attention.isStarred) },
-        Glyph.Star,
-        if (attention.isStarred) colors.warning else colors.subtle,
+        glyph = Glyph.Star,
+        glyphTint = if (attention.isStarred) colors.warning else colors.subtle,
         isGlyphFilled = attention.isStarred,
     )
     CountFact(Glyph.Fork, "fork", forks)

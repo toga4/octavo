@@ -121,7 +121,7 @@ fun <T : Choice> PickFilter(
             hint = "${name}の名前",
             width = 268.dp,
             onClose = { isOpen = false },
-            item,
+            item = item,
         )
     }
 }

@@ -82,7 +82,12 @@ private fun AttemptChip(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        MenuChip("${run.attempt} 回目", "何回目の実行かを選ぶ", onClick = { isOpen = true })
+        MenuChip(
+            "${run.attempt} 回目",
+            "何回目の実行かを選ぶ",
+            onClick = { isOpen = true },
+            isChosen = run.attempt != run.lastAttempt,
+        )
         ChoiceMenu(
             isOpen,
             (run.lastAttempt downTo 1).map { MenuChoice(it, "$it 回目", isCurrent = it == run.attempt) },

@@ -57,6 +57,7 @@ class HistoryViewModelTest : ViewModelTest() {
 
             assertEquals(place.copy(revision = "v1"), viewModel.state.value.place)
             assertEquals(true, viewModel.state.value.isTag)
+            assertEquals(false, viewModel.state.value.isDefault)
             assertEquals(listOf("d4"), viewModel.shas)
         }
 

@@ -33,6 +33,8 @@ class FoundFolder(
     val commit: String,
     /** [place] の版がタグだった */
     val isTag: Boolean,
+    /** リポジトリの既定のブランチ */
+    val defaultBranch: String?,
     /** 中身。フォルダーでなくファイルだったら null */
     val entries: List<CodeEntry>?,
 )
@@ -50,7 +52,8 @@ class CodeApi(
     /** [place] にあるものを探す。空のリポジトリなら null を返す */
     suspend fun find(place: CodePlace): FoundFolder? =
         gitHub.findCode<FolderNode>(place, FOLDER)?.let {
-            FoundFolder(it.place, it.commit, it.isTag, it.content.toEntries(place.repository, it.place.path))
+            val entries = it.content.toEntries(place.repository, it.place.path)
+            FoundFolder(it.place, it.commit, it.isTag, it.defaultBranch, entries)
         }
 
     /** [commit] の時点の、[paths] のフォルダーの中身。中身がフォルダー 1 つだけなら、その先も読む */

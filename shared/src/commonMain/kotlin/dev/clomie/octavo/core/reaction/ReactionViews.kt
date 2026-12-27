@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.MenuPanel
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
@@ -105,12 +105,7 @@ private fun ReactionButton(
             glyphSize = GlyphSize,
             tint = OctavoTheme.colors.subtle,
         )
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isOpen = false },
-            shape = RoundedCornerShape(27.dp),
-            containerColor = OctavoTheme.colors.raised,
-        ) {
+        MenuPanel(isOpen, onClose = { isOpen = false }, shape = RoundedCornerShape(27.dp)) {
             Row(Modifier.padding(horizontal = 8.dp)) {
                 reactions.choices.forEach { kind ->
                     val isMine = reactions.isMine(kind)

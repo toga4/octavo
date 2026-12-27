@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,12 +32,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuPanel
+import dev.clomie.octavo.core.design.MenuRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
@@ -58,15 +58,12 @@ internal fun FilterButton(
             onClick = { isOpen = true },
             isFilled = filter.scopes.isNotEmpty(),
         )
-        DropdownMenu(
-            expanded = isOpen,
-            onDismissRequest = { isOpen = false },
-            shape = RoundedCornerShape(12.dp),
-            containerColor = OctavoTheme.colors.raised,
-        ) {
-            owners.forEachIndexed { index, owner ->
-                if (index > 0) HorizontalDivider(color = OctavoTheme.colors.line)
-                OwnerRows(owner, filter, items, onToggle = { scope -> onChange { it.toggle(scope, owner.repos) } })
+        MenuPanel(isOpen, onClose = { isOpen = false }) {
+            Column(Modifier.width(264.dp)) {
+                owners.forEachIndexed { index, owner ->
+                    if (index > 0) HorizontalDivider(color = OctavoTheme.colors.line)
+                    OwnerRows(owner, filter, items, onToggle = { scope -> onChange { it.toggle(scope, owner.repos) } })
+                }
             }
         }
     }
@@ -91,7 +88,7 @@ private fun OwnerRows(
 
     fun count(scope: RepositoryScope) = items.count { scope.contains(it.ref) }
 
-    ScopeRow(name, type.label.copy(fontSize = 13.sp), count(whole), state, indent = 0.dp, { onToggle(whole) }) {
+    ScopeRow(name, type.label, count(whole), state, indent = 0.dp, { onToggle(whole) }) {
         Avatar(owner.actor)
     }
     owner.repos.forEach { repo ->
@@ -117,16 +114,7 @@ private fun ScopeRow(
     onClick: () -> Unit,
     icon: @Composable () -> Unit,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .width(264.dp)
-                .triStateToggleable(state, role = Role.Checkbox, onClick = onClick)
-                .heightIn(min = 38.dp)
-                .padding(start = 12.dp + indent, end = 13.dp),
-    ) {
+    MenuRow(Modifier.triStateToggleable(state, role = Role.Checkbox, onClick = onClick), indent) {
         icon()
         Text(name, style = style, modifier = Modifier.weight(1f))
         Text("$count", style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle)

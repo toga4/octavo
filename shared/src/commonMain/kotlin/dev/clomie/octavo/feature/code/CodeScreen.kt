@@ -29,7 +29,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.PathText
-import dev.clomie.octavo.core.code.ReadmeSection
 import dev.clomie.octavo.core.code.RefPicker
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.isImagePath
@@ -46,8 +45,6 @@ import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.Notice
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 
 @Composable
 fun CodeRoute(
@@ -119,6 +116,7 @@ private fun CodeBar(
                 state.revision?.let { name ->
                     RefPicker(
                         Revision(name, state.isTag),
+                        state.isDefault,
                         state.refs,
                         onFind = { onPerform(CodeAction.FindRefs(it)) },
                         onSelect = { onPerform(CodeAction.SelectRef(it)) },

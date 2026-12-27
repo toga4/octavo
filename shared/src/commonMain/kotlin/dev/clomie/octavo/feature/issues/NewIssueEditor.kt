@@ -1,7 +1,5 @@
 package dev.clomie.octavo.feature.issues
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +10,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
@@ -30,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.ChoicePill
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -207,7 +204,6 @@ private fun Templates(
     selected: IssueTemplate,
     onSelect: (IssueTemplate) -> Unit,
 ) {
-    val colors = OctavoTheme.colors
     Row(
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         modifier =
@@ -217,24 +213,11 @@ private fun Templates(
                 .selectableGroup(),
     ) {
         templates.forEach { template ->
-            val isSelected = template.name == selected.name
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .background(if (isSelected) colors.text else Color.Transparent)
-                        .border(1.dp, if (isSelected) Color.Transparent else colors.subtle, CircleShape)
-                        .selectable(isSelected, role = Role.RadioButton) { onSelect(template) }
-                        .heightIn(min = 32.dp)
-                        .padding(horizontal = 13.dp),
-            ) {
-                Text(
-                    template.name.ifEmpty { "白紙" },
-                    style = OctavoTheme.type.label,
-                    color = if (isSelected) colors.background else colors.text,
-                )
-            }
+            ChoicePill(
+                template.name.ifEmpty { "白紙" },
+                isSelected = template.name == selected.name,
+                onSelect = { onSelect(template) },
+            )
         }
     }
 }

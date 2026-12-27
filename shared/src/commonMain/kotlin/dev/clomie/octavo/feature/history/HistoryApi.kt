@@ -29,6 +29,8 @@ class HistoryPage(
     val place: CodePlace,
     /** 版がタグだった */
     val isTag: Boolean,
+    /** リポジトリの既定のブランチ */
+    val defaultBranch: String?,
     /** 新しい順 */
     val items: Nodes<HistoryItem>,
 )
@@ -54,11 +56,12 @@ class HistoryApi(
                 return HistoryPage(
                     candidate.copy(revision = candidate.revision ?: branch),
                     isTag = found.tag != null,
+                    defaultBranch = branch,
                     found.commit.history.map { HistoryItem(it.id, it.toCommit()) },
                 )
             }
             // コミットがまだ無い
-            if (branch == null) return HistoryPage(place, isTag = false, Nodes.none())
+            if (branch == null) return HistoryPage(place, isTag = false, defaultBranch = null, Nodes.none())
         }
         throw GitHubException.Refused("${place.revision} が無い")
     }

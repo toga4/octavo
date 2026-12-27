@@ -35,7 +35,6 @@ import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.FoldMark
-import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text

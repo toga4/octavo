@@ -1,21 +1,16 @@
 package dev.clomie.octavo.core.pick
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +19,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -35,6 +29,9 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuPanel
+import dev.clomie.octavo.core.design.MenuRow
+import dev.clomie.octavo.core.design.MenuRowHeight
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SearchField
 import dev.clomie.octavo.core.design.Text
@@ -85,7 +82,7 @@ fun <T : Choice> PickLine(
                 GlyphButton(Glyph.Add, label, onClick = { isOpen = true }, size = 34.dp, glyphSize = 14.dp)
             }
         }
-        if (pick != null) PickMenu(isOpen, pick, hint, width, onClose = { isOpen = false }, item)
+        if (pick != null) PickMenu(isOpen, pick, hint, width, onClose = { isOpen = false }, item = item)
     }
 }
 
@@ -108,15 +105,9 @@ fun <T : Choice> PickMenu(
     hint: String,
     width: Dp,
     onClose: () -> Unit,
+    modifier: Modifier = Modifier,
     item: @Composable RowScope.(T) -> Unit,
-) {
-    DropdownMenu(
-        expanded = isOpen,
-        onDismissRequest = onClose,
-        shape = RoundedCornerShape(12.dp),
-        containerColor = OctavoTheme.colors.raised,
-    ) { PickList(pick, hint, item, Modifier.width(width)) }
-}
+) = MenuPanel(isOpen, onClose, modifier) { PickList(pick, hint, item, Modifier.width(width)) }
 
 @Composable
 private fun <T : Choice> PickList(
@@ -171,16 +162,7 @@ private fun PickRow(
         } else {
             Modifier.toggleable(state == PickState.Picked, role = Role.Checkbox) { onClick() }
         }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .then(press)
-                .heightIn(min = RowHeight)
-                .padding(horizontal = 12.dp),
-    ) {
+    MenuRow(press) {
         content()
         when (state) {
             PickState.None -> {}
@@ -206,7 +188,5 @@ private fun Notice(text: String) {
     )
 }
 
-private val RowHeight = 40.dp
-
 /** キーボードを出しても、一覧の下まで見える高さ。続きがあることが分かるように、最後の行を途中で切る */
-private val ListHeight = RowHeight * 7.5f
+private val ListHeight = MenuRowHeight * 7.5f

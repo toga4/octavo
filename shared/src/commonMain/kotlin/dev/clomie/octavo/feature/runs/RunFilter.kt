@@ -7,7 +7,6 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.NameChoice
-import dev.clomie.octavo.core.pick.matches
 
 /** Actions の一覧を絞る条件。選んでいない項目は null にし、どれも選ばなければ、すべてを見せる */
 data class RunFilter(
