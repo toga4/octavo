@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.file
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.find.FindAction
+import dev.clomie.octavo.core.find.Hit
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -19,6 +21,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -358,6 +361,26 @@ class FileViewModelTest : ViewModelTest() {
             assertEquals(DisplaySettings(fileDisplay = LineDisplay.Scroll, codeSize = 13), settings.state.value)
         }
 
+    /** 見ている行から後ろの、最初の 1 つから見せる。文書の表示に替えると、検索を閉じる */
+    @Test
+    fun findsFromVisibleLine() =
+        runTest {
+            blob = blob("b\na b\nc\nb b\n")
+            val viewModel = loadedViewModel("src/a.md")
+            viewModel.perform(FileAction.SelectView(FileView.Source))
+            viewModel.perform(FileAction.ShowLines(listOf(3, 4)))
+
+            viewModel.perform(FileAction.Find(FindAction.Search("B")))
+            advanceUntilIdle()
+
+            val found = viewModel.state.value.found
+            assertEquals(listOf(Hit(1, 0..0), Hit(2, 2..2), Hit(4, 0..0), Hit(4, 2..2)), found.hits)
+            assertEquals(Hit(4, 0..0), found.shown)
+
+            viewModel.perform(FileAction.SelectView(FileView.Preview))
+            assertFalse(viewModel.state.value.found.isOpen)
+        }
+
     private suspend fun TestScope.loadedViewModel(
         path: String,
         lines: LineRange? = null,
@@ -389,6 +412,7 @@ class FileViewModelTest : ViewModelTest() {
                 UsageApi(gitHub, clock),
                 DocumentApi(gitHub, clock),
                 settings,
+                clock,
             )
         advanceUntilIdle()
         return viewModel

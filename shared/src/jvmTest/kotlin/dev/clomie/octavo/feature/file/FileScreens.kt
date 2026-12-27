@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.file
 
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.SourceLine
+import dev.clomie.octavo.core.find.Finding
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
@@ -50,6 +51,20 @@ class FileScreens {
             withUsages.copy(usages = withUsages.usages?.copy(found = emptyList(), isSearching = true)),
             darkTheme = false,
         )
+
+    /** 上のバーのボタンが、いちばん多くなる */
+    @Test
+    fun documentSource() =
+        render(
+            "file-document-source",
+            shown("docs/guide.md", "# 使い方\n\nリポジトリを開き、**コード**のタブを押す。"),
+        )
+
+    @Test
+    fun finding() = render("file-find", found)
+
+    @Test
+    fun findingLight() = render("file-find-light", found, darkTheme = false)
 
     @Test
     fun blame() = render("file-blame", blamed)
@@ -130,6 +145,9 @@ class FileScreens {
             now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }
+
+    private val found: FileUiState
+        get() = shown("shared/src/commonMain/kotlin/dev/clomie/octavo/core/diff/LineWrap.kt", CODE).find("columns")
 
     private val withUsages: FileUiState
         get() {
@@ -216,4 +234,10 @@ class FileScreens {
             }
             """.trimIndent()
     }
+}
+
+/** [word] を探し、最初に見つけた所を見せる */
+internal fun FileUiState.find(word: String): FileUiState {
+    val hits = file?.code?.search(word).orEmpty()
+    return copy(found = Finding(word, hits, isDone = true, serial = found.serial).move(1))
 }

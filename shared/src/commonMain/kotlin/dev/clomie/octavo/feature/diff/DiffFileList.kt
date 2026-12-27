@@ -216,7 +216,7 @@ private fun DiffFileState.layout(
 ): FileLayout {
     val offset = if (listState.lineDisplay == LineDisplay.Wrap) null else listState.offsetOf(file.path)
     val code =
-        CodeLayout.of(metrics, content.maxNumber, content.maxColumns, width, offset) { textSelection.hasSelectedText }
+        CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset) { textSelection.hasSelectedText }
     return FileLayout(code, listState::measuredLine)
 }
 

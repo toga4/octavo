@@ -4,30 +4,41 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.SharedLink
+import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class FileScreenTest {
@@ -126,6 +137,88 @@ class FileScreenTest {
             onNodeWithText("1111111").assertDoesNotExist()
         }
 
+    /** 折り返して画面より高くなった行でも、見つけた所が見える位置まで送る */
+    @Test
+    fun revealsFoundWordInTallLine() =
+        runComposeUiTest {
+            state = opened(List(50) { "line" } + (LONG + NEEDLE + LONG) + List(50) { "line" })
+            show()
+
+            state = state.find(NEEDLE)
+
+            waitForOne(isLineOf(NEEDLE))
+            waitForIdle()
+            val screen = onRoot().fetchSemanticsNode().size
+            val word = placeOf(NEEDLE)
+            assertTrue(word.top > 100 && word.bottom < screen.height - 60, "$word")
+        }
+
+    /** 横に送る表示では、横にも送る。利用者が別の所へ送った後は、引き戻さない */
+    @Test
+    fun revealsFoundWordSideways() =
+        runComposeUiTest {
+            state =
+                opened(List(200) { "line" } + (LONG + NEEDLE)).copy(
+                    display = DisplaySettings(fileDisplay = LineDisplay.Scroll),
+                )
+            show()
+
+            state = state.find(NEEDLE)
+
+            waitForOne(isLineOf(NEEDLE))
+            waitForIdle()
+            val word = placeOf(NEEDLE)
+            assertTrue(word.left > 0 && word.right < onRoot().fetchSemanticsNode().size.width, "$word")
+
+            onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            state = state.copy(selection = LineRange(1))
+            waitForIdle()
+            onNode(isLineOf(NEEDLE)).assertDoesNotExist()
+        }
+
+    @Test
+    fun searchesFromBar() =
+        runComposeUiTest {
+            show()
+            onNodeWithContentDescription("Next match").assertDoesNotExist()
+            onNodeWithContentDescription("Find in file").performClick()
+            state = state.find("line 2")
+
+            onNodeWithContentDescription("Next match").performClick()
+            state = state.find("nowhere")
+            onNodeWithText("0/0").assertIsDisplayed()
+
+            assertEquals(
+                listOf<FileAction>(
+                    FileAction.Find(FindAction.Search("")),
+                    FileAction.Find(FindAction.Move(1)),
+                ),
+                performed.filter { it != FileAction.Find(FindAction.Search("line 2")) },
+            )
+        }
+
+    private fun opened(lines: List<String>) =
+        FileUiState(place).show(
+            OpenedFile(place, "c0ffee", isTag = false, 9, SourceCode(SourceLine.readAll("a.txt", lines))),
+        )
+
+    /** [word] を含む行。同じ言葉の入った検索欄を除く */
+    private fun isLineOf(word: String) = hasText(word, substring = true) and hasSetTextAction().not()
+
+    /** 画面の中での、[word] の文字の位置 */
+    private fun ComposeUiTest.placeOf(word: String): Rect {
+        val node = onNode(isLineOf(word), useUnmergedTree = true).fetchSemanticsNode()
+        val layouts = mutableListOf<TextLayoutResult>()
+        val _ = node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        val layout = layouts.single()
+        val start =
+            layout.layoutInput.text.text
+                .indexOf(word)
+        val first = layout.getBoundingBox(start)
+        val last = layout.getBoundingBox(start + word.length - 1)
+        return Rect(first.left, first.top, last.right, last.bottom).translate(node.positionInRoot)
+    }
+
     private fun ComposeUiTest.show() =
         setContent {
             OctavoTheme(darkTheme = true) {
@@ -146,3 +239,8 @@ class FileScreenTest {
             }
         }
 }
+
+private const val NEEDLE = "needle"
+
+/** 折り返すと、画面より高くなる文 */
+private val LONG = "word ".repeat(500)

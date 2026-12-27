@@ -1,6 +1,5 @@
 package dev.clomie.octavo.core.code
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -12,6 +11,8 @@ import dev.clomie.octavo.core.diff.endOfWord
 import dev.clomie.octavo.core.diff.expandTabs
 import dev.clomie.octavo.core.diff.isWordStart
 import dev.clomie.octavo.core.diff.tabRuns
+import dev.clomie.octavo.core.find.Highlight
+import dev.clomie.octavo.core.find.addHighlight
 import dev.clomie.octavo.core.text.takeWhole
 
 /** コードの 1 行。[text] は [source] のタブを空白に直したもので、[syntax] は [text] の位置を指す */
@@ -25,7 +26,10 @@ data class SourceLine(
      *
      * 1 行に全部を書いた生成物などで描画が止まらないように、長い行は [MAX_SHOWN] 文字で切って「…」を付ける。
      */
-    fun shownText(): String = if (isTruncated) text.takeWhole(MAX_SHOWN) + "…" else text
+    fun shownText(): String = if (isTruncated) findableText + "…" else text
+
+    /** [text] のうち、画面に見せる分。画面の中の検索は、見えている文字だけを探す */
+    val findableText: String get() = if (isTruncated) text.takeWhole(MAX_SHOWN) else text
 
     /** [shownText] が、長い行を切って「…」を付けている */
     val isTruncated get() = text.length > MAX_SHOWN
@@ -64,14 +68,13 @@ data class SourceLine(
     /**
      * 画面に見せる文字に、色と、元のコードの文字に戻すための印 ([toSourceText]) を付ける。
      *
-     * [columns] は折り返す文字数で、折り返さなければ null にする。[emphasis] は、[emphasisColor] で塗る範囲である。
+     * [columns] は折り返す文字数で、折り返さなければ null にする。[highlights] は、後ろのものを上に塗る。
      * [marksNames] なら、押した所の名前が分かるように ([nameAt])、名前に印を付ける。
      */
     fun toAnnotatedString(
         columns: Int?,
         colors: SyntaxColors,
-        emphasis: List<IntRange> = emptyList(),
-        emphasisColor: Color = Color.Unspecified,
+        highlights: List<Highlight> = emptyList(),
         marksNames: Boolean = false,
     ): AnnotatedString {
         val shown = shownText()
@@ -92,15 +95,14 @@ data class SourceLine(
                     wrapped.ranges(range.first, range.last + 1).forEach { markName(it, text.substring(range)) }
                 }
             }
-            emphasis.forEach { range ->
-                wrapped.ranges(range.first, range.last + 1).forEach {
-                    addStyle(SpanStyle(background = emphasisColor), it.first, it.last + 1)
-                }
-            }
             syntax.forEach { span ->
                 wrapped.ranges(span.start, span.end).forEach {
                     addStyle(SpanStyle(color = span.kind.color(colors)), it.first, it.last + 1)
                 }
+            }
+            highlights.forEach { highlight ->
+                val range = highlight.range
+                wrapped.ranges(range.first, range.last + 1).forEach { addHighlight(highlight, it) }
             }
         }
     }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -25,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -43,12 +41,18 @@ import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.HorizontalOffset
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
-import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindKind
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.FindScroll
+import dev.clomie.octavo.core.find.ShowFound
+import dev.clomie.octavo.core.find.rememberFindScroll
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -56,7 +60,6 @@ import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.core.time.rememberNow
 import dev.clomie.octavo.core.time.toClockText
-import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -106,18 +109,15 @@ fun JobScreen(
     val now by rememberNow(clock, isTicking = state.page?.job?.state == RunState.Running)
     val sections = remember(state.page, state.log, state.openSteps, state.openGroups) { sectionsOf(state) }
     val list = rememberLazyListState()
-    val sideways = remember(state.lineDisplay) { if (state.lineDisplay == LineDisplay.Scroll) SidewaysLog() else null }
-    ShowTarget(state.target, sections, list)
+    val sideways =
+        remember(state.lineDisplay) { if (state.lineDisplay == LineDisplay.Scroll) HorizontalOffset() else null }
+    val scroll = rememberFindScroll()
+    ShowFound(state.marks, scroll, list) { state.marks.shown?.let { sections.itemOf(it.place) } }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        if (state.search == null) {
-            JobHeader(state, now, onPerform, onBack, onOpenRun, onShare = { onShare(state.shared) })
+        if (state.marks.isOpen) {
+            FindBar(state.marks, hint = "Search logs", onFind = { onPerform(JobAction.Find(it)) })
         } else {
-            SearchBar(
-                state.search.word,
-                hint = "Search logs",
-                onChange = { onPerform(JobAction.Search(it)) },
-                onClose = { onPerform(JobAction.CloseSearch) },
-            )
+            JobHeader(state, now, onPerform, onBack, onOpenRun, onShare = { onShare(state.shared) })
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
@@ -142,33 +142,20 @@ fun JobScreen(
                                 val top = if (index == 0) 5.dp else 0.dp
                                 val bottom = if (index == section.rows.lastIndex) 7.dp else 0.dp
                                 Box(Modifier.padding(top = top, bottom = bottom)) {
-                                    LogRowView(row, state, sideways, onPerform, onOpenInBrowser)
+                                    LogRowView(row, state, scroll, sideways, onPerform, onOpenInBrowser)
                                 }
                             }
                         }
                     }
                 }
             }
-            if (state.marks.isNotEmpty()) {
-                MarkMover(state, onPerform, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp))
-            }
+            FindMover(
+                state.marks,
+                onFind = { onPerform(JobAction.Find(it)) },
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
+                if (state.marks.isOpen) FindKind.Match else FindKind.Error,
+            )
         }
-    }
-}
-
-/** 移り先の行を、画面の上から 3 分の 1 に見せる */
-@Composable
-private fun ShowTarget(
-    target: LogTarget?,
-    sections: List<StepSection>,
-    list: LazyListState,
-) {
-    val currentSections by rememberUpdatedState(sections)
-    LaunchedEffect(target) {
-        val index = target?.let { currentSections.indexOf(it.position) } ?: return@LaunchedEffect
-        // 画面を作り直した直後は、まだ高さが決まっていない。そのまま送ると、行がステップの見出しの裏に隠れる
-        val height = snapshotFlow { list.layoutInfo.viewportSize.height }.first { it > 0 }
-        list.scrollToItem(index, -height / 3)
     }
 }
 
@@ -176,7 +163,8 @@ private fun ShowTarget(
 private fun LogRowView(
     row: LogRow,
     state: JobUiState,
-    sideways: SidewaysLog?,
+    scroll: FindScroll,
+    sideways: HorizontalOffset?,
     onPerform: (JobAction) -> Unit,
     onOpenInBrowser: () -> Unit,
 ) {
@@ -188,8 +176,8 @@ private fun LogRowView(
         is LogRow.Line -> {
             LogLineView(
                 row,
-                word = state.search?.word.orEmpty(),
-                target = state.target.takeIf { state.marks.getOrNull(state.marked) == row.position },
+                marks = state.marks.marksAt(row.position),
+                scroll = scroll,
                 sideways = sideways,
                 onToggle = { onPerform(JobAction.ToggleGroup(row.position)) },
             )

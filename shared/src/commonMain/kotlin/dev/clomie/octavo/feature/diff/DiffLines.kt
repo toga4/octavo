@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.color
+import dev.clomie.octavo.core.find.Highlight
 
 /** 1 つのファイルの行に共通する見せ方 */
 class FileLayout(
@@ -55,8 +56,7 @@ fun CodeLine(
             row.code.toAnnotatedString(
                 if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
                 colors.syntax,
-                row.emphasis.takeUnless { isSelected }.orEmpty(),
-                if (kind == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis,
+                if (isSelected) emptyList() else row.emphasis.map { Highlight(it, kind.emphasis(colors)) },
             )
         }
     NumberedLine(
@@ -130,6 +130,9 @@ private fun DiffLine.Kind.background(colors: OctavoColors): Color =
         DiffLine.Kind.Added -> colors.addedBackground
         DiffLine.Kind.Removed -> colors.removedBackground
     }
+
+private fun DiffLine.Kind.emphasis(colors: OctavoColors): Color =
+    if (this == DiffLine.Kind.Removed) colors.removedEmphasis else colors.addedEmphasis
 
 private fun DiffLine.Kind.gutterColor(colors: OctavoColors): Color =
     when (this) {

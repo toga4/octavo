@@ -1,24 +1,15 @@
 package dev.clomie.octavo.feature.job
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.ChoiceMenu
@@ -30,6 +21,7 @@ import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.time.toClockText
 import kotlin.time.Instant
 
@@ -51,7 +43,7 @@ internal fun JobHeader(
         buttons = {
             if (state.log is LogState.Found) {
                 LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
-                GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Search("")) })
+                GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Find(FindAction.Search(""))) })
             }
             if (page?.canRerun == true && !state.progress.isChanging) {
                 GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })
@@ -112,53 +104,6 @@ private fun MoreMenu(
                     MoreItem.Share -> onShare()
                 }
             },
-        )
-    }
-}
-
-/** エラーか、見つけた行へ順に移るボタンと、何番目かの数 */
-@Composable
-internal fun MarkMover(
-    state: JobUiState,
-    onPerform: (JobAction) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    val isSearching = state.search != null
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier =
-            modifier
-                .shadow(6.dp, CircleShape)
-                .clip(CircleShape)
-                .background(colors.text)
-                .heightIn(min = 42.dp),
-    ) {
-        val name = if (isSearching) "match" else "error"
-        GlyphButton(
-            Glyph.Up,
-            "Previous $name",
-            onClick = { onPerform(JobAction.Move(-1)) },
-            glyphSize = 15.dp,
-            tint = colors.background,
-            strokeWidth = 3f,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            val glyph = if (isSearching) Glyph.Search else Glyph.Close
-            GlyphIcon(glyph, name, size = 12.dp, tint = colors.background, strokeWidth = 3.6f)
-            Text(
-                "${state.marked + 1}/${state.marks.size}",
-                style = OctavoTheme.type.label.copy(fontSize = 13.sp),
-                color = colors.background,
-            )
-        }
-        GlyphButton(
-            Glyph.Down,
-            "Next $name",
-            onClick = { onPerform(JobAction.Move(1)) },
-            glyphSize = 15.dp,
-            tint = colors.background,
-            strokeWidth = 3f,
         )
     }
 }

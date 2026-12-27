@@ -38,6 +38,9 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
+import dev.clomie.octavo.core.find.FindAction
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -116,11 +119,20 @@ fun FileScreen(
 ) {
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
+        if (state.found.isOpen) {
+            FindBar(state.found, hint = "Find in file", onFind = { onPerform(FileAction.Find(it)) })
+        } else {
+            FileHeader(state, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
+        }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
             FileBody(state, onPerform, openInBrowser, onCopy, actions, onOpenCommit, now)
+            FindMover(
+                state.found,
+                onFind = { onPerform(FileAction.Find(it)) },
+                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
+            )
         }
         state.selection?.let { selection ->
             SelectionBar(
@@ -158,8 +170,16 @@ private fun FileHeader(
         TopBar(
             onBack,
             buttons = {
+                if (state.canFind) {
+                    GlyphButton(
+                        Glyph.Search,
+                        "Find in file",
+                        onClick = { onPerform(FileAction.Find(FindAction.Search(""))) },
+                        glyphSize = 17.dp,
+                    )
+                }
                 if (state.hasViews) ViewButton(state, onPerform)
-                if (state.view != FileView.Preview && state.file?.code != null) {
+                if (state.canFind) {
                     BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }
                     LineDisplayButton(
                         state.display.fileDisplay,

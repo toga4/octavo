@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.Revision
+import dev.clomie.octavo.core.find.FindAction
+import dev.clomie.octavo.core.find.Finder
+import dev.clomie.octavo.core.find.Finding
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.LineRange
@@ -14,6 +17,8 @@ import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +48,7 @@ class FileViewModel(
     usageApi: UsageApi,
     private val documentApi: DocumentApi,
     private val settings: JsonFile<DisplaySettings>,
+    computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState =
         MutableStateFlow(
@@ -70,6 +76,21 @@ class FileViewModel(
     private val usages =
         UsageSearch(viewModelScope, usageApi) { found -> mutableState.update { it.copy(usages = found) } }
 
+    private val finder =
+        Finder(
+            viewModelScope,
+            computation,
+            find = { word ->
+                state.value.file
+                    ?.code
+                    ?.search(word)
+                    .orEmpty()
+            },
+            current = { state.value.found },
+            update = { change -> mutableState.update { it.copy(found = change(it.found)) } },
+            firstOf = { hits -> hits.indexOfFirst { it.place >= (visible.firstOrNull() ?: 0) }.coerceAtLeast(0) },
+        )
+
     /** 画面に見えている行の番号 */
     private var visible = emptyList<Int>()
 
@@ -88,6 +109,10 @@ class FileViewModel(
             is FileAction.SelectLine -> {
                 closeUsages()
                 mutableState.update { it.copy(selection = it.selection.with(action.number)) }
+            }
+
+            is FileAction.Find -> {
+                finder.perform(action.action)
             }
 
             is FileAction.SelectView -> {
@@ -194,7 +219,10 @@ class FileViewModel(
         }
 
     private fun select(view: FileView) {
-        if (view == FileView.Preview) closeUsages()
+        if (view == FileView.Preview) {
+            closeUsages()
+            finder.perform(FindAction.Close)
+        }
         mutableState.update {
             // 整えた文書には、行が無い
             val hasLines = view != FileView.Preview && it.view != FileView.Preview
@@ -252,6 +280,11 @@ sealed interface FileAction {
     ) : FileAction
 
     data object ClearSelection : FileAction
+
+    /** コードの中を探す */
+    data class Find(
+        val action: FindAction,
+    ) : FileAction
 
     data class SelectView(
         val view: FileView,
@@ -316,6 +349,8 @@ data class FileUiState(
     /** 次に開く、別の行か、前の時点のファイル */
     val next: FileStart? = null,
     val selection: LineRange? = null,
+    /** コードの中で探している言葉と、見つけた行 */
+    val found: Finding<Int> = Finding(),
     /** 画面に入るまで送って見せる行 */
     val target: Int? = null,
     val display: DisplaySettings = DisplaySettings(),
@@ -326,6 +361,9 @@ data class FileUiState(
 
     /** 見せ方を切り替えられる */
     val hasViews: Boolean get() = file?.code != null && (file.isDocument || file.imageUrl != null)
+
+    /** コードを見せていて、その中を探せる */
+    val canFind: Boolean get() = view != FileView.Preview && file?.code != null
 
     /** GitHub の Web で、今の見せ方と同じ内容を見る URL */
     val webUrl: String get() = if (view == FileView.Blame) place.blameUrl(selection) else place.url(selection)

@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.job
 
 import dev.clomie.octavo.core.actions.Step
+import dev.clomie.octavo.core.find.ListItem
 
 /** ステップの見出しと、その下に続ける行 */
 internal class StepSection(
@@ -57,13 +58,13 @@ private fun logRows(
     }
 }
 
-/** 縦に並べた項目のうち、[position] の行の番号。見せていなければ null */
-internal fun List<StepSection>.indexOf(position: LogPosition): Int? {
+/** 縦に並べた項目のうち、[position] の行。見せていなければ null */
+internal fun List<StepSection>.itemOf(position: LogPosition): ListItem? {
     var count = 0
     for (section in this) {
         if (section.step != null) count++
         val index = section.rows.indexOfFirst { it is LogRow.Line && it.position == position }
-        if (index >= 0) return count + index
+        if (index >= 0) return ListItem(count + index, section.rows[index].key)
         count += section.rows.size
     }
     return null

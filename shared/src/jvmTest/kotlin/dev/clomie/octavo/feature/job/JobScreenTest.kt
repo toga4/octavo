@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.Step
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.github.FileTail
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -56,7 +57,7 @@ class JobScreenTest {
             waitForOne(hasText("Error: 2 つ目"))
             onNodeWithText("Error: 2 つ目").assertIsDisplayed()
             onNodeWithText("Run ./gradlew test").assertIsDisplayed()
-            assertEquals(listOf<JobAction>(JobAction.Move(1)), actions)
+            assertEquals(listOf<JobAction>(JobAction.Find(FindAction.Move(1))), actions)
         }
 
     /** 選んだ行が画面の外へ出ても、落ちない */
@@ -80,13 +81,13 @@ class JobScreenTest {
         runComposeUiTest {
             show()
             onNodeWithContentDescription("Search logs").performClick()
-            state = state.copy(search = LogSearch(""))
+            state = state.search("")
             waitForIdle()
 
             onNodeWithContentDescription("Search logs").performTextInput("つ目")
             waitForIdle()
 
-            assertEquals(JobAction.Search("つ目"), actions.last())
+            assertEquals(JobAction.Find(FindAction.Search("つ目")), actions.last())
         }
 
     /** 横に送る表示では、どの行を送っても、すべての行が一緒に動く */
@@ -115,9 +116,8 @@ class JobScreenTest {
             state = longState().copy(lineDisplay = LineDisplay.Scroll)
             show()
             waitForOne(hasText("Error: 1 つ目"))
-            val log = (state.log as LogState.Found).log
 
-            state = state.copy(search = LogSearch(NEEDLE, log.search(NEEDLE)), marked = -1).move(1)
+            state = state.search(NEEDLE)
             waitForIdle()
 
             val layout = layoutOf(WIDE_LINE)
