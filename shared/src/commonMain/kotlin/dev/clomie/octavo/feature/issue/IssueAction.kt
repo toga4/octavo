@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControlAction
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -64,6 +65,11 @@ sealed interface IssueAction {
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
         val action: AttributeAction,
+    ) : IssueAction
+
+    /** 購読・ロック・固定を変える */
+    data class Control(
+        val action: ItemControlAction,
     ) : IssueAction
 
     /** ほかの Issue か PR との関係を変える */

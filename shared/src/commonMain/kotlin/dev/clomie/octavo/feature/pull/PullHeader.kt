@@ -31,6 +31,8 @@ import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.item.ItemMarks
+import dev.clomie.octavo.core.item.ItemMenu
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Instant
 
@@ -77,6 +79,7 @@ internal fun PullHeader(
                 onOpenRepository,
                 onShare,
                 showsTitle = header.isHeadingHidden,
+                more = { if (pull != null) ItemMenu(pull.controls, { onPerform(PullAction.Control(it)) }) },
             ) {
                 if (canRecheck) RecheckButton(onOpenRecheck)
                 finder?.let { FindButton(it) }
@@ -128,7 +131,7 @@ private fun Heading(
     now: Instant,
 ) = Column(Modifier.padding(horizontal = ScreenEdge)) {
     Text(pull.title, style = OctavoTheme.type.title)
-    IdentityLine(pull.author, pull.createdAt, now) {
+    IdentityLine(pull.author, pull.createdAt, now, marks = { ItemMarks(pull.controls) }) {
         PullStateBadge(
             pull,
             state.progress.isChanging,

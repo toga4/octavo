@@ -4,6 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.relation.RelatedIssueApi
 import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.task.Progress
@@ -387,6 +388,7 @@ class MergingTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelatedIssueApi(gitHub),
                     RelationApi(gitHub),
+                    ItemControlApi(gitHub),
                 ),
             )
         viewModel.refresh(byUser = false)

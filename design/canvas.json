@@ -1050,6 +1050,14 @@
    "h": 915,
    "title": "Issue に、まだ無い属性を足す",
    "is_interactive": true
+  },
+  "IssueMore.dc.html": {
+   "x": 4920,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Issue の購読・固定・ロックを変える",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1111,6 +1119,7 @@
   "Issue.dc.html",
   "IssueMenu.dc.html",
   "IssueAdding.dc.html",
+  "IssueMore.dc.html",
   "IssueLight.dc.html",
   "HomeIssues.dc.html",
   "IssueNew.dc.html",

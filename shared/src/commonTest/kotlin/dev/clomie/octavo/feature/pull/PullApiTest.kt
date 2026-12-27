@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.relation.relatedNode
@@ -97,6 +98,18 @@ class PullApiTest {
 
             assertEquals(listOf(true, true, false), listOf("WRITE", "TRIAGE", "READ").map { canSet(it) })
             assertEquals(false, canSet("ADMIN", state = "MERGED"))
+        }
+
+    /** PR は、書き込み権限があっても固定できない */
+    @Test
+    fun readsControls() =
+        runTest {
+            suspend fun controls(permission: String) =
+                load { pullResponse(merge = MergeAnswer(permission = permission)) }.controls
+
+            val shown = ItemControls(isSubscribed = true, canSubscribe = true)
+            assertEquals(shown.copy(canLock = true), controls("WRITE"))
+            assertEquals(shown, controls("TRIAGE"))
         }
 
     @Test

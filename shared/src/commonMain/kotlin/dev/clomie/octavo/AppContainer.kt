@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.OAuthClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Session
+import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
@@ -131,9 +132,10 @@ class AppContainer(
     val peopleApi = PeopleApi(gitHub)
     private val relatedIssueApi = RelatedIssueApi(gitHub)
     private val relationApi = RelationApi(gitHub)
-    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relatedIssueApi, relationApi)
+    private val controlApi = ItemControlApi(gitHub)
+    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relatedIssueApi, relationApi, controlApi)
     val issueChoiceApis =
-        IssueChoiceApis(attributeApis, relatedIssueApi, RelatedPullApi(gitHub), relationApi, peopleApi)
+        IssueChoiceApis(attributeApis, relatedIssueApi, RelatedPullApi(gitHub), relationApi, controlApi, peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =

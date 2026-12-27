@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatus.Stage
+import dev.clomie.octavo.core.item.ItemControls
+import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.relation.relatedNode
@@ -74,6 +76,22 @@ class IssueApiTest {
                 issue.blockedBy,
             )
             assertEquals(emptyList(), issue.blocking)
+        }
+
+    @Test
+    fun readsControls() =
+        runTest {
+            assertEquals(
+                ItemControls(
+                    canSubscribe = true,
+                    isLocked = true,
+                    lockReason = LockReason.TooHeated,
+                    canLock = true,
+                    isPinned = true,
+                    canPin = true,
+                ),
+                api().load(ref).controls,
+            )
         }
 
     @Test

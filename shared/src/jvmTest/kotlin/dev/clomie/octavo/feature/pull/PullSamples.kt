@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.readMarkdown
@@ -68,6 +69,7 @@ internal object PullSamples {
             closingIssues =
                 listOf(RelatedIssue("38", IssueRef("toga4", "octavo", 38), "長い行が読みにくい", IssueStatus.Basic.first())),
             canSetClosingIssues = true,
+            controls = ItemControls(isSubscribed = true, canSubscribe = true, canLock = true),
             canUpdate = true,
             canSetReviewers = true,
             isMine = true,

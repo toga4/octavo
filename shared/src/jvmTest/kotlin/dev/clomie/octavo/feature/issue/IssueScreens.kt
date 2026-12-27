@@ -12,6 +12,8 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.item.ItemControls
+import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.PagedList
@@ -112,6 +114,26 @@ class IssueScreens {
                 advance(1)
             }
             advance(LONG_PRESS_MILLIS)
+        }
+
+    /** 固定してロックした Issue には、日時の右に印を付ける */
+    @Test
+    fun pinnedAndLocked() =
+        render(
+            "issue-locked",
+            issue.copy(
+                controls = issue.controls.copy(isPinned = true, isLocked = true, lockReason = LockReason.Resolved),
+            ),
+        )
+
+    @Test
+    fun more() = render("issue-more", issue) { tap("More") }
+
+    @Test
+    fun locking() =
+        render("issue-lock", issue) {
+            tap("More")
+            tap("Lock conversation")
         }
 
     /** PR の本文でつながったものには鍵を付ける */
@@ -285,6 +307,7 @@ class IssueScreens {
             pulls = pulls.take(1),
             canSetRelations = true,
             canSetPulls = true,
+            controls = ItemControls(isSubscribed = true, canSubscribe = true, canLock = true, canPin = true),
             subIssues =
                 listOf(
                     child(IssueRef("toga4", "octavo", 82), "見出しの行を足す", statuses[5]),

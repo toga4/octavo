@@ -124,7 +124,7 @@ fun IssueScreen(
     ) {
         if (showsIssue) {
             val edit = issue?.body?.editableBody?.let { { onEdit(it) } }
-            IssueBar(state, search, isFinding, onBack, edit, onOpenRepository, onShare)
+            IssueBar(state, search, isFinding, onBack, edit, onOpenRepository, onShare, onPerform)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {

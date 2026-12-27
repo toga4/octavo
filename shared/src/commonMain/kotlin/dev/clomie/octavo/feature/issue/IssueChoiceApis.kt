@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.pick.ChoiceFinder
@@ -16,6 +17,7 @@ class IssueChoiceApis(
     val issues: RelatedIssueApi,
     val pulls: RelatedPullApi,
     val relations: RelationApi,
+    val controls: ItemControlApi,
     val people: PeopleApi,
 )
 
