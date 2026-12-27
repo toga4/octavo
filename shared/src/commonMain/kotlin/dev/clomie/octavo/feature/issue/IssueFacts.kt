@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,10 +19,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.attribute.attributeFacts
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
@@ -34,15 +32,13 @@ import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
-import dev.clomie.octavo.core.label.LabelsLine
-import dev.clomie.octavo.core.label.labelPick
-import dev.clomie.octavo.core.pick.Choices
-import dev.clomie.octavo.core.pick.PersonLabel
-import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickLine
+import dev.clomie.octavo.core.pick.AddFactLine
+import dev.clomie.octavo.core.pick.PickFactLines
+import dev.clomie.octavo.core.pick.isNotBlank
+import dev.clomie.octavo.core.pick.rememberFactAdding
 import dev.clomie.octavo.core.reference.RelatedLine
 
-/** 元の Issue・担当者・ラベル・親の Issue・つながっている PR。あるものだけを並べる。担当者とラベルは、選べるときにも並べる */
+/** 元の Issue・担当者やラベルなどの属性・親の Issue・つながっている PR。あるものだけを並べる */
 @Composable
 internal fun IssueFacts(
     issue: Issue,
@@ -52,94 +48,31 @@ internal fun IssueFacts(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    val lines =
-        buildList<@Composable () -> Unit> {
-            issue.duplicateOf?.let { original ->
-                add {
-                    RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
-                        GlyphIcon(Glyph.Forward, "Original issue", tint = colors.subtle)
-                        IssueStatusIcon(original.status)
-                    }
-                }
-            }
-            val assigneePick = assigneePick(issue, state.assigneeChoices, onPerform).takeIf { issue.canSetAssignees }
-            if (issue.assignees.isNotEmpty() ||
-                assigneePick != null
-            ) {
-                add { AssigneesLine(issue.assignees, assigneePick) }
-            }
-            val labelPick =
-                labelPick(
-                    issue.labels,
-                    state.labelChoices,
-                    onFind = { onPerform(IssueAction.FindLabels) },
-                    onSet = { label, isOn -> onPerform(IssueAction.SetLabel(label, isOn)) },
-                ).takeIf { issue.canSetLabels }
-            if (issue.labels.isNotEmpty() || labelPick != null) add { LabelsLine(issue.labels, labelPick) }
-            issue.parent?.let { parent ->
-                add {
-                    RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
-                        GlyphIcon(Glyph.ArrowUp, "Parent issue", tint = colors.subtle)
-                    }
-                }
-            }
-            issue.pulls.forEach { pull ->
-                add {
-                    RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpen(pull.ref) }) {
-                        val description = "Linked pull request (${pull.state.name})"
-                        GlyphIcon(pull.state.glyph, description, tint = pull.state.color(colors), strokeWidth = 2.2f)
-                    }
-                }
+    val facts =
+        attributeFacts(issue.attributes, state.attributeChoices, onPerform = { onPerform(IssueAction.Attribute(it)) })
+    val hasRelated = listOfNotNull(issue.duplicateOf, issue.parent).isNotEmpty() || issue.pulls.isNotEmpty()
+    if (!hasRelated && !facts.isNotBlank()) return
+    val adding = rememberFactAdding()
+    FactPanel(modifier) {
+        issue.duplicateOf?.let { original ->
+            RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
+                GlyphIcon(Glyph.Forward, "Original issue", tint = colors.subtle)
+                IssueStatusIcon(original.status)
             }
         }
-    if (lines.isEmpty()) return
-    FactPanel(modifier) { lines.forEach { it() } }
-}
-
-private fun assigneePick(
-    issue: Issue,
-    choices: Choices<Assignee>,
-    onPerform: (IssueAction) -> Unit,
-): Pick<Assignee> =
-    Pick(
-        picked = issue.assignees,
-        choices = choices,
-        onFind = { onPerform(IssueAction.FindAssignees(it)) },
-        onPick = { person ->
-            onPerform(IssueAction.SetAssignee(person, isOn = issue.assignees.none { it.id == person.id }))
-        },
-    )
-
-@Composable
-private fun RowScope.AssigneeChoice(assignee: Assignee) {
-    Avatar(assignee.actor, size = 22.dp)
-    PersonLabel(assignee.actor, assignee.name, Modifier.weight(1f))
-}
-
-@Composable
-private fun AssigneesLine(
-    assignees: List<Assignee>,
-    pick: Pick<Assignee>?,
-) = PickLine(
-    Glyph.Person,
-    "Assignees",
-    isEmpty = assignees.isEmpty(),
-    pick,
-    item = { AssigneeChoice(it) },
-) {
-    assignees.forEach { assignee ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Avatar(assignee.actor, size = 20.dp)
-            Text(
-                assignee.actor.name,
-                style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        PickFactLines(facts, adding)
+        issue.parent?.let { parent ->
+            RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
+                GlyphIcon(Glyph.ArrowUp, "Parent issue", tint = colors.subtle)
+            }
         }
+        issue.pulls.forEach { pull ->
+            RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpen(pull.ref) }) {
+                val description = "Linked pull request (${pull.state.name})"
+                GlyphIcon(pull.state.glyph, description, tint = pull.state.color(colors), strokeWidth = 2.2f)
+            }
+        }
+        AddFactLine(facts, adding)
     }
 }
 

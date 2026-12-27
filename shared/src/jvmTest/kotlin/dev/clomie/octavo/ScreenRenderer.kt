@@ -160,15 +160,15 @@ class Stage internal constructor(
         advance(MOTION_MILLIS)
     }
 
-    /** [description] と読み上げるボタンを押し、動きが終わるまで待つ */
-    fun tap(description: String) {
+    /** [label] と読み上げるか、その文を見せるボタンを押し、動きが終わるまで待つ */
+    fun tap(label: String) {
         val button =
             nodes().last { button ->
                 SemanticsActions.OnClick in button.config &&
-                    button.withChildren().any { description in it.descriptions() }
+                    button.withChildren().any { label in it.labels() }
             }
         val isDone = button.config[SemanticsActions.OnClick].action?.invoke()
-        assertEquals(true, isDone, description)
+        assertEquals(true, isDone, label)
         advance(MOTION_MILLIS)
     }
 
@@ -183,8 +183,9 @@ class Stage internal constructor(
     private fun nodes(): List<SemanticsNode> =
         scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withChildren() }
 
-    private fun SemanticsNode.descriptions(): List<String> =
-        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    private fun SemanticsNode.labels(): List<String> =
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
 
     private fun SemanticsNode.withChildren(): List<SemanticsNode> =
         listOf(this) + children.flatMap { it.withChildren() }

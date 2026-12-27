@@ -1,10 +1,10 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.post.Post
 
@@ -18,10 +18,7 @@ data class Issue(
     val statusChoices: List<IssueStatus>,
     /** Duplicate にしたときの、元の Issue */
     val duplicateOf: RelatedIssue?,
-    val assignees: List<Assignee>,
-    val canSetAssignees: Boolean,
-    val labels: List<Label>,
-    val canSetLabels: Boolean,
+    val attributes: Attributes,
     val parent: RelatedIssue?,
     /** マージすると、この Issue を閉じる PR */
     val pulls: List<RelatedPull>,

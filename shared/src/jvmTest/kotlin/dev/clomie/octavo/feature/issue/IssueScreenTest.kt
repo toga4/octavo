@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
@@ -58,10 +59,7 @@ class IssueScreenTest {
             status = todo,
             statusChoices = listOf(todo, done, duplicate),
             duplicateOf = null,
-            assignees = emptyList(),
-            canSetAssignees = true,
-            labels = emptyList(),
-            canSetLabels = false,
+            attributes = Attributes(canSetAssignees = true),
             parent = null,
             pulls = emptyList(),
             subIssues =

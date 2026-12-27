@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPlace
@@ -555,9 +556,8 @@ class PullTalksTest {
             isReviewSatisfied = null,
             unresolvedThreads = PartialCount(20),
             commits = 1,
-            labels = emptyList(),
+            attributes = Attributes(),
             canUpdate = true,
-            canSetLabels = false,
             isMine = true,
             headCommit = "head",
         )

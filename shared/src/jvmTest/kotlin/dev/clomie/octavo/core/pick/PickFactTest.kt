@@ -1,16 +1,22 @@
 package dev.clomie.octavo.core.pick
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -21,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
-class PickLineTest {
+class PickFactTest {
     private data class Name(
         override val key: String,
     ) : Choice {
@@ -31,6 +37,8 @@ class PickLineTest {
     private var picked by mutableStateOf(listOf("ren"))
     private var choices by mutableStateOf(Choices(listOf("aoi", "hana", "ren").map(::Name), isSearching = false))
     private val searched = mutableListOf<String>()
+    private var isSingle = false
+    private var canPick = true
 
     /** 続けて選べるように、開いたままにし、選んでも並びを変えない */
     @Test
@@ -86,23 +94,96 @@ class PickLineTest {
             assertInOrder("ren", "aoi", "hana", "sora")
         }
 
-    private fun ComposeUiTest.open() {
+    /** 右端の印だけでなく、行のどこを押しても一覧を開く */
+    @Test
+    fun opensFromAnywhereInLine() =
+        runComposeUiTest {
+            showFacts()
+
+            onNodeWithContentDescription("Choose labels").performTouchInput { click(centerLeft) }
+
+            waitForOne(hasText("aoi"))
+        }
+
+    /** まだ値の無い属性は「Add」から選び、選び終えると行になる */
+    @Test
+    fun addsMissingFact() =
+        runComposeUiTest {
+            picked = emptyList()
+            showFacts()
+            onNodeWithContentDescription("Choose labels").assertDoesNotExist()
+
+            onNodeWithText("Add").performClick()
+            onNodeWithText("Labels").performClick()
+            waitForOne(hasText("aoi"))
+            onNodeWithText("aoi").performClick()
+            onNodeWithText("hana").performClick()
+
+            assertEquals(listOf("aoi", "hana"), picked)
+            onNodeWithContentDescription("Choose labels").assertDoesNotExist()
+            // 一覧の外を押して閉じる
+            onAllNodes(isRoot()).onFirst().performTouchInput { click(bottomRight) }
+            waitForOne(hasContentDescription("Choose labels"))
+            // もう足せる属性が無い
+            onNodeWithText("Add").assertDoesNotExist()
+        }
+
+    /** 1 つだけを選ぶ属性は、選ぶと一覧を閉じる */
+    @Test
+    fun closesAfterPickingSingle() =
+        runComposeUiTest {
+            isSingle = true
+            open()
+
+            onNodeWithText("hana").performClick()
+
+            waitForIdle()
+            onNodeWithText("hana").assertDoesNotExist()
+        }
+
+    /** 変えられない属性は、押しても開かない。値が無ければ、足すこともできない */
+    @Test
+    fun keepsFactThatCannotChange() =
+        runComposeUiTest {
+            canPick = false
+            showFacts()
+
+            onNodeWithContentDescription("Labels").assertHasNoClickAction()
+            onNodeWithContentDescription("Choose labels").assertDoesNotExist()
+            onNodeWithText("Add").assertDoesNotExist()
+        }
+
+    private fun ComposeUiTest.showFacts() =
         setContent {
             OctavoTheme {
-                PickLine(
-                    Glyph.Tag,
-                    "Labels",
-                    isEmpty = false,
+                val adding = rememberFactAdding()
+                val pick =
                     Pick(
                         picked = picked.map(::Name),
                         choices = choices,
                         onFind = { searched += it },
                         onPick = { picked = if (it.key in picked) picked - it.key else picked + it.key },
-                    ),
-                    item = { Text(it.key) },
-                ) {}
+                        isSingle = isSingle,
+                    )
+                val facts =
+                    listOf(
+                        PickFact(
+                            Glyph.Tag,
+                            "Labels",
+                            hasValue = picked.isNotEmpty(),
+                            pick.takeIf { canPick },
+                            item = { Text(it.key) },
+                        ) {},
+                    )
+                Column {
+                    PickFactLines(facts, adding)
+                    AddFactLine(facts, adding)
+                }
             }
         }
+
+    private fun ComposeUiTest.open() {
+        showFacts()
         onNodeWithContentDescription("Choose labels").performClick()
         waitForOne(hasText("aoi"))
     }

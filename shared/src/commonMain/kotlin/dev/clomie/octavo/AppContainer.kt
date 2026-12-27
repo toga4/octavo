@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import coil3.ImageLoader
 import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.code.DocumentApi
@@ -15,7 +16,6 @@ import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.OAuthClient
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Session
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
@@ -40,7 +40,6 @@ import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.file.UsageApi
 import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
-import dev.clomie.octavo.feature.issue.AssigneeApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issue.IssueChoiceApis
 import dev.clomie.octavo.feature.issue.OriginalApi
@@ -101,8 +100,8 @@ class AppContainer(
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
-    val labelApi = LabelApi(gitHub)
-    val itemFilterApi = ItemFilterApi(gitHub, labelApi)
+    val attributeApis = AttributeApis(gitHub)
+    val itemFilterApi = ItemFilterApi(gitHub, attributeApis.labels)
     val causeApi = CauseApi(gitHub)
     val checksApi = ChecksApi(gitHub, causeApi)
     val repositoriesApi = RepositoriesApi(gitHub)
@@ -128,7 +127,7 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
-    val issueChoiceApis = IssueChoiceApis(AssigneeApi(gitHub), labelApi, OriginalApi(gitHub), peopleApi)
+    val issueChoiceApis = IssueChoiceApis(attributeApis, OriginalApi(gitHub), peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =

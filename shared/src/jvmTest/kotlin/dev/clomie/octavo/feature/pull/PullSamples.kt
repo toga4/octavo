@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -59,9 +60,9 @@ internal object PullSamples {
             isReviewSatisfied = false,
             unresolvedThreads = PartialCount(2),
             commits = 3,
-            labels = labels,
+            attributes =
+                Attributes(canSetAssignees = true, labels = labels, canSetLabels = true, canSetMilestone = true),
             canUpdate = true,
-            canSetLabels = true,
             canSetReviewers = true,
             isMine = true,
             headCommit = "head",

@@ -60,7 +60,10 @@ class PullApiTest {
                     pullResponse(labels = labels)
                 }
 
-            assertEquals(listOf(Label("1", "bug", LabelColor.parse("d73a4a")), Label("2", "odd", null)), pull.labels)
+            assertEquals(
+                listOf(Label("1", "bug", LabelColor.parse("d73a4a")), Label("2", "odd", null)),
+                pull.attributes.labels,
+            )
         }
 
     /** 書き込みか triage の権限があり、マージも閉じてもいない PR でだけ、レビュアーを変えられる */
@@ -79,7 +82,7 @@ class PullApiTest {
     @Test
     fun readsPullWithoutLabels() =
         runTest {
-            assertEquals(emptyList(), load { pullResponse() }.labels)
+            assertEquals(emptyList(), load { pullResponse() }.attributes.labels)
         }
 
     @Test

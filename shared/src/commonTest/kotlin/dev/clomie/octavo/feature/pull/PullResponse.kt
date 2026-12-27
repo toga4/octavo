@@ -35,7 +35,7 @@ internal fun pullResponse(
           "id": "pull-1", "title": "差分を読みやすくする", "bodyHTML": "${bodyHtml.replace("\"", "\\\"")}", "state": "$state", "isDraft": $isDraft,
           "createdAt": "2026-01-02T03:04:05Z", "additions": 1, "deletions": 2, "changedFiles": 3,
           "headRefName": "line-display", "headRefOid": "$head", "baseRefName": "main",
-          "viewerCanUpdate": true, "viewerCanLabel": true, "viewerCanReact": true, "viewerDidAuthor": true,
+          "viewerCanUpdate": true, "viewerCanAssign": true, "viewerCanLabel": true, "assignedActors": ${nodes()}, "milestone": null, "viewerCanReact": true, "viewerDidAuthor": true,
           "reviewDecision": ${reviewDecision.quoted()},
           "reviewRequests": $requests, "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(
         *merge.threads(),

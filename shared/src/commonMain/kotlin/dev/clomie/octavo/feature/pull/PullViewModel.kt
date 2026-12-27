@@ -2,13 +2,13 @@ package dev.clomie.octavo.feature.pull
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.attribute.AttributeApis
+import dev.clomie.octavo.core.attribute.AttributeChoices
+import dev.clomie.octavo.core.attribute.AttributeEditor
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.cancel
 import dev.clomie.octavo.core.github.request
-import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.label.LabelApi
-import dev.clomie.octavo.core.label.set
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.pick.ChoiceFinder
@@ -33,7 +33,7 @@ class PullViewModel(
     ref: PullRequestRef,
     private val api: PullApi,
     private val reviewerApi: ReviewerApi,
-    private val labelApi: LabelApi,
+    attributeApis: AttributeApis,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullUiState(ref))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
@@ -50,10 +50,15 @@ class PullViewModel(
             mutableState.update { it.copy(reviewerChoices = choices) }
         }
 
-    private val labelFinder =
-        ChoiceFinder(viewModelScope, search = { labelApi.all(ref.repository) }) { choices ->
-            mutableState.update { it.copy(labelChoices = choices) }
-        }
+    private val attributes =
+        AttributeEditor(
+            ref,
+            attributeApis,
+            viewModelScope,
+            changes,
+            onFind = { find -> mutableState.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
+            edit = { pull, change -> pull.copy(attributes = change(pull.attributes)) },
+        )
 
     init {
         viewModelScope.launch {
@@ -80,8 +85,7 @@ class PullViewModel(
             is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)
             is PullAction.FindReviewers -> reviewerFinder.find(action.word)
             is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
-            PullAction.FindLabels -> labelFinder.find(word = "")
-            is PullAction.SetLabel -> setLabel(pull, action.label, action.isOn)
+            is PullAction.Attribute -> attributes.perform(pull.id, action.action)
             is MergeAction -> merges.perform(pull, action)
         }
     }
@@ -122,12 +126,6 @@ class PullViewModel(
         reloadsAfter = true,
     ) { if (isRequested) reviewerApi.request(pull, reviewer) else reviewerApi.cancel(pull, reviewer) }
 
-    private fun setLabel(
-        pull: Pull,
-        label: Label,
-        isOn: Boolean,
-    ) = changes.perform({ it.copy(labels = it.labels.set(label, isOn)) }) { labelApi.set(pull.id, label, isOn) }
-
     private companion object {
         val CHECK_INTERVAL = 2.seconds
         const val MAX_CHECKS = 10
@@ -139,7 +137,7 @@ data class PullUiState(
     val pull: Pull? = null,
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),
-    val labelChoices: Choices<Label> = Choices(),
+    val attributeChoices: AttributeChoices = AttributeChoices(),
     val progress: Progress = Progress(),
     /** 送り終えた変更の数。増えたらタイムラインを読み直す */
     val changeCount: Int = 0,

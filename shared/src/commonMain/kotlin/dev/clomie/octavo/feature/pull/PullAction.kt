@@ -1,7 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.reaction.ReactionKind
 
 /** 概要の画面での操作 */
@@ -35,12 +35,9 @@ sealed interface PullAction {
         val isRequested: Boolean,
     ) : PullAction
 
-    /** ラベルの候補を読む */
-    data object FindLabels : PullAction
-
-    data class SetLabel(
-        val label: Label,
-        val isOn: Boolean,
+    /** 担当者やラベルなどを選ぶ */
+    data class Attribute(
+        val action: AttributeAction,
     ) : PullAction
 }
 

@@ -22,8 +22,10 @@ class IssueApiTest {
             val issue = api().load(ref)
 
             assertEquals("一覧を足す", issue.title)
-            assertEquals(listOf("ren-m"), issue.assignees.map { it.actor.name })
-            assertEquals(listOf("enhancement"), issue.labels.map { it.name })
+            assertEquals(listOf("ren-m"), issue.attributes.assignees.map { it.actor.name })
+            assertEquals(listOf("enhancement"), issue.attributes.labels.map { it.name })
+            assertEquals("v1.0", issue.attributes.milestone?.title)
+            assertEquals("Feature", issue.attributes.type?.name)
             assertEquals(
                 RelatedIssue(
                     "parent",

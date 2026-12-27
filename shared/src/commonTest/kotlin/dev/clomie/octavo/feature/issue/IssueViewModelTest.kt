@@ -1,11 +1,12 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.attribute.AttributeAction
+import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
-import dev.clomie.octavo.core.label.LabelApi
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
@@ -331,40 +332,30 @@ class IssueViewModelTest : ViewModelTest() {
             assertEquals(listOf("hana-k", "ren-m"), found.people.map { it.login })
         }
 
+    /** 属性を変えると、出来事が加わる */
     @Test
-    fun setsAssigneeAndLabel() =
+    fun readsEventsAfterSettingAttribute() =
         runTest {
             val viewModel = viewModel()
             viewModel.load()
 
-            viewModel.perform(IssueAction.FindAssignees(""))
-            viewModel.perform(IssueAction.FindLabels)
-            val found = viewModel.state.first { !it.assigneeChoices.isSearching && !it.labelChoices.isSearching }
-            val hana = found.assigneeChoices.items.single()
-            val label = found.labelChoices.items.single()
-            viewModel.perform(IssueAction.SetAssignee(hana, isOn = true))
-            viewModel.perform(IssueAction.SetLabel(label, isOn = true))
-            assertEquals(listOf("ren-m", "hana-k"), viewModel.shownAssignees())
+            viewModel.perform(IssueAction.Attribute(AttributeAction.FindLabels))
+            val found = viewModel.state.first { !it.attributeChoices.labels.isSearching }
+            val label =
+                found.attributeChoices.labels.items
+                    .single()
+            viewModel.perform(IssueAction.Attribute(AttributeAction.SetLabel(label, isOn = true)))
             assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
-            val _ = viewModel.state.first { it.progress == Progress() }
 
-            // GitHub が受け付けなかった担当者は、送った後に消す
-            assertEquals(listOf("ren-m"), viewModel.shownAssignees())
-            assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
-            assertContains(sent[0], """"assigneeIds":["hana-id"]""")
-            assertContains(sent[1], """"labelIds":["label-2"]""")
-            // 変えると、出来事が加わる
             advanceUntilIdle()
-            assertEquals(3, reads.size)
+            assertEquals(listOf("enhancement", "bug"), viewModel.shownLabels())
+            assertContains(sent.single(), """"labelIds":["label-2"]""")
+            assertEquals(2, reads.size)
         }
-
-    private fun IssueViewModel.shownAssignees() =
-        state.value.issue
-            ?.assignees
-            ?.map { it.actor.name }
 
     private fun IssueViewModel.shownLabels() =
         state.value.issue
+            ?.attributes
             ?.labels
             ?.map { it.name }
 
@@ -429,10 +420,6 @@ class IssueViewModelTest : ViewModelTest() {
                         RELATED
                     }
 
-                    "suggestedActors" in request -> {
-                        ASSIGNEES
-                    }
-
                     "labels(first: 100, after" in request -> {
                         LABELS
                     }
@@ -467,7 +454,7 @@ class IssueViewModelTest : ViewModelTest() {
             IssueRef("toga4", "octavo", 12),
             IssueApi(gitHub),
             TimelineApi(gitHub),
-            IssueChoiceApis(AssigneeApi(gitHub), LabelApi(gitHub), OriginalApi(gitHub), PeopleApi(gitHub)),
+            IssueChoiceApis(AttributeApis(gitHub), OriginalApi(gitHub), PeopleApi(gitHub)),
             settings,
         )
     }
@@ -523,10 +510,6 @@ class IssueViewModelTest : ViewModelTest() {
         val Body = Regex(""""body":"([^"]*)"""")
         val After = Regex(""""after":"([^"]*)"""")
         val StatusId = Regex(""""statusId":"([^"]*)"""")
-        val ASSIGNEES =
-            """{"data": {"repository": {"issue": {"suggestedActors": ${nodes(
-                """{"__typename": "User", "id": "hana-id", "login": "hana-k"}""",
-            )}}}}}"""
         val LABELS =
             """{"data": {"repository": {"labels": ${nodes(
                 """{"id": "label-2", "name": "bug", "color": "d73a4a"}""",
