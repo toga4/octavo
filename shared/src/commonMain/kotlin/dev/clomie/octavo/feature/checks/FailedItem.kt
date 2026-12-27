@@ -61,7 +61,7 @@ internal fun FailedItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            GlyphIcon(Glyph.Close, "失敗", size = 14.dp, tint = colors.removed, strokeWidth = 3f)
+            GlyphIcon(Glyph.Close, "Failure", size = 14.dp, tint = colors.removed, strokeWidth = 3f)
             Text(
                 check.name,
                 style = OctavoTheme.type.item.copy(fontWeight = FontWeight.SemiBold),
@@ -88,12 +88,12 @@ private fun Buttons(
     onOpenLog: (Check) -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FailureButton(Glyph.Log, "ログ全文", enabled = check.hasPage, onClick = { onOpenLog(check) })
+        FailureButton(Glyph.Log, "View full log", enabled = check.hasPage, onClick = { onOpenLog(check) })
         // 再実行できるのは、Actions のジョブだけである。ほかのチェックは、場所だけを空ける
         if (check.source is CheckSource.ActionsJob) {
             FailureButton(
                 Glyph.Reload,
-                "再実行",
+                "Re-run job",
                 enabled = canRerun,
                 onClick = { onPerform(ChecksAction.Rerun(check)) },
             )

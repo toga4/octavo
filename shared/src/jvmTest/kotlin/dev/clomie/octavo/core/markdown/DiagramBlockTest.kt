@@ -39,10 +39,10 @@ class DiagramBlockTest {
         runComposeUiTest {
             val _ = show(FakeRenderer(DiagramResult.Drawn(200, 100)))
 
-            onNodeWithContentDescription("図").performClick()
+            onNodeWithContentDescription("Diagram").performClick()
             onNodeWithTag("図 true").assertExists()
 
-            onNodeWithContentDescription("閉じる").performClick()
+            onNodeWithContentDescription("Close").performClick()
             onNodeWithTag("図 true").assertDoesNotExist()
         }
 

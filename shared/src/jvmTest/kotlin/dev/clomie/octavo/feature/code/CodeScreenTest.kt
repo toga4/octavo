@@ -42,7 +42,7 @@ class CodeScreenTest {
             onNodeWithText("empty").performClick()
 
             val names = listOf("cut", "none", "reading", "error")
-            state = state.copy(search = FileSearch("e", names, isCut = true, error = "GitHub に接続できない"))
+            state = state.copy(search = FileSearch("e", names, isCut = true, error = "Can't reach GitHub"))
             waitForIdle()
             names.forEach { onNodeWithText(it).performClick() }
 

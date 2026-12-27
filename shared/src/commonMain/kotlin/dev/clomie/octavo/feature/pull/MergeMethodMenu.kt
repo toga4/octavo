@@ -28,7 +28,7 @@ internal fun MergeMethodMenu(
     Box(modifier) {
         GlyphButton(
             Glyph.Down,
-            "マージの方法を選ぶ",
+            "Choose a merge method",
             onClick = { isOpen = true },
             size = 42.dp,
             glyphSize = 14.dp,
@@ -47,16 +47,24 @@ internal fun MergeMethodMenu(
 private val MergeMethod.title: String
     get() =
         when (this) {
-            MergeMethod.Merge -> "merge commit"
-            MergeMethod.Squash -> "squash"
-            MergeMethod.Rebase -> "rebase"
+            MergeMethod.Merge -> "Create a merge commit"
+            MergeMethod.Squash, MergeMethod.Rebase -> label
         }
 
-/** 「main へ」などの後に続ける言葉。履歴の残り方が変わるため、マージコミットを作らない方法は、名前を見せる */
+/** マージのボタンに見せる言葉。履歴の残り方が変わるため、マージコミットを作らない方法は、名前を見せる */
 internal val MergeMethod?.label: String
     get() =
         when (this) {
-            null, MergeMethod.Merge -> "マージ"
-            MergeMethod.Squash -> " squash マージ"
-            MergeMethod.Rebase -> " rebase マージ"
+            null, MergeMethod.Merge -> "Merge"
+            MergeMethod.Squash -> "Squash and merge"
+            MergeMethod.Rebase -> "Rebase and merge"
+        }
+
+/** 自動マージの切り替えに見せる言葉 */
+internal val MergeMethod?.autoLabel: String
+    get() =
+        when (this) {
+            null, MergeMethod.Merge -> "Auto-merge"
+            MergeMethod.Squash -> "Auto-merge (squash)"
+            MergeMethod.Rebase -> "Auto-merge (rebase)"
         }

@@ -90,7 +90,7 @@ fun NumberedLine(
             .background(if (isSelected) colors.markBackground else background)
             .drawBehind {
                 if (isSelected) drawRect(colors.mark, size = Size(layout.gutterWidth.toPx(), size.height))
-            }.then(onClick?.let { Modifier.tapLine("行を選ぶ", layout.isSelectingText, it) } ?: Modifier)
+            }.then(onClick?.let { Modifier.tapLine("Select line", layout.isSelectingText, it) } ?: Modifier)
             .semantics { selected = isSelected },
     ) {
         DisableSelection {

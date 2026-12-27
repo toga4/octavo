@@ -70,7 +70,7 @@ fun NoteBubble(
                 if (note.isHanded) {
                     GlyphIcon(
                         Glyph.Check,
-                        "コピーしたコメント",
+                        "Copied comment",
                         Modifier.centerOnFirstLine(style, 13.dp),
                         size = 13.dp,
                         tint = colors.subtle,
@@ -82,7 +82,7 @@ fun NoteBubble(
         }
         GlyphButton(
             Glyph.Close,
-            "このコメントを消す",
+            "Delete comment",
             onRemove,
             size = 34.dp,
             glyphSize = 14.dp,

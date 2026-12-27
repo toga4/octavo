@@ -55,9 +55,10 @@ data class ReviewTarget(
 ) {
     /** [seen] のコミットを見て書いたレビューを、送れることを確かめる */
     fun requireReviewable(seen: String) {
-        if (commit != seen) throw GitHubException.Refused("PR が更新された。差分を開き直してから送る")
+        if (commit != seen) throw GitHubException.Refused("This pull request was updated. Reopen the diff, then submit")
         if (hasPendingReview) {
-            throw GitHubException.Refused("書きかけのレビューが GitHub にある。ブラウザで送るか消してから送る")
+            throw GitHubException
+                .Refused("You have a pending review on GitHub. Submit or discard it in the browser first")
         }
     }
 }

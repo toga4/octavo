@@ -20,8 +20,8 @@ fun LineDisplayButton(
 ) {
     val (glyph, description, next) =
         when (lineDisplay) {
-            LineDisplay.Wrap -> Triple(Glyph.Scroll, "横に送って見る", LineDisplay.Scroll)
-            LineDisplay.Scroll -> Triple(Glyph.Wrap, "折り返して見る", LineDisplay.Wrap)
+            LineDisplay.Wrap -> Triple(Glyph.Scroll, "Scroll long lines", LineDisplay.Scroll)
+            LineDisplay.Scroll -> Triple(Glyph.Wrap, "Wrap long lines", LineDisplay.Wrap)
         }
     GlyphButton(glyph, description, onClick = { onChange(next) }, modifier, size, glyphSize, tint)
 }

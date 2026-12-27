@@ -31,9 +31,9 @@ class ListRowTest {
                                 now,
                                 onClick = {},
                                 icon = {},
-                                title = { Text("題名", style = OctavoTheme.type.item) },
+                                title = { Text("Title", style = OctavoTheme.type.item) },
                                 modifier = Modifier.testTag("$hasButton"),
-                                end = if (hasButton) ({ GlyphButton(Glyph.Check, "完了にする", {}) }) else null,
+                                end = if (hasButton) ({ GlyphButton(Glyph.Check, "Mark as done", {}) }) else null,
                             ) { Text("web #1", style = OctavoTheme.type.meta) }
                         }
                     }

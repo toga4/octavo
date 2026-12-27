@@ -38,7 +38,7 @@ internal fun RunHeader(
 ) {
     val run = state.run
     Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
         Row(
             horizontalArrangement = Arrangement.spacedBy(9.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -58,7 +58,7 @@ internal fun RunHeader(
         }
         if (run != null) {
             if (run.state.isActive) {
-                GlyphButton(Glyph.Stop, "取り消す", onClick = { onPerform(RunAction.Cancel()) }, strokeWidth = 2.2f)
+                GlyphButton(Glyph.Stop, "Cancel run", onClick = { onPerform(RunAction.Cancel()) }, strokeWidth = 2.2f)
             }
             if (run.canRerun && !state.progress.isChanging) {
                 RerunButton(
@@ -83,14 +83,14 @@ private fun AttemptChip(
     var isOpen by remember { mutableStateOf(false) }
     Box {
         MenuChip(
-            "${run.attempt} 回目",
-            "何回目の実行かを選ぶ",
+            "Attempt #${run.attempt}",
+            "Choose an attempt",
             onClick = { isOpen = true },
             isChosen = run.attempt != run.lastAttempt,
         )
         ChoiceMenu(
             isOpen,
-            (run.lastAttempt downTo 1).map { MenuChoice(it, "$it 回目", isCurrent = it == run.attempt) },
+            (run.lastAttempt downTo 1).map { MenuChoice(it, "Attempt #$it", isCurrent = it == run.attempt) },
             onClose = { isOpen = false },
             onSelect = { onPerform(RunAction.ShowAttempt(it)) },
         )
@@ -101,8 +101,8 @@ private enum class MoreItem(
     val label: String,
     val glyph: Glyph,
 ) {
-    ForceCancel("待たずに取り消す", Glyph.Stop),
-    Source("ワークフローのファイル", Glyph.File),
+    ForceCancel("Force cancel", Glyph.Stop),
+    Source("Workflow file", Glyph.File),
 }
 
 @Composable
@@ -114,7 +114,7 @@ private fun MoreMenu(
     var isOpen by remember { mutableStateOf(false) }
     val items = MoreItem.entries.filter { it != MoreItem.ForceCancel || run.state.isActive }
     Box {
-        GlyphButton(Glyph.More, "そのほか", onClick = { isOpen = true }, strokeWidth = 3f)
+        GlyphButton(Glyph.More, "More", onClick = { isOpen = true }, strokeWidth = 3f)
         ChoiceMenu(
             isOpen,
             items.map { MenuChoice(it, it.label) { GlyphIcon(it.glyph, null) } },

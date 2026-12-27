@@ -28,7 +28,7 @@ class AndroidDownloadService(
                 // ダウンロードのディレクトリを作れない
                 e
             }
-        throw IOException("ダウンロードを始められない", cause)
+        throw IOException("Can't start the download", cause)
     }
 
     private fun request(

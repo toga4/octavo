@@ -317,7 +317,7 @@ class DiffViewModelTest : ViewModelTest() {
 
             val state = viewModel.state.first { it.progress.error != null }
             assertFalse(state.isSavingNote)
-            assertEquals("端末に保存できない", state.progress.error)
+            assertEquals("Can't save to this device", state.progress.error)
             assertNotNull(state.selection)
             assertFalse(state.isNoteSaved)
             assertEquals(emptyList(), notes.state.value.items)
@@ -600,7 +600,7 @@ class DiffViewModelTest : ViewModelTest() {
                 """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
             }
         return """{"data": {"repository": {"pullRequest": {
-            "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+            "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
             "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
         }}}}"""
     }

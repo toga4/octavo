@@ -62,7 +62,7 @@ fun <T> StateBadge(
                     .background(background)
                     .clickable(
                         enabled = choices.isNotEmpty() && !isChanging,
-                        onClickLabel = "状態を変える",
+                        onClickLabel = "Change status",
                         role = Role.DropdownList,
                     ) { isOpen = true }
                     .heightIn(min = 30.dp)

@@ -80,7 +80,7 @@ fun <T, I : ListedItem> ItemList(
                 val items = tabs.first { it.value == state.selected }.items
                 action()
                 FilterButton(owners, filter, items.orEmpty(), onChangeFilter)
-                GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+                GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
             }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)

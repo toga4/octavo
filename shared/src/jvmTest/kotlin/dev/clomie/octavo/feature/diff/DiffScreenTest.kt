@@ -82,8 +82,8 @@ class DiffScreenTest : DiffScreenFixture() {
             onNodeWithText("verification.lock").assertDoesNotExist()
             onNodeWithText("libs.versions.toml").assertExists()
 
-            onNodeWithText("生成ファイル 1").performClick()
-            onNodeWithText("通常 13").performClick()
+            onNodeWithText("Generated 1").performClick()
+            onNodeWithText("Source 13").performClick()
 
             onNodeWithText("verification.lock").assertExists()
             onNodeWithText("libs.versions.toml").assertDoesNotExist()
@@ -125,7 +125,7 @@ class DiffScreenTest : DiffScreenFixture() {
             list().performScrollToIndex(sections.indexOfHeader(checkNotNull(sections.findFile(path))) + 5)
             assertEquals(HEADER_TOP, top("Feature30.kt"))
 
-            onNode(hasContentDescription("確認済み") and isToggleable() and isInHeaderOf("Feature30.kt")).performClick()
+            onNode(hasContentDescription("Viewed") and isToggleable() and isInHeaderOf("Feature30.kt")).performClick()
 
             waitForIdle()
             assertEquals(HEADER_TOP, top("Feature30.kt"))
@@ -147,7 +147,7 @@ class DiffScreenTest : DiffScreenFixture() {
 
             waitForIdle()
             val selected = onNode(isSelected() and hasText(text)).fetchSemanticsNode().boundsInRoot
-            val editor = onNodeWithContentDescription("コメント").fetchSemanticsNode().boundsInRoot
+            val editor = onNodeWithContentDescription("Comment").fetchSemanticsNode().boundsInRoot
             assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
         }
 
@@ -156,13 +156,13 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             tap(onAllNodes(isSelectable()).onFirst())
-            onNodeWithText("追加").assertIsNotEnabled()
-            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            onNodeWithText("Add").assertIsNotEnabled()
+            onNodeWithContentDescription("Comment").performTextInput("ここを直して")
             runOnIdle { perform(NoteAction.ClearSelection) }
-            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").assertDoesNotExist()
 
             tap(onAllNodes(isSelectable()).onFirst())
-            onNodeWithText("追加").performClick()
+            onNodeWithText("Add").performClick()
 
             assertEquals(listOf("ここを直して"), added)
             // 追加した文は、次のコメントに残さない
@@ -176,16 +176,16 @@ class DiffScreenTest : DiffScreenFixture() {
             showDiff()
             failsToSave = true
             tap(onAllNodes(isSelectable()).onFirst())
-            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            onNodeWithContentDescription("Comment").performTextInput("ここを直して")
 
-            onNodeWithText("追加").performClick()
+            onNodeWithText("Add").performClick()
 
             waitForIdle()
             onNodeWithText("ここを直して").assertExists()
             failsToSave = false
-            onNodeWithText("追加").performClick()
+            onNodeWithText("Add").performClick()
             waitForIdle()
-            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").assertDoesNotExist()
             assertEquals(listOf("ここを直して", "ここを直して"), added)
         }
 
@@ -210,7 +210,7 @@ class DiffScreenTest : DiffScreenFixture() {
 
             waitForIdle()
             val selected = onNode(isSelected()).fetchSemanticsNode().boundsInRoot
-            val editor = onNodeWithContentDescription("コメント").fetchSemanticsNode().boundsInRoot
+            val editor = onNodeWithContentDescription("Comment").fetchSemanticsNode().boundsInRoot
             assertTrue(selected.bottom < editor.top, "$selected が $editor に隠れている")
         }
 
@@ -224,11 +224,11 @@ class DiffScreenTest : DiffScreenFixture() {
             val before = top("Feature30.kt")
 
             openTree()
-            waitForOne(hasContentDescription("閉じて差分に戻る"))
+            waitForOne(hasContentDescription("Close"))
             runOnIdle { back.backStarted(NavigationEvent()) }
             runOnIdle { back.backCompleted() }
 
-            waitForCondition { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            waitForCondition { onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isEmpty() }
             assertEquals(before, top("Feature30.kt"))
         }
 
@@ -236,7 +236,7 @@ class DiffScreenTest : DiffScreenFixture() {
     fun slidesPanelInFromRight() =
         runComposeUiTest {
             showDiff()
-            val close = hasContentDescription("閉じて差分に戻る")
+            val close = hasContentDescription("Close")
             mainClock.autoAdvance = false
 
             openTree()
@@ -270,12 +270,12 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             openTree()
-            waitForOne(hasContentDescription("閉じて差分に戻る"))
+            waitForOne(hasContentDescription("Close"))
             list().performScrollToNode(hasText("Feature200.kt", substring = true))
 
             onNodeWithText("Feature200.kt", substring = true).performClick()
 
-            waitForCondition { onAllNodesWithContentDescription("閉じて差分に戻る").fetchSemanticsNodes().isEmpty() }
+            waitForCondition { onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isEmpty() }
             assertEquals(HEADER_TOP, top("Feature200.kt"))
         }
 
@@ -299,12 +299,12 @@ class DiffScreenTest : DiffScreenFixture() {
             tap(row(8))
             val low = editorHeight()
 
-            onNodeWithContentDescription("コメント").performTextInput(LONG_NOTE)
+            onNodeWithContentDescription("Comment").performTextInput(LONG_NOTE)
             waitForIdle()
 
             assertTrue(editorHeight() > low + 100f, "文に合わせて高くならない")
             onNode(isSelected()).assertIsDisplayed()
-            onNodeWithText("追加").assertIsDisplayed()
+            onNodeWithText("Add").assertIsDisplayed()
         }
 
     @Test
@@ -312,14 +312,14 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             tap(row(8))
-            onNodeWithContentDescription("コメント").performTextInput("ここを直して")
+            onNodeWithContentDescription("Comment").performTextInput("ここを直して")
             waitForIdle()
             val before = onNode(isSelected()).fetchSemanticsNode().boundsInRoot
 
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
             list().assertDoesNotExist()
-            onNodeWithContentDescription("コメント").assertIsFocused()
-            onNodeWithContentDescription("コメント").performTextInput("。")
+            onNodeWithContentDescription("Comment").assertIsFocused()
+            onNodeWithContentDescription("Comment").performTextInput("。")
             // 差分が見えない間も、何について書いているかが分かる
             onNodeWithText("Feature1.kt", substring = true).assertIsDisplayed()
             onNodeWithText("val item8 = ", substring = true).assertIsDisplayed()
@@ -328,7 +328,7 @@ class DiffScreenTest : DiffScreenFixture() {
             runOnIdle { back.backStarted(NavigationEvent()) }
             runOnIdle { back.backCompleted() }
             waitForIdle()
-            onNodeWithContentDescription("コメント").assertTextEquals("ここを直して。", includeEditableText = true)
+            onNodeWithContentDescription("Comment").assertTextEquals("ここを直して。", includeEditableText = true)
             assertEquals(before, onNode(isSelected()).fetchSemanticsNode().boundsInRoot)
         }
 
@@ -341,7 +341,7 @@ class DiffScreenTest : DiffScreenFixture() {
             val low = editorHeight()
 
             // 引いている途中で一覧が消えても、同じ指の動きに付いてくる
-            val header = onNodeWithContentDescription("広げる").fetchSemanticsNode().boundsInRoot
+            val header = onNodeWithContentDescription("Expand editor").fetchSemanticsNode().boundsInRoot
             onRoot().performTouchInput {
                 down(Offset(200f, header.center.y))
                 repeat(10) { moveBy(Offset(0f, -20f)) }
@@ -357,7 +357,7 @@ class DiffScreenTest : DiffScreenFixture() {
                 up()
             }
             waitForIdle()
-            onNodeWithContentDescription("元の大きさに戻す").assertIsDisplayed()
+            onNodeWithContentDescription("Collapse editor").assertIsDisplayed()
 
             onRoot().performTouchInput {
                 down(Offset(200f, 20f))
@@ -365,7 +365,7 @@ class DiffScreenTest : DiffScreenFixture() {
                 up()
             }
             waitForIdle()
-            onNodeWithContentDescription("広げる").assertIsDisplayed()
+            onNodeWithContentDescription("Expand editor").assertIsDisplayed()
             onNode(isSelected()).assertIsDisplayed()
         }
 
@@ -375,10 +375,10 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             tap(row(8))
-            onNodeWithContentDescription("コメント").performTextInput(LONG_NOTE)
+            onNodeWithContentDescription("Comment").performTextInput(LONG_NOTE)
             waitForIdle()
             saveFrames("transition-diff-note", 50)
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
             waitForIdle()
             saveFrames("transition-diff-note-expanded", 50)
         }
@@ -387,12 +387,12 @@ class DiffScreenTest : DiffScreenFixture() {
 
     /** 入力欄の上の端の、見出しの高さの中央 */
     private fun ComposeUiTest.onEditorEdge() =
-        onNodeWithContentDescription("広げる")
+        onNodeWithContentDescription("Expand editor")
             .fetchSemanticsNode()
             .boundsInRoot.center.y
 
     @IgnorableReturnValue
-    private fun ComposeUiTest.openTree() = onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
+    private fun ComposeUiTest.openTree() = onNodeWithContentDescription("Files", useUnmergedTree = true).performClick()
 
     private fun ComposeUiTest.top(text: String) =
         onNodeWithText(text, substring = true).fetchSemanticsNode().boundsInRoot.top

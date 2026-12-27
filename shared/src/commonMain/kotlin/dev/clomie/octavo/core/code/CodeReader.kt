@@ -86,7 +86,7 @@ internal suspend fun <T> GitHubClient.findCode(
             )
         }
     if (found != null || branch == null) return found
-    throw GitHubException.Refused("${place.revision.orEmpty()} に ${place.path.ifEmpty { "ファイル" }} が無い")
+    throw GitHubException.Refused("${place.path.ifEmpty { "Root folder" }} not found in ${place.revision.orEmpty()}")
 }
 
 private fun JsonObject.present(name: String): JsonElement? = this[name]?.takeIf { it != JsonNull }

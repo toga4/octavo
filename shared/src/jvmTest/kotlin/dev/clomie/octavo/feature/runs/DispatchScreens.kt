@@ -79,7 +79,7 @@ class DispatchScreens {
                     input("place", "置く場所", WorkflowInput.Kind.Environment),
                     input(
                         "locale",
-                        "言語",
+                        "Language",
                         options("日本語", "English", "Deutsch", "Français", "Español"),
                         isRequired = true,
                     ),

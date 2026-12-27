@@ -141,7 +141,7 @@ class TaskRunner(
                 show { it.copy(error = e.message) }
             } catch (_: IOException) {
                 // 通信の失敗は GitHubException になるため、残りは端末のファイルの失敗
-                show { it.copy(error = "端末に保存できない") }
+                show { it.copy(error = "Can't save to this device") }
             } finally {
                 show(onEnd)
             }

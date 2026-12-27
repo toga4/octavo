@@ -30,7 +30,7 @@ class DiffApiTest {
         runTest {
             val diff = api(FakeDiff(PATCHES, CHANGE_TYPES, generated = setOf("api/Client.kt"))).load(ref)
 
-            assertEquals("題名", diff.title)
+            assertEquals("Title", diff.title)
             assertEquals(
                 listOf(
                     "src/Line.kt" to FileKind.Source,
@@ -325,7 +325,7 @@ class DiffApiTest {
                         val hasNext = start + 100 < changeTypes.size
                         respond(
                             """{"data": {"repository": {"pullRequest": {
-                                "id": "pull-1", "title": "題名", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
+                                "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "viewerDidAuthor": true,
                                 "changedFiles": ${changeTypes.size},
                                 "files": {
                                   "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},

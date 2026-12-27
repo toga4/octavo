@@ -30,7 +30,7 @@ data class LanguageShare(
                     .take(MAX_LANGUAGES)
             val isCut = shares.size < sizes.size || sizes.sumOf { it.second } < total
             val rest = PERMILLE - shares.sumOf { it.permille }
-            return if (isCut && rest > 0) shares + LanguageShare(Language("その他", color = null), rest) else shares
+            return if (isCut && rest > 0) shares + LanguageShare(Language("Other", color = null), rest) else shares
         }
     }
 }

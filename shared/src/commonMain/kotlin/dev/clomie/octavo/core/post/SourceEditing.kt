@@ -74,7 +74,7 @@ class SourceEditing(
             val found = edit.body to current
             if (current != edit.base && found != warned) {
                 warned = found
-                throw GitHubException.Refused("開いた後に書き換えられたため、保存しなかった。もう一度保存すると、上書きする")
+                throw GitHubException.Refused("Not saved because someone else edited this. Save again to overwrite")
             }
             api.write(edit.body, edit.text)
             // 読み直せなくても、保存した文をもう一度保存させない

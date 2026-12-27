@@ -18,7 +18,7 @@ import kotlin.test.Test
 /** 文字を大きくした端末のように、タブが幅に収まらないときの動き */
 @OptIn(ExperimentalTestApi::class)
 class TabStripTest {
-    private val names = listOf("概要", "コード", "Issue", "PR", "Actions", "Releases")
+    private val names = listOf("Overview", "Code", "Issue", "PR", "Actions", "Releases")
 
     /** 初めに見せるタブと、本文を払って移ったタブを、隠したままにしない */
     @Test
@@ -26,12 +26,12 @@ class TabStripTest {
         runComposeUiTest {
             show(width = 200.dp, initial = "Releases")
             onNodeWithText("Releases").assertIsDisplayed()
-            onNodeWithText("概要").assertIsNotDisplayed()
+            onNodeWithText("Overview").assertIsNotDisplayed()
 
-            runOnIdle { state.select("コード") }
+            runOnIdle { state.select("Code") }
 
             waitForIdle()
-            onNodeWithText("コード").assertIsSelected().assertIsDisplayed()
+            onNodeWithText("Code").assertIsSelected().assertIsDisplayed()
             onNodeWithText("Releases").assertIsNotDisplayed()
         }
 
@@ -41,7 +41,7 @@ class TabStripTest {
             show(width = 412.dp, initial = "Releases")
             names.forEach { onNodeWithText(it).assertIsDisplayed() }
 
-            onNodeWithText("概要").performClick()
+            onNodeWithText("Overview").performClick()
 
             waitForIdle()
             names.forEach { onNodeWithText(it).assertIsDisplayed() }

@@ -81,7 +81,7 @@ class PullsScreenTest {
             onRoot().performTouchInput { swipeLeft() }
 
             waitForIdle()
-            onNodeWithText("レビュー依頼", substring = true).assertIsSelected()
+            onNodeWithText("Review requests", substring = true).assertIsSelected()
             assertTrue(exists("案件 101"))
             assertFalse(exists("案件 2"))
         }
@@ -127,7 +127,7 @@ class PullsScreenTest {
             state = state.copy(lists = PullLists(mine = listOf(item(1), nagi), requested = emptyList()))
             showPulls()
 
-            onNodeWithContentDescription("organization とリポジトリで絞る").performClick()
+            onNodeWithContentDescription("Filter by organization and repository").performClick()
             onNode(isToggleable() and hasText("api")).performClick()
             assertTrue(exists("案件 201"))
             assertFalse(exists("案件 1"))

@@ -27,7 +27,7 @@ class TalkApiTest {
                         nodes(
                             thread(
                                 "thread",
-                                comments = nodes(threadComment("質問", minute = 0), threadComment("返信", minute = 2)),
+                                comments = nodes(threadComment("質問", minute = 0), threadComment("Reply", minute = 2)),
                             ),
                             thread("spam", comments = nodes(threadComment("宣伝", minute = 0, isMinimized = true))),
                         ),
@@ -199,7 +199,7 @@ class TalkApiTest {
             val ref = PullRequestRef("toga4", "octavo", 42)
 
             api.send(ref, Recipient.Whole, "全体へ")
-            api.send(ref, Recipient.Thread("thread-1"), "返信")
+            api.send(ref, Recipient.Thread("thread-1"), "Reply")
             api.setResolved("thread-1", isResolved = true)
             api.setResolved("thread-1", isResolved = false)
 
@@ -207,7 +207,7 @@ class TalkApiTest {
             listOf(
                 "addComment" to """"input":{"subjectId":"pull-1","body":"全体へ"}""",
                 "addPullRequestReviewThreadReply" to
-                    """"input":{"pullRequestReviewThreadId":"thread-1","body":"返信"}""",
+                    """"input":{"pullRequestReviewThreadId":"thread-1","body":"Reply"}""",
                 "resolveReviewThread" to """"input":{"threadId":"thread-1"}""",
                 "unresolveReviewThread" to """"input":{"threadId":"thread-1"}""",
             ).zip(mutations).forEach { (expected, mutation) ->
@@ -241,7 +241,7 @@ class TalkApiTest {
     private fun comment(
         id: String,
         minute: Int,
-        body: String = "本文",
+        body: String = "Description",
         isMinimized: Boolean = false,
         reactionGroups: String = "[]",
         state: String? = null,

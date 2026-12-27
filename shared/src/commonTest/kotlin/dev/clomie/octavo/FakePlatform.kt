@@ -65,7 +65,7 @@ class FakeDownloadService : DownloadService {
         url: String,
         name: String,
     ): Long {
-        if (isBroken) throw IOException("ダウンロードを始められない")
+        if (isBroken) throw IOException("Can't start the download")
         started += url to name
         return started.lastIndex.toLong()
     }

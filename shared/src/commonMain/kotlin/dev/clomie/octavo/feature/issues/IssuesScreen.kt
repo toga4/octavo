@@ -69,7 +69,7 @@ fun IssuesScreen(
             onRefresh = onRefresh,
             onChangeFilter = onChangeFilter,
             onOpenSettings = onOpenSettings,
-            action = { GlyphButton(Glyph.Add, "Issue を作る", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
+            action = { GlyphButton(Glyph.Add, "New issue", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
         ) { _, item ->
             IssueRow(item, state.statuses[item.id], now, onClick = { onOpenIssue(item.ref) })
         }
@@ -79,8 +79,8 @@ fun IssuesScreen(
 enum class IssuesTab(
     val label: String,
 ) {
-    Assigned("割り当て"),
-    Created("作成した"),
+    Assigned("Assigned"),
+    Created("Created"),
 }
 
 private fun IssueLists.of(tab: IssuesTab) =

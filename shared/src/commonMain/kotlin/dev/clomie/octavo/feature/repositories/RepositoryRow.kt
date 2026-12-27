@@ -43,13 +43,13 @@ internal fun RepositoryRow(
         if (status.version != null) {
             CountMark(
                 Glyph.Tag,
-                "最新の版 ${status.version}",
+                "Latest version ${status.version}",
                 status.version,
                 Modifier.weight(1f, fill = false),
             )
         }
-        CountMark(Glyph.Open, "開いている PR ${status.pulls}", "${status.pulls}")
-        CountMark(Glyph.Issue, "開いている Issue ${status.issues}", "${status.issues}")
+        CountMark(Glyph.Open, "Open pull requests: ${status.pulls}", "${status.pulls}")
+        CountMark(Glyph.Issue, "Open issues: ${status.issues}", "${status.issues}")
     }
 }
 
@@ -77,11 +77,11 @@ private fun Title(
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (item.isPrivate) {
-                GlyphIcon(Glyph.Lock, "非公開", size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
+                GlyphIcon(Glyph.Lock, "Private", size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
             }
         }
         if (isPinned) {
-            GlyphIcon(Glyph.Pin, "上に固定している", size = 14.dp, tint = colors.subtle, isFilled = true)
+            GlyphIcon(Glyph.Pin, "Pinned", size = 14.dp, tint = colors.subtle, isFilled = true)
         }
     }
 }

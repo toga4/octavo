@@ -43,18 +43,18 @@ class SourceEditorTest {
             open(pull, SourceText("題名", "本文"))
             onSave().assertIsNotEnabled()
 
-            onNodeWithContentDescription("題名").performTextReplacement("改行を\n入れた題名 ")
-            onNodeWithContentDescription("本文").performTextInput("の前に足した")
+            onNodeWithContentDescription("Title").performTextReplacement("改行を\n入れた題名 ")
+            onNodeWithContentDescription("Description").performTextInput("の前に足した")
             onSave().performClick()
 
             // 題名は 1 行にし、本文は先頭から書く
             val text = SourceText("改行を 入れた題名", "の前に足した本文")
             assertEquals(SourceAction.Save(pull, SourceText("題名", "本文"), text), performed.last())
             // 保存し終えるまで、欄と文を残す
-            assertEquals("の前に足した本文", textOf("本文"))
+            assertEquals("の前に足した本文", textOf("Description"))
             runOnIdle { sentTo = Recipient.Source(pull) }
             waitForIdle()
-            onNodeWithContentDescription("本文").assertDoesNotExist()
+            onNodeWithContentDescription("Description").assertDoesNotExist()
         }
 
     /** 空の題名とコメントは、GitHub が受け付けない。本文は空にできる */
@@ -63,17 +63,17 @@ class SourceEditorTest {
         runComposeUiTest {
             show()
             open(pull, SourceText("題名", "本文"))
-            onNodeWithContentDescription("本文").performTextClearance()
+            onNodeWithContentDescription("Description").performTextClearance()
             onSave().assertIsEnabled()
             runOnIdle { canSave = false }
             onSave().assertIsNotEnabled()
             runOnIdle { canSave = true }
-            onNodeWithContentDescription("題名").performTextReplacement(" ")
+            onNodeWithContentDescription("Title").performTextReplacement(" ")
             onSave().assertIsNotEnabled()
 
             open(comment, SourceText(null, "文"))
-            onNodeWithContentDescription("題名").assertDoesNotExist()
-            onNodeWithContentDescription("コメント").performTextClearance()
+            onNodeWithContentDescription("Title").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").performTextClearance()
             onSave().assertIsNotEnabled()
         }
 
@@ -83,13 +83,13 @@ class SourceEditorTest {
         runComposeUiTest {
             show()
             open(comment, SourceText(null, "初めの文"))
-            onNodeWithContentDescription("コメント").performTextInput("に足す")
+            onNodeWithContentDescription("Comment").performTextInput("に足す")
             goBack()
-            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").assertDoesNotExist()
             assertEquals(SourceAction.Close, performed.last())
 
             open(comment, SourceText(null, "ほかの人が変えた文"))
-            assertEquals("初めの文に足す", textOf("コメント"))
+            assertEquals("初めの文に足す", textOf("Comment"))
             onSave().performClick()
 
             assertEquals(
@@ -106,13 +106,13 @@ class SourceEditorTest {
             open(comment, SourceText(null, "1"))
             goBack()
             open(comment, SourceText(null, "2"))
-            assertEquals("2", textOf("コメント"))
+            assertEquals("2", textOf("Comment"))
 
-            onNodeWithContentDescription("コメント").performTextInput("に足す")
-            onNodeWithContentDescription("やめる").performClick()
-            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").performTextInput("に足す")
+            onNodeWithContentDescription("Cancel").performClick()
+            onNodeWithContentDescription("Comment").assertDoesNotExist()
             open(comment, SourceText(null, "3"))
-            assertEquals("3", textOf("コメント"))
+            assertEquals("3", textOf("Comment"))
         }
 
     private fun ComposeUiTest.show() =
@@ -157,7 +157,7 @@ class SourceEditorTest {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.onSave() = onNodeWithContentDescription("保存")
+    private fun ComposeUiTest.onSave() = onNodeWithContentDescription("Save")
 
     private fun ComposeUiTest.textOf(label: String) =
         onNode(hasContentDescription(label))

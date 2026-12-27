@@ -33,7 +33,7 @@ class JvmAppTest : AppTest() {
             onNodeWithText("差分を読みやすくする").performClick()
             saveFrames("transition-push", 50, 100, 200)
             mainClock.advanceTimeBy(1000)
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             saveFrames("transition-pop", 50, 100, 200)
         }
 }

@@ -43,7 +43,7 @@ class PullsScreens {
         }
 
     @Test
-    fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "GitHub に接続できない")))
+    fun error() = render("pulls-error", darkTheme = true, state.copy(progress = Progress(error = "Can't reach GitHub")))
 
     /** 絞った一覧。札で、選んだものを 1 つずつ外せる */
     @Test

@@ -43,7 +43,7 @@ internal fun ComparisonHeading(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
         ) {
             VersionName(subject.before, Modifier.weight(1f, fill = false))
-            GlyphIcon(Glyph.Forward, "から", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
+            GlyphIcon(Glyph.Forward, "to", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
             VersionName(subject.after, Modifier.weight(1f, fill = false))
             ChangeCount(state.files.sumOf { it.file.additions }, state.files.sumOf { it.file.deletions })
         }
@@ -79,7 +79,7 @@ internal fun RangeHeading(
 @Composable
 private fun ExcludedBaseNote() =
     Text(
-        "base の更新だけで変わったファイルは省いている",
+        "Files changed only by base updates are hidden",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp),
@@ -104,7 +104,7 @@ private fun ComparedEnds(
     commits: List<ComparedCommit>,
     onOpen: (CommitPage) -> Unit,
 ) = FactPanel {
-    commits.zip(listOf("後", "前")).forEach { (commit, side) ->
+    commits.zip(listOf("After", "Before")).forEach { (commit, side) ->
         CommitRow(commit, "$side ${commit.sha.shortCommit()}", onOpen = { onOpen(CommitPage.Commit(commit.sha)) })
     }
 }
@@ -134,7 +134,7 @@ private fun AddedCommits(
                         .clickable(role = Role.Button) { if (shown.size < commits.size) isOpen = true else onOpenAll() }
                         .heightIn(min = 35.dp)
                         .padding(start = 27.dp),
-            ) { Text("ほか $rest 件", style = OctavoTheme.type.label, color = OctavoTheme.colors.subtle) }
+            ) { Text("Show $rest more", style = OctavoTheme.type.label, color = OctavoTheme.colors.subtle) }
         }
     }
 }

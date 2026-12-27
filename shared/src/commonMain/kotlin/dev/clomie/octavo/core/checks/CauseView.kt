@@ -52,7 +52,7 @@ fun CausePlaceLabel(
     modifier: Modifier = Modifier,
 ) {
     val link =
-        onOpen?.let { Modifier.clickable(onClickLabel = "コードを開く", role = Role.Button, onClick = it) } ?: Modifier
+        onOpen?.let { Modifier.clickable(onClickLabel = "View code", role = Role.Button, onClick = it) } ?: Modifier
     Box(
         modifier.then(if (place == null) Modifier else link).heightIn(min = FailureButtonSize.height),
         contentAlignment = Alignment.CenterStart,
@@ -100,7 +100,7 @@ fun HandMark(
             modifier
                 .size(FailureButtonSize)
                 .toggleable(isSelected, role = Role.Checkbox, onValueChange = { onToggle() })
-                .semantics { contentDescription = "コピーに含める" },
+                .semantics { contentDescription = "Include in copy" },
     ) {
         // 黄色は、利用者が付けた印だけに使う
         CheckMark(isSelected, color = if (isSelected) colors.mark else colors.subtle, tickColor = colors.onMark)
@@ -127,7 +127,7 @@ private fun Excerpt(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (cause.more > 0) Text("他 ${cause.more}", style = code, color = colors.subtle)
+        if (cause.more > 0) Text("+${cause.more}", style = code, color = colors.subtle)
     }
 }
 
@@ -146,8 +146,8 @@ private fun RetryBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ExcerptBox(modifier.clickable(onClickLabel = "もう一度", role = Role.Button, onClick = onClick)) {
-        GlyphIcon(Glyph.Reload, "原因を読み直す", tint = OctavoTheme.colors.subtle)
+    ExcerptBox(modifier.clickable(onClickLabel = "Retry", role = Role.Button, onClick = onClick)) {
+        GlyphIcon(Glyph.Reload, "Reload the cause", tint = OctavoTheme.colors.subtle)
     }
 }
 

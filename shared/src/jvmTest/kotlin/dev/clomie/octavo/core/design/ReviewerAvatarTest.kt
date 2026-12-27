@@ -26,7 +26,7 @@ class ReviewerAvatarTest {
             }
 
             onNodeWithContentDescription("Pending").assertExists()
-            onNodeWithContentDescription("Approved が承認").assertExists()
-            onNodeWithContentDescription("ChangesRequested が変更を要求").assertExists()
+            onNodeWithContentDescription("Approved by Approved").assertExists()
+            onNodeWithContentDescription("Changes requested by ChangesRequested").assertExists()
         }
 }

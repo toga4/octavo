@@ -9,12 +9,12 @@ enum class SummaryKind(
     internal val qualifiers: String,
     internal val contains: (RepositoryTraits) -> Boolean,
 ) {
-    All("すべて", "fork:true", { true }),
-    Public("公開", "is:public fork:true", { !it.isPrivate }),
-    Private("非公開", "is:private fork:true", { it.isPrivate }),
-    Source("fork 以外", "", { !it.isFork }),
-    Fork("fork", "fork:only", { it.isFork }),
-    Archived("保管したもの", "archived:true fork:true", { it.isArchived }),
+    All("All", "fork:true", { true }),
+    Public("Public", "is:public fork:true", { !it.isPrivate }),
+    Private("Private", "is:private fork:true", { it.isPrivate }),
+    Source("Sources", "", { !it.isFork }),
+    Fork("Forks", "fork:only", { it.isFork }),
+    Archived("Archived", "archived:true fork:true", { it.isArchived }),
 }
 
 /** 並べる順 */
@@ -25,7 +25,7 @@ enum class SummaryOrder(
     internal val comparator: Comparator<RepositorySummary>?,
 ) {
     /** star を付けた時刻は、star の一覧だけにある */
-    Starred("starred-desc", "star を付けた順", null),
-    Updated("updated-desc", "更新が新しい順", compareByDescending { it.pushedAt }),
-    Stars("stars-desc", "star が多い順", compareByDescending { it.popularity.stars }),
+    Starred("starred-desc", "Recently starred", null),
+    Updated("updated-desc", "Recently updated", compareByDescending { it.pushedAt }),
+    Stars("stars-desc", "Most stars", compareByDescending { it.popularity.stars }),
 }

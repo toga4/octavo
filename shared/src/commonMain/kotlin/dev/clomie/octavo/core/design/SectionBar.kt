@@ -79,7 +79,7 @@ fun <T> SectionBar(
                                     .offset(x = 11.dp, y = (-9).dp)
                                     .size(8.dp)
                                     .background(colors.accent, CircleShape)
-                                    .semantics { contentDescription = "未読がある" },
+                                    .semantics { contentDescription = "Has unread items" },
                             )
                         }
                     }

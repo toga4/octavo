@@ -99,7 +99,7 @@ class CodeReaderTest {
 
             val failure = assertFailsWith<GitHubException.Refused> { gitHub.find(place, "c0ffee") }
 
-            assertEquals("feature に x/src/a.kt が無い", failure.message)
+            assertEquals("x/src/a.kt not found in feature", failure.message)
         }
 
     private suspend fun GitHubClient.find(

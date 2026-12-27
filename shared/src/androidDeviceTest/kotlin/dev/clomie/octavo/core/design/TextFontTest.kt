@@ -107,7 +107,7 @@ class TextFontTest {
                         Column(Modifier.background(OctavoTheme.colors.background).padding(8.dp)) {
                             Sample("toga4", type.label, "3 時間前", type.meta)
                             Sample("octavo #42", type.meta, "8 分", type.meta)
-                            Sample("DiffLine.kt", type.label, "差分", type.label)
+                            Sample("DiffLine.kt", type.label, "Files changed", type.label)
                             Text("標準の書体で書く PR の本文。折り返した行の間も、英数字だけの行と同じだけ空く。", style = type.body)
                         }
                     }

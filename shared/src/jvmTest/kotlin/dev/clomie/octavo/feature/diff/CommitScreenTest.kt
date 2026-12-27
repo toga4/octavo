@@ -77,7 +77,7 @@ class CommitScreenTest {
             onNodeWithText("行の色を切り出す").performClick()
 
             assertEquals(listOf<CommitPage>(CommitPage.Commit("9ab44e1c93f5a81d0e6b")), pages)
-            onNodeWithContentDescription("コピー", substring = true).assertDoesNotExist()
+            onNodeWithContentDescription("Copy", substring = true).assertDoesNotExist()
         }
 
     /** 初めの数件の後ろのコミットは、押すと出る。GitHub が返さなかった残りは、ブラウザで見る */
@@ -89,11 +89,11 @@ class CommitScreenTest {
             showCommit()
             onNodeWithText("行番号の幅を、桁の数に合わせる").assertDoesNotExist()
 
-            onNodeWithText("ほか 5 件").performClick()
+            onNodeWithText("Show 5 more").performClick()
 
             onNodeWithText("行番号の幅を、桁の数に合わせる").assertExists()
             assertEquals(emptyList(), opened)
-            onNodeWithText("ほか 3 件").performClick()
+            onNodeWithText("Show 3 more").performClick()
             assertEquals(listOf("https://github.com/toga4/octavo/compare/v0.1.335...v0.1.337"), opened)
         }
 
@@ -106,8 +106,8 @@ class CommitScreenTest {
             showCommit(CommitSamples.picker(0, onPick = { picked += it }))
 
             onNodeWithText("4/4").assertIsDisplayed()
-            onNodeWithContentDescription("1 つ後のコミット").assertIsNotEnabled()
-            onNodeWithContentDescription("1 つ前のコミット").performClick()
+            onNodeWithContentDescription("Next commit").assertIsNotEnabled()
+            onNodeWithContentDescription("Previous commit").performClick()
 
             assertEquals(listOf(CommitRange("c93f5a81d0e6b47be20d")), picked)
         }
@@ -120,7 +120,7 @@ class CommitScreenTest {
             val picked = mutableListOf<CommitRange>()
             showCommit(CommitSamples.picker(0, 1, onPick = { picked += it }))
 
-            onNodeWithText("2 コミット").assertIsDisplayed()
+            onNodeWithText("2 commits").assertIsDisplayed()
             onNodeWithText("長い行の見せ方を設定で選べるようにする").performClick()
 
             assertEquals(listOf(CommitRange("c93f5a81d0e6b47be20d")), picked)
@@ -130,7 +130,7 @@ class CommitScreenTest {
     fun movesToFileFromTree() =
         runComposeUiTest {
             showCommit()
-            onNodeWithContentDescription("ファイル").performClick()
+            onNodeWithContentDescription("Files").performClick()
             waitForIdle()
 
             onNodeWithText("Feature10.kt", substring = true).performClick()

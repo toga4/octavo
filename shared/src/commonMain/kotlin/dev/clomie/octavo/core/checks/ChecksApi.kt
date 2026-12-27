@@ -110,7 +110,7 @@ class ChecksApi(
                 put("commit", subject.sha)
             }.complete()
             .repository.commit
-            ?: throw GitHubException.Refused("${subject.sha.shortCommit()} が無い")
+            ?: throw GitHubException.Refused("${subject.sha.shortCommit()} not found")
 
     /** 失敗した [check] の原因。[changedPaths] で、差分の中の場所と結び付ける */
     suspend fun cause(

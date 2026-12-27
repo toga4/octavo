@@ -38,7 +38,7 @@ internal fun LazyListScope.activity(
 ) {
     val calendar = state.calendar
     item(key = "activity") {
-        ListHeading("活動", calendar?.total) {
+        ListHeading("Contributions", calendar?.total) {
             // 年は、グラフを一度読むまで分からない
             if (state.years.isNotEmpty()) YearFilter(state, onSelect = { onPerform(ActivityAction.SelectYear(it)) })
         }
@@ -66,8 +66,8 @@ private fun RowScope.YearFilter(
 ) = MenuFilter(
     state.year,
     default = null,
-    listOf(MenuChoice<Int?>(null, RECENT)) + state.years.map { MenuChoice<Int?>(it, "$it 年") },
-    name = "年",
+    listOf(MenuChoice<Int?>(null, RECENT)) + state.years.map { MenuChoice<Int?>(it, "$it") },
+    name = "Year",
     onChange = onSelect,
     modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
     defaultLabel = RECENT,
@@ -76,7 +76,7 @@ private fun RowScope.YearFilter(
 @Composable
 private fun ReadingLine() =
     Text(
-        "読み込み中",
+        "Loading",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
@@ -112,7 +112,7 @@ private fun MonthSection(
         if (activity.hidden > 0) {
             ActivityRow(startIndent = 14.dp) {
                 GlyphIcon(Glyph.Lock, null, size = 14.dp, tint = colors.subtle, strokeWidth = 2.2f)
-                Text("読めない活動", style = OctavoTheme.type.label)
+                Text("Private contributions", style = OctavoTheme.type.label)
                 Text("${activity.hidden}", style = OctavoTheme.type.body, color = colors.subtle)
             }
         }
@@ -135,11 +135,11 @@ private fun PlaceRow(
         Modifier.clickable(
             onClickLabel =
                 if (!hasItems) {
-                    "リポジトリを開く"
+                    "Open repository"
                 } else if (isOpen) {
-                    "閉じる"
+                    "Collapse"
                 } else {
-                    "並べて見る"
+                    "Expand"
                 },
             role = Role.Button,
             onClick = { if (hasItems) onToggle() else uriHandler.openUri(place.url) },
@@ -186,7 +186,7 @@ private fun PlaceItems(place: ActivityPlace) =
                 Modifier.clickable(role = Role.Button) { uriHandler.openUri(place.restUrl) },
             ) {
                 GlyphIcon(Glyph.External, null, size = 13.dp, tint = colors.subtle)
-                Text("ほか ${place.rest} 件をブラウザで見る", style = OctavoTheme.type.body, color = colors.subtle)
+                Text("Show ${place.rest} more in browser", style = OctavoTheme.type.body, color = colors.subtle)
             }
         }
     }
@@ -204,4 +204,4 @@ private fun ActivityRow(
 )
 
 /** 年を選ばないときの範囲 */
-private const val RECENT = "この 1 年"
+private const val RECENT = "Last year"

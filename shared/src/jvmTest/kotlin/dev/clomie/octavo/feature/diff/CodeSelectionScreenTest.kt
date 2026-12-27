@@ -137,20 +137,20 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             tap(row(8))
-            onNodeWithContentDescription("コメント").performTextInput("前後")
+            onNodeWithContentDescription("Comment").performTextInput("前後")
             // カーソルを「前」と「後」の間に置く
-            onNodeWithContentDescription("コメント").performTextInputSelection(TextRange(1))
+            onNodeWithContentDescription("Comment").performTextInputSelection(TextRange(1))
 
             longPress(row(8), WORD_X)
             insertButton("val").performClick()
 
             waitForIdle()
-            onNodeWithContentDescription("コメント").assertTextEquals("前val後", includeEditableText = true)
+            onNodeWithContentDescription("Comment").assertTextEquals("前val後", includeEditableText = true)
             // 入れた後は選択を解除し、入力欄に焦点を戻して、カーソルを入れた文字の後ろに置く
             insertButton("val").assertDoesNotExist()
-            onNodeWithContentDescription("コメント").assertIsFocused()
-            onNodeWithContentDescription("コメント").performTextInput("X")
-            onNodeWithContentDescription("コメント").assertTextEquals("前valX後", includeEditableText = true)
+            onNodeWithContentDescription("Comment").assertIsFocused()
+            onNodeWithContentDescription("Comment").performTextInput("X")
+            onNodeWithContentDescription("Comment").assertTextEquals("前valX後", includeEditableText = true)
         }
 
     @Test
@@ -174,7 +174,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
 
             waitForIdle()
             val inserted =
-                onNodeWithContentDescription("コメント")
+                onNodeWithContentDescription("Comment")
                     .fetchSemanticsNode()
                     .config[SemanticsProperties.EditableText]
                     .text
@@ -195,11 +195,11 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
             waitForIdle()
             insertButton("val").assertExists()
 
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
             waitForIdle()
 
             insertButton("val").assertDoesNotExist()
-            onNodeWithContentDescription("元の大きさに戻す").performClick()
+            onNodeWithContentDescription("Collapse editor").performClick()
             waitForIdle()
             insertButton("val").assertDoesNotExist()
         }
@@ -215,7 +215,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
             // 文字を選んでいる間のタップは、選択の解除だけをする
             tap(row(12))
             assertNull(state.selection)
-            onNodeWithContentDescription("コメント").assertDoesNotExist()
+            onNodeWithContentDescription("Comment").assertDoesNotExist()
 
             // 解除したあとのタップは、行を選ぶ
             tap(row(12))
@@ -258,7 +258,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
             longPress(tallRow(3), WORD_X)
             waitForIdle()
 
-            onNodeWithContentDescription("横に送って見る").performClick()
+            onNodeWithContentDescription("Scroll long lines").performClick()
             waitForIdle()
             runOnIdle { state = state.copy(display = state.display.withCodeSize(14)) }
             waitForIdle()

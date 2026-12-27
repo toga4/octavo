@@ -112,20 +112,20 @@ abstract class RepositoryAppTest {
                 }
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("リポジトリ"))
+            waitForOne(hasContentDescription("Repositories"))
 
-            onNodeWithContentDescription("リポジトリ").performClick()
+            onNodeWithContentDescription("Repositories").performClick()
             waitForOne(hasText("v0.1.202"))
             onNodeWithText("toga4/octavo").performClick()
-            waitForOne(hasContentDescription("一覧の上に固定する"))
-            onNodeWithContentDescription("一覧の上に固定する").performClick()
+            waitForOne(hasContentDescription("Pin to top"))
+            onNodeWithContentDescription("Pin to top").performClick()
             onNodeWithText("Actions").performClick()
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
             onNodeWithText("長い行の見せ方を選べるようにする").performClick()
             waitForOne(hasText("lint"))
-            repeat(2) { onNodeWithContentDescription("戻る").performClick() }
+            repeat(2) { onNodeWithContentDescription("Back").performClick() }
 
-            waitForOne(hasContentDescription("上に固定している"))
+            waitForOne(hasContentDescription("Pinned"))
         }
 
     /** リポジトリのリンクから概要を開き、GitHub の star を付けて、最新の Release とコミットの履歴へ移る */
@@ -148,15 +148,15 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("Star 13") and isOn())
             waitForOne(hasText("v0.1.202"))
             onNodeWithText("v0.1.202").performClick()
-            waitForOne(hasText("ファイル"))
-            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasText("Files"))
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("概要のタブを足す"))
             onNodeWithText("概要のタブを足す").performClick()
             waitForOne(hasText("木を開けるようにする"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("Star 13"))
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Share").performClick()
             assertEquals(listOf("https://github.com/toga4/octavo"), platform.shared.map { it.url })
         }
 
@@ -209,8 +209,8 @@ abstract class RepositoryAppTest {
             showApp(container)
             container.openLink("https://github.com/toga4/octavo")
 
-            waitForOne(hasText("コード"))
-            onNodeWithText("コード").performClick()
+            waitForOne(hasText("Code"))
+            onNodeWithText("Code").performClick()
             waitForOne(hasText("src"))
             onNodeWithText("src").performClick()
             waitForOne(hasText("App.kt"))
@@ -218,10 +218,10 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("b()"))
             onNodeWithText("b()").performClick()
             waitForOne(hasText("L2"))
-            onNodeWithContentDescription("この行の URL をコピーする").performClick()
+            onNodeWithContentDescription("Copy permalink").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/blob/c0ffee/src/App.kt#L2"), platform.copied)
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("App.kt"))
         }
 
@@ -249,9 +249,9 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/blame/main/src/App.kt")
 
             waitForOne(hasText("abc1234 の題名"))
-            onNodeWithContentDescription("この変更の前を見る").performClick()
+            onNodeWithContentDescription("View blame prior to this change").performClick()
             waitForOne(hasText("def5678 の題名"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("abc1234 の題名"))
         }
@@ -282,10 +282,10 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("fun width() = 1"))
             onNodeWithText("fun width() = 1").performClick()
             waitForOne(hasText("Row.kt", substring = true) and hasText("src/", substring = true).not())
-            onNodeWithContentDescription("閉じる").assertDoesNotExist()
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Close").assertDoesNotExist()
+            onNodeWithContentDescription("Back").performClick()
 
-            waitForOne(hasContentDescription("閉じる"))
+            waitForOne(hasContentDescription("Close"))
         }
 
     /** 開いたフォルダーの履歴から、コミットの時点のフォルダーを開く */
@@ -310,13 +310,13 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/tree/HEAD")
             waitForOne(hasText("src"))
             onNodeWithText("src").performClick()
-            waitForOne(hasContentDescription("src の履歴"))
-            onNodeWithContentDescription("src の履歴").performClick()
+            waitForOne(hasContentDescription("History of src"))
+            onNodeWithContentDescription("History of src").performClick()
             waitForOne(hasText("木を開けるようにする"))
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Share").performClick()
             assertEquals(listOf("https://github.com/toga4/octavo/commits/main/src"), platform.shared.map { it.url })
 
-            onNodeWithContentDescription("この時点のコードを見る").performClick()
+            onNodeWithContentDescription("Browse files at this commit").performClick()
 
             waitForOne(hasText("abc1234"))
         }
@@ -337,13 +337,13 @@ abstract class RepositoryAppTest {
                     )
                 }
             showApp(AppContainer(platform))
-            waitForOne(hasContentDescription("設定"))
-            onNodeWithContentDescription("設定").performClick()
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
 
-            onNodeWithText("バージョン").performScrollTo().performClick()
+            onNodeWithText("Version").performScrollTo().performClick()
 
-            waitForOne(hasText("ファイル"))
-            onNodeWithContentDescription("共有").performClick()
+            waitForOne(hasText("Files"))
+            onNodeWithContentDescription("Share").performClick()
             assertEquals(
                 listOf("https://github.com/toga4/octavo/releases/tag/v0.1.202"),
                 platform.shared.map { it.url },
@@ -374,9 +374,9 @@ abstract class RepositoryAppTest {
 
             onNodeWithText("前の変更").performScrollTo().performClick()
             waitForOne(hasText("0123456"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("行の色を切り出す"))
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Share").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/commit/abc1234"), platform.shared.map { it.url })
         }
@@ -443,7 +443,7 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/actions")
 
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Share").performClick()
             assertEquals(listOf("https://github.com/toga4/octavo/actions"), platform.shared.map { it.url })
         }
 
@@ -473,17 +473,17 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/issues")
             waitForOne(hasText("一覧を足す"))
 
-            onNodeWithContentDescription("Issue を作る").performClick()
-            waitForOne(hasText("新しい Issue"))
+            onNodeWithContentDescription("New issue").performClick()
+            waitForOne(hasText("New issue"))
             // 前に選んだリポジトリを選び直さなくても、開いているリポジトリの雛形から始まる
             waitForOne(hasText("要望"))
-            onNodeWithContentDescription("題名").performTextInput("色が遅れる")
-            onNodeWithContentDescription("Issue を作る").performClick()
+            onNodeWithContentDescription("Title").performTextInput("色が遅れる")
+            onNodeWithContentDescription("Create issue").performClick()
 
             waitForOne(hasText("色が遅れる"))
             waitForOne(hasText("In progress"))
             assertContains(created.single(), "id-of-octavo")
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("一覧を足す"))
         }
 
@@ -503,13 +503,13 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/pulls")
             waitForOne(hasText("差分を読みやすくする"))
 
-            onNodeWithContentDescription("言葉で探す").performClick()
-            onNodeWithContentDescription("題名と本文の言葉").performTextInput("行番号")
+            onNodeWithContentDescription("Search").performClick()
+            onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号")
             waitForCondition { queries.any { "is:open 行番号 sort:" in it } }
             waitForOne(hasText("差分を読みやすくする"))
             onNodeWithText("差分を読みやすくする").performClick()
-            waitForOne(hasContentDescription("戻る"))
-            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasContentDescription("Back"))
+            onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("行番号"))
         }
@@ -559,10 +559,10 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("octavo.apk"))
 
             onNodeWithText("v0.1.200").performClick()
-            waitForOne(hasText("ファイル"))
+            waitForOne(hasText("Files"))
             onNodeWithText("octavo.apk").performClick()
 
-            waitForOne(hasContentDescription("保存した"))
+            waitForOne(hasContentDescription("Downloaded"))
             assertEquals(
                 listOf("https://blob.example.com/octavo.apk" to "octavo.apk"),
                 platform.downloadService.started,
@@ -595,21 +595,21 @@ abstract class RepositoryAppTest {
             val container = AppContainer(platform)
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/actions")
-            waitForOne(hasContentDescription("手動で実行"))
+            waitForOne(hasContentDescription("Run workflow"))
 
-            onNodeWithContentDescription("手動で実行").performClick()
-            waitForOne(hasText("main で実行"))
+            onNodeWithContentDescription("Run workflow").performClick()
+            waitForOne(hasText("Run on main"))
             onNodeWithText("main").performClick()
             waitForOne(hasText("wide"))
             onNodeWithText("wide").performClick()
-            waitForOne(hasText("wide で実行"))
-            onNodeWithText("wide で実行").assertIsNotEnabled()
+            waitForOne(hasText("Run on wide"))
+            onNodeWithText("Run on wide").assertIsNotEnabled()
             onNodeWithContentDescription("変更の説明").performTextInput("直した")
-            waitForOne(hasText("wide で実行").and(isEnabled()))
-            onNodeWithText("wide で実行").performClick()
+            waitForOne(hasText("Run on wide").and(isEnabled()))
+            onNodeWithText("Run on wide").performClick()
 
             waitForOne(hasText("lint"))
-            onNodeWithText("wide で実行").assertDoesNotExist()
+            onNodeWithText("Run on wide").assertDoesNotExist()
         }
 
     private companion object {

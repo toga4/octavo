@@ -61,7 +61,7 @@ internal fun IssueFacts(
             issue.duplicateOf?.let { original ->
                 add {
                     RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
-                        GlyphIcon(Glyph.Forward, "元の Issue", tint = colors.subtle)
+                        GlyphIcon(Glyph.Forward, "Original issue", tint = colors.subtle)
                         IssueStatusIcon(original.status)
                     }
                 }
@@ -83,14 +83,14 @@ internal fun IssueFacts(
             issue.parent?.let { parent ->
                 add {
                     RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
-                        GlyphIcon(Glyph.ArrowUp, "親の Issue", tint = colors.subtle)
+                        GlyphIcon(Glyph.ArrowUp, "Parent issue", tint = colors.subtle)
                     }
                 }
             }
             issue.pulls.forEach { pull ->
                 add {
                     RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpen(pull.ref) }) {
-                        val description = "つながっている PR (${pull.state.name})"
+                        val description = "Linked pull request (${pull.state.name})"
                         GlyphIcon(pull.state.glyph, description, tint = pull.state.color(colors), strokeWidth = 2.2f)
                     }
                 }
@@ -125,14 +125,14 @@ private fun AssigneesLine(
     assignees: List<Assignee>,
     pick: Pick<Assignee>?,
 ) {
-    PickLine(pick, label = "担当者を選ぶ", hint = "名前", item = { AssigneeChoice(it) }) { button ->
+    PickLine(pick, label = "Choose assignees", hint = "Find by name", item = { AssigneeChoice(it) }) { button ->
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
             itemVerticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = LineHeight).padding(vertical = 6.dp),
         ) {
-            FactLabel(Glyph.Person, "担当者", showsName = assignees.isEmpty())
+            FactLabel(Glyph.Person, "Assignees", showsName = assignees.isEmpty())
             assignees.forEach { assignee ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -198,7 +198,7 @@ private fun SubIssuesProgress(
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onToggle)
                 .heightIn(min = LineHeight)
-                .semantics { stateDescription = if (isOpen) "開いている" else "閉じている" },
+                .semantics { stateDescription = if (isOpen) "Expanded" else "Collapsed" },
     ) {
         GlyphIcon(Glyph.SubIssues, "sub-issue", tint = colors.subtle)
         SubIssuesBar(closed, total, thickness = 6.dp, Modifier.weight(1f))

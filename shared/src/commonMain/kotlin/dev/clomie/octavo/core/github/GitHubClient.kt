@@ -244,7 +244,7 @@ class GitHubClient(
             return FileTail((if (isCut) text.substringAfter('\n', "") else text).removePrefix(BOM), isCut)
         } catch (e: IOException) {
             // 時間切れの例外は、署名つきの URL を文に含む
-            throw GitHubException.Offline(IOException("ファイルを取得できない (${e::class.simpleName})"))
+            throw GitHubException.Offline(IOException("Can't download the file (${e::class.simpleName})"))
         }
     }
 
@@ -266,12 +266,12 @@ class GitHubClient(
             // 転送先が https でなければ、署名つきの URL を暗号化せずに送ることになる
             val location =
                 reply.headers[HttpHeaders.Location]?.takeIf { it.startsWith("https://") }
-                    ?: throw GitHubException.Unreadable(IllegalArgumentException("転送先が無い"))
+                    ?: throw GitHubException.Unreadable(IllegalArgumentException("Redirect without a location"))
             val url = Url(location)
             if (url.host != API_HOST) return location
             current = url.segments
         }
-        throw GitHubException.Unreadable(IllegalArgumentException("転送が続く"))
+        throw GitHubException.Unreadable(IllegalArgumentException("Too many redirects"))
     }
 
     /** 範囲を指定した問い合わせの応答。範囲を無視した転送先は、ファイル全体を [whole] に残す */

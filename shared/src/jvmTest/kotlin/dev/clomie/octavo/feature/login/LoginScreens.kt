@@ -9,7 +9,7 @@ class LoginScreens {
     fun waiting() = render("login", WAITING)
 
     @Test
-    fun expired() = render("login-expired", LoginUiState.Failed("期限切れ"))
+    fun expired() = render("login-expired", LoginUiState.Failed("Expired"))
 
     @Test
     fun rejected() = render("login-rejected", WAITING, SignOutCause.Rejected)

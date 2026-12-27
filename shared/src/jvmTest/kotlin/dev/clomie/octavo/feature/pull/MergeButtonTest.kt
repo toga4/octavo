@@ -39,11 +39,11 @@ class MergeButtonTest {
     fun choosesMethodToMerge() =
         runComposeUiTest {
             show()
-            onNodeWithText(" へマージ").assertExists()
+            onNodeWithText("Merge into ").assertExists()
 
-            chooseMethod("squash")
+            chooseMethod("Squash and merge")
 
-            waitForOne(hasText(" へ squash マージ"))
+            waitForOne(hasText("Squash and merge into "))
             assertEquals(listOf<PullAction>(MergeAction.ChooseMethod(MergeMethod.Squash)), performed)
         }
 
@@ -65,8 +65,8 @@ class MergeButtonTest {
             show()
             onNode(isToggleable()).assertIsOff()
 
-            chooseMethod("rebase")
-            waitForOne(hasText("そろったら rebase マージ"))
+            chooseMethod("Rebase and merge")
+            waitForOne(hasText("Auto-merge (rebase)"))
             onNode(isToggleable()).performClick()
 
             assertEquals(
@@ -74,7 +74,7 @@ class MergeButtonTest {
                 performed,
             )
             status = status.copy(autoMerge = AutoMerge(isOn = true, method = MergeMethod.Squash))
-            waitForOne(hasText("そろったら squash マージ"))
+            waitForOne(hasText("Auto-merge (squash)"))
             onNode(isToggleable()).assertIsOn()
             onNodeWithContentDescription(METHODS).assertDoesNotExist()
         }
@@ -102,12 +102,12 @@ class MergeButtonTest {
         }
 
     private companion object {
-        const val METHODS = "マージの方法を選ぶ"
+        const val METHODS = "Choose a merge method"
         val PULL =
             Pull(
                 id = "pull-1",
                 ref = PullRequestRef("toga4", "octavo", 42),
-                title = "題名",
+                title = "Title",
                 body = emptyList(),
                 reactions = Reactions("pull-1", emptyList(), canReact = false),
                 state = PullState.Open,

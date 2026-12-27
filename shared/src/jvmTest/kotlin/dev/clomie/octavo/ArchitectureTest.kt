@@ -145,6 +145,22 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** GitHub の Web に日本語は無い。訳すと、GitHub のどの言葉に当たるのかが分からなくなるため、画面の文言は英語で書く */
+    @Test
+    fun speaksEnglish() {
+        val japanese =
+            listOf(File("src"), File("../androidApp/src"))
+                .flatMap { it.walk() }
+                .filter { "Main" in it.path || "androidApp" in it.path }
+                .filter { it.extension == "kt" }
+                .flatMap { file ->
+                    val code = file.readText().replace(Comment, "")
+                    code.lines().filter { Japanese.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" }
+                }
+
+        assertEquals(emptyList(), japanese)
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =
@@ -278,6 +294,12 @@ class ArchitectureTest {
 
         /** 前か次へ動かすボタンのように、`GlyphButton` に渡す矢印は除く */
         val OwnMark = Regex("""(?<!Button\(\s{0,40})\bGlyph\.(?:Up|Down|Next)\b""")
+
+        /** URL の `//` は、コメントの始まりではない */
+        val Comment = Regex("""(?s)/\*.*?\*/|(?<!:)//[^\n]*""")
+
+        /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
+        val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */

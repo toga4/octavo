@@ -44,7 +44,7 @@ fun RepositoryPullsScreen(
 ) = FilteredList(
     state.listing,
     state.progress,
-    noun = "PR",
+    noun = "pull requests",
     states = PullStates,
     onPerform,
     onRefresh,
@@ -71,7 +71,7 @@ private val PullStates =
         choice(ItemState.Draft, PullState.Draft),
         choice(ItemState.Merged, PullState.Merged),
         choice(ItemState.Closed, PullState.Closed),
-        MenuChoice(ItemState.All, "すべて", startsGroup = true),
+        MenuChoice(ItemState.All, "All", startsGroup = true),
     )
 
 private fun choice(

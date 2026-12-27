@@ -17,11 +17,11 @@ internal fun FollowButton(
 ) {
     if (isFollowed) {
         OutlinedPillButton({ onChange(false) }, modifier, enabled, minHeight = 34.dp, contentPadding = 13.dp) {
-            Text("フォロー中")
+            Text("Following")
         }
     } else {
         PillButton({ onChange(true) }, modifier, enabled, minHeight = 34.dp, contentPadding = 16.dp) {
-            Text("フォロー")
+            Text("Follow")
         }
     }
 }

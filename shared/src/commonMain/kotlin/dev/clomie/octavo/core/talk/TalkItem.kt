@@ -168,7 +168,7 @@ private fun FoldedTalk(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "会話を開く", role = Role.Button, onClick = onOpen)
+                .clickable(onClickLabel = "Show conversation", role = Role.Button, onClick = onOpen)
                 .then(modifier)
                 .heightIn(min = minHeight),
     ) {
@@ -196,7 +196,7 @@ private fun TalkMark(isResolved: Boolean) {
     val colors = OctavoTheme.colors
     GlyphIcon(
         Glyph.Talk,
-        if (isResolved) "解決済み" else "未解決",
+        if (isResolved) "Resolved" else "Unresolved",
         size = 13.dp,
         tint = if (isResolved) colors.added else colors.removed,
         strokeWidth = 2.4f,
@@ -209,13 +209,13 @@ private fun TalkButtons(
     onWrite: (Recipient) -> Unit,
     onPerform: (TalkAction) -> Unit,
 ) {
-    if (talk.canReply) TalkButton("返信", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
+    if (talk.canReply) TalkButton("Reply", Glyph.Reply) { onWrite(Recipient.Thread(talk.id)) }
     if (talk.canResolve) {
         val resolve = { onPerform(TalkAction.SetResolved(talk.id, !talk.isResolved)) }
         if (talk.isResolved) {
-            TalkButton("未解決に戻す", Glyph.Undo, resolve)
+            TalkButton("Unresolve", Glyph.Undo, resolve)
         } else {
-            TalkButton("解決", Glyph.Check, resolve)
+            TalkButton("Resolve", Glyph.Check, resolve)
         }
     }
 }
@@ -252,7 +252,7 @@ private fun PlaceLink(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "差分を開く", role = Role.Button, onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "View diff", role = Role.Button, onClick = onClick),
     ) {
         TalkHeader(place.label, isResolved, onFold)
         if (place.code.isNotEmpty()) {
@@ -280,7 +280,7 @@ private fun TalkHeader(
 private fun FoldButton(onClick: () -> Unit) {
     GlyphButton(
         Glyph.Up,
-        "会話を畳む",
+        "Hide conversation",
         onClick,
         modifier = Modifier.height(20.dp).offset(x = 10.dp).requiredSize(36.dp),
         glyphSize = FoldMarkSize,

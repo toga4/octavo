@@ -37,6 +37,6 @@ fun SearchBar(
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
     Row(modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SearchField(field, hint, Modifier.weight(1f).padding(start = 12.dp).focusRequester(focus))
-        GlyphButton(Glyph.Close, "探すのをやめる", onClose)
+        GlyphButton(Glyph.Close, "Close search", onClose)
     }
 }

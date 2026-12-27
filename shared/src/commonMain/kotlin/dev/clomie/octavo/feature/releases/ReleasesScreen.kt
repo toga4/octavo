@@ -40,6 +40,7 @@ import dev.clomie.octavo.core.release.Release
 import dev.clomie.octavo.core.release.ReleaseFileRow
 import dev.clomie.octavo.core.release.ReleaseKind
 import dev.clomie.octavo.core.release.ReleaseMark
+import dev.clomie.octavo.core.text.countText
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -108,7 +109,7 @@ fun ReleasesScreen(
                     if (state.releases.items.isEmpty()) {
                         item {
                             Text(
-                                "Release が無い",
+                                "No releases",
                                 style = OctavoTheme.type.body,
                                 color = colors.subtle,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
@@ -135,7 +136,7 @@ private fun LatestRelease(
     Column {
         Column(
             Modifier
-                .clickable(onClickLabel = "${release.title} を開く") { onOpen(release.ref) }
+                .clickable(onClickLabel = "Open ${release.title}") { onOpen(release.ref) }
                 .padding(start = 12.dp, top = 10.dp, end = 12.dp, bottom = 9.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
@@ -195,7 +196,7 @@ private fun MoreFiles(
             .padding(horizontal = 12.dp),
 ) {
     val colors = OctavoTheme.colors
-    Text("ほかのファイル $count", Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
+    Text(countText(count, "more file"), Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
     NextMark()
 }
 

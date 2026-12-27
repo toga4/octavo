@@ -50,7 +50,7 @@ class JobScreenTest {
             // 初めから、ステップの見出しに隠れない位置に見せる
             assertTrue(topOf("Error: 1 つ目") > topOf("Run ./gradlew test") + 100)
 
-            onNodeWithContentDescription("次のエラー").performClick()
+            onNodeWithContentDescription("Next error").performClick()
             state = state.move(1)
 
             waitForOne(hasText("Error: 2 つ目"))
@@ -79,11 +79,11 @@ class JobScreenTest {
     fun searchesWhileTyping() =
         runComposeUiTest {
             show()
-            onNodeWithContentDescription("ログの中を探す").performClick()
+            onNodeWithContentDescription("Search logs").performClick()
             state = state.copy(search = LogSearch(""))
             waitForIdle()
 
-            onNodeWithContentDescription("ログの中を探す").performTextInput("つ目")
+            onNodeWithContentDescription("Search logs").performTextInput("つ目")
             waitForIdle()
 
             assertEquals(JobAction.Search("つ目"), actions.last())
@@ -130,7 +130,7 @@ class JobScreenTest {
         runComposeUiTest {
             show()
 
-            onNodeWithContentDescription("横に送って見る").performClick()
+            onNodeWithContentDescription("Scroll long lines").performClick()
 
             assertEquals(listOf<JobAction>(JobAction.SelectLineDisplay(LineDisplay.Scroll)), actions)
         }

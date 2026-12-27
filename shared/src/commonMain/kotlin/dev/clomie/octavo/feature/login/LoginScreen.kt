@@ -88,7 +88,7 @@ fun LoginScreen(
         ) {
             when (state) {
                 LoginUiState.Requesting -> {
-                    GlyphIcon(Glyph.Running, "コードを取得中", size = 22.dp, tint = colors.subtle)
+                    GlyphIcon(Glyph.Running, "Getting a code", size = 22.dp, tint = colors.subtle)
                 }
 
                 is LoginUiState.Waiting -> {
@@ -103,20 +103,20 @@ fun LoginScreen(
         when (state) {
             LoginUiState.Requesting -> {
                 PillButton(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
-                    Text("コピーして GitHub へ")
+                    Text("Copy and open GitHub")
                 }
             }
 
             is LoginUiState.Waiting -> {
                 PillButton(onClick = { onOpen(state) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("コピーして GitHub へ")
+                    Text("Copy and open GitHub")
                 }
             }
 
             is LoginUiState.Failed -> {
                 PillButton(onClick = onRetry, modifier = Modifier.fillMaxWidth()) {
                     GlyphIcon(Glyph.Reload, contentDescription = null)
-                    Text("もう一度")
+                    Text("Retry")
                 }
             }
         }
@@ -132,15 +132,15 @@ private fun Reason(
 ) {
     when {
         isAddingScopes -> {
-            Text("この操作には、GitHub での追加の許可が要る", style = OctavoTheme.type.item)
+            Text("This action needs more access on GitHub", style = OctavoTheme.type.item)
         }
 
         cause == SignOutCause.Rejected -> {
-            ErrorRow("GitHub がログインを無効にした", onRetry = null, Modifier.clip(CardShape))
+            ErrorRow("GitHub revoked this sign-in", onRetry = null, Modifier.clip(CardShape))
         }
 
         cause == SignOutCause.Unreadable -> {
-            ErrorRow("端末に保存したログインを読めない", onRestore, Modifier.clip(CardShape))
+            ErrorRow("Can't read the saved sign-in", onRestore, Modifier.clip(CardShape))
         }
     }
 }

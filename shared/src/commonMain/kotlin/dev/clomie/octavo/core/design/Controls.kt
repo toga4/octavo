@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,7 +124,7 @@ class Segment<T>(
     val tint: Color = Color.Unspecified,
 )
 
-/** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、同じ幅に分けて、横いっぱいに並べる */
+/** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、横いっぱいに並べ、長い言葉ほど広い幅を分ける */
 @Composable
 fun <T> SegmentedChoice(
     options: List<Segment<T>>,
@@ -147,22 +148,31 @@ fun <T> SegmentedChoice(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
-                    (if (isWide) Modifier.weight(1f) else Modifier)
+                    (if (isWide) Modifier.weight(option.label.length + SEGMENT_MARGIN) else Modifier)
                         .clip(CircleShape)
                         .background(if (isOn) colors.line else Color.Transparent)
                         .selectable(isOn, role = Role.RadioButton) { onSelect(option.value) }
                         .heightIn(min = 32.dp)
-                        .padding(horizontal = 14.dp),
+                        .padding(horizontal = if (isWide) 4.dp else 14.dp),
             ) {
                 option.glyph?.let {
                     val tint = if (isOn) option.tint.takeOrElse { color } else color
                     GlyphIcon(it, null, size = 14.dp, tint = tint, strokeWidth = 2.6f)
                 }
-                Text(option.label, style = OctavoTheme.type.label, color = color, maxLines = 1)
+                Text(
+                    option.label,
+                    style = OctavoTheme.type.label,
+                    color = color,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
+
+/** 横いっぱいに並べるときに、文字の数に足して、短い言葉の左右にも余白を残す */
+private const val SEGMENT_MARGIN = 9f
 
 /** 数が変わる選択肢の 1 つ。離して並べ、`selectableGroup` でまとめて使う */
 @Composable

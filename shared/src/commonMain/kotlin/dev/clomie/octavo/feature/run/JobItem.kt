@@ -63,7 +63,7 @@ internal fun JobItem(
     Column(modifier) {
         Column(
             Modifier
-                .clickable(onClickLabel = "ログを開く", role = Role.Button, onClick = onOpen)
+                .clickable(onClickLabel = "View logs", role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 12.dp),
         ) {
             Row(
@@ -174,7 +174,7 @@ internal fun FailureDetail(
             CausePlaceLabel(place, page?.let { { onOpen(it) } }, Modifier.weight(1f).offset(x = (-10).dp))
             FailureButton(
                 Glyph.Reload,
-                "このジョブを再実行",
+                "Re-run job",
                 enabled = state.run?.canRerun == true && !state.progress.isChanging,
                 onClick = { onPerform(RunAction.RerunJob(job)) },
             )
@@ -204,7 +204,7 @@ internal fun NoticeItem(
             )
             Column {
                 Text(notice.message, style = OctavoTheme.type.body)
-                Text(notice.jobs.joinToString("、"), style = OctavoTheme.type.meta, color = colors.subtle)
+                Text(notice.jobs.joinToString(), style = OctavoTheme.type.meta, color = colors.subtle)
             }
         }
         HorizontalDivider(color = colors.line)

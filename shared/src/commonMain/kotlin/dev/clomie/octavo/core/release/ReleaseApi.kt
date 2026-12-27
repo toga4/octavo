@@ -19,7 +19,7 @@ class ReleaseApi(
     private val gitHub: GitHubClient,
 ) {
     suspend fun load(ref: ReleaseRef): Release =
-        read(ref.repository, ref.tag) ?: throw GitHubException.BadStatus(NOT_FOUND, "${ref.tag} の Release が無い")
+        read(ref.repository, ref.tag) ?: throw GitHubException.BadStatus(NOT_FOUND, "Release ${ref.tag} not found")
 
     /** GitHub が最新版として示すもの。無ければ null */
     suspend fun latest(repository: RepositoryRef): Release? = read(repository, tag = null)

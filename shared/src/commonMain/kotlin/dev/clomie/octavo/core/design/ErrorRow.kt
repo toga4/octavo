@@ -21,7 +21,7 @@ fun ErrorRow(
 ) {
     val colors = OctavoTheme.colors
     val retry =
-        onRetry?.let { Modifier.clickable(onClickLabel = "もう一度", role = Role.Button, onClick = it) } ?: Modifier
+        onRetry?.let { Modifier.clickable(onClickLabel = "Retry", role = Role.Button, onClick = it) } ?: Modifier
     Row(
         horizontalArrangement = Arrangement.spacedBy(9.dp),
         verticalAlignment = Alignment.CenterVertically,

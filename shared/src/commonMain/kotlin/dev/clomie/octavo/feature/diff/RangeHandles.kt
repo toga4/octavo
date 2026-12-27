@@ -309,7 +309,7 @@ private fun HandleMark(
     onStep: (SelectionEdge, Int) -> Boolean,
 ) {
     val colors = OctavoTheme.colors
-    val name = if (edge == SelectionEdge.First) "範囲の始まり" else "範囲の終わり"
+    val name = if (edge == SelectionEdge.First) "Start of range" else "End of range"
     Box(
         Modifier
             .offset {
@@ -329,8 +329,8 @@ private fun HandleMark(
                 contentDescription = name
                 customActions =
                     listOf(
-                        CustomAccessibilityAction("1 行上へ") { onStep(edge, -1) },
-                        CustomAccessibilityAction("1 行下へ") { onStep(edge, 1) },
+                        CustomAccessibilityAction("Up one line") { onStep(edge, -1) },
+                        CustomAccessibilityAction("Down one line") { onStep(edge, 1) },
                     )
             },
     )

@@ -66,7 +66,7 @@ class HistoryApiTest {
                     api { MISSING_REVISION }.page(CodePlace(octavo, "gone"), after = null)
                 }
 
-            assertEquals("gone が無い", failure.message)
+            assertEquals("gone not found", failure.message)
         }
 
     /** 1 ページに収まらないチェックは、数えていないものがあると分かるようにする */

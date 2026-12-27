@@ -27,14 +27,14 @@ class RangeHandlesTest : DiffScreenFixture() {
             waitForIdle()
             assertEquals(listOf(8), selectedItems())
 
-            dragHandle("範囲の終わり", toItem = 11)
+            dragHandle("End of range", toItem = 11)
             assertEquals(listOf(8, 9, 10, 11), selectedItems())
-            dragHandle("範囲の始まり", toItem = 6)
+            dragHandle("Start of range", toItem = 6)
             assertEquals((6..11).toList(), selectedItems())
             // 縮めるときは、指の下の行より外の行を外す
-            dragHandle("範囲の終わり", toItem = 8)
+            dragHandle("End of range", toItem = 8)
             assertEquals(listOf(6, 7, 8), selectedItems())
-            dragHandle("範囲の始まり", toItem = 7)
+            dragHandle("Start of range", toItem = 7)
             assertEquals(listOf(7, 8), selectedItems())
         }
 
@@ -45,9 +45,9 @@ class RangeHandlesTest : DiffScreenFixture() {
             tap(row(8))
             waitForIdle()
 
-            dragHandle("範囲の始まり", toItem = 10)
+            dragHandle("Start of range", toItem = 10)
             assertEquals(listOf(8), selectedItems())
-            dragHandle("範囲の終わり", toItem = 6)
+            dragHandle("End of range", toItem = 6)
             assertEquals(listOf(8), selectedItems())
         }
 
@@ -59,7 +59,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             waitForIdle()
 
             // 差分の先頭の行の上には、省いた行がある。それを越えて、見出しの方へ引く
-            val handle = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+            val handle = onNodeWithContentDescription("Start of range").fetchSemanticsNode().boundsInRoot.center
             onRoot().performTouchInput {
                 down(handle)
                 moveTo(Offset(handle.x, HEADER_TOP))
@@ -73,7 +73,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             // 次のファイルの見出しまで引くと、このファイルの最後の行まで広がる
             moves.clear()
             val last = row(16).fetchSemanticsNode().boundsInRoot
-            dragHandle("範囲の終わり", toY = last.bottom + last.height)
+            dragHandle("End of range", toY = last.bottom + last.height)
             assertEquals((1..16).toList(), selectedItems())
             assertEquals(
                 state.files[0]
@@ -90,16 +90,16 @@ class RangeHandlesTest : DiffScreenFixture() {
             showDiff()
             tap(row(8))
             waitForIdle()
-            val first = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot
-            val last = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot
+            val first = onNodeWithContentDescription("Start of range").fetchSemanticsNode().boundsInRoot
+            val last = onNodeWithContentDescription("End of range").fetchSemanticsNode().boundsInRoot
 
             assertTrue(!first.overlaps(last), "$first と $last が重なっている")
-            dragHandle("範囲の終わり", toItem = 9)
+            dragHandle("End of range", toItem = 9)
             assertEquals(listOf(8, 9), selectedItems())
             runOnIdle { perform(NoteAction.ClearSelection) }
             tap(row(8))
             waitForIdle()
-            dragHandle("範囲の始まり", toItem = 6)
+            dragHandle("Start of range", toItem = 6)
             assertEquals(listOf(6, 7, 8), selectedItems())
         }
 
@@ -110,15 +110,15 @@ class RangeHandlesTest : DiffScreenFixture() {
             tap(row(8))
             waitForIdle()
 
-            assertTrue(performAction("範囲の終わり", "1 行下へ"))
-            assertTrue(performAction("範囲の始まり", "1 行上へ"))
+            assertTrue(performAction("End of range", "Down one line"))
+            assertTrue(performAction("Start of range", "Up one line"))
 
             waitForIdle()
             assertEquals(listOf(7, 8, 9), selectedItems())
             // 1 行になったあとは、さらに縮められない
-            assertTrue(performAction("範囲の始まり", "1 行下へ"))
-            assertTrue(performAction("範囲の始まり", "1 行下へ"))
-            assertTrue(!performAction("範囲の始まり", "1 行下へ"))
+            assertTrue(performAction("Start of range", "Down one line"))
+            assertTrue(performAction("Start of range", "Down one line"))
+            assertTrue(!performAction("Start of range", "Down one line"))
         }
 
     @Test
@@ -132,7 +132,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             val before = scrollOffset()
 
             mainClock.autoAdvance = false
-            val from = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot.center
+            val from = onNodeWithContentDescription("End of range").fetchSemanticsNode().boundsInRoot.center
             onRoot().performTouchInput {
                 down(from)
                 moveTo(from + Offset(0f, SLOP))
@@ -169,7 +169,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             list().performScrollToNode(hasText("val row55 = 55", substring = true))
             waitForIdle()
             val before = scrollOffset()
-            val from = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+            val from = onNodeWithContentDescription("Start of range").fetchSemanticsNode().boundsInRoot.center
 
             mainClock.autoAdvance = false
             onRoot().performTouchInput {
@@ -196,14 +196,14 @@ class RangeHandlesTest : DiffScreenFixture() {
             waitForIdle()
             val header = HEADER_TOP + 40f
             val top = tallRow(3).fetchSemanticsNode().boundsInRoot.top
-            onNodeWithContentDescription("範囲の始まり").assertExists()
+            onNodeWithContentDescription("Start of range").assertExists()
 
             // 選んだ行の上の端が、ファイルの見出しの下に隠れるまで送る
             scrollBy(top - header + 8f)
-            onNodeWithContentDescription("範囲の始まり").assertDoesNotExist()
+            onNodeWithContentDescription("Start of range").assertDoesNotExist()
 
             scrollBy(-16f)
-            onNodeWithContentDescription("範囲の始まり").assertExists()
+            onNodeWithContentDescription("Start of range").assertExists()
         }
 
     @Test
@@ -212,7 +212,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             showDiff()
             tap(row(8))
             waitForIdle()
-            val zone = onNodeWithContentDescription("範囲の始まり").fetchSemanticsNode().boundsInRoot.center
+            val zone = onNodeWithContentDescription("Start of range").fetchSemanticsNode().boundsInRoot.center
 
             // 動かさずに離すと、つまみの下の行へのタップになる
             onRoot().performTouchInput { click(zone) }
@@ -228,7 +228,7 @@ class RangeHandlesTest : DiffScreenFixture() {
             tap(row(8))
             waitForIdle()
             val size = state.display.codeSize
-            val handle = onNodeWithContentDescription("範囲の終わり").fetchSemanticsNode().boundsInRoot.center
+            val handle = onNodeWithContentDescription("End of range").fetchSemanticsNode().boundsInRoot.center
 
             // つまみを引いているときは、2 本目の指を広げても、文字の大きさを変えない
             onRoot().performTouchInput {

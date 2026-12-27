@@ -42,17 +42,23 @@ internal fun BranchLine(
             Modifier.weight(1f, fill = false),
         ) {
             if (pull.isBaseFrozen) {
-                GlyphIcon(Glyph.Forbidden, "更新は禁止", size = 12.dp, tint = colors.removed, strokeWidth = 2.6f)
+                GlyphIcon(
+                    Glyph.Forbidden,
+                    "Updates are blocked",
+                    size = 12.dp,
+                    tint = colors.removed,
+                    strokeWidth = 2.6f,
+                )
             }
         }
-        GlyphIcon(Glyph.Into, "へマージ", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
+        GlyphIcon(Glyph.Into, "from", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
         BranchName(
             pull.head,
             colors.accent,
             Modifier
                 .weight(1f, fill = false)
                 .clip(RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = "ブランチ名をコピー", role = Role.Button) { onCopy(pull.head) },
+                .clickable(onClickLabel = "Copy branch name", role = Role.Button) { onCopy(pull.head) },
         ) { GlyphIcon(Glyph.Copy, null, size = 12.dp, tint = colors.accent, strokeWidth = 2.2f) }
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -60,7 +66,7 @@ internal fun BranchLine(
             modifier = Modifier.padding(start = 4.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.File, "変更したファイル", size = 12.dp, tint = colors.subtle, strokeWidth = 2.2f)
+                GlyphIcon(Glyph.File, "Files changed", size = 12.dp, tint = colors.subtle, strokeWidth = 2.2f)
                 Text("${pull.changedFiles}", style = count, color = colors.subtle, maxLines = 1)
             }
             Text("+${pull.additions}", style = count, color = colors.added, maxLines = 1)

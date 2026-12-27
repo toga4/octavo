@@ -62,7 +62,7 @@ fun SourceEditor(
     }
     WritingPanel(
         draft = draft,
-        header = { EditorHeader("編集", size, discard, glyph = Glyph.Edit) },
+        header = { EditorHeader("Edit", size, discard, glyph = Glyph.Edit) },
         size = size,
         onBack = {
             if (text == base) {
@@ -79,10 +79,10 @@ fun SourceEditor(
                 onClick = { onPerform(SourceAction.Save(body, base, text)) },
                 enabled = canSave && text != base && (text.title ?: text.body).isNotBlank(),
                 minHeight = 34.dp,
-            ) { GlyphIcon(Glyph.Check, "保存", size = 17.dp, strokeWidth = 2.6f) }
+            ) { GlyphIcon(Glyph.Check, "Save", size = 17.dp, strokeWidth = 2.6f) }
         },
         modifier = modifier,
-        label = if (base.title == null) "コメント" else "本文",
+        label = if (base.title == null) "Comment" else "Description",
     ) { if (base.title != null) TitleField(title) }
 }
 
@@ -103,7 +103,7 @@ internal fun TitleField(
             modifier
                 .fillMaxWidth()
                 .padding(end = 10.dp, bottom = 8.dp)
-                .semantics { contentDescription = "題名" },
+                .semantics { contentDescription = "Title" },
         decorator = { field ->
             Box(
                 Modifier
@@ -111,7 +111,7 @@ internal fun TitleField(
                     .border(1.dp, colors.line, FieldShape)
                     .padding(horizontal = 10.dp, vertical = 7.dp),
             ) {
-                if (title.text.isEmpty()) Text("題名", style = OctavoTheme.type.item, color = colors.subtle)
+                if (title.text.isEmpty()) Text("Title", style = OctavoTheme.type.item, color = colors.subtle)
                 Box(Modifier.centerField(OctavoTheme.type.item)) { field() }
             }
         },

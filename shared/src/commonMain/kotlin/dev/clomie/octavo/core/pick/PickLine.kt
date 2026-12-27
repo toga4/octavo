@@ -142,9 +142,9 @@ private fun <T : Choice> PickList(
             }
             choices.error?.let { ErrorRow(it, onRetry = { pick.onFind(word) }) }
             if (choices.isSearching && rest.isEmpty()) {
-                Notice("読み込み中")
+                Notice("Loading")
             } else if (choices.error == null && top.isEmpty() && rest.isEmpty()) {
-                Notice("候補が無い")
+                Notice("No matches")
             }
         }
     }
@@ -158,7 +158,7 @@ private fun PickRow(
 ) {
     val press =
         if (state == PickState.Again) {
-            Modifier.clickable(onClickLabel = "もう一度頼む", role = Role.Button, onClick = onClick)
+            Modifier.clickable(onClickLabel = "Re-request", role = Role.Button, onClick = onClick)
         } else {
             Modifier.toggleable(state == PickState.Picked, role = Role.Checkbox) { onClick() }
         }

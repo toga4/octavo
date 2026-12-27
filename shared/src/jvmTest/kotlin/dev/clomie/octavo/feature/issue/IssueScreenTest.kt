@@ -93,7 +93,7 @@ class IssueScreenTest {
                 }
             assertEquals(tops.sorted(), tops)
 
-            onNodeWithText("コメント 1").performClick()
+            onNodeWithText("Comments 1").performClick()
             onNodeWithText("本文 1").assertIsDisplayed()
             onNodeWithText(ActivityKind.Locked.text).assertDoesNotExist()
         }
@@ -105,9 +105,9 @@ class IssueScreenTest {
             showIssue()
             onNode(isVerticalList()).performScrollToIndex(20)
 
-            onNodeWithText("コメントを書く").performClick()
-            onNodeWithContentDescription("コメント").performTextInput("直しました")
-            onNodeWithContentDescription("送信").performClick()
+            onNodeWithText("Add a comment").performClick()
+            onNodeWithContentDescription("Comment").performTextInput("直しました")
+            onNodeWithContentDescription("Send").performClick()
             assertEquals(IssueAction.Send("直しました"), performed.last())
             val sent = timelineOf((listOf(post(21)) + comments).map { TimelineEntry.Said(it) })
             state = state.copy(timeline = sent, sentTo = Recipient.Whole)
@@ -128,9 +128,9 @@ class IssueScreenTest {
             showIssue()
             onNode(isVerticalList()).performScrollToIndex(5)
 
-            onNodeWithText("コメントを書く").performClick()
-            onNodeWithContentDescription("コメント").performTextInput("直しました")
-            onNodeWithContentDescription("送信").performClick()
+            onNodeWithText("Add a comment").performClick()
+            onNodeWithContentDescription("Comment").performTextInput("直しました")
+            onNodeWithContentDescription("Send").performClick()
             state = state.copy(timeline = oldest.copy(list = PagedList(said.take(12), nextPage = 3)))
             waitForIdle()
             onNodeWithText("本文 12").assertDoesNotExist()
@@ -153,7 +153,7 @@ class IssueScreenTest {
             waitForIdle()
             assertEquals(listOf<IssueAction>(IssueAction.ReadMore), performed)
 
-            onNodeWithText("新しい順").performClick()
+            onNodeWithText("Newest").performClick()
             assertEquals(listOf(ActivityOrder.OldestFirst), arranged)
         }
 
@@ -163,7 +163,7 @@ class IssueScreenTest {
             showIssue()
 
             onNodeWithText("Todo").performClick()
-            waitForOne(hasContentDescription("今の値"))
+            waitForOne(hasContentDescription("Selected"))
             onNodeWithText("Done").performClick()
 
             assertEquals(listOf<IssueAction>(IssueAction.SetStatus(done)), performed)
@@ -183,12 +183,12 @@ class IssueScreenTest {
             onNodeWithText("Duplicate").performClick()
             waitForOne(hasText("元の Issue"))
             assertEquals(listOf<IssueAction>(IssueAction.FindOriginals("")), performed)
-            onNodeWithContentDescription("元の Issue の題名か番号").performTextInput("元の")
+            onNodeWithContentDescription("Find by title or number").performTextInput("元の")
             onNodeWithText("別の Issue").assertDoesNotExist()
             onNode(hasText("元の Issue")).performClick()
 
             assertEquals(IssueAction.SetStatus(duplicate, original), performed.last())
-            onNodeWithContentDescription("元の Issue の題名か番号").assertDoesNotExist()
+            onNodeWithContentDescription("Find by title or number").assertDoesNotExist()
         }
 
     @Test
@@ -216,7 +216,7 @@ class IssueScreenTest {
             onNodeWithText("1/2").performClick()
             onNodeWithText("1 件を開く").assertDoesNotExist()
             assertEquals(
-                "閉じている",
+                "Collapsed",
                 onNodeWithText("1/2").fetchSemanticsNode().config[SemanticsProperties.StateDescription],
             )
         }

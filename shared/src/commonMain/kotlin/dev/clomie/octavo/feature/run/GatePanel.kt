@@ -35,7 +35,7 @@ import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TextBox
-import dev.clomie.octavo.core.time.toShortText
+import dev.clomie.octavo.core.time.toLeftText
 import kotlin.time.Instant
 
 /** 公開を待っている environment を並べ、コメントを付けて承認するか却下する。利用者が承認できなければ、待っているものだけを見せる */
@@ -71,15 +71,15 @@ internal fun GatePanel(
             if (reviewable.isNotEmpty()) {
                 TextBox(
                     comment,
-                    label = "コメント",
-                    hint = "コメント (無くてもよい)",
+                    label = "Comment",
+                    hint = "Comment (optional)",
                     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
                 )
                 val isEnabled = canSend && chosen.isNotEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedPillButton({ review(isApproved = false) }, Modifier.weight(1f), isEnabled) {
                         GlyphIcon(Glyph.Close, null, size = 14.dp, strokeWidth = 3f)
-                        Text("却下")
+                        Text("Reject")
                     }
                     PillButton(
                         onClick = { review(isApproved = true) },
@@ -88,7 +88,7 @@ internal fun GatePanel(
                         color = OctavoTheme.colors.added,
                     ) {
                         GlyphIcon(Glyph.Check, null, size = 15.dp, strokeWidth = 3f)
-                        Text("承認")
+                        Text("Approve")
                     }
                 }
             }
@@ -119,8 +119,8 @@ private fun GateRow(
         GlyphIcon(Glyph.Clock, null, size = 15.dp, tint = colors.accent, strokeWidth = 2.4f)
         Text(
             buildAnnotatedString {
+                append("Deploy to ")
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(gate.environment) }
-                append(" への公開")
             },
             style = OctavoTheme.type.body,
             maxLines = 1,
@@ -128,9 +128,9 @@ private fun GateRow(
             modifier = Modifier.weight(1f),
         )
         val left = gate.opensAt?.let { it - now }?.takeIf { it.isPositive() }
-        val others = gate.reviewers.joinToString("・").takeIf { it.isNotEmpty() && !gate.canReview }
+        val others = gate.reviewers.joinToString().takeIf { it.isNotEmpty() && !gate.canReview }
         Text(
-            listOfNotNull(others?.let { "$it の承認待ち" }, left?.let { "あと ${it.toShortText()}" }).joinToString(" · "),
+            listOfNotNull(others?.let { "Waiting for $it" }, left?.toLeftText()).joinToString(" · "),
             style = OctavoTheme.type.meta,
             color = colors.subtle,
             maxLines = 1,

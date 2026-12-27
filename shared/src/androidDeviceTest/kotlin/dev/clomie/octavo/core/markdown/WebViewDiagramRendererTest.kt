@@ -57,7 +57,7 @@ class WebViewDiagramRendererTest {
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { actions.diagrams[DIAGRAM] != null }
             // 図を描けないと、元の文を見せる。その文を、図と取り違えない
             assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
-            val _ = onNodeWithContentDescription("図").assertIsDisplayed()
+            val _ = onNodeWithContentDescription("Diagram").assertIsDisplayed()
 
             lateinit var screen: Bitmap
             try {
@@ -82,7 +82,7 @@ class WebViewDiagramRendererTest {
                     DiagramRequest(DIAGRAM, OctavoTheme.colors.toDiagramTheme()),
                     isZoomable = true,
                     onResult = { result = it },
-                    modifier = Modifier.fillMaxSize().testTag("図"),
+                    modifier = Modifier.fillMaxSize().testTag("Diagram"),
                 )
             }
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { result != null }
@@ -90,7 +90,7 @@ class WebViewDiagramRendererTest {
 
             fun drag(distance: Float) {
                 val _ =
-                    onNodeWithTag("図").performTouchInput {
+                    onNodeWithTag("Diagram").performTouchInput {
                         val spot = Offset(width * SPOT_X, height * SPOT_Y)
                         down(spot)
                         up()

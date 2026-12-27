@@ -46,7 +46,9 @@ internal fun StatusBand(
                 Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = "失敗 $failed、実行中 $running、成功 $passed" },
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = "$failed failed, $running in progress, $passed passed"
+                    },
         ) {
             listOf(failed to colors.removed, running to colors.line, passed to colors.added)
                 .filter { (count, _) -> count > 0 }
@@ -56,9 +58,9 @@ internal fun StatusBand(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 8.dp),
         ) {
-            Count(Glyph.Close, "失敗", failed, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
-            Count(Glyph.Running, "実行中", running, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
-            Count(Glyph.Check, "成功", passed, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
+            Count(Glyph.Close, "Failure", failed, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
+            Count(Glyph.Running, "In progress", running, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
+            Count(Glyph.Check, "Success", passed, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
         }
     }
 }
@@ -90,22 +92,29 @@ internal fun WorkflowHeader(
 ) {
     val colors = OctavoTheme.colors
     GroupHeader(
-        workflow.name ?: "そのほか",
+        workflow.name ?: "Other checks",
         isOpen,
         onToggle.takeIf { workflow.finished.isNotEmpty() },
         modifier,
     ) {
         if (workflow.failed.isNotEmpty()) {
-            Count(Glyph.Close, "失敗", workflow.failed.size, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
+            Count(Glyph.Close, "Failure", workflow.failed.size, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
         }
         if (workflow.running.isNotEmpty()) {
-            Count(Glyph.Running, "実行中", workflow.running.size, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
+            Count(
+                Glyph.Running,
+                "In progress",
+                workflow.running.size,
+                colors.subtle,
+                FontWeight.Normal,
+                strokeWidth = 3f,
+            )
         }
         if (workflow.passed.isNotEmpty()) {
-            Count(Glyph.Check, "成功", workflow.passed.size, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
+            Count(Glyph.Check, "Success", workflow.passed.size, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
         }
         if (workflow.skipped.isNotEmpty()) {
-            Count(Glyph.Minus, "スキップ", workflow.skipped.size, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
+            Count(Glyph.Minus, "Skipped", workflow.skipped.size, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
         }
     }
 }
@@ -117,7 +126,7 @@ internal fun SupersededHeader(
     isOpen: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-) = GroupHeader("古い結果", isOpen, onToggle, modifier) {
+) = GroupHeader("Older results", isOpen, onToggle, modifier) {
     Text("$count", style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle)
 }
 
@@ -131,7 +140,7 @@ private fun GroupHeader(
     counts: @Composable RowScope.() -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val action = if (isOpen) "たたむ" else "開く"
+    val action = if (isOpen) "Collapse" else "Expand"
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -13,14 +13,14 @@ class LanguageShareTest {
     @Test
     fun gathersSmallLanguages() =
         assertEquals(
-            listOf("Go 99.7%", "Shell 0.2%", "その他 0.1%"),
+            listOf("Go 99.7%", "Shell 0.2%", "Other 0.1%"),
             shares("Go" to 99_700L, "Shell" to 210L, "sed" to 45L, "HTML" to 45L),
         )
 
     @Test
     fun gathersManyLanguages() =
         assertEquals(
-            listOf("A 20.0%", "B 18.0%", "C 16.0%", "D 14.0%", "E 12.0%", "F 10.0%", "その他 10.0%"),
+            listOf("A 20.0%", "B 18.0%", "C 16.0%", "D 14.0%", "E 12.0%", "F 10.0%", "Other 10.0%"),
             shares("A" to 20L, "B" to 18L, "C" to 16L, "D" to 14L, "E" to 12L, "F" to 10L, "G" to 6L, "H" to 4L),
         )
 

@@ -211,5 +211,5 @@ private fun LineNoteEditor(
 
 @Composable
 internal fun LoadingIcon(modifier: Modifier = Modifier) {
-    GlyphIcon(Glyph.Running, "読み込み中", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
+    GlyphIcon(Glyph.Running, "Loading", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
 }

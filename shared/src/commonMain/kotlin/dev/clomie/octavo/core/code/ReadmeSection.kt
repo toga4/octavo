@@ -37,7 +37,7 @@ fun ReadmeSection(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = "ファイルを開く", role = Role.Button, onClick = onOpen)
+                    .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onOpen)
                     .heightIn(min = 36.dp)
                     .padding(horizontal = 12.dp),
         ) {

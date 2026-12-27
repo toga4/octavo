@@ -33,7 +33,7 @@ fun RefPicker(
     Box(modifier) {
         MenuChip(
             revision.label,
-            "ブランチかタグを選ぶ",
+            "Switch branches or tags",
             onClick = { isOpen = true },
             isChosen = !isDefault,
             glyph = revision.glyph,
@@ -49,7 +49,7 @@ fun RefPicker(
                     onSelect(it)
                 },
             ),
-            hint = "ブランチかタグの名前",
+            hint = "Find a branch or tag",
             width = 288.dp,
             onClose = { isOpen = false },
         ) {

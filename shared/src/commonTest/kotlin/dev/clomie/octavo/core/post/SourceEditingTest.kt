@@ -23,10 +23,10 @@ class SourceEditingTest {
     private val saved = mutableListOf<Recipient>()
     private val sent = mutableListOf<String>()
     private var reloads = 0
-    private var title = "題名"
+    private var title = "Title"
     private var isOffline = false
 
-    private val base = SourceText("題名", "本文")
+    private val base = SourceText("Title", "Description")
     private val edit = SourceAction.Save(body, base, SourceText("新しい題名", "新しい本文"))
 
     @Test
@@ -99,7 +99,7 @@ class SourceEditingTest {
                     sent += request
                     """{"data": {}}"""
                 } else {
-                    """{"data": {"node": {"title": "$title", "body": "本文"}}}"""
+                    """{"data": {"node": {"title": "$title", "body": "Description"}}}"""
                 }
             }
         return SourceEditing(

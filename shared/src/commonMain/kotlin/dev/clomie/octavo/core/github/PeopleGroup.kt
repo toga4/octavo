@@ -6,11 +6,11 @@ enum class PeopleGroup(
     /** URL の中の名前 */
     internal val path: String,
 ) {
-    Followers("フォロワー", "followers"),
-    Following("フォロー中", "following"),
+    Followers("Followers", "followers"),
+    Following("Following", "following"),
 
     /** organization のメンバー。所属していなければ、公開しているメンバーだけを読める */
-    Members("メンバー", "people"),
+    Members("Members", "people"),
     ;
 
     /** GitHub の Web での、[login] の一覧 */

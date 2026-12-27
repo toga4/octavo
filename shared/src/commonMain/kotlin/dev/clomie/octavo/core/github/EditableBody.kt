@@ -63,10 +63,10 @@ suspend fun GitHubClient.toggleTask(
 ) {
     val current = graphql<BodyData>(BODY_QUERY) { put("id", body.id) }.complete().node
     val tasks = readMarkdown(current.bodyHTML).tasks()
-    if (tasks != shown) throw GitHubException.Refused("本文が書き換えられていたため、チェックを変えなかった")
+    if (tasks != shown) throw GitHubException.Refused("Not changed because someone else edited the description")
     val markdown =
         toggleTaskIn(current.body, tasks, index)
-            ?: throw GitHubException.Refused("本文の書き方を読み取れないため、チェックを変えなかった")
+            ?: throw GitHubException.Refused("Not changed because the description could not be parsed")
     writeSource(body, SourceText(title = null, markdown))
 }
 

@@ -8,8 +8,8 @@ enum class RunEvent(
 ) {
     Push("push"),
     PullRequest("pull_request"),
-    Schedule("schedule", "定期"),
-    Manual("workflow_dispatch", "手動"),
+    Schedule("schedule", "Scheduled"),
+    Manual("workflow_dispatch", "Manual"),
     Release("release"),
     MergeGroup("merge_group"),
     PullRequestTarget("pull_request_target"),

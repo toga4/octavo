@@ -82,9 +82,9 @@ fun RepositoriesScreen(
                     .padding(start = 12.dp, end = 4.dp),
         ) {
             Logo(20.dp)
-            SearchField(search, "リポジトリの名前", Modifier.weight(1f).padding(start = 14.dp))
-            if (search.text.isNotEmpty()) GlyphButton(Glyph.Close, "絞り込みをやめる", onClick = search::clearText)
-            GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+            SearchField(search, "Find a repository", Modifier.weight(1f).padding(start = 14.dp))
+            if (search.text.isNotEmpty()) GlyphButton(Glyph.Close, "Clear filter", onClick = search::clearText)
+            GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }

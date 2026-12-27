@@ -101,7 +101,7 @@ private fun JobRowView(
     val colors = OctavoTheme.colors
     val look = row.state.look(colors)
     val hasRun = row.state != RunState.Skipped && row.state != RunState.Queued
-    BoxRow("ログを開く", onClick = row.job?.let { job -> { onOpen(job) } }, onPick) {
+    BoxRow("View logs", onClick = row.job?.let { job -> { onOpen(job) } }, onPick) {
         GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 3f)
         Text(
             row.name,
@@ -134,7 +134,12 @@ private fun FoldRow(
     val colors = OctavoTheme.colors
     BoxRow(clickLabel = null, onToggle, onPick) {
         FoldMark(isOpen)
-        Text(if (isOpen) "畳む" else "ほか $hidden", style = OctavoTheme.type.label, color = colors.subtle, maxLines = 1)
+        Text(
+            if (isOpen) "Show less" else "Show $hidden more",
+            style = OctavoTheme.type.label,
+            color = colors.subtle,
+            maxLines = 1,
+        )
     }
 }
 
@@ -181,7 +186,7 @@ private fun BoxRow(
     )
 }
 
-private const val PICK_LABEL = "前後のジョブを目立たせる"
+private const val PICK_LABEL = "Highlight related jobs"
 
 private const val FADED_ALPHA = 0.4f
 

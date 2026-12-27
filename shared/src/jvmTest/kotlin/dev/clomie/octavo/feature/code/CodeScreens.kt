@@ -67,7 +67,7 @@ class CodeScreens {
     fun failed() =
         render(
             "code-failed",
-            CodeUiState(progress = Progress(error = "GitHub に接続できない")),
+            CodeUiState(progress = Progress(error = "Can't reach GitHub")),
         )
 
     @Test

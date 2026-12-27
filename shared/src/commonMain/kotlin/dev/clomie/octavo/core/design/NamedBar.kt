@@ -17,7 +17,7 @@ fun NamedBar(
     note: String = "",
     end: @Composable RowScope.() -> Unit = {},
 ) = Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-    GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+    GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
     Text(name, style = OctavoTheme.type.heading)
     Text(
         note,

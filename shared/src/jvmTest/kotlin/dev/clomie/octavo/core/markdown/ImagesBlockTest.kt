@@ -47,7 +47,7 @@ class ImagesBlockTest {
             waitForIdle()
             assertEquals(1, reloads)
             onNodeWithContentDescription("画面").assertExists()
-            onNodeWithContentDescription("読めない画像", useUnmergedTree = true).assertDoesNotExist()
+            onNodeWithContentDescription("Image not loaded", useUnmergedTree = true).assertDoesNotExist()
         }
 
     @Test
@@ -58,7 +58,7 @@ class ImagesBlockTest {
 
             waitForIdle()
             assertEquals(1, reloads)
-            onNodeWithContentDescription("読めない画像", useUnmergedTree = true).assertExists()
+            onNodeWithContentDescription("Image not loaded", useUnmergedTree = true).assertExists()
         }
 
     @Test
@@ -68,8 +68,8 @@ class ImagesBlockTest {
             show(onReload = {})
 
             onNodeWithContentDescription("画面").performClick()
-            onNodeWithContentDescription("閉じる").performClick()
-            onNodeWithContentDescription("閉じる").assertDoesNotExist()
+            onNodeWithContentDescription("Close").performClick()
+            onNodeWithContentDescription("Close").assertDoesNotExist()
         }
 
     /** 一覧の項目が画面の外へ出て戻っても、読み直しを繰り返さず、大きさも変わらない */
@@ -97,7 +97,7 @@ class ImagesBlockTest {
             var isOnline = false
             installImages { isOnline }
             show(onReload = {})
-            onNodeWithContentDescription("読めない画像", useUnmergedTree = true).assertExists()
+            onNodeWithContentDescription("Image not loaded", useUnmergedTree = true).assertExists()
 
             isOnline = true
             actions?.retry()

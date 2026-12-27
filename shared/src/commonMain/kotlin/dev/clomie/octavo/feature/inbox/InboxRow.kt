@@ -52,11 +52,11 @@ internal fun InboxRow(
     val colors = OctavoTheme.colors
     val ids = setOf(item.id)
     val read =
-        SwipeAction(Glyph.MailOpen, "既読にする", colors.accent, removesRow = false) {
+        SwipeAction(Glyph.MailOpen, "Mark as read", colors.accent, removesRow = false) {
             onPerform(InboxAction.MarkRead(ids))
         }
     val finish =
-        SwipeAction(Glyph.Check, "完了にする", colors.added, removesRow = true) { onPerform(InboxAction.Finish(ids)) }
+        SwipeAction(Glyph.Check, "Mark as done", colors.added, removesRow = true) { onPerform(InboxAction.Finish(ids)) }
     val isSelecting = isSelected != null
     SwipeRow(
         toRight = read.takeIf { item.isUnread && !isSelecting },
@@ -185,7 +185,7 @@ private fun UnreadDot() =
             .centerOnFirstLine(OctavoTheme.type.meta, UnreadSize)
             .size(UnreadSize)
             .background(OctavoTheme.colors.accent, CircleShape)
-            .semantics { contentDescription = "未読" },
+            .semantics { contentDescription = "Unread" },
     )
 
 private fun InboxSubject.placeLabel(): String {

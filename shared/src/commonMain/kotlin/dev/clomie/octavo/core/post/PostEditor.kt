@@ -57,7 +57,7 @@ fun PostEditor(
         draft = draft,
         header = {
             EditorHeader(
-                replyTo?.author?.name ?: "コメント",
+                replyTo?.author?.name ?: "Comment",
                 size,
                 onClose = {
                     draft.clearText()
@@ -75,7 +75,7 @@ fun PostEditor(
                 onClick = { onSend(draft.text.toString()) },
                 enabled = canSend && draft.text.isNotBlank(),
                 minHeight = 34.dp,
-            ) { GlyphIcon(Glyph.Send, "送信", size = 17.dp, strokeWidth = 2.2f) }
+            ) { GlyphIcon(Glyph.Send, "Send", size = 17.dp, strokeWidth = 2.2f) }
         },
         modifier = modifier,
     ) { if (size.isExpanded && replyTo != null) RepliedPost(replyTo, actions) }
@@ -96,7 +96,7 @@ internal fun WritingPanel(
     onFindPeople: (String) -> Unit,
     button: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "コメント",
+    label: String = "Comment",
     focus: FocusRequester? = null,
     above: @Composable () -> Unit = {},
 ) {

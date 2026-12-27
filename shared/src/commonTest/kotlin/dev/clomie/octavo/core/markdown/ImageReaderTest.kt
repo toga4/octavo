@@ -13,10 +13,10 @@ class ImageReaderTest {
             images("""<a href="$URL"><img width="320" height="640" alt="画面" src="$URL"></a>"""),
         )
         assertEquals(
-            listOf(MarkdownImage(URL, "画像", width = Length.Fraction(0.5f), link = "https://example.com/")),
+            listOf(MarkdownImage(URL, "Image", width = Length.Fraction(0.5f), link = "https://example.com/")),
             images("""<a href="https://example.com/"><img width="50%" src="$URL"></a>"""),
         )
-        assertEquals(listOf(MarkdownImage(URL, "画像")), images("""<img width="x" height="auto" src="$URL">"""))
+        assertEquals(listOf(MarkdownImage(URL, "Image")), images("""<img width="x" height="auto" src="$URL">"""))
         assertEquals(emptyList(), images("""<img src="data:image/png;base64,AAAA">"""))
     }
 

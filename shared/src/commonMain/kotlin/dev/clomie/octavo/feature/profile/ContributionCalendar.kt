@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.profile
 
+import kotlinx.datetime.format.MonthNames
+
 /** 1 日の活動の数 */
 data class ContributionDay(
     /** `2026-12-26` の形の日付 */
@@ -46,6 +48,6 @@ data class ActiveMonth(
     val label: String
         get() {
             val (year, month) = first.split('-')
-            return "$year 年 ${month.toInt()} 月"
+            return "${MonthNames.ENGLISH_FULL.names[month.toInt() - 1]} $year"
         }
 }

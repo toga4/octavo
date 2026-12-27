@@ -63,7 +63,7 @@ class HistoryApi(
             // コミットがまだ無い
             if (branch == null) return HistoryPage(place, isTag = false, defaultBranch = null, Nodes.none())
         }
-        throw GitHubException.Refused("${place.revision} が無い")
+        throw GitHubException.Refused("${place.revision} not found")
     }
 
     /** [ids] のコミットの CI の結果。チェックが多いと GitHub が数秒かけるため、履歴と分けて読む */

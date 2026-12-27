@@ -45,10 +45,10 @@ private fun Catalog() {
             CheckMark(checked = true)
             CheckMark(checked = false)
         }
-        PillButton(onClick = {}) { Text("差分") }
+        PillButton(onClick = {}) { Text("Files changed") }
         PillButton(onClick = {}, color = OctavoTheme.colors.mark, contentColor = OctavoTheme.colors.onMark) {
-            Text("コピー 2")
+            Text("Copy 2")
         }
-        PillButton(onClick = {}, enabled = false) { Text("マージ") }
+        PillButton(onClick = {}, enabled = false) { Text("Merge") }
     }
 }

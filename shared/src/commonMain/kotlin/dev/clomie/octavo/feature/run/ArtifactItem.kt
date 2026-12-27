@@ -10,7 +10,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.download.FileRow
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.platform.DownloadState
-import dev.clomie.octavo.core.time.toShortText
+import dev.clomie.octavo.core.time.toLeftText
 import kotlin.time.Instant
 
 /** 成果物 1 つと、GitHub が消すまでの時間 */
@@ -25,7 +25,7 @@ internal fun ArtifactItem(
 ) {
     val left = artifact.expiresAt?.let { it - now }
     val isExpired = artifact.isExpired || left?.isPositive() == false
-    val term = if (isExpired) "期限切れ" else left?.let { "あと ${it.toShortText()}" }
+    val term = if (isExpired) "Expired" else left?.toLeftText()
     Column(modifier) {
         FileRow(
             artifact.name,

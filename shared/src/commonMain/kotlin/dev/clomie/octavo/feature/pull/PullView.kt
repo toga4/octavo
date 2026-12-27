@@ -31,9 +31,9 @@ import kotlinx.serialization.builtins.nullable
 enum class PullTab(
     internal val label: String,
 ) {
-    Overview("概要"),
-    Diff("差分"),
-    Activity("アクティビティ"),
+    Overview("Overview"),
+    Diff("Files changed"),
+    Activity("Activity"),
 }
 
 /** PR の画面のうち、見せるタブと場所 */

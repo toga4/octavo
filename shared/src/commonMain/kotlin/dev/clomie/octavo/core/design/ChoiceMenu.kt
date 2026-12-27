@@ -50,7 +50,7 @@ fun <T> ChoiceMenu(
                 choice.icon?.invoke()
                 Text(choice.label, style = OctavoTheme.type.label, maxLines = 1, modifier = Modifier.weight(1f))
                 if (choice.isCurrent) {
-                    GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
+                    GlyphIcon(Glyph.Check, "Selected", size = 14.dp, strokeWidth = 3f)
                 } else if (choice.opensMore) {
                     NextMark()
                 }

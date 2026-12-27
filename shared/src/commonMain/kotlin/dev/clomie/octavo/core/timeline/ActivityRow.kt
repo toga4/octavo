@@ -38,7 +38,7 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.label.SmallLabelChip
 import dev.clomie.octavo.core.reference.RelatedLine
-import dev.clomie.octavo.core.time.toAgoText
+import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
 /**
@@ -61,8 +61,8 @@ internal fun ActivityRow(
     val open =
         when (code) {
             null -> Modifier
-            is RelatedCommit -> Modifier.opens("コミットを開く") { onOpenCode(code) }
-            is RelatedPush -> Modifier.opens("前と後を比べる") { onOpenCode(code) }
+            is RelatedCommit -> Modifier.opens("View commit") { onOpenCode(code) }
+            is RelatedPush -> Modifier.opens("Compare before and after") { onOpenCode(code) }
         }
     Column(modifier) {
         Row(
@@ -87,7 +87,7 @@ internal fun ActivityRow(
                     activity.changes.forEach { ChangeText(it) }
                 }
             }
-            QuietText((now - activity.at).toAgoText(), Modifier.padding(top = 1.dp))
+            QuietText((now - activity.at).toShortText(), Modifier.padding(top = 1.dp))
         }
         RelatedItems(activity.changes.flatMap { it.items }, current, onOpenItem)
     }
@@ -115,7 +115,7 @@ private fun FlowRowScope.ChangeText(change: Change) {
     QuietText(change.kind.text)
     if (change.before != null) {
         QuietText(change.before, style = valueStyle)
-        GlyphIcon(Glyph.Forward, "から", size = 11.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
+        GlyphIcon(Glyph.Forward, "to", size = 11.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.4f)
     }
     if (!change.value.isNullOrEmpty()) QuietText(change.value, style = valueStyle)
     change.labels.forEach { SmallLabelChip(it) }
@@ -136,7 +136,7 @@ private fun CompareMark() =
                 .padding(horizontal = 8.dp, vertical = 1.dp),
     ) {
         GlyphIcon(Glyph.File, null, size = 10.dp, strokeWidth = 2.4f)
-        Text("比較", style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold))
+        Text("Compare", style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold))
     }
 
 private fun Modifier.opens(
@@ -201,7 +201,7 @@ private fun ColumnScope.RelatedItems(
     val rest = items.size - shown.size
     if (rest > 0) {
         QuietText(
-            "ほか $rest 件",
+            "Show $rest more",
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { isOpen = true }

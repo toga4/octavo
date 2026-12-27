@@ -70,7 +70,7 @@ fun PeopleScreen(
     val tabs = rememberTabPagerState(groups, group)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
             Text(
                 login,
                 style = OctavoTheme.type.heading,
@@ -108,7 +108,7 @@ internal fun PeopleList(
                     }
                 }
                 moreRow(list, onReadMore)
-                if (list.items.isEmpty()) item { Notice("だれもいない") }
+                if (list.items.isEmpty()) item { Notice("No people") }
             }
         }
     }
@@ -161,7 +161,7 @@ private fun PersonRow(person: PersonItem) {
         if (person.isFollowed) {
             GlyphIcon(
                 Glyph.Following,
-                "フォローしている",
+                "Following",
                 Modifier.align(Alignment.CenterVertically),
                 size = 16.dp,
                 tint = colors.added,

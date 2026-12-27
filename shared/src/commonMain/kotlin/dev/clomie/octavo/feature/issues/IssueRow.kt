@@ -50,11 +50,11 @@ internal fun IssueRow(
         if (item.subIssues.total > 0) SubIssues(item.subIssues)
         if (item.pulls.isNotEmpty()) {
             val rest = item.pulls.size - 1
-            val text = "#${item.pulls.first()}" + if (rest > 0) " 他 $rest" else ""
+            val text = "#${item.pulls.first()}" + if (rest > 0) " +$rest" else ""
             // 場所が足りないときは、違う数に見えないように、後ろのコメントの数ではなく、ここを省く
-            CountMark(Glyph.Open, "つながっている PR $text", text, Modifier.weight(1f, fill = false))
+            CountMark(Glyph.Open, "Linked pull requests: $text", text, Modifier.weight(1f, fill = false))
         }
-        if (item.comments > 0) CountMark(Glyph.Talk, "コメント ${item.comments}", "${item.comments}")
+        if (item.comments > 0) CountMark(Glyph.Talk, "Comments: ${item.comments}", "${item.comments}")
     }
 }
 

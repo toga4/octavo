@@ -10,10 +10,10 @@ class DayTextTest {
     fun omitsWhatIsKnown() {
         val today = LocalDate(2026, 1, 2)
 
-        assertEquals("今日", today.toDayText(today))
-        assertEquals("昨日", LocalDate(2026, 1, 1).toDayText(today))
-        assertEquals("2025/12/31 (水)", LocalDate(2025, 12, 31).toDayText(today))
-        assertEquals("12/6 (日)", LocalDate(2026, 12, 6).toDayText(today))
+        assertEquals("Today", today.toDayText(today))
+        assertEquals("Yesterday", LocalDate(2026, 1, 1).toDayText(today))
+        assertEquals("Wed, Dec 31, 2025", LocalDate(2025, 12, 31).toDayText(today))
+        assertEquals("Sun, Dec 6", LocalDate(2026, 12, 6).toDayText(today))
     }
 
     @Test

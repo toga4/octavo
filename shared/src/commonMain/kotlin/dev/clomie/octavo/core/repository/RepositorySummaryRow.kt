@@ -41,7 +41,7 @@ fun RepositorySummaryRow(
     icon = { KindIcon(repository.traits) },
     title = {
         Name(repository, owner)
-        repository.traits.source?.let { SubtleLine("$it から fork") }
+        repository.traits.source?.let { SubtleLine("Forked from $it") }
         repository.description?.let { SubtleLine(it, maxLines = 2) }
     },
     modifier = modifier,
@@ -54,7 +54,7 @@ fun RepositorySummaryRow(
 private fun KindIcon(traits: RepositoryTraits) {
     val (glyph, label) =
         when {
-            traits.isArchived -> Glyph.Package to "保管したリポジトリ"
+            traits.isArchived -> Glyph.Package to "Archived"
             traits.isFork -> Glyph.Fork to "fork"
             else -> Glyph.Repository to null
         }
@@ -90,7 +90,7 @@ private fun Name(
             modifier = Modifier.weight(1f, fill = false),
         )
         if (repository.traits.isPrivate) {
-            GlyphIcon(Glyph.Lock, "非公開", size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
+            GlyphIcon(Glyph.Lock, "Private", size = 12.dp, tint = colors.subtle, strokeWidth = 2.4f)
         }
     }
 }

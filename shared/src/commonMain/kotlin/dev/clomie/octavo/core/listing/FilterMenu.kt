@@ -54,7 +54,7 @@ internal fun FilterButton(
     Box {
         GlyphButton(
             Glyph.Filter,
-            "organization とリポジトリで絞る",
+            "Filter by organization and repository",
             onClick = { isOpen = true },
             isFilled = filter.scopes.isNotEmpty(),
         )
@@ -147,7 +147,7 @@ internal fun FilterChips(
                     Modifier
                         .clip(CircleShape)
                         .background(OctavoTheme.colors.raised)
-                        .clickable(onClickLabel = "絞り込みをやめる", role = Role.Button) { onRemove(scope) }
+                        .clickable(onClickLabel = "Clear filter", role = Role.Button) { onRemove(scope) }
                         .heightIn(min = 30.dp)
                         .padding(start = 8.dp, end = 10.dp),
             ) {

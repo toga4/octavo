@@ -90,9 +90,9 @@ internal fun NewIssueEditor(
                     onClick = { onPerform(NewIssueAction.Create("${title.text}", "${body.text}")) },
                     enabled = state.canCreate && title.text.isNotBlank(),
                     minHeight = 34.dp,
-                ) { GlyphIcon(Glyph.Send, "Issue を作る", size = 17.dp, strokeWidth = 2.2f) }
+                ) { GlyphIcon(Glyph.Send, "Create issue", size = 17.dp, strokeWidth = 2.2f) }
             },
-            label = "本文",
+            label = "Description",
             focus = focus,
         ) {
             val templates = state.templates.orEmpty()
@@ -121,12 +121,12 @@ private fun Header(
     onClose: () -> Unit,
 ) {
     MeasuredBox { width ->
-        EditorHeader(size, onClose, closeLabel = "閉じる") {
+        EditorHeader(size, onClose, closeLabel = "Close") {
             if (state.canChangeRepository) {
                 RepositoryButton(state, menuWidth = width - 12.dp, onPerform, Modifier.weight(1f))
             } else {
                 // リポジトリの名前は、画面の上に見えている
-                Text("新しい Issue", style = OctavoTheme.type.label, modifier = Modifier.weight(1f))
+                Text("New issue", style = OctavoTheme.type.label, modifier = Modifier.weight(1f))
             }
         }
     }
@@ -149,7 +149,7 @@ private fun RepositoryButton(
             modifier =
                 Modifier
                     .clip(CircleShape)
-                    .clickable(onClickLabel = "リポジトリを選ぶ", role = Role.DropdownList) { isOpen = true }
+                    .clickable(onClickLabel = "Choose a repository", role = Role.DropdownList) { isOpen = true }
                     .heightIn(min = 38.dp)
                     .padding(end = 8.dp),
         ) {
@@ -214,7 +214,7 @@ private fun Templates(
     ) {
         templates.forEach { template ->
             ChoicePill(
-                template.name.ifEmpty { "白紙" },
+                template.name.ifEmpty { "Blank issue" },
                 isSelected = template.name == selected.name,
                 onSelect = { onSelect(template) },
             )
@@ -222,4 +222,4 @@ private fun Templates(
     }
 }
 
-private const val REPOSITORY = "リポジトリ"
+private const val REPOSITORY = "Find a repository"

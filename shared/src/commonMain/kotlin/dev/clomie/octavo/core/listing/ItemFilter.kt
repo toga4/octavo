@@ -79,9 +79,9 @@ enum class ItemOrder(
     internal val key: String,
     internal val label: String,
 ) {
-    Updated("updated-desc", "更新が新しい順"),
-    Newest("created-desc", "作成が新しい順"),
-    Oldest("created-asc", "作成が古い順"),
-    Comments("comments-desc", "コメントが多い順"),
-    Reactions("reactions-desc", "リアクションが多い順"),
+    Updated("updated-desc", "Recently updated"),
+    Newest("created-desc", "Newest"),
+    Oldest("created-asc", "Oldest"),
+    Comments("comments-desc", "Most commented"),
+    Reactions("reactions-desc", "Most reactions"),
 }

@@ -41,12 +41,12 @@ class DiffTalksTest : DiffScreenFixture() {
             showDiff()
             onNodeWithText(OUTDATED).assertIsDisplayed()
 
-            onNodeWithContentDescription("差分の中の会話").performClick()
+            onNodeWithContentDescription("Conversations in the diff").performClick()
             onNodeWithText(OUTDATED).assertDoesNotExist()
             // 隠していても、残っている数は見せる
-            onNodeWithContentDescription("未解決の会話 3").assertIsDisplayed()
+            onNodeWithContentDescription("Unresolved conversations: 3").assertIsDisplayed()
 
-            onNodeWithContentDescription("差分の中の会話").performClick()
+            onNodeWithContentDescription("Conversations in the diff").performClick()
             onNodeWithText(OUTDATED).assertIsDisplayed()
         }
 
@@ -58,13 +58,13 @@ class DiffTalksTest : DiffScreenFixture() {
             tap(onNodeWithText("internal fun DiffLine(", substring = true))
             onField().performTextInput("書きかけ")
 
-            onAllNodesWithText("返信").onFirst().performClick()
+            onAllNodesWithText("Reply").onFirst().performClick()
             waitForIdle()
             assertEquals(null, state.selection)
             onField().performTextInput("消しました")
             tap(onNodeWithText("internal fun DiffLine(", substring = true))
             assertEquals(null, state.selection)
-            onNodeWithContentDescription("送信").performClick()
+            onNodeWithContentDescription("Send").performClick()
 
             assertEquals(TalkAction.Send(Recipient.Thread("outdated"), "消しました"), talkActions.last())
             talks = talks.copy(sentTo = Recipient.Thread("outdated"))
@@ -80,7 +80,7 @@ class DiffTalksTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             list().performScrollToNode(hasText(MINE))
-            onNodeWithContentDescription("編集").performClick()
+            onNodeWithContentDescription("Edit").performClick()
             val mine =
                 TalkSamples.inDiff
                     .first { it.id == "line" }
@@ -92,7 +92,7 @@ class DiffTalksTest : DiffScreenFixture() {
             talks = talks.copy(opened = OpenedSource(body, SourceText(title = null, "元の文")))
             waitForOne(hasSetTextAction() and hasText("元の文"))
             onNodeWithText(MINE).assertIsDisplayed()
-            onNodeWithContentDescription("ファイル").assertDoesNotExist()
+            onNodeWithContentDescription("Files").assertDoesNotExist()
         }
 
     /** 文を読んでいる間に別の画面へ移っても、戻ったときに入力欄を開く */
@@ -119,7 +119,7 @@ class DiffTalksTest : DiffScreenFixture() {
 
             onNodeWithText("省略できる引数にしませんか?").performClick()
             onNodeWithText(ANSWER).assertIsDisplayed()
-            onNodeWithContentDescription("会話を畳む").performClick()
+            onNodeWithContentDescription("Hide conversation").performClick()
 
             onNodeWithText(ANSWER).assertDoesNotExist()
         }
@@ -134,7 +134,7 @@ class DiffTalksTest : DiffScreenFixture() {
             list().performScrollToNode(hasText(LINE, substring = true))
 
             tap(onNodeWithText(LINE, substring = true))
-            waitForOne(hasContentDescription("コメント"))
+            waitForOne(hasContentDescription("Comment"))
 
             onNodeWithText(LINE, substring = true).assertIsDisplayed()
         }
@@ -168,7 +168,7 @@ class DiffTalksTest : DiffScreenFixture() {
         const val OUTDATED = "この行は、もう要らないのでは?"
         const val MINE = "行番号の列の色で分かるようにします。"
         const val ANSWER = "呼び出し側で必ず選ばせます。"
-        const val NEW_COMMIT = "新しいコミット"
+        const val NEW_COMMIT = "New commits"
         const val LINE = "selected -> Palette.mark"
     }
 }

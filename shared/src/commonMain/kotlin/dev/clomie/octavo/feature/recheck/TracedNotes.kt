@@ -44,7 +44,7 @@ internal fun TracedNotes(
         if (state.notes.isEmpty()) {
             item(key = "empty") {
                 Text(
-                    "コメントをコピーすると、直ったかをここで確かめられる",
+                    "Copy comments to check here whether they were addressed",
                     style = OctavoTheme.type.body,
                     color = OctavoTheme.colors.subtle,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
@@ -77,7 +77,7 @@ private fun TracedNote(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier =
             Modifier
-                .clickable(onClickLabel = "差分で見る", onClick = onOpen)
+                .clickable(onClickLabel = "View in diff", onClick = onOpen)
                 .padding(start = 12.dp, top = 5.dp, bottom = 9.dp),
     ) {
         Row(
@@ -89,8 +89,8 @@ private fun TracedNote(
             Place(note, trace, Modifier.weight(1f))
             // 押せる広さを保ったまま、見出しの行を詰める
             val button = Modifier.requiredSize(36.dp)
-            GlyphButton(Glyph.Copy, "もう一度コピーする", onHandAgain, button, glyphSize = 16.dp, tint = colors.subtle)
-            GlyphButton(Glyph.Check, "済みにする", onFinish, button, glyphSize = 17.dp, strokeWidth = 2.6f)
+            GlyphButton(Glyph.Copy, "Copy again", onHandAgain, button, glyphSize = 16.dp, tint = colors.subtle)
+            GlyphButton(Glyph.Check, "Mark as done", onFinish, button, glyphSize = 17.dp, strokeWidth = 2.6f)
         }
         Text(
             note.text,
@@ -111,10 +111,10 @@ private fun TraceIcon(trace: Trace?) {
     val colors = OctavoTheme.colors
     val (glyph, label, tint) =
         when (trace) {
-            null -> Triple(Glyph.Running, "調べている", colors.subtle)
-            is Trace.Changed -> Triple(Glyph.Check, "行が変わった", colors.added)
-            is Trace.Kept -> Triple(Glyph.Minus, "行は変わっていない", colors.subtle)
-            Trace.Lost -> Triple(Glyph.Exclamation, "行を追えない", colors.removed)
+            null -> Triple(Glyph.Running, "Checking", colors.subtle)
+            is Trace.Changed -> Triple(Glyph.Check, "Lines changed", colors.added)
+            is Trace.Kept -> Triple(Glyph.Minus, "Lines unchanged", colors.subtle)
+            Trace.Lost -> Triple(Glyph.Exclamation, "Lines can't be traced", colors.removed)
         }
     GlyphIcon(glyph, label, size = 14.dp, tint = tint, strokeWidth = 3f)
 }

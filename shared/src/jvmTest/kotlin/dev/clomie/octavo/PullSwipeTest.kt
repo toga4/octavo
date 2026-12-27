@@ -70,7 +70,7 @@ class PullSwipeTest {
     fun closesAfterSwiping() =
         runComposeUiTest {
             show(PullTab.Overview)
-            onNodeWithText("概要").assertIsSelected()
+            onNodeWithText("Overview").assertIsSelected()
 
             flickLeft()
             onTab(PullTab.Diff).assertIsSelected()
@@ -117,9 +117,9 @@ class PullSwipeTest {
             waitForIdle()
             assertEquals(moved, codeLeft())
 
-            onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
+            onNodeWithContentDescription("Files", useUnmergedTree = true).performClick()
             waitForIdle()
-            onNodeWithContentDescription("閉じて差分に戻る").performClick()
+            onNodeWithContentDescription("Close").performClick()
             waitForIdle()
             assertEquals(moved, codeLeft())
         }
@@ -152,9 +152,9 @@ class PullSwipeTest {
     fun coversHeaderWithPanel() =
         runComposeUiTest {
             show()
-            onNodeWithContentDescription("ファイル", useUnmergedTree = true).performClick()
+            onNodeWithContentDescription("Files", useUnmergedTree = true).performClick()
             waitForIdle()
-            onNodeWithText("概要").assertDoesNotExist()
+            onNodeWithText("Overview").assertDoesNotExist()
 
             goBack()
 
@@ -192,14 +192,14 @@ class PullSwipeTest {
         runComposeUiTest {
             show(PullTab.Activity)
             onNode(isVerticalList()).performScrollToIndex(TalkSamples.inDiff.size)
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("直しました")
-            onAllNodes(hasText("返信")).onFirst().performTouchInput { slide(center, 100f) }
+            onAllNodes(hasText("Reply")).onFirst().performTouchInput { slide(center, 100f) }
             waitForIdle()
             onTab(PullTab.Diff).assertIsSelected()
             onField().assertIsDisplayed()
 
-            onNodeWithContentDescription("送信").performClick()
+            onNodeWithContentDescription("Send").performClick()
             val old = TalkSamples.inDiff.first()
             val post =
                 old.posts.first().copy(

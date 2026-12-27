@@ -38,7 +38,7 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.repository.LanguageMark
 import dev.clomie.octavo.core.text.toShortCount
-import dev.clomie.octavo.core.time.toShortText
+import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
 /** 最近の動きと、使っている言語・貢献した人・ライセンス。コミットと Release は、右の端に総数を置く */
@@ -96,7 +96,7 @@ private fun CommitLine(
     total: Int?,
     now: Instant,
     onClick: () -> Unit,
-) = OverviewLine(Glyph.History, "コミット", total, onClick) {
+) = OverviewLine(Glyph.History, "Commits", total, onClick) {
     Column(Modifier.padding(vertical = 6.dp)) {
         Strong(commit.title)
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -113,7 +113,7 @@ private fun ReleaseLine(
     release: LatestRelease,
     now: Instant,
     onClick: () -> Unit,
-) = OverviewLine(Glyph.Tag, "Release", release.total, onClick) {
+) = OverviewLine(Glyph.Tag, "Releases", release.total, onClick) {
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
         Strong(release.ref.tag, Modifier.weight(1f, fill = false))
         release.publishedAt?.let { Time(it, now) }
@@ -136,12 +136,12 @@ private fun Strong(
 private fun Time(
     time: Instant,
     now: Instant,
-) = Text((now - time).toShortText(), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+) = Text((now - time).toAgoText(), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
 
 /** 割合を帯の長さで見せ、その下に名前を並べる */
 @Composable
 private fun LanguagesLine(languages: List<LanguageShare>) =
-    OverviewLine(Glyph.Code, "言語", total = null, onClick = null) {
+    OverviewLine(Glyph.Code, "Languages", total = null, onClick = null) {
         val colors = OctavoTheme.colors
         Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(vertical = 9.dp)) {
             Row(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)) {
@@ -164,7 +164,7 @@ private fun LanguagesLine(languages: List<LanguageShare>) =
 /** 文字を大きくした端末などで、幅に収まらない人は省く */
 @Composable
 private fun ContributorsLine(people: List<Actor>) =
-    OverviewLine(Glyph.People, "貢献した人", total = null, onClick = null) {
+    OverviewLine(Glyph.People, "Contributors", total = null, onClick = null) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             maxLines = 1,
@@ -178,6 +178,6 @@ private fun ContributorsLine(people: List<Actor>) =
 private fun LicenseLine(
     license: License,
     onClick: () -> Unit,
-) = OverviewLine(Glyph.Scales, "ライセンス", total = null, onClick) {
+) = OverviewLine(Glyph.Scales, "License", total = null, onClick) {
     Text(license.name, style = OctavoTheme.type.body, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }

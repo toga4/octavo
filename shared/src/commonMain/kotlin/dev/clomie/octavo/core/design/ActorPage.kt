@@ -15,7 +15,7 @@ fun Modifier.opensPage(actor: Actor): Modifier = if (actor.hasPage) opensPage(ac
 @Composable
 fun Modifier.opensPage(login: String): Modifier {
     val uriHandler = LocalUriHandler.current
-    return clickable(onClickLabel = "$login のページを開く", role = Role.Button) {
+    return clickable(onClickLabel = "Open $login's profile", role = Role.Button) {
         uriHandler.openUri("https://github.com/$login")
     }
 }

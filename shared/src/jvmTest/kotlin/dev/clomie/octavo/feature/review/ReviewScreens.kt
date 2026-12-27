@@ -42,7 +42,11 @@ class ReviewScreens {
     fun empty() = render("review-empty", state.copy(notes = emptyList()))
 
     @Test
-    fun outdated() = render("review-outdated", state.copy(progress = Progress(error = "PR が更新された。差分を開き直してから送る")))
+    fun outdated() =
+        render(
+            "review-outdated",
+            state.copy(progress = Progress(error = "This pull request was updated. Reopen the diff, then submit")),
+        )
 
     /** 文を書いている間は、キーボードのすぐ上に書式のボタンと送信を置く */
     @Test

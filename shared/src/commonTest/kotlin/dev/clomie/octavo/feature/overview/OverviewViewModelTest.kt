@@ -105,7 +105,7 @@ class OverviewViewModelTest : ViewModelTest() {
         runTest {
             failures["contributors"] = HttpStatusCode.BadGateway
             val viewModel = loadedViewModel()
-            assertEquals("失敗", viewModel.state.value.error)
+            assertEquals("Failure", viewModel.state.value.error)
 
             failures.clear()
             viewModel.refresh(byUser = true)
@@ -192,7 +192,7 @@ class OverviewViewModelTest : ViewModelTest() {
                 val failure = failures[name]
                 when {
                     failure != null -> {
-                        status(failure, "失敗")
+                        status(failure, "Failure")
                     }
 
                     mutation != null -> {

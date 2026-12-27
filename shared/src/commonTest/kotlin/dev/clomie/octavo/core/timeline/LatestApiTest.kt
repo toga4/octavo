@@ -23,20 +23,21 @@ class LatestApiTest {
             val expected =
                 listOf(
                     written("IssueComment", "直しました。\\n\\n確認を  お願いします。") to "直しました。 確認を お願いします。",
-                    written("PullRequestReview", "良さそう", "APPROVED") to "承認 良さそう",
-                    written("PullRequestReview", "", "APPROVED") to "承認",
+                    written("PullRequestReview", "良さそう", "APPROVED") to "approved 良さそう",
+                    written("PullRequestReview", "", "APPROVED") to "approved",
                     written("PullRequestReview", "", "COMMENTED", remark = "ここは?") to "ここは?",
-                    happenedNode("ReviewRequestedEvent", fields = """"person": $user""") to "レビューを依頼 ren-m",
+                    happenedNode("ReviewRequestedEvent", fields = """"person": $user""") to
+                        "requested review from ren-m",
                     happenedNode(
                         "HeadRefForcePushedEvent",
                         fields = """"beforeCommit": {"oid": "9ab44e1aaaa"}, "afterCommit": {"oid": "7be20d1aaaa"}""",
-                    ) to "force push",
+                    ) to "force-pushed",
                     happenedNode(
                         "PullRequestCommit",
                         fields =
                             """"commit": {"oid": "7be20d1aaaa", "messageHeadline": "測り直す回数を減らす",
                                 "committedDate": "2026-01-02T00:00:00Z", "author": {"user": $hana}}""",
-                    ) to "コミット 測り直す回数を減らす",
+                    ) to "committed 測り直す回数を減らす",
                 )
 
             expected.forEach { (node, text) -> assertEquals("hana-k" to text, latest(node)) }
@@ -48,7 +49,7 @@ class LatestApiTest {
         runTest {
             val merged = happenedNode("MergedEvent", fields = """"value": "main"""")
 
-            assertEquals("hana-k" to "マージ main", latest(merged, happenedNode("ClosedEvent")))
+            assertEquals("hana-k" to "merged main", latest(merged, happenedNode("ClosedEvent")))
         }
 
     /** 文もコードへのコメントも無いレビューは飛ばし、その前に起きたことを見せる */
@@ -70,7 +71,7 @@ class LatestApiTest {
 
             assertEquals("hana-k" to "コメント", latest(comment, later))
             notifiedAt = Instant.parse("2026-01-03T00:00:00Z")
-            assertEquals("hana-k" to "開き直した", latest(comment, later))
+            assertEquals("hana-k" to "reopened", latest(comment, later))
         }
 
     private suspend fun latest(vararg nodes: String): Pair<String?, String>? {

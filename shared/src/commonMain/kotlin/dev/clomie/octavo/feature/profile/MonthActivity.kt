@@ -25,11 +25,11 @@ enum class ActivityKind(
     internal val label: String,
     internal val glyph: Glyph,
 ) {
-    Commit("コミット", Glyph.Commit),
-    Repository("作ったリポジトリ", Glyph.Repository),
-    Pull("PR", Glyph.Open),
-    Review("レビュー", Glyph.Reviewer),
-    Issue("Issue", Glyph.Issue),
+    Commit("Commits", Glyph.Commit),
+    Repository("Created repositories", Glyph.Repository),
+    Pull("Pull requests", Glyph.Open),
+    Review("Reviews", Glyph.Reviewer),
+    Issue("Issues", Glyph.Issue),
 }
 
 /** 活動のあったリポジトリ */

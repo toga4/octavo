@@ -68,7 +68,7 @@ class RepositoryPullsScreenTest {
 
             onNode(isVerticalList()).performScrollToIndex(50)
 
-            onNodeWithText("1000 件まで", substring = true).assertIsDisplayed()
+            onNodeWithText("up to 1000 results", substring = true).assertIsDisplayed()
         }
 
     private fun ComposeUiTest.show() =

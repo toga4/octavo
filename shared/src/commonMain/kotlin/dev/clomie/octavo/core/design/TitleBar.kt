@@ -41,7 +41,7 @@ fun TitleBar(
     extra: @Composable () -> Unit = {},
 ) {
     Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
         if (showsTitle && title != null) {
             NumberedTitle(ref.number, title, Modifier.weight(1f))
         } else {
@@ -51,7 +51,7 @@ fun TitleBar(
             }
         }
         extra()
-        if (onEdit != null) GlyphButton(Glyph.Edit, "題名と本文を編集", onEdit, glyphSize = 16.dp)
+        if (onEdit != null) GlyphButton(Glyph.Edit, "Edit title and description", onEdit, glyphSize = 16.dp)
         ShareButton(SharedLink(ref.url, "${title ?: ref.repository} #${ref.number}"), onShare)
     }
 }
@@ -84,7 +84,7 @@ fun RepositoryName(
         "/${ref.name}",
         Modifier
             .weight(1f, fill = false)
-            .clickable(onClickLabel = "リポジトリを開く", role = Role.Button, onClick = onOpen),
+            .clickable(onClickLabel = "Open repository", role = Role.Button, onClick = onOpen),
     )
 }
 
