@@ -43,15 +43,18 @@ class IssueApi(
     private val gitHub: GitHubClient,
 ) {
     val sources = SourceApi(gitHub)
+    val fields = IssueFieldApi(gitHub)
 
     suspend fun load(ref: IssueRef): Issue =
         coroutineScope {
             val statuses = async { loadStatuses(ref) }
+            val shownFields = async { fields.load(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val repository = response.readable.repository
             val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
             // GitHub は、つながる PR・ロック・固定・場所を変えられるかを返さない
             issue.copy(
+                fields = shownFields.await(),
                 canSetPulls = repository.canWrite,
                 canTransfer = repository.canWrite,
                 controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),

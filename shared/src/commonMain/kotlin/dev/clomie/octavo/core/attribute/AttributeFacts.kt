@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.FactValue
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
@@ -16,12 +16,12 @@ import dev.clomie.octavo.core.label.ChipChoice
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelChip
 import dev.clomie.octavo.core.label.labelsFact
-import dev.clomie.octavo.core.pick.Choice
-import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.pick.EditableFact
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickFact
-import dev.clomie.octavo.core.time.toDateText
+import dev.clomie.octavo.core.pick.pickFact
+import dev.clomie.octavo.core.pick.singlePick
+import dev.clomie.octavo.core.time.toFullDateText
 import kotlinx.datetime.LocalDate
 
 /** 題名の下に並べる、担当者・ラベル・種類・Milestone */
@@ -29,7 +29,7 @@ fun attributeFacts(
     attributes: Attributes,
     choices: AttributeChoices,
     onPerform: (AttributeAction) -> Unit,
-): List<PickFact<*>> =
+): List<EditableFact> =
     listOf(
         assigneesFact(attributes, choices, onPerform),
         labelsFact(attributes.labels, labelPick(attributes, choices, onPerform)),
@@ -41,7 +41,7 @@ private fun assigneesFact(
     attributes: Attributes,
     choices: AttributeChoices,
     onPerform: (AttributeAction) -> Unit,
-): PickFact<Assignee> {
+): EditableFact {
     val assignees = attributes.assignees
     val pick =
         Pick(
@@ -52,7 +52,7 @@ private fun assigneesFact(
                 onPerform(AttributeAction.SetAssignee(person, isOn = assignees.none { it.id == person.id }))
             },
         )
-    return PickFact(
+    return pickFact(
         Glyph.Person,
         "Assignees",
         hasLine = assignees.isNotEmpty(),
@@ -71,7 +71,7 @@ private fun AssigneeName(assignee: Assignee) =
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(assignee.actor, size = 20.dp)
-        FactText(assignee.actor.name)
+        FactValue(assignee.actor.name)
     }
 
 private fun labelPick(
@@ -94,7 +94,7 @@ private fun typeFact(
     attributes: Attributes,
     choices: AttributeChoices,
     onPerform: (AttributeAction) -> Unit,
-): PickFact<IssueType> {
+): EditableFact {
     val type = attributes.type
     val pick =
         singlePick(
@@ -103,7 +103,7 @@ private fun typeFact(
             onFind = { onPerform(AttributeAction.FindTypes) },
             onSet = { onPerform(AttributeAction.SetType(it)) },
         )
-    return PickFact(
+    return pickFact(
         Glyph.Shapes,
         "Type",
         hasLine = type != null,
@@ -116,7 +116,7 @@ private fun milestoneFact(
     attributes: Attributes,
     choices: AttributeChoices,
     onPerform: (AttributeAction) -> Unit,
-): PickFact<Milestone> {
+): EditableFact {
     val milestone = attributes.milestone
     val pick =
         singlePick(
@@ -125,7 +125,7 @@ private fun milestoneFact(
             onFind = { onPerform(AttributeAction.FindMilestones) },
             onSet = { onPerform(AttributeAction.SetMilestone(it)) },
         )
-    return PickFact(
+    return pickFact(
         Glyph.Milestone,
         "Milestone",
         hasLine = milestone != null,
@@ -142,40 +142,16 @@ private fun milestoneFact(
         },
     ) {
         if (milestone != null) {
-            FactText(milestone.title)
+            FactValue(milestone.title)
             milestone.dueOn?.let { DueText(it) }
         }
     }
 }
 
-/** 1 つだけを選ぶ一覧。今の値をもう一度押すと外す */
-private fun <T : Choice> singlePick(
-    value: T?,
-    choices: Choices<T>,
-    onFind: () -> Unit,
-    onSet: (T?) -> Unit,
-): Pick<T> =
-    Pick(
-        picked = listOfNotNull(value),
-        choices = choices,
-        onFind = { onFind() },
-        onPick = { picked -> onSet(picked.takeIf { it.key != value?.key }) },
-        isSingle = true,
-    )
-
-@Composable
-private fun FactText(text: String) =
-    Text(
-        text,
-        style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-
 @Composable
 private fun DueText(date: LocalDate) =
     Text(
-        "Due ${date.toDateText()}",
+        "Due ${date.toFullDateText()}",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         maxLines = 1,

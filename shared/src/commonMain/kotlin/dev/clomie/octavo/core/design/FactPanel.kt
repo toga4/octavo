@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
@@ -48,5 +50,18 @@ fun FactLabel(
     GlyphIcon(glyph, if (showsName) null else name, tint = tint)
     if (showsName) Text(name, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle, maxLines = 1)
 }
+
+/** 属性の行に並べる値。名前より目立たせる */
+@Composable
+fun FactValue(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    text,
+    style = OctavoTheme.type.body.copy(fontWeight = FontWeight.Medium),
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier,
+)
 
 private val InsidePadding = 8.dp

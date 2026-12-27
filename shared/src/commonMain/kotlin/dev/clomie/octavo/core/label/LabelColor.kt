@@ -71,6 +71,21 @@ value class LabelColor private constructor(
             return LabelColor(hex.toInt(HEX_RADIX))
         }
 
+        /** Issue の種類と項目の色。GitHub は名前で返すため、Web が明るい画面で使う色と合わせる。知らない名前は null にする */
+        fun named(name: String): LabelColor? = Names[name]?.let(::LabelColor)
+
+        private val Names =
+            mapOf(
+                "GRAY" to 0x59636e,
+                "BLUE" to 0x0969da,
+                "GREEN" to 0x1a7f37,
+                "YELLOW" to 0x9a6700,
+                "ORANGE" to 0xbc4c00,
+                "RED" to 0xd1242f,
+                "PINK" to 0xbf3989,
+                "PURPLE" to 0x8250df,
+            )
+
         private val Hex = Regex("[0-9a-fA-F]{6}")
         private const val HEX_RADIX = 16
         private const val RED_SHIFT = 16

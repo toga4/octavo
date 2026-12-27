@@ -34,23 +34,19 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
 /**
- * 担当者やラベルのように、題名の下に並べ、一覧から選ぶ属性。
+ * 担当者やラベルのように、題名の下に並べる属性。
  *
- * 値があれば [PickFactLines] が 1 行で並べる。まだ無ければ行を並べず、[AddFactLine] から選ぶ。
+ * 値があれば [EditableFactLines] が 1 行で並べる。まだ無ければ行を並べず、[AddFactLine] から選ぶ。
  * 値の無い行で、本文が下へ押し出されないようにするためである。
  * 親の Issue のように、押すと開く行を別に並べるものは、値があっても [hasLine] を false にし、[AddFactLine] から変える。
  */
-class PickFact<T : Choice>(
+class EditableFact(
     val glyph: Glyph,
     val name: String,
     /** 1 行に並べる値がある */
     val hasLine: Boolean,
     /** 変えられないときは null */
-    val pick: Pick<T>?,
-    /** 一覧の項目の描き方 */
-    val item: @Composable RowScope.(T) -> Unit,
-    /** 検索欄に薄く見せる文 */
-    val hint: String = "Find by name",
+    val editor: FactEditor?,
     /** アイコンの色。null なら、ほかの行と同じにする */
     val tint: Color? = null,
     /** 値だけでは何の行か分からない */
@@ -59,6 +55,35 @@ class PickFact<T : Choice>(
     val gap: Dp = 11.dp,
     val content: @Composable FlowRowScope.() -> Unit = {},
 )
+
+/** 属性を変えるために、行の下に開くもの */
+class FactEditor(
+    /** 値は 1 つだけで、変え終えると閉じる */
+    val isSingle: Boolean,
+    val body: @Composable (onClose: () -> Unit, modifier: Modifier) -> Unit,
+)
+
+/** 一覧から選ぶ [EditableFact]。変えられないときは、[pick] を null にする */
+fun <T : Choice> pickFact(
+    glyph: Glyph,
+    name: String,
+    hasLine: Boolean,
+    pick: Pick<T>?,
+    /** 一覧の項目の描き方 */
+    item: @Composable RowScope.(T) -> Unit,
+    /** 検索欄に薄く見せる文 */
+    hint: String = "Find by name",
+    tint: Color? = null,
+    showsName: Boolean = false,
+    gap: Dp = 11.dp,
+    content: @Composable FlowRowScope.() -> Unit = {},
+): EditableFact {
+    val editor =
+        pick?.let {
+            FactEditor(it.isSingle) { onClose, modifier -> PickList(it, hint, item, onClose, modifier) }
+        }
+    return EditableFact(glyph, name, hasLine, editor, tint, showsName, gap, content)
+}
 
 /** [AddFactLine] で選んでいる属性 */
 @Stable
@@ -72,7 +97,7 @@ class FactAdding {
         isOpen = true
     }
 
-    internal fun choose(fact: PickFact<*>) {
+    internal fun choose(fact: EditableFact) {
         name = fact.name
     }
 
@@ -81,24 +106,24 @@ class FactAdding {
         isOpen = false
     }
 
-    internal fun chosenIn(facts: List<PickFact<*>>): PickFact<*>? = facts.find { it.name == name }
+    internal fun chosenIn(facts: List<EditableFact>): EditableFact? = facts.find { it.name == name }
 
     /** 選んでいる途中の [fact]。行を増やすと、開いている一覧が動くため、選び終えるまで並べない */
-    internal fun holds(fact: PickFact<*>): Boolean = isOpen && fact.name == name
+    internal fun holds(fact: EditableFact): Boolean = isOpen && fact.name == name
 }
 
 @Composable
 fun rememberFactAdding(): FactAdding = remember { FactAdding() }
 
 /** 並べる行か、足せる属性がある */
-fun List<PickFact<*>>.isNotBlank(): Boolean = any { it.hasLine || it.pick != null }
+fun List<EditableFact>.isNotBlank(): Boolean = any { it.hasLine || it.editor != null }
 
 /** [facts] のうち、並べる値のあるものを並べる */
 @Composable
-fun PickFactLines(
-    facts: List<PickFact<*>>,
+fun EditableFactLines(
+    facts: List<EditableFact>,
     adding: FactAdding,
-) = facts.filter { it.hasLine && !adding.holds(it) }.forEach { PickFactLine(it) }
+) = facts.filter { it.hasLine && !adding.holds(it) }.forEach { EditableFactLine(it) }
 
 /**
  * 左端にアイコンを置き、その右で値を折り返す行。
@@ -106,13 +131,13 @@ fun PickFactLines(
  * 変えられるときは右端に印を置く。行のどこを押しても、行の下に、行と同じ幅の一覧を開く。
  */
 @Composable
-private fun <T : Choice> PickFactLine(
-    fact: PickFact<T>,
+private fun EditableFactLine(
+    fact: EditableFact,
     modifier: Modifier = Modifier,
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    val pick = fact.pick
-    val press = if (pick == null) Modifier else Modifier.clickable(role = Role.DropdownList) { isOpen = true }
+    val editor = fact.editor
+    val press = if (editor == null) Modifier else Modifier.clickable(role = Role.DropdownList) { isOpen = true }
     MeasuredBox(modifier) { width ->
         Row(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
@@ -127,21 +152,22 @@ private fun <T : Choice> PickFactLine(
                 modifier = Modifier.weight(1f).padding(vertical = 6.dp),
                 content = fact.content,
             )
-            if (pick != null) PickMark(pick, "Choose ${fact.name.lowercase()}")
+            if (editor != null) EditMark(editor, "Choose ${fact.name.lowercase()}")
         }
-        if (pick != null) {
-            PickMenu(isOpen, pick, fact.hint, width, onClose = { isOpen = false }, item = fact.item)
+        if (editor != null) {
+            val onClose = { isOpen = false }
+            MenuPanel(isOpen, onClose) { editor.body(onClose, Modifier.width(width)) }
         }
     }
 }
 
 /** いくつでも選べるものには「+」を、1 つだけを選ぶものには、選ぶメニューと同じ印を付ける */
 @Composable
-private fun PickMark(
-    pick: Pick<*>,
+private fun EditMark(
+    editor: FactEditor,
     description: String,
 ) {
-    if (pick.isSingle) {
+    if (editor.isSingle) {
         MenuMark(Modifier.semantics { contentDescription = description })
     } else {
         GlyphIcon(Glyph.Add, description, size = 14.dp)
@@ -151,11 +177,11 @@ private fun PickMark(
 /** [facts] のうち、行を並べていないものを選ぶ行。押すと属性の一覧を開き、続けて、選んだ属性の候補を同じ所に開く */
 @Composable
 fun AddFactLine(
-    facts: List<PickFact<*>>,
+    facts: List<EditableFact>,
     adding: FactAdding,
     modifier: Modifier = Modifier,
 ) {
-    val addable = facts.filter { it.pick != null && !it.hasLine }
+    val addable = facts.filter { it.editor != null && !it.hasLine }
     if (addable.isEmpty() && !adding.isOpen) return
     val colors = OctavoTheme.colors
     MeasuredBox(modifier) { width ->
@@ -174,7 +200,7 @@ fun AddFactLine(
         MenuPanel(adding.isOpen, adding::close) {
             val chosen = adding.chosenIn(facts)
             if (chosen != null) {
-                FactChoices(chosen, adding::close, Modifier.width(width))
+                chosen.editor?.body?.invoke(adding::close, Modifier.width(width))
             } else {
                 addable.forEach { fact ->
                     MenuRow(Modifier.clickable(role = Role.Button) { adding.choose(fact) }) {
@@ -185,15 +211,6 @@ fun AddFactLine(
             }
         }
     }
-}
-
-@Composable
-private fun <T : Choice> FactChoices(
-    fact: PickFact<T>,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    fact.pick?.let { PickList(it, fact.hint, fact.item, onClose, modifier) }
 }
 
 private val LineHeight = 35.dp

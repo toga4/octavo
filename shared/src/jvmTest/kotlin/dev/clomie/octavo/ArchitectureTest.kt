@@ -103,13 +103,13 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
-    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`PickFact` を使う */
+    /** 画面ごとに組み立てると、「+」が中身の後ろと右端に分かれる。`EditableFact` を使う */
     @Test
     fun choosesPeopleAndLabelsInOneLine() {
         val outside =
             File("src")
                 .walk()
-                .filter { "Main" in it.path && it.extension == "kt" && it.name != "PickFact.kt" }
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "EditableFact.kt" }
                 .filter { OwnPickLine.containsMatchIn(it.readText()) }
                 .toList()
 

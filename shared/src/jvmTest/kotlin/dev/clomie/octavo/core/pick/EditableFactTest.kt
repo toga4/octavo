@@ -27,7 +27,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
-class PickFactTest {
+class EditableFactTest {
     private data class Name(
         override val key: String,
     ) : Choice {
@@ -188,7 +188,7 @@ class PickFactTest {
                     )
                 val facts =
                     listOf(
-                        PickFact(
+                        pickFact(
                             Glyph.Tag,
                             "Labels",
                             hasLine = picked.isNotEmpty(),
@@ -197,7 +197,7 @@ class PickFactTest {
                         ) {},
                     )
                 Column {
-                    PickFactLines(facts, adding)
+                    EditableFactLines(facts, adding)
                     AddFactLine(facts, adding)
                 }
             }

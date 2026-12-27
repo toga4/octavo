@@ -64,6 +64,21 @@ class Pick<T : Choice>(
     },
 )
 
+/** 1 つだけを選ぶ一覧。今の値をもう一度押すと外す */
+fun <T : Choice> singlePick(
+    value: T?,
+    choices: Choices<T>,
+    onFind: () -> Unit,
+    onSet: (T?) -> Unit,
+): Pick<T> =
+    Pick(
+        picked = listOfNotNull(value),
+        choices = choices,
+        onFind = { onFind() },
+        onPick = { picked -> onSet(picked.takeIf { it.key != value?.key }) },
+        isSingle = true,
+    )
+
 /** 自分の幅を [content] に渡す。[PickMenu] を、開くボタンのある行と同じ幅にするために使う */
 @Composable
 fun MeasuredBox(

@@ -18,7 +18,6 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
-import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.InstantChanges
@@ -131,11 +130,11 @@ class IssueViewModel(
         when (action) {
             is IssueAction.SetStatus -> setStatus(issue, action.status, action.original)
             is IssueAction.Find -> finder.find(action)
-            is IssueAction.Arrange -> arrange(action.order)
-            IssueAction.ReadMore -> timeline.readMore()
+            is IssueAction.Read -> readTimeline(action)
             is IssueAction.ChangePost -> posts.perform(state.value, action)
             is IssueAction.Send -> send(issue, action.text)
             is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
+            is IssueAction.SetField -> setField(issue, action)
             is IssueAction.Control -> controls.perform(issue.id, action.action)
             is IssueAction.Relate -> relations.perform(issue, action)
             is IssueAction.Remove -> remover.perform(issue, action)
@@ -157,8 +156,24 @@ class IssueViewModel(
         }
     }
 
-    private fun arrange(order: ActivityOrder) =
-        tasks.runAlongside { settings.update { it.copy(activityOrder = order) } }
+    private fun readTimeline(action: IssueAction.Read) =
+        when (action) {
+            is IssueAction.Arrange -> {
+                tasks.runAlongside { settings.update { it.copy(activityOrder = action.order) } }
+            }
+
+            IssueAction.ReadMore -> {
+                timeline.readMore()
+            }
+        }
+
+    private fun setField(
+        issue: Issue,
+        action: IssueAction.SetField,
+    ) = changes.perform({ it.copy(fields = it.fields.set(action.field, action.value)) }) {
+        api.fields.set(issue.id, action.field, action.value)
+        readEvents()
+    }
 
     /** 送った変更で加わった出来事を見せる。読めなくても、次に画面を開いたときに読む */
     private fun readEvents() = tasks.readAlongside(onFailure = {}) { timeline.readNew() }

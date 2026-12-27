@@ -32,7 +32,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.pick.AddFactLine
-import dev.clomie.octavo.core.pick.PickFactLines
+import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.isNotBlank
 import dev.clomie.octavo.core.pick.rememberFactAdding
 import dev.clomie.octavo.core.reference.RelatedLine
@@ -50,7 +50,7 @@ internal fun IssueFacts(
 ) {
     val attributes =
         attributeFacts(issue.attributes, state.attributeChoices, onPerform = { onPerform(IssueAction.Attribute(it)) })
-    val facts = attributes + relationFacts(issue, state, onPerform)
+    val facts = attributes + fieldFacts(issue.fields, onPerform) + relationFacts(issue, state, onPerform)
     if (!issue.hasRelated && !facts.isNotBlank()) return
     val adding = rememberFactAdding()
     FactPanel(modifier) {
@@ -60,7 +60,7 @@ internal fun IssueFacts(
                 IssueStatusIcon(original.status)
             }
         }
-        PickFactLines(facts, adding)
+        EditableFactLines(facts, adding)
         RelationLines(issue, onOpen)
         AddFactLine(facts, adding)
     }

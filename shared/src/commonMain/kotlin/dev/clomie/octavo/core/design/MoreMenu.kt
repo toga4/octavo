@@ -1,6 +1,5 @@
 package dev.clomie.octavo.core.design
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -12,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** [MoreMenu] の 1 行 */
@@ -84,35 +81,23 @@ fun ConfirmMenu(
     /** 別の変更を送っている間は、false にする */
     enabled: Boolean = true,
 ) = MenuPanel(isOpen, onClose, modifier) {
-    val colors = OctavoTheme.colors
-    val color =
-        when {
-            !enabled -> colors.faint
-            isDangerous -> colors.removed
-            else -> colors.text
-        }
     Text(
         message,
         style = OctavoTheme.type.body,
-        color = colors.subtle,
+        color = OctavoTheme.colors.subtle,
         modifier = Modifier.width(ConfirmWidth).padding(horizontal = 12.dp, vertical = 8.dp),
     )
-    HorizontalDivider(color = colors.line)
-    MenuRow(
-        Modifier.clickable(enabled, role = Role.Button) {
+    HorizontalDivider(color = OctavoTheme.colors.line)
+    MenuButton(
+        label,
+        glyph,
+        onClick = {
             onClose()
             onConfirm()
         },
-    ) {
-        GlyphIcon(glyph, null, tint = color)
-        Text(
-            label,
-            style = OctavoTheme.type.label,
-            color = color,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        enabled = enabled,
+        isDangerous = isDangerous,
+    )
 }
 
 private val ConfirmWidth = 264.dp
