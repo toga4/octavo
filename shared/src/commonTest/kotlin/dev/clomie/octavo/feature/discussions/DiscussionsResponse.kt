@@ -23,3 +23,11 @@ fun categoriesResponse(): String =
         """{"id": "qa", "name": "Q&A", "emojiHTML": "<div>🙏</div>", "isAnswerable": true}""",
         """{"id": "ideas", "name": "Ideas", "emojiHTML": "<div>💡</div>", "isAnswerable": false}""",
     )}}}}"""
+
+/** Discussion を作る画面の問い合わせへの応答 */
+fun newDiscussionResponse(body: String): String =
+    when {
+        "createDiscussion" in body -> """{"data": {"result": {"discussion": {"number": 12}}}}"""
+        "discussionCategories(" in body -> categoriesResponse()
+        else -> """{"data": {"repository": {"id": "id-of-octavo"}}}"""
+    }

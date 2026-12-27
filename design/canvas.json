@@ -1170,6 +1170,14 @@
    "h": 915,
    "title": "Discussions を状態で絞る",
    "is_interactive": true
+  },
+  "DiscussionNew.dc.html": {
+   "x": 2460,
+   "y": 16800,
+   "w": 412,
+   "h": 915,
+   "title": "新しい Discussion を書く",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1292,6 +1300,7 @@
   "DiscussionMenu.dc.html",
   "RepoDiscussions.dc.html",
   "RepoDiscussionsState.dc.html",
+  "DiscussionNew.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",
@@ -1394,7 +1403,7 @@
    "y": 16540,
    "text": "Discussions",
    "kind": "title1",
-   "maxW": 2380
+   "maxW": 2872
   }
  },
  "designSystems": []

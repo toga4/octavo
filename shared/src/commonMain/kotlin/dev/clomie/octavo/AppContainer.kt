@@ -39,7 +39,9 @@ import dev.clomie.octavo.core.timeline.TimelineApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.discussion.DiscussionApis
+import dev.clomie.octavo.feature.discussions.DiscussionDrafts
 import dev.clomie.octavo.feature.discussions.DiscussionsApi
+import dev.clomie.octavo.feature.discussions.NewDiscussionApi
 import dev.clomie.octavo.feature.file.BlameApi
 import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.file.UsageApi
@@ -114,6 +116,7 @@ class AppContainer(
     val peopleApi = PeopleApi(gitHub)
     val discussionApis = DiscussionApis(gitHub)
     val discussionsApi = DiscussionsApi(gitHub)
+    val newDiscussionApi = NewDiscussionApi(gitHub, discussionApis.categories)
     val queryApi =
         QueryApi(gitHub, attributeApis.labels, attributeApis.milestones, peopleApi, discussionApis.categories)
     val itemFilterApi = ItemFilterApi(gitHub, attributeApis.labels, discussionApis.categories, queryApi)
@@ -165,6 +168,7 @@ class AppContainer(
     val reviewDrafts = savedFile("review-drafts.json", ReviewDrafts())
     val issueDraft = savedFile("issue-draft.json", IssueDraft())
     val repositoryDrafts = savedFile("repository-issue-drafts.json", RepositoryDrafts())
+    val discussionDrafts = savedFile("discussion-drafts.json", DiscussionDrafts())
 
     /** PR の一覧で選んだ、organization とリポジトリ */
     val pullFilter = savedFile("pull-filter.json", RepositoryFilter())
