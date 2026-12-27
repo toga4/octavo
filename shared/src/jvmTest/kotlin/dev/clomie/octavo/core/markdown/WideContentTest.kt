@@ -26,10 +26,10 @@ class WideContentTest {
             show("<table><tr><td>$LONG</td><td>$LONG</td><td>最後の列</td></tr></table>")
             onNodeWithText("最後の列").assertIsNotDisplayed()
 
-            onNodeWithContentDescription("横に送って表示中").performClick()
+            onNodeWithContentDescription("折り返して見る").performClick()
 
             onNodeWithText("最後の列").assertIsDisplayed()
-            val _ = onNodeWithContentDescription("折り返して表示中").assertIsDisplayed()
+            val _ = onNodeWithContentDescription("横に送って見る").assertIsDisplayed()
         }
 
     /** 横に送る表でも、文章は画面より長い 1 行にしない */
@@ -47,7 +47,7 @@ class WideContentTest {
             show("<pre>${"name ".repeat(40)}</pre>")
             val _ = onNodeWithContentDescription("コードをコピー").assertIsDisplayed()
 
-            onNodeWithContentDescription("横に送って表示中").performClick()
+            onNodeWithContentDescription("折り返して見る").performClick()
 
             assertTrue(onNodeWithText("name", substring = true).getUnclippedBoundsInRoot().width <= WIDTH)
         }
@@ -57,7 +57,7 @@ class WideContentTest {
         for (html in listOf("<table><tr><td>短い</td><td>表</td></tr></table>", "<pre>val a = 1</pre>")) {
             runComposeUiTest {
                 show(html)
-                onNodeWithContentDescription("横に送って表示中").assertIsNotDisplayed()
+                onNodeWithContentDescription("折り返して見る").assertIsNotDisplayed()
             }
         }
     }

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.Text
@@ -163,7 +164,7 @@ private fun RepositoryButton(
                 overflow = TextOverflow.MiddleEllipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            GlyphIcon(Glyph.Down, null, size = 12.dp, strokeWidth = 3f)
+            MenuMark()
         }
         PickMenu(
             isOpen,

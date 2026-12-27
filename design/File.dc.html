@@ -63,7 +63,7 @@ class Component extends DCLogic {
     const { from, to, wrap, preview, blame, name } = this.state, isDocument = this.props.file === 'document';
     return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', folder: isDocument ? 'docs' : 'shared/src/commonMain/kotlin/dev/clomie/octavo/core/code', fileName: isDocument ? 'guide.md' : 'LineWrap.kt',
       hasViews: isDocument, preview, source: !preview, viewName: preview ? '元の文を見る' : '整えて見る', viewIcon: preview ? 'M9 7l-5 5 5 5M15 7l5 5-5 5' : 'M6 3h8l5 5v13H6zM14 3v5h5', toggleView: () => this.setState({ preview: !preview, from: 0, to: 0 }),
-      wrapName: wrap ? '折り返して表示中' : '横に送って表示中', wrapIcon: wrap ? 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4' : 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4', toggleWrap: () => this.setState({ wrap: !wrap }), ws: wrap ? 'pre-wrap' : 'pre', inner: wrap ? 'auto' : '720px',
+      wrapName: wrap ? '横に送って見る' : '折り返して見る', wrapIcon: wrap ? 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4' : 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4', toggleWrap: () => this.setState({ wrap: !wrap }), ws: wrap ? 'pre-wrap' : 'pre', inner: wrap ? 'auto' : '720px',
       blameName: blame ? 'blame を閉じる' : 'blame を見る', blameBg: blame ? 'var(--rs)' : 'transparent', toggleBlame: () => this.setState({ blame: !blame }), top: blame ? '0' : '4px',
       picked: from ? (from === to ? `L${from}` : `L${from}-L${to}`) : '', clear: () => this.setState({ from: 0, to: 0, name: '' }), name, groups: name ? this.groups(name) : [],
       rows: (isDocument ? [['k', '# 使い方'], [], ['', 'リポジトリを開き、**コード**のタブを押す。フォルダーは、その場で開く。']] : CODE).map((segs, i) => {

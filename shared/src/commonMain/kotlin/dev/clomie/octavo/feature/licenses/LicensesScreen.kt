@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NamedBar
@@ -118,13 +119,7 @@ private fun SoftwareRow(
                 )
             }
             Text(software.license, style = OctavoTheme.type.meta, color = colors.subtle, maxLines = 1)
-            GlyphIcon(
-                if (isOpen) Glyph.Down else Glyph.Next,
-                contentDescription = null,
-                size = 14.dp,
-                tint = colors.subtle,
-                strokeWidth = 2.4f,
-            )
+            FoldMark(isOpen)
         }
         HorizontalDivider(color = colors.line)
     }

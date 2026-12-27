@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -215,7 +216,7 @@ private fun DetailsBlock(
                     .semantics { stateDescription = if (isOpen) "開いている" else "閉じている" }
                     .heightIn(min = 34.dp),
         ) {
-            GlyphIcon(Glyph.Next, null, Modifier.rotate(if (isOpen) 90f else 0f), size = 13.dp, strokeWidth = 2.6f)
+            FoldMark(isOpen)
             Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold), actions)
         }
         if (isOpen) Blocks(details.content, style, actions, Modifier.padding(start = 19.dp))

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -22,6 +23,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.FoldMark
+import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -154,11 +157,6 @@ private fun GroupHeader(
         )
         counts()
         // 開けない見出しでも、数の位置をそろえる
-        Box(Modifier.size(14.dp)) {
-            if (onToggle != null) {
-                val glyph = if (isOpen) Glyph.Down else Glyph.Next
-                GlyphIcon(glyph, null, size = 14.dp, tint = colors.subtle, strokeWidth = 2.4f)
-            }
-        }
+        if (onToggle == null) Spacer(Modifier.size(FoldMarkSize)) else FoldMark(isOpen)
     }
 }

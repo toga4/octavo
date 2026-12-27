@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -133,7 +134,7 @@ private fun FoldRow(
 ) {
     val colors = OctavoTheme.colors
     BoxRow(clickLabel = null, onToggle, onPick) {
-        GlyphIcon(if (isOpen) Glyph.Up else Glyph.Down, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.6f)
+        FoldMark(isOpen)
         Text(if (isOpen) "畳む" else "ほか $hidden", style = OctavoTheme.type.label, color = colors.subtle, maxLines = 1)
     }
 }

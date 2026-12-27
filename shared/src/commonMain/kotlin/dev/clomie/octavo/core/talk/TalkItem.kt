@@ -28,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.FoldMark
+import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -184,7 +186,7 @@ private fun FoldedTalk(
             modifier = Modifier.weight(1f),
         )
         Text("${talk.posts.size}", style = meta, color = colors.subtle)
-        GlyphIcon(Glyph.Down, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.6f)
+        FoldMark(isOpen = false)
     }
 }
 
@@ -281,7 +283,8 @@ private fun FoldButton(onClick: () -> Unit) {
         "会話を畳む",
         onClick,
         modifier = Modifier.height(20.dp).offset(x = 10.dp).requiredSize(36.dp),
-        glyphSize = 12.dp,
+        glyphSize = FoldMarkSize,
         tint = OctavoTheme.colors.subtle,
+        strokeWidth = 2.6f,
     )
 }

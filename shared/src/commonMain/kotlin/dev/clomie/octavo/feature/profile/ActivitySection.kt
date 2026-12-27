@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChoice
@@ -152,15 +153,7 @@ private fun PlaceRow(
             modifier = Modifier.weight(1f, fill = false),
         )
         if (place.count != null) Text("${place.count}", style = OctavoTheme.type.body, color = colors.subtle)
-        if (hasItems) {
-            GlyphIcon(
-                if (isOpen) Glyph.Up else Glyph.Down,
-                null,
-                size = 12.dp,
-                tint = colors.subtle,
-                strokeWidth = 2.6f,
-            )
-        }
+        if (hasItems) FoldMark(isOpen)
     }
 }
 

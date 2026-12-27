@@ -71,13 +71,11 @@ fun <T> StateBadge(
             GlyphIcon(look.glyph, null, size = 14.dp, tint = contentColor, strokeWidth = 2.4f)
             Text(look.label, style = OctavoTheme.type.label, color = contentColor)
             if (choices.isNotEmpty()) {
-                GlyphIcon(
-                    if (isChanging) Glyph.Running else Glyph.Down,
-                    contentDescription = null,
-                    size = 12.dp,
-                    tint = contentColor,
-                    strokeWidth = 3f,
-                )
+                if (isChanging) {
+                    GlyphIcon(Glyph.Running, null, size = 12.dp, tint = contentColor, strokeWidth = 3f)
+                } else {
+                    MenuMark(tint = contentColor)
+                }
             }
         }
         ChoiceMenu(

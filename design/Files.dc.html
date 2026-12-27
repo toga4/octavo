@@ -77,7 +77,7 @@ class Component extends DCLogic {
     const walk = (node, depth, path) => {
       for (const d of node.dirs) {
         const key = path + '/' + d.name, fs = all(d), open = !shut[key], seen = fs.every((f) => v[f[1]]), cut = d.name.lastIndexOf('/') + 1;
-        rows.push({ dir: true, open, shut: !open, count: fs.length, notes: sum(fs, 6), parts: [{ pre: d.name.slice(0, cut), name: d.name.slice(cut) }], tx: seen ? 'var(--sub)' : 'var(--tx)', plus: sum(fs, 3), minus: sum(fs, 4), pad: x(depth), guides: guides(depth), arrow: open ? 'M6 9l6 6 6-6' : 'M9 5l7 7-7 7', fold: () => this.setState({ shut: { ...shut, [key]: open } }) });
+        rows.push({ dir: true, open, shut: !open, count: fs.length, notes: sum(fs, 6), parts: [{ pre: d.name.slice(0, cut), name: d.name.slice(cut) }], tx: seen ? 'var(--sub)' : 'var(--tx)', plus: sum(fs, 3), minus: sum(fs, 4), pad: x(depth), guides: guides(depth), arrow: open ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', fold: () => this.setState({ shut: { ...shut, [key]: open } }) });
         if (open) walk(d, depth + 1, key);
       }
       for (const [name, id, , plus, minus, st, notes, at] of node.files) {

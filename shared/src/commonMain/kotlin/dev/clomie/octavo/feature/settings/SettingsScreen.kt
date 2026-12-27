@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
@@ -119,7 +120,7 @@ fun SettingsScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(Glyph.Person, "ログアウト", onClick = onSignOut)
             HorizontalDivider(color = OctavoTheme.colors.line)
-            ActionRow(Glyph.File, "ライセンス", trailing = { NextIcon() }, onClick = onOpenLicenses)
+            ActionRow(Glyph.File, "ライセンス", trailing = { NextMark() }, onClick = onOpenLicenses)
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Tag,
@@ -151,18 +152,8 @@ private fun CodeThemeRow(
 @Composable
 private fun RowScope.ValueLabel(value: String) {
     Text(value, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-    NextIcon()
+    NextMark()
 }
-
-@Composable
-private fun NextIcon() =
-    GlyphIcon(
-        Glyph.Next,
-        contentDescription = null,
-        size = 14.dp,
-        tint = OctavoTheme.colors.subtle,
-        strokeWidth = 2.4f,
-    )
 
 @Composable
 private fun ActionRow(

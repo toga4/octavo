@@ -59,7 +59,7 @@ fun <T> ChoiceMenu(
                     if (choice.isCurrent) {
                         GlyphIcon(Glyph.Check, "今の値", size = 14.dp, strokeWidth = 3f)
                     } else if (choice.opensMore) {
-                        GlyphIcon(Glyph.Next, null, size = 13.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 2.6f)
+                        NextMark()
                     }
                 },
                 onClick = {

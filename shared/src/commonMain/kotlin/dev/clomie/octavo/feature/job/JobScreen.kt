@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -36,6 +38,8 @@ import dev.clomie.octavo.core.actions.Step
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FoldMark
+import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -230,13 +234,7 @@ private fun StepHeading(
                 modifier = Modifier.weight(1f),
             )
             Text(step.timeText(now), style = OctavoTheme.type.meta, color = colors.subtle)
-            GlyphIcon(
-                if (isOpen) Glyph.Down else Glyph.Next,
-                null,
-                size = 13.dp,
-                tint = if (canOpen) colors.subtle else colors.background,
-                strokeWidth = 2.6f,
-            )
+            if (canOpen) FoldMark(isOpen) else Spacer(Modifier.size(FoldMarkSize))
         }
         HorizontalDivider(color = colors.line)
     }

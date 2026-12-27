@@ -103,6 +103,21 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 画面ごとに印を選ぶと、同じ「∨」が、開いている行と閉じている行の両方に付く。`FoldMark`・`NextMark`・`MenuMark` を使う */
+    @Test
+    fun choosesMarksInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && "/core/design/" !in it.path }
+                .filter { OwnMark.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnMark.containsMatchIn("GlyphIcon(if (isOpen) Glyph.Down else Glyph.Next, null)"))
+        assertTrue(!OwnMark.containsMatchIn("GlyphButton(\n    Glyph.Up,"))
+    }
+
     @Test
     fun testsEveryScreen() {
         val names =
@@ -233,6 +248,9 @@ class ArchitectureTest {
     private companion object {
         val Activity = Regex("""<activity\s[^>]*>""")
         val CoilImage = Regex("""\bcoil3\.compose\.(?:\w*AsyncImage|rememberAsyncImagePainter)\b""")
+
+        /** 前か次へ動かすボタンのように、`GlyphButton` に渡す矢印は除く */
+        val OwnMark = Regex("""(?<!Button\(\s{0,40})\bGlyph\.(?:Up|Down|Next)\b""")
         val OwnEngine = Regex("""\bMockEngine(?: \{|\()""")
 
         /** `testEngine` の定義と、`runTest` の外で作り、画面のテストが実際の時間で待つ `FakePlatform` */

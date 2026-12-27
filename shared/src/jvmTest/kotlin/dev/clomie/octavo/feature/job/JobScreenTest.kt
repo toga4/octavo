@@ -130,7 +130,7 @@ class JobScreenTest {
         runComposeUiTest {
             show()
 
-            onNodeWithContentDescription("折り返して表示中").performClick()
+            onNodeWithContentDescription("横に送って見る").performClick()
 
             assertEquals(listOf<JobAction>(JobAction.SelectLineDisplay(LineDisplay.Scroll)), actions)
         }

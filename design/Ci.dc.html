@@ -76,7 +76,7 @@ class Component extends DCLogic {
   renderVals() {
     const { on, open, menu, debug } = this.state, n = FAILS.filter((f) => on[f.id]).length;
     return { menu, close: () => this.setState({ menu: false }), openMenu: () => this.setState({ menu: true }), debug: String(debug), debugOn: debug, debugBg: debug ? sb : 'transparent', toggleDebug: () => this.setState({ debug: !debug }), pull: this.props.of === 'commit' ? '' : '#42 · ', themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
-      groups: GROUPS.map((g, i) => ({ ...g, counts: countsOf(g), fails: FAILS.filter((f) => g.fails.includes(f.id)).map((f) => ({ ...f, on: !!on[f.id], edge: on[f.id] ? 'var(--mk)' : 'var(--sub)', fill: on[f.id] ? 'var(--mk)' : 'transparent', tick: on[f.id] ? 'var(--mkt)' : 'transparent', pick: () => this.setState({ on: { ...on, [f.id]: !on[f.id] } }) })), open: open[i], arrow: g.items.length ? open[i] ? 'M6 9l6 6 6-6' : 'M9 5l7 7-7 7' : '', toggle: () => this.setState({ open: open.map((o, j) => j === i ? !o : o) }) })),
+      groups: GROUPS.map((g, i) => ({ ...g, counts: countsOf(g), fails: FAILS.filter((f) => g.fails.includes(f.id)).map((f) => ({ ...f, on: !!on[f.id], edge: on[f.id] ? 'var(--mk)' : 'var(--sub)', fill: on[f.id] ? 'var(--mk)' : 'transparent', tick: on[f.id] ? 'var(--mkt)' : 'transparent', pick: () => this.setState({ on: { ...on, [f.id]: !on[f.id] } }) })), open: open[i], arrow: g.items.length ? open[i] ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6' : '', toggle: () => this.setState({ open: open.map((o, j) => j === i ? !o : o) }) })),
        sendLabel: n ? 'コピー ' + n : 'コピー', sendBg: n ? 'var(--mk)' : 'var(--rs)', sendTx: n ? 'var(--mkt)' : 'var(--sub)' };
   }
 }

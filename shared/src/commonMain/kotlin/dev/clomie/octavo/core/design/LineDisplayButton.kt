@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.settings.LineDisplay
 
-/** 画面に収まらない行の見せ方を切り替えるボタン。今の見せ方を印で示す */
+/** 画面に収まらない行の見せ方を切り替えるボタン。押した後の見せ方を印で示す */
 @Composable
 fun LineDisplayButton(
     lineDisplay: LineDisplay,
@@ -20,8 +20,8 @@ fun LineDisplayButton(
 ) {
     val (glyph, description, next) =
         when (lineDisplay) {
-            LineDisplay.Wrap -> Triple(Glyph.Wrap, "折り返して表示中", LineDisplay.Scroll)
-            LineDisplay.Scroll -> Triple(Glyph.Scroll, "横に送って表示中", LineDisplay.Wrap)
+            LineDisplay.Wrap -> Triple(Glyph.Scroll, "横に送って見る", LineDisplay.Scroll)
+            LineDisplay.Scroll -> Triple(Glyph.Wrap, "折り返して見る", LineDisplay.Wrap)
         }
     GlyphButton(glyph, description, onClick = { onChange(next) }, modifier, size, glyphSize, tint)
 }

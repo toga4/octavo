@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.checks.FailureButton
 import dev.clomie.octavo.core.checks.HandMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
@@ -73,7 +74,7 @@ internal fun JobItem(
                 GlyphIcon(look.glyph, look.label, size = 14.dp, tint = look.color, strokeWidth = 3f)
                 JobName(job, note = waitsFor ?: job.currentStep?.name, Modifier.weight(1f))
                 Text(job.elapsed(now)?.toClockText().orEmpty(), style = type.meta, color = colors.subtle)
-                GlyphIcon(Glyph.Next, null, size = 12.dp, tint = colors.subtle, strokeWidth = 2.6f)
+                NextMark()
             }
             TimeBar(run.spanOf(job, now), look.color, Modifier.padding(start = 22.dp, bottom = 8.dp))
         }
