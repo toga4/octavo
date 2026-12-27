@@ -248,7 +248,14 @@ class IssueScreens {
                     pullChoices = Choices(pulls, isSearching = false),
                     targetChoices = Choices(targets, isSearching = false),
                 ),
-            timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
+            timelineActions =
+                TimelineActions(
+                    onRetry = {},
+                    onArrange = {},
+                    onOpenItem = {},
+                    onOpenLabel = {},
+                    onOpenCode = {},
+                ),
             onRefresh = {},
             onPerform = {},
             onBack = {},

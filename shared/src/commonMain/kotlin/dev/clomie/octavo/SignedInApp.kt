@@ -90,6 +90,10 @@ private fun IssueEntry(
         },
         onOpen = navigator::open,
         onLeave = navigator::leave,
+        onOpenLabel = { label ->
+            val pressed = Route.PressedLabel(label, route.ref.number)
+            navigator.open(Route.Repository(route.ref.repository, tab = RepositoryTab.Issues, pressed = pressed))
+        },
         onOpenCode = { navigator.open(it.routeFrom(route.ref)) },
         onShare = container.platform::share,
         onCopy = container.platform::copyText,

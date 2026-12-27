@@ -44,7 +44,14 @@ internal fun PullDiffStage(
         state = PullUiState(pull.ref, pull),
         talks = talks,
         timeline = TimelineUiState(emptyList()),
-        timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
+        timelineActions =
+            TimelineActions(
+                onRetry = {},
+                onArrange = {},
+                onOpenItem = {},
+                onOpenLabel = {},
+                onOpenCode = {},
+            ),
         onRefresh = {},
         onPerform = {},
         onPerformTalk = onPerformTalk,

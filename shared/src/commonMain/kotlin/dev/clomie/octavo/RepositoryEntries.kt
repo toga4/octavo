@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.feature.code.CodeRoute
 import dev.clomie.octavo.feature.code.CodeViewModel
 import dev.clomie.octavo.feature.file.FileRoute
@@ -79,11 +80,11 @@ private fun RepositoryEntry(
             }
 
             RepositoryTab.Issues -> {
-                IssuesTabEntry(route.ref, container, navigator)
+                IssuesTabEntry(route, container, navigator)
             }
 
             RepositoryTab.Pulls -> {
-                PullsTabEntry(route.ref, container, navigator)
+                PullsTabEntry(route, container, navigator)
             }
 
             RepositoryTab.Actions -> {
@@ -207,18 +208,21 @@ private fun HistoryEntry(
     )
 }
 
+/** Issues と PRs のタブの一覧を、初めに絞る条件 */
+private val Route.Repository.filter get() = ItemFilter(labels = listOfNotNull(pressed?.label))
+
 @Composable
 private fun IssuesTabEntry(
-    repository: RepositoryRef,
+    route: Route.Repository,
     container: AppContainer,
     navigator: Navigator,
 ) = RepositoryIssuesRoute(
-    viewModel { RepositoryIssuesViewModel(repository, container.issuesApi, container.itemFilterApi) },
+    viewModel { RepositoryIssuesViewModel(route.ref, container.issuesApi, container.itemFilterApi, route.filter) },
     viewModel {
         NewIssueViewModel(
             container.newIssueApi,
             container.peopleApi,
-            RepositoryDraft(repository, container.repositoryDrafts),
+            RepositoryDraft(route.ref, container.repositoryDrafts),
         )
     },
     onOpen = navigator::open,
@@ -226,11 +230,19 @@ private fun IssuesTabEntry(
 
 @Composable
 private fun PullsTabEntry(
-    repository: RepositoryRef,
+    route: Route.Repository,
     container: AppContainer,
     navigator: Navigator,
 ) = RepositoryPullsRoute(
-    viewModel { RepositoryPullsViewModel(repository, container.pullsApi, container.itemFilterApi, container.notes) },
+    viewModel {
+        RepositoryPullsViewModel(
+            route.ref,
+            container.pullsApi,
+            container.itemFilterApi,
+            container.notes,
+            route.filter,
+        )
+    },
     onOpen = navigator::open,
 )
 

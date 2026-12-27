@@ -134,7 +134,14 @@ class PullFindTest {
                 state = PullUiState(pull.ref, pull),
                 talks = TalkUiState(pull.ref, talks),
                 timeline = TimelineUiState(emptyList()),
-                timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
+                timelineActions =
+                    TimelineActions(
+                        onRetry = {},
+                        onArrange = {},
+                        onOpenItem = {},
+                        onOpenLabel = {},
+                        onOpenCode = {},
+                    ),
                 onRefresh = {},
                 onPerform = {},
                 onPerformTalk = {},

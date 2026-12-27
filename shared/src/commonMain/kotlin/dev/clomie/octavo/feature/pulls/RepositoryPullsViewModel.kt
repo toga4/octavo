@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pulls
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemFilterApi
 import dev.clomie.octavo.core.listing.ItemKind
 import dev.clomie.octavo.core.listing.ItemLister
@@ -26,6 +27,8 @@ class RepositoryPullsViewModel(
     private val api: PullsApi,
     filterApi: ItemFilterApi,
     notes: JsonFile<Notes>,
+    /** 初めに絞る条件 */
+    filter: ItemFilter = ItemFilter(),
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RepositoryPullsUiState())
     val state: StateFlow<RepositoryPullsUiState> = mutableState.asStateFlow()
@@ -38,7 +41,7 @@ class RepositoryPullsViewModel(
             read = api::statuses,
             onRead = { read -> mutableState.update { it.copy(statuses = it.statuses + read) } },
         )
-    private val lister = ItemLister(repository, ItemKind.Pull, filterApi, tasks, viewModelScope, Source())
+    private val lister = ItemLister(repository, ItemKind.Pull, filterApi, tasks, viewModelScope, Source(), filter)
 
     init {
         viewModelScope.launch {

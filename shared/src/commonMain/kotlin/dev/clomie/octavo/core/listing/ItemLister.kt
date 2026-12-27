@@ -65,8 +65,10 @@ class ItemLister<T : ListedItem>(
     private val tasks: TaskRunner,
     private val scope: CoroutineScope,
     private val source: ItemSource<T>,
+    /** 初めに絞る条件 */
+    filter: ItemFilter = ItemFilter(),
 ) {
-    private var listing = ItemListing<T>()
+    private var listing = ItemListing<T>(filter)
 
     /** 今の一覧を読んだ条件。言葉を打っている間は、[ItemListing.filter] より古い */
     private var applied = listing.filter
@@ -95,6 +97,11 @@ class ItemLister<T : ListedItem>(
             onShow = { found -> change { it.copy(labels = found) } },
         )
     private var typing: Job? = null
+
+    init {
+        // 読み終える前から、初めに絞る条件を画面に見せる
+        source.onChange(listing)
+    }
 
     /** 先頭から読み直す */
     suspend fun reload() = reader.reload()

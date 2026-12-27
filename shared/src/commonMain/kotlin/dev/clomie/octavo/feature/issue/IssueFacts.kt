@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.design.ReorderColumn
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
+import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.isNotBlank
@@ -46,10 +47,16 @@ internal fun IssueFacts(
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenLabel: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val attributes =
-        attributeFacts(issue.attributes, state.attributeChoices, onPerform = { onPerform(IssueAction.Attribute(it)) })
+        attributeFacts(
+            issue.attributes,
+            state.attributeChoices,
+            onPerform = { onPerform(IssueAction.Attribute(it)) },
+            onOpenLabel,
+        )
     val facts = attributes + fieldFacts(issue.fields, onPerform) + relationFacts(issue, state, onPerform)
     if (!issue.hasRelated && !facts.isNotBlank()) return
     val editing = rememberFactEditing()

@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.label
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 import kotlin.math.abs
 import kotlin.math.max
@@ -21,6 +22,7 @@ class LabelStyle(
  * [style] は、GitHub の Web と同じ計算で、背景・文字・枠の色を決める。
  */
 @Immutable
+@Serializable
 @JvmInline
 value class LabelColor private constructor(
     /** 0xRRGGBB */

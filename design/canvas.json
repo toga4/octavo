@@ -1074,6 +1074,22 @@
    "h": 915,
    "title": "リポジトリの中を検索する",
    "is_interactive": true
+  },
+  "RepoPullsLabel.dc.html": {
+   "x": 15744,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ラベルから開いた PR の一覧",
+   "is_interactive": true
+  },
+  "RepoIssuesLabel.dc.html": {
+   "x": 16236,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ラベルから開いた Issue の一覧",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1188,6 +1204,8 @@
   "FileBlame.dc.html",
   "FileUsages.dc.html",
   "FileFind.dc.html",
+  "RepoPullsLabel.dc.html",
+  "RepoIssuesLabel.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
   "TabStrip.dc.html",

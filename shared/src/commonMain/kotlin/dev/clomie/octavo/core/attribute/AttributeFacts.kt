@@ -29,10 +29,11 @@ fun attributeFacts(
     attributes: Attributes,
     choices: AttributeChoices,
     onPerform: (AttributeAction) -> Unit,
+    onOpenLabel: (Label) -> Unit,
 ): List<EditableFact> =
     listOf(
         assigneesFact(attributes, choices, onPerform),
-        labelsFact(attributes.labels, labelPick(attributes, choices, onPerform)),
+        labelsFact(attributes.labels, labelPick(attributes, choices, onPerform), onOpenLabel),
         typeFact(attributes, choices, onPerform),
         milestoneFact(attributes, choices, onPerform),
     )
