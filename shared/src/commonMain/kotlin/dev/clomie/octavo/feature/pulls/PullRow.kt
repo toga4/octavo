@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.ItemRow
+import dev.clomie.octavo.core.listing.ItemScope
 import kotlin.time.Instant
 
 /** PR の一覧の 1 行。左端のアイコンは PR の状態で、CI の失敗は題名の下の行に示す */
@@ -32,19 +33,19 @@ internal fun PullRow(
     noteCount: Int,
     now: Instant,
     onClick: () -> Unit,
-    /** 1 つのリポジトリの PR だけを並べる。リポジトリの名前を省き、ラベルを見せる */
-    isInRepository: Boolean = false,
+    scope: ItemScope = ItemScope.Mine,
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
     ItemRow(
         look = StateLook(item.state.name, item.state.glyph, item.state.color(colors)),
         title = item.title,
-        label = if (isInRepository) "#${item.ref.number}" else "${item.ref.repo} #${item.ref.number}",
+        label = scope.labelOf(item.ref),
         time = item.updatedAt,
         now = now,
         onClick = onClick,
-        labels = if (isInRepository) item.labels else emptyList(),
+        labels = if (scope == ItemScope.Mine) emptyList() else item.labels,
+        place = scope.placeOf(item.ref),
     ) {
         // CI は、対応が要る失敗だけを示す。成功の印は、レビューの承認と見間違える
         val failed = status?.checks?.failed.orEmpty()

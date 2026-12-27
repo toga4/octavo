@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.listing.FilteredList
+import dev.clomie.octavo.core.listing.ItemScope
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
 import kotlin.time.Clock
@@ -74,7 +75,7 @@ fun RepositoryIssuesScreen(
         hasAssignee = true,
         action = { GlyphButton(Glyph.Add, "New issue", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
     ) { item ->
-        IssueRow(item, state.statuses[item.id], now, onClick = { onOpen(item.ref) }, isInRepository = true)
+        IssueRow(item, state.statuses[item.id], now, onClick = { onOpen(item.ref) }, scope = ItemScope.Repository)
     }
 }
 

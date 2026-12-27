@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.settings.InboxSwipes
@@ -141,7 +142,7 @@ class InboxScreenTest {
                         }
                     },
                     onRefresh = {},
-                    onOpenSettings = {},
+                    home = HomeActions(onSearch = {}, onOpenSettings = {}),
                     Modifier.size(412.dp, 600.dp),
                     now,
                 )

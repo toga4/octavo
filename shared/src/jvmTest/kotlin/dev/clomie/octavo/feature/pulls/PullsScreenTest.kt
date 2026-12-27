@@ -22,6 +22,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PartialCount
@@ -67,7 +68,7 @@ class PullsScreenTest {
                     onRefresh = { refreshed++ },
                     onChangeFilter = { state = state.copy(filter = it(state.filter)) },
                     onOpenPull = {},
-                    onOpenSettings = {},
+                    home = HomeActions(onSearch = {}, onOpenSettings = {}),
                     Modifier.size(412.dp, 800.dp),
                 )
             }

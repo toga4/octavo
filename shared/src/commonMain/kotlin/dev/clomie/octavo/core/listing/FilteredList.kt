@@ -58,8 +58,8 @@ fun <T : ListedItem> FilteredList(
         ListBar {
             ItemFilterBar(listing, states, hasAssignee, onPerform)
             GlyphButton(
-                Glyph.Search,
-                "Search",
+                Glyph.Filter,
+                "Filter by words",
                 onClick = { isSearching = true },
                 glyphSize = 17.dp,
                 tint = OctavoTheme.colors.subtle,
@@ -76,6 +76,7 @@ fun <T : ListedItem> FilteredList(
                     onPerform(ListingAction.Filter(filter.copy(words = "")))
                     isSearching = false
                 },
+                glyph = Glyph.Filter,
             )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)

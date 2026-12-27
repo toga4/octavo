@@ -31,8 +31,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.HomeActions
+import dev.clomie.octavo.core.design.HomeButtons
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.Logo
@@ -52,12 +53,12 @@ import kotlin.time.Instant
 @Composable
 fun InboxRoute(
     viewModel: InboxViewModel,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.sendLeaving() }
-    InboxScreen(state, viewModel::perform, onRefresh = { viewModel.refresh(byUser = true) }, onOpenSettings, modifier)
+    InboxScreen(state, viewModel::perform, onRefresh = { viewModel.refresh(byUser = true) }, home, modifier)
 }
 
 /** 通知の一覧。押すと、指すものを開いて既読にする */
@@ -66,7 +67,7 @@ fun InboxScreen(
     state: InboxUiState,
     onPerform: (InboxAction) -> Unit,
     onRefresh: () -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
@@ -83,7 +84,7 @@ fun InboxScreen(
             ListBar(insets.padding(start = ScreenEdge, end = 4.dp)) {
                 Logo(20.dp)
                 InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) })
-                GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
+                HomeButtons(home)
             }
         } else {
             SelectionHeader(selected.size, onPerform, insets)

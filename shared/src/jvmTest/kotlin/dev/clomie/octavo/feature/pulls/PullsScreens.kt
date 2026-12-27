@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pulls
 
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
@@ -31,11 +32,13 @@ class PullsScreens {
     @Test
     fun requested() = render("pulls-requested", darkTheme = true, initialTab = PullsTab.Requested)
 
+    private val home = HomeActions(onSearch = {}, onOpenSettings = {})
+
     /** 指でスライドしている途中。下線が、2 つのタブの間にある */
     @Test
     fun swiping() =
         stage(
-            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, {}, now = now) },
+            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, home, now = now) },
         ) {
             advance(100)
             drag(fromX = 330f, toX = 206f, y = 366f)
@@ -60,7 +63,7 @@ class PullsScreens {
             interact = {
                 press(FILTER_X, FILTER_Y)
             },
-        ) { PullsScreen(filtered, {}, {}, {}, {}, now = now) }
+        ) { PullsScreen(filtered, {}, {}, {}, home, now = now) }
 
     private fun render(
         name: String,
@@ -73,7 +76,7 @@ class PullsScreens {
             onRefresh = {},
             onChangeFilter = {},
             onOpenPull = {},
-            onOpenSettings = {},
+            home = home,
             initialTab = initialTab,
             now = now,
         )
@@ -143,7 +146,7 @@ class PullsScreens {
         )
 
     private companion object {
-        const val FILTER_X = 335f
+        const val FILTER_X = 307f
         const val FILTER_Y = 21f
     }
 

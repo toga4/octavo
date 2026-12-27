@@ -2,9 +2,10 @@ package dev.clomie.octavo.feature.summaries
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
-import dev.clomie.octavo.core.github.PageInfo
 import dev.clomie.octavo.core.github.SEARCH_LIMIT
+import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.searchPage
 import dev.clomie.octavo.core.listing.CursorPages
 import dev.clomie.octavo.core.repository.RepositorySummaryNode
 import kotlinx.serialization.Serializable
@@ -26,14 +27,16 @@ class OwnedRepositories(
         var error: String? = null
         val pages =
             CursorPages { after ->
-                val response =
-                    gitHub.graphql<SearchData>(SEARCH_QUERY) {
-                        put("query", filter.toQuery(login))
-                        put("after", after)
-                    }
-                total = response.readable.search.repositoryCount
-                error = response.error
-                response.readable.search.toNodes()
+                val found =
+                    gitHub.searchPage<RepositorySummaryNode>(
+                        filter.toQuery(login),
+                        FoundRepositories.FIELDS,
+                        after,
+                        SearchTarget.Repositories,
+                    )
+                total = found.total
+                error = found.error
+                found.nodes
             }
         return SummaryPages { number ->
             val list = pages.page(number).map { it.toSummary() }
@@ -54,15 +57,6 @@ class OwnedRepositories(
             .byFrequency()
 
     private companion object {
-        const val SEARCH_QUERY = """
-            query(${'$'}query: String!, ${'$'}after: String) {
-              search(query: ${'$'}query, type: REPOSITORY, first: 50, after: ${'$'}after) {
-                repositoryCount
-                ${Nodes.PAGE_INFO}
-                nodes { ... on Repository { ${RepositorySummaryNode.FIELDS} } }
-              }
-            }
-        """
         const val LANGUAGES_QUERY = """
             query(${'$'}login: String!) {
               repositoryOwner(login: ${'$'}login) {
@@ -73,20 +67,6 @@ class OwnedRepositories(
             }
         """
     }
-}
-
-@Serializable
-private class SearchData(
-    val search: SearchNode,
-)
-
-@Serializable
-private class SearchNode(
-    val repositoryCount: Int,
-    private val nodes: List<RepositorySummaryNode?>,
-    private val pageInfo: PageInfo,
-) {
-    fun toNodes() = Nodes(nodes, pageInfo)
 }
 
 @Serializable

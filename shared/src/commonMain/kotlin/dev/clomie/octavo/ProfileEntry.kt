@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.people.PeopleRoute
 import dev.clomie.octavo.feature.people.PeopleViewModel
@@ -21,13 +22,14 @@ internal fun ProfileEntry(
     container: AppContainer,
     navigator: Navigator,
     modifier: Modifier = Modifier,
+    home: HomeActions? = null,
 ) {
     val openRepository = { ref: RepositoryRef -> navigator.open(Route.Repository(ref)) }
     ProfileRoute(
         viewModel { ProfileViewModel(route?.login, container.profileApi) },
         activityViewModel = { login -> viewModel { ActivityViewModel(login, container.activityApi) } },
         onBack = if (route == null) null else navigator::back,
-        onOpenSettings = if (route == null) ({ navigator.open(Route.Settings) }) else null,
+        home = home,
         onOpenRepository = openRepository,
         onOpenInBrowser = container.platform::openInBrowser,
         onShare = container.platform::share,

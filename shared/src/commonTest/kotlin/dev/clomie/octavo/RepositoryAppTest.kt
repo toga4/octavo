@@ -503,7 +503,7 @@ abstract class RepositoryAppTest {
             container.openLink("https://github.com/toga4/octavo/pulls")
             waitForOne(hasText("差分を読みやすくする"))
 
-            onNodeWithContentDescription("Search").performClick()
+            onNodeWithContentDescription("Filter by words").performClick()
             onNodeWithContentDescription("Search titles and descriptions").performTextInput("行番号")
             waitForCondition { queries.all.any { "is:open 行番号 sort:" in it } }
             waitForOne(hasText("差分を読みやすくする"))

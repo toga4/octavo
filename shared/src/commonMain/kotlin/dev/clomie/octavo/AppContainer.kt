@@ -70,6 +70,8 @@ import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.run.RunApi
 import dev.clomie.octavo.feature.runs.DispatchApi
 import dev.clomie.octavo.feature.runs.RunsApi
+import dev.clomie.octavo.feature.search.RecentSearches
+import dev.clomie.octavo.feature.summaries.FoundRepositories
 import dev.clomie.octavo.feature.summaries.OwnedRepositories
 import dev.clomie.octavo.feature.summaries.StarredRepositories
 import dev.clomie.octavo.feature.summaries.SummarySource
@@ -120,6 +122,7 @@ class AppContainer(
     val profileApi = ProfileApi(gitHub, documentApi)
     val activityApi = ActivityApi(gitHub)
     val crowdApi = CrowdApi(gitHub)
+    val foundRepositories = FoundRepositories(gitHub)
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)
@@ -160,6 +163,7 @@ class AppContainer(
 
     /** リポジトリの一覧の上に固定したもの */
     val pinnedRepositories = savedFile("pinned-repositories.json", PinnedRepositories())
+    val recentSearches = savedFile("recent-searches.json", RecentSearches())
 
     init {
         platform.useImageLoader { context ->
@@ -188,6 +192,7 @@ class AppContainer(
         pullFilter.load()
         issueFilter.load()
         pinnedRepositories.load()
+        recentSearches.load()
         session.restore()
     }
 

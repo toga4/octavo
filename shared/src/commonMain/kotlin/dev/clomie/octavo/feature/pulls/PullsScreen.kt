@@ -7,6 +7,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.listing.ItemList
 import dev.clomie.octavo.core.listing.ItemTab
@@ -19,7 +20,7 @@ import kotlin.time.Instant
 fun PullsRoute(
     viewModel: PullsViewModel,
     onOpenPull: (PullRequestRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -29,7 +30,7 @@ fun PullsRoute(
         { viewModel.refresh(byUser = true) },
         viewModel::changeFilter,
         onOpenPull,
-        onOpenSettings,
+        home,
         modifier,
     )
 }
@@ -40,7 +41,7 @@ fun PullsScreen(
     onRefresh: () -> Unit,
     onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
     onOpenPull: (PullRequestRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
     modifier: Modifier = Modifier,
     initialTab: PullsTab = PullsTab.Mine,
     now: Instant = Clock.System.now(),
@@ -55,7 +56,7 @@ fun PullsScreen(
         error = state.error,
         onRefresh = onRefresh,
         onChangeFilter = onChangeFilter,
-        onOpenSettings = onOpenSettings,
+        home = home,
         modifier = modifier,
     ) { tab, item ->
         PullRow(

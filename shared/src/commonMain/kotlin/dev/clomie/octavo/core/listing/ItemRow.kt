@@ -25,10 +25,34 @@ import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelChips
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
+
+/** PR か Issue の行を並べる範囲。行に書くことを決める */
+enum class ItemScope {
+    /** 1 つのリポジトリ。リポジトリの名前を省く */
+    Repository,
+
+    /** 見ている人に関わるもの。リポジトリの持ち主と、ラベルを省く */
+    Mine,
+
+    /** GitHub の全体 */
+    GitHub,
+    ;
+
+    /** 行に書く番号。[Mine] では、リポジトリの名前も付ける */
+    internal fun labelOf(ref: ItemRef): String =
+        when (this) {
+            Repository, GitHub -> "#${ref.number}"
+            Mine -> "${ref.repo} #${ref.number}"
+        }
+
+    /** 番号の前に書く、持ち主の付いたリポジトリの名前 */
+    internal fun placeOf(ref: ItemRef): String? = if (this == GitHub) "${ref.owner}/${ref.repo}" else null
+}
 
 /** 一覧の 1 行。左端に状態のアイコンを、題名の下に、[label] (番号など)・[details]・時刻を並べ、その下に [labels] を続ける */
 @Composable
@@ -41,6 +65,8 @@ fun ItemRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     labels: List<Label> = emptyList(),
+    /** [label] の前に書く場所。長ければ、ほかの項目に場所を空けて省く */
+    place: String? = null,
     details: @Composable RowScope.() -> Unit,
 ) = ListRow(
     time,
@@ -60,9 +86,32 @@ fun ItemRow(
     modifier,
     footer = { if (labels.isNotEmpty()) LabelChips(labels, Modifier.padding(top = 5.dp, bottom = 1.dp)) },
 ) {
-    Text(label, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+    if (place == null) SubtleText(label) else PlaceLabel(place, label, Modifier.weight(1f, fill = false))
     details()
 }
+
+@Composable
+private fun PlaceLabel(
+    place: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) = Row(modifier, Arrangement.spacedBy(4.dp)) {
+    SubtleText(place, Modifier.weight(1f, fill = false))
+    SubtleText(label)
+}
+
+@Composable
+private fun SubtleText(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    text,
+    style = OctavoTheme.type.meta,
+    color = OctavoTheme.colors.subtle,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis,
+    modifier = modifier,
+)
 
 /** 左端の [icon] と、[title]、その下の [details]・時刻、一番下の [footer] を並べる、一覧の行の枠 */
 @Composable

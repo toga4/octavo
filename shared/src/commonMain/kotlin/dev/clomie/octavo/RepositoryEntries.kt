@@ -35,6 +35,7 @@ import dev.clomie.octavo.feature.run.RunViewModel
 import dev.clomie.octavo.feature.runs.DispatchViewModel
 import dev.clomie.octavo.feature.runs.RunsRoute
 import dev.clomie.octavo.feature.runs.RunsViewModel
+import dev.clomie.octavo.feature.search.SearchKind
 
 /** リポジトリの中の画面 */
 @Composable
@@ -65,6 +66,7 @@ private fun RepositoryEntry(
             viewModel { RepositoryViewModel(route.ref, container.repositoryApi, container.pinnedRepositories) },
         tab = route.tab,
         onBack = navigator::back,
+        onSearch = { navigator.open(Route.Search(route.ref, it.searched)) },
         onShare = container.platform::share,
     ) { tab, head, holdFind ->
         when (tab) {
@@ -115,6 +117,10 @@ private fun RepositoryEntry(
         }
     }
 }
+
+/** 検索を開いたときに、初めに見せる種類 */
+private val RepositoryTab.searched: SearchKind
+    get() = if (this == RepositoryTab.Issues) SearchKind.Issues else SearchKind.Pulls
 
 @Composable
 private fun OverviewTabEntry(

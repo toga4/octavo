@@ -1,10 +1,14 @@
 package dev.clomie.octavo.feature.people
 
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.FoundPage
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PeopleGroup
+import dev.clomie.octavo.core.github.SearchTarget
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.searchPage
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -36,7 +40,21 @@ class CrowdApi(
             .owner
             .people
             .map { it.toItem() }
+
+    /** 検索の [query] に合う利用者と organization のうち、[after] の次のページ */
+    suspend fun search(
+        query: String,
+        after: String?,
+    ): FoundPage<PersonItem> =
+        gitHub.searchPage<PersonNode>(query, FOUND_FIELDS, after, SearchTarget.People).map { it.toItem() }
+
+    private companion object {
+        const val FOUND_FIELDS =
+            "__typename ... on User { $PERSON_FIELDS bio } ... on Organization { $PERSON_FIELDS bio: description }"
+    }
 }
+
+private const val PERSON_FIELDS = "login name avatarUrl(size: 96) viewerIsFollowing"
 
 private val PeopleGroup.query: String
     get() =
@@ -53,7 +71,7 @@ private fun queryOf(
     query(${'$'}login: String!, ${'$'}after: String) {
       owner: $owner(login: ${'$'}login) {
         people: $field(first: 50, after: ${'$'}after) {
-          ${Nodes.PAGE_INFO} nodes { login name bio avatarUrl(size: 96) viewerIsFollowing }
+          ${Nodes.PAGE_INFO} nodes { $PERSON_FIELDS bio }
         }
       }
     }
@@ -71,6 +89,8 @@ private class CrowdOwner(
 
 @Serializable
 private class PersonNode(
+    /** 人しか無い一覧では読まない */
+    @SerialName("__typename") private val type: String = "User",
     private val login: String,
     private val name: String? = null,
     private val bio: String? = null,
@@ -79,7 +99,7 @@ private class PersonNode(
 ) {
     fun toItem() =
         PersonItem(
-            Actor(login, avatarUrl, isPerson = true),
+            Actor(login, avatarUrl, isPerson = type == "User"),
             name?.ifBlank { null },
             // 改行を含むことがある
             bio?.trim()?.replace(Spaces, " ")?.ifEmpty { null },

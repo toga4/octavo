@@ -19,6 +19,7 @@ import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.ItemRow
+import dev.clomie.octavo.core.listing.ItemScope
 import kotlin.time.Instant
 
 /** Issue の一覧の 1 行。[status] は、GitHub が付けた細かい状態で、読むまでと、無いときに null になる */
@@ -28,20 +29,20 @@ internal fun IssueRow(
     status: IssueStatus?,
     now: Instant,
     onClick: () -> Unit,
-    /** 1 つのリポジトリの Issue だけを並べる。リポジトリの名前を省き、作者とラベルを見せる */
-    isInRepository: Boolean = false,
+    scope: ItemScope = ItemScope.Mine,
 ) {
     ItemRow(
         // 閉じるか開き直した後に、前に読んだ細かい状態を見せない
         look = (status?.takeIf { it.isClosed == item.status.isClosed } ?: item.status).look(OctavoTheme.colors),
         title = item.title,
-        label = if (isInRepository) "#${item.ref.number}" else "${item.ref.repo} #${item.ref.number}",
+        label = scope.labelOf(item.ref),
         time = item.updatedAt,
         now = now,
         onClick = onClick,
-        labels = if (isInRepository) item.labels else emptyList(),
+        labels = if (scope == ItemScope.Mine) emptyList() else item.labels,
+        place = scope.placeOf(item.ref),
     ) {
-        if (isInRepository) AuthorMark(item.author)
+        if (scope != ItemScope.Mine) AuthorMark(item.author)
         if (item.assignees.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 item.assignees.take(MAX_ASSIGNEES).forEach { Avatar(it, size = 15.dp) }

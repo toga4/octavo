@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.SectionBar
 import dev.clomie.octavo.core.design.SectionItem
 import dev.clomie.octavo.core.github.ItemRef
@@ -35,9 +36,19 @@ import dev.clomie.octavo.feature.pulls.PullsRoute
 import dev.clomie.octavo.feature.pulls.PullsViewModel
 import dev.clomie.octavo.feature.repositories.RepositoriesRoute
 import dev.clomie.octavo.feature.repositories.RepositoriesViewModel
+import dev.clomie.octavo.feature.search.SearchKind
 import kotlinx.coroutines.flow.map
 
-private enum class HomeSection { Inbox, Pulls, Issues, Repositories, Profile }
+private enum class HomeSection(
+    /** 検索を開いたときに、初めに見せる種類 */
+    val searched: SearchKind,
+) {
+    Inbox(SearchKind.Pulls),
+    Pulls(SearchKind.Pulls),
+    Issues(SearchKind.Issues),
+    Repositories(SearchKind.Repositories),
+    Profile(SearchKind.People),
+}
 
 private fun sections(hasUnread: Boolean) =
     listOf(
@@ -54,12 +65,14 @@ internal fun Home(
     container: AppContainer,
     onOpen: (ItemRef) -> Unit,
     onOpenRepository: (RepositoryRef) -> Unit,
+    onSearch: (SearchKind) -> Unit,
     onOpenSettings: () -> Unit,
-    ownProfile: @Composable (Modifier) -> Unit,
+    ownProfile: @Composable (HomeActions, Modifier) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var section by rememberSaveable { mutableStateOf(HomeSection.Inbox) }
     var isWritingIssue by rememberSaveable { mutableStateOf(false) }
+    val home = HomeActions(onSearch = { onSearch(section.searched) }, onOpenSettings)
     val inbox = inboxViewModel(container)
     val hasUnread by remember(inbox) { inbox.state.map { it.hasUnread } }.collectAsStateWithLifecycle(false)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { inbox.refresh(byUser = false) }
@@ -70,15 +83,15 @@ internal fun Home(
             holder.SaveableStateProvider(section.name) {
                 when (section) {
                     HomeSection.Inbox -> {
-                        InboxRoute(inboxViewModel(container), onOpenSettings)
+                        InboxRoute(inboxViewModel(container), home)
                     }
 
                     HomeSection.Pulls -> {
-                        PullsSection(container, onOpen, onOpenSettings)
+                        PullsSection(container, onOpen, home)
                     }
 
                     HomeSection.Issues -> {
-                        IssuesSection(container, isWritingIssue, { isWritingIssue = it }, onOpen, onOpenSettings)
+                        IssuesSection(container, isWritingIssue, { isWritingIssue = it }, onOpen, home)
                     }
 
                     HomeSection.Repositories -> {
@@ -87,12 +100,13 @@ internal fun Home(
                                 RepositoriesViewModel(container.repositoriesApi, container.pinnedRepositories)
                             },
                             onOpenRepository,
-                            onOpenSettings,
+                            home,
                         )
                     }
 
                     HomeSection.Profile -> {
                         ownProfile(
+                            home,
                             Modifier.windowInsetsPadding(
                                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                             ),
@@ -110,11 +124,11 @@ internal fun Home(
 private fun PullsSection(
     container: AppContainer,
     onOpen: (ItemRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
 ) = PullsRoute(
     viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter, container.ownerApi) },
     onOpen,
-    onOpenSettings,
+    home,
 )
 
 @Composable
@@ -123,14 +137,14 @@ private fun IssuesSection(
     isWriting: Boolean,
     onWrite: (Boolean) -> Unit,
     onOpen: (ItemRef) -> Unit,
-    onOpenSettings: () -> Unit,
+    home: HomeActions,
 ) = IssuesRoute(
     viewModel { IssuesViewModel(container.issuesApi, container.issueFilter, container.ownerApi) },
     viewModel { NewIssueViewModel(container.newIssueApi, container.peopleApi, HomeDraft(container.issueDraft)) },
     isWriting,
     onWrite,
     onOpen,
-    onOpenSettings,
+    home,
 )
 
 /** 未読の印を付けるため、ほかの一覧を見ている間も読む。どこから呼んでも、同じものを返す */

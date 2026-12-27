@@ -1058,6 +1058,22 @@
    "h": 915,
    "title": "Issue のめったに使わない操作",
    "is_interactive": true
+  },
+  "Search.dc.html": {
+   "x": 0,
+   "y": 15400,
+   "w": 412,
+   "h": 915,
+   "title": "GitHub の全体から検索する",
+   "is_interactive": true
+  },
+  "SearchRecent.dc.html": {
+   "x": 492,
+   "y": 15400,
+   "w": 412,
+   "h": 915,
+   "title": "リポジトリの中を検索する",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1183,7 +1199,9 @@
   "PillButton.dc.html",
   "ToggleChip.dc.html",
   "SearchBar.dc.html",
-  "FindMover.dc.html"
+  "FindMover.dc.html",
+  "Search.dc.html",
+  "SearchRecent.dc.html"
  ],
  "notes": {
   "row1": {
@@ -1253,6 +1271,13 @@
    "x": 0,
    "y": 13740,
    "text": "設定",
+   "kind": "title1",
+   "maxW": 904
+  },
+  "row12": {
+   "x": 0,
+   "y": 15140,
+   "text": "検索",
    "kind": "title1",
    "maxW": 904
   }

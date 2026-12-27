@@ -45,6 +45,7 @@ internal fun SignedInApp(container: AppContainer) {
             is Route.InRepository -> InRepositoryEntry(route, container, navigator)
             is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
             is Route.People -> PeopleEntry(route, container, navigator)
+            is Route.Search -> SearchEntry(route, container, navigator)
             Route.Settings -> SettingsEntry(container, navigator)
             Route.Licenses -> LicensesRoute(viewModel { LicensesViewModel() }, navigator::back)
         }
@@ -60,8 +61,9 @@ private fun HomeEntry(
         container,
         navigator::open,
         onOpenRepository = { navigator.open(Route.Repository(it)) },
+        onSearch = { navigator.open(Route.Search(kind = it)) },
         onOpenSettings = { navigator.open(Route.Settings) },
-        ownProfile = { ProfileEntry(route = null, container, navigator, it) },
+        ownProfile = { home, modifier -> ProfileEntry(route = null, container, navigator, modifier, home) },
     )
 }
 
