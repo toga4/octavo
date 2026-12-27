@@ -1,5 +1,6 @@
 #!/bin/bash
-# PR の CI が成功したらマージし、main の CI が新しい版を Releases に置くまで待つ。
+# PR に auto-merge を予約し、main の CI が新しい版を Releases に置くまで待つ。
+# CI が成功したら GitHub がマージするため、途中でこのスクリプトが止まっても、マージは進む。
 # 使い方: .github/scripts/land.sh <PR の番号>
 set -euo pipefail
 
@@ -53,6 +54,46 @@ wait_for() {
   echo "CI $1: $conclusion"
 }
 
+# GitHub が PR をマージするまで待つ。CI の失敗かコンフリクトでマージが進まなければ、失敗する
+wait_for_merge() {
+  local state merge head run conclusion url passed=''
+  url=$(gh pr view "$pr" --json url --jq .url)
+  while true; do
+    read -r state merge head < <(
+      gh pr view "$pr" --json state,mergeStateStatus,headRefOid --jq '"\(.state) \(.mergeStateStatus) \(.headRefOid)"' || echo
+    ) || true
+    case $state in
+      MERGED) return ;;
+      CLOSED) echo 'マージせずに閉じている' >&2; return 1 ;;
+    esac
+    if [[ $merge == DIRTY ]]; then
+      echo 'コンフリクトがある' >&2
+      return 1
+    fi
+    run=$(latest_run "${head:-HEAD}" || true)
+    conclusion=''
+    [[ -z $run ]] || conclusion=$(gh run view "$run" --json conclusion --jq .conclusion || true)
+    if [[ -n $conclusion && $conclusion != success ]]; then
+      echo "CI $run: $conclusion" >&2
+      return 1
+    fi
+    if [[ $conclusion == success ]]; then
+      # GitHub は、CI の成功からすぐにマージする
+      if [[ $passed == "$run" ]]; then
+        echo "CI $run は成功したのに、マージが進まない ($merge)" >&2
+        return 1
+      fi
+      passed=$run
+    fi
+    # 購読を始める前の出来事は届かない。取りこぼしても進むように、時間を区切って状態を読み直す
+    gh event listen --resource "$url" --timeout 3m \
+      --event com.github.pull_request.state.changed.v1 \
+      --event com.github.pull_request.check_suite.status.changed.v1 >/dev/null ||
+      # 8 は時間切れである。購読できなかったときに、続けて何度も試さない
+      [[ $? == 8 ]] || sleep 60
+  done
+}
+
 # CI が取り消されていれば、$1 (コミットかブランチ) の最新の CI を待つ
 follow_cancelled() {
   local previous
@@ -75,23 +116,21 @@ require_success() {
 # 関数にして、終わりの exit と同じ行で呼ぶと、実行する前にすべて読み終える
 land() {
   # push した直後は、PR がまだ前のコミットを指していることがある。
-  # そのまま使うと、前のコミットの CI の結果でマージしようとするため、ブランチの先頭を読む
+  # そのまま使うと、前のコミットの CI の結果でマージすることがあるため、ブランチの先頭を読む
   branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
   head=$(gh api "repos/{owner}/{repo}/git/ref/heads/$branch" --jq .object.sha)
   run=$(find_run "$head")
-  wait_for "$run"
-  # ラベルを付けると、GitHub は前の CI を取り消し、同じコミットの CI を始め直す
-  follow_cancelled "$head"
-  require_success
-  # ラベルを付けてから CI が始まるまでに、前の CI が成功していることがある
+  # 飛ばした smoke を、GitHub は成功とみなす。
+  # ラベルを付けてから CI が始まり直すまでの間に、前の CI の結果でマージしないようにする
   smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
   label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
-  if [[ -n $label && $smoke != success ]]; then
-    echo "smoke ラベルがあるのに、エミュレータで確かめていない ($smoke)。CI が終わってから、もう一度実行する" >&2
+  if [[ -n $label && $smoke == skipped ]]; then
+    echo 'smoke ラベルがあるのに、エミュレータで確かめていない。CI が始まり直してから、もう一度実行する' >&2
     exit 1
   fi
   gh pr ready "$pr"
-  gh pr merge "$pr" --merge --match-head-commit "$head"
+  gh pr merge "$pr" --auto --merge --match-head-commit "$head"
+  wait_for_merge
 
   files=$(gh pr view "$pr" --json files --jq '.files[].path')
   if ! grep --quiet --invert-match '\.md$' <<<"$files"; then
