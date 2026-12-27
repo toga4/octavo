@@ -108,7 +108,7 @@ class Component extends DCLogic {
     return { themeClass: light ? 'lt' : 'dk', finding, stop, origin: now === 'Duplicate' ? { t: found[st.origin ?? 0][0], no: found[st.origin ?? 0][1], icon: ICON[found[st.origin ?? 0][2]], c: tint(found[st.origin ?? 0][2]) } : null,
       found: found.map(([t, no, s], n) => ({ t, no, icon: ICON[s], c: tint(s), go: () => this.setState({ status: 'Duplicate', origin: n, finding: false }) })), sta, menu, toggle: () => this.setState({ menu: !menu }), by: AV['hana-k'], me: AV.toga4,
       tags: [['検索', '1D76DB'], ['使いやすさ', 'FBCA04']].map(([name, c]) => ({ name, ...labelColor(c, light) })),
-      subs: st.subs, chev: st.subs ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6', fold: () => this.setState({ subs: !st.subs }),
+      subs: st.subs, chev: st.subs ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6', fold: () => this.setState({ subs: !st.subs }),
       kids: [['結果をファイルごとに分ける', 78, 'Done'], ['見出しに件数を出す', 79, 'In review'], ['見出しを押して畳む', 80, 'Todo']].map(([t, no, now]) => ({ t, no, icon: ICON[now], c: tint(now), tx: now === 'Done' ? 'var(--ft)' : 'var(--tx)' })),
       todo: TODO.map((t, i) => { const on = st.checked.includes(i); return { t, on, bg: on ? S : 'transparent', go: () => this.setState({ checked: on ? st.checked.filter((x) => x !== i) : [...st.checked, i] }) }; }),
       own: this.reactions('own'),

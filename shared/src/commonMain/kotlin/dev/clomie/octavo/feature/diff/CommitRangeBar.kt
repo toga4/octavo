@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
@@ -58,7 +59,7 @@ internal fun CommitRangeBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                GlyphIcon(Glyph.Down, null, size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
+                MenuMark(tint = colors.subtle)
                 val note = if (range == null) commits.all?.let { "${it.size} コミット" } else commits.place
                 if (note != null) Text(note, style = OctavoTheme.type.meta, color = colors.subtle, maxLines = 1)
             }

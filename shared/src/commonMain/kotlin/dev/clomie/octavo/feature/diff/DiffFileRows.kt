@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -49,17 +50,14 @@ internal fun KindRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button, onClick = onClick)
-                    .heightIn(min = 34.dp)
+                    .clickable(
+                        onClickLabel = if (section.isOpen) "たたむ" else "開く",
+                        role = Role.Button,
+                        onClick = onClick,
+                    ).heightIn(min = 34.dp)
                     .padding(horizontal = 10.dp),
         ) {
-            GlyphIcon(
-                if (section.isOpen) Glyph.Down else Glyph.Next,
-                if (section.isOpen) "閉じる" else "開く",
-                size = 14.dp,
-                tint = colors.subtle,
-                strokeWidth = 2.4f,
-            )
+            FoldMark(section.isOpen)
             Text(
                 buildAnnotatedString {
                     append(section.kind.label)

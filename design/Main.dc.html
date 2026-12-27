@@ -105,7 +105,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-if value="{{idle}}" hint-placeholder-val="{{true}}">
 <nav aria-label="差分の操作" style="position: absolute; right: 8px; bottom: 12px; z-index: 3; display: flex; align-items: center; font-size: 12.5px; padding: 3px; border-radius: 23px; background: var(--rs); box-shadow: 0 8px 24px rgba(0,0,0,.35)">
 <a href="Files.dc.html" style="min-height: 40px; padding: 0 10px 0 13px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3.2v13a2 2 0 0 0 2 2h4M5 8.2h6M14 5.2h6v6h-6zM14 15.2h6v5h-6z"></path></svg>{{progress}}</a>
-<button onClick="{{toggleWrap}}" aria-label="長い行の見せ方: {{wrapLabel}}" style="min-height: 40px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{wrapIcon}}"></path></svg></button>
+<button onClick="{{toggleWrap}}" aria-label="{{wrapLabel}}" style="min-height: 40px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{wrapIcon}}"></path></svg></button>
 <button onClick="{{talkBar.go}}" aria-pressed="{{talkBar.on}}" aria-label="会話を見せる" style="min-height: 40px; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 5px; font-weight: 500; color: {{talkBar.tx}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{talkBar.c}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{talkBar.icon}}"></path></svg>{{talkBar.n}}</button>
 <a href="{{pr.send}}" style="box-shadow: inset 0 0 0 1.5px {{sendEdge}}; min-height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: {{sendBg}}; color: {{sendTx}}; gap: 6px; white-space: nowrap">{{sendLabel}}</a>
 </nav>
@@ -277,8 +277,8 @@ class Component extends DCLogic {
       tabs: tabsOf(1, left, pr.total, (i) => ({ href: [pr.overview, '#', pr.activity][i] })),
       files, pr: { ...pr, av: AV[pr.by] }, stale: st.stale ?? this.props.stale === 'yes', renew: () => set({ stale: false }), themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
-      wrapLabel: wrap ? '折返し' : '横送り',
-      wrapIcon: wrap ? 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4' : 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4',
+      wrapLabel: wrap ? '横に送って見る' : '折り返して見る',
+      wrapIcon: wrap ? 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4' : 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4',
       toggleWrap: () => set({ wrap: !wrap }), progress: done + '/' + pr.total, cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
       composing: !!sel, idle: !sel, draft: st.draft, type: (e) => set({ draft: e.target.value }),
       selLabel: sel ? this.range(cur.rows, sel.a, sel.b) : '',

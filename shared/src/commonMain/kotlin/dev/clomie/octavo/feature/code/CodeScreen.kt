@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.code.isImagePath
 import dev.clomie.octavo.core.code.treeGuides
 import dev.clomie.octavo.core.code.treeIndent
 import dev.clomie.octavo.core.design.ErrorRow
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -230,7 +231,7 @@ private fun EntryIcon(row: CodeRow) {
     val subtle = OctavoTheme.colors.subtle
     when (row.entry.kind) {
         CodeEntry.Kind.Folder -> {
-            GlyphIcon(if (row.isOpen) Glyph.Down else Glyph.Next, null, size = 13.dp, tint = subtle, strokeWidth = 2.6f)
+            FoldMark(row.isOpen)
         }
 
         CodeEntry.Kind.File -> {

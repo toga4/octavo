@@ -258,7 +258,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
             longPress(tallRow(3), WORD_X)
             waitForIdle()
 
-            onNodeWithContentDescription("折り返して表示中").performClick()
+            onNodeWithContentDescription("横に送って見る").performClick()
             waitForIdle()
             runOnIdle { state = state.copy(display = state.display.withCodeSize(14)) }
             waitForIdle()

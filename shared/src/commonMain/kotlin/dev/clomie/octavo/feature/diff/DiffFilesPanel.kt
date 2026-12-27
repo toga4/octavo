@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.code.treeGuides
 import dev.clomie.octavo.core.code.treeIndent
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -206,13 +207,7 @@ private fun DirectoryRow(
                 .heightIn(min = 26.dp)
                 .padding(start = treeIndent(row.depth), end = endSpace(canMark)),
     ) {
-        GlyphIcon(
-            if (row.isOpen) Glyph.Down else Glyph.Next,
-            contentDescription = null,
-            size = 13.dp,
-            tint = colors.subtle,
-            strokeWidth = 2.6f,
-        )
+        FoldMark(row.isOpen)
         PathText(
             row.label,
             OctavoTheme.type.body.copy(fontSize = 12.5.sp),

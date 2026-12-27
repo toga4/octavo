@@ -99,7 +99,7 @@ const rowsOf = (items, open, toggle, depth = 0, parent = '') => items.flatMap((i
   let label = isFolder ? item[0] : item, inside = isFolder ? item[1] : [];
   while (isOpen && inside.length === 1 && Array.isArray(inside[0])) { label += '/' + inside[0][0]; inside = inside[0][1]; }
   const name = label.split('/').pop();
-  const row = { name, open: isFolder && isOpen, above: label.slice(0, -name.length - 1), pad: 12 + 14 * depth + 'px', guides: Array.from({ length: depth }, (_, k) => 18.5 + 14 * k + 'px'), stroke: isFolder ? 2.6 : 2, icon: isFolder ? (isOpen ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') : /svg$/.test(name) ? 'M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15 9h.01' : 'M6 3h8l5 5v13H6zM14 3v5h5', go: isFolder ? toggle(path) : () => { location.href = 'File.dc.html'; } };
+  const row = { name, open: isFolder && isOpen, above: label.slice(0, -name.length - 1), pad: 12 + 14 * depth + 'px', guides: Array.from({ length: depth }, (_, k) => 18.5 + 14 * k + 'px'), stroke: isFolder ? 2.6 : 2, icon: isFolder ? (isOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') : /svg$/.test(name) ? 'M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15 9h.01' : 'M6 3h8l5 5v13H6zM14 3v5h5', go: isFolder ? toggle(path) : () => { location.href = 'File.dc.html'; } };
   return [row, ...(isOpen ? rowsOf(inside, open, toggle, depth + 1, path + '/') : [])];
 });
 // PR と Issue の状態。[名前, 色, アイコン]

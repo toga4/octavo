@@ -162,7 +162,7 @@ private fun LogRow.Line.toText(
 ): AnnotatedString {
     val mark =
         if (line.kind == LogLine.Kind.Group) {
-            if (isOpen) "▾ " else "▸ "
+            if (isOpen) "▴ " else "▾ "
         } else {
             ""
         }

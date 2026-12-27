@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.FactPanel
+import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -205,13 +206,7 @@ private fun SubIssuesProgress(
             "$closed/$total",
             style = OctavoTheme.type.body.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
         )
-        GlyphIcon(
-            if (isOpen) Glyph.Down else Glyph.Next,
-            null,
-            size = 13.dp,
-            tint = colors.subtle,
-            strokeWidth = 2.6f,
-        )
+        FoldMark(isOpen)
     }
 }
 

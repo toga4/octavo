@@ -59,7 +59,7 @@ fun MenuChip(
             // 横に送れる並びに置くため、残りの幅では決められない
             modifier = Modifier.widthIn(max = MaxLabelWidth),
         )
-        GlyphIcon(Glyph.Down, null, size = 11.dp, strokeWidth = 3f)
+        MenuMark()
     }
 }
 

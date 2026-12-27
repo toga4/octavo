@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NextMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.Text
@@ -195,7 +196,7 @@ private fun MoreFiles(
 ) {
     val colors = OctavoTheme.colors
     Text("ほかのファイル $count", Modifier.weight(1f), style = OctavoTheme.type.body, color = colors.subtle)
-    GlyphIcon(Glyph.Next, null, size = 15.dp, tint = colors.subtle)
+    NextMark()
 }
 
 @Composable

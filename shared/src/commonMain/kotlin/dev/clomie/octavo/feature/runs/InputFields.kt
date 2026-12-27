@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.BoxShape
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
 import dev.clomie.octavo.core.design.Text
@@ -225,7 +226,7 @@ private fun PickButton(
                 overflow = TextOverflow.MiddleEllipsis,
                 modifier = Modifier.weight(1f),
             )
-            GlyphIcon(Glyph.Down, null, size = 12.dp, strokeWidth = 3f)
+            MenuMark()
         }
         PickMenu(
             isOpen,
