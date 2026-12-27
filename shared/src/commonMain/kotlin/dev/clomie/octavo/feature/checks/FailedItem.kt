@@ -1,11 +1,11 @@
 package dev.clomie.octavo.feature.checks
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -19,14 +19,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.checks.CausePlaceLabel
 import dev.clomie.octavo.core.checks.CauseState
-import dev.clomie.octavo.core.checks.CauseView
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
-import dev.clomie.octavo.core.checks.FailureButton
-import dev.clomie.octavo.core.checks.FailureButtonSize
-import dev.clomie.octavo.core.checks.HandMark
+import dev.clomie.octavo.core.checks.FailureDetail
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -34,7 +30,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.time.toClockText
 
-/** 失敗したチェック。原因の行と、原因のファイル・ログ・再実行・コピーする印を持つ */
+/** 失敗したチェック。名前の行を押すと、ログを開く */
 @Composable
 internal fun FailedItem(
     check: Check,
@@ -50,16 +46,16 @@ internal fun FailedItem(
     // 画面に出たチェックだけ、原因を読む
     val currentPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(check.id) { currentPerform(ChecksAction.Show(check)) }
-    Column(
-        modifier
-            .fillMaxWidth()
-            .requiredRule(check.isRequired, colors.removed)
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp),
-    ) {
+    Column(modifier.fillMaxWidth().requiredRule(check.isRequired, colors.removed)) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .opensLog(check, onOpenLog)
+                    .heightIn(min = 34.dp)
+                    .padding(horizontal = 12.dp),
         ) {
             GlyphIcon(Glyph.Close, "Failure", size = 14.dp, tint = colors.removed, strokeWidth = 3f)
             Text(
@@ -68,39 +64,18 @@ internal fun FailedItem(
                 modifier = Modifier.weight(1f),
             )
             Text(check.duration?.toClockText().orEmpty(), style = OctavoTheme.type.meta, color = colors.subtle)
+            LogMark(check)
         }
-        CauseView(cause, onRetry = { onPerform(ChecksAction.Retry(check)) }, Modifier.padding(top = 5.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val place = (cause as? CauseState.Found)?.cause?.place
-            CausePlaceLabel(place, place?.position?.let { { onOpenDiff(it) } }, Modifier.weight(1f))
-            Buttons(check, isSelected, canRerun, onPerform, onOpenLog)
-        }
-    }
-}
-
-/** ログ全文・再実行・コピーする印 */
-@Composable
-private fun Buttons(
-    check: Check,
-    isSelected: Boolean,
-    canRerun: Boolean,
-    onPerform: (ChecksAction) -> Unit,
-    onOpenLog: (Check) -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        FailureButton(Glyph.Log, "View full log", enabled = check.hasPage, onClick = { onOpenLog(check) })
-        // 再実行できるのは、Actions のジョブだけである。ほかのチェックは、場所だけを空ける
-        if (check.source is CheckSource.ActionsJob) {
-            FailureButton(
-                Glyph.Reload,
-                "Re-run job",
-                enabled = canRerun,
-                onClick = { onPerform(ChecksAction.Rerun(check)) },
-            )
-        } else {
-            Box(Modifier.size(FailureButtonSize))
-        }
-        HandMark(isSelected, onToggle = { onPerform(ChecksAction.Select(check.id)) })
+        val position = (cause as? CauseState.Found)?.cause?.place?.position
+        FailureDetail(
+            cause,
+            onRetry = { onPerform(ChecksAction.Retry(check)) },
+            onOpenPlace = position?.let { { onOpenDiff(it) } },
+            onRerun = { onPerform(ChecksAction.Rerun(check)) }.takeIf { check.source is CheckSource.ActionsJob },
+            canRerun = canRerun,
+            isSelected = isSelected,
+            onSelect = { onPerform(ChecksAction.Select(check.id)) },
+        )
     }
 }
 

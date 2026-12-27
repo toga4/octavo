@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -29,9 +31,33 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 
+/** 失敗したジョブやチェックの行の下に続ける、原因・その場所・再実行・コピーする印 */
+@Composable
+fun FailureDetail(
+    cause: CauseState?,
+    onRetry: () -> Unit,
+    /** 原因の場所を押せなければ null */
+    onOpenPlace: (() -> Unit)?,
+    /** 再実行できるのは、Actions のジョブだけである。ほかのチェックなら null */
+    onRerun: (() -> Unit)?,
+    canRerun: Boolean,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Column(modifier.padding(start = 12.dp, end = 12.dp, bottom = 2.dp)) {
+    CauseView(cause, onRetry)
+    // 印の右端を、上の行の右端にそろえる
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = 10.dp)) {
+        val place = (cause as? CauseState.Found)?.cause?.place
+        CausePlaceLabel(place, onOpenPlace, Modifier.weight(1f).offset(x = (-10).dp))
+        if (onRerun != null) FailureButton(Glyph.Reload, "Re-run job", canRerun, onRerun)
+        HandMark(isSelected, onSelect)
+    }
+}
+
 /** 失敗したチェックの原因。見つからなければ、何も描かない */
 @Composable
-fun CauseView(
+private fun CauseView(
     cause: CauseState?,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -46,7 +72,7 @@ fun CauseView(
 
 /** 原因のファイルと行。[onOpen] が null なら、押せない。[place] が分からなければ、場所だけを空ける */
 @Composable
-fun CausePlaceLabel(
+private fun CausePlaceLabel(
     place: CausePlace?,
     onOpen: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -69,7 +95,7 @@ fun CausePlaceLabel(
 
 /** 失敗したチェックの右下に並べるボタン */
 @Composable
-fun FailureButton(
+private fun FailureButton(
     glyph: Glyph,
     description: String,
     enabled: Boolean,
@@ -88,7 +114,7 @@ fun FailureButton(
 
 /** 失敗をコピーに含めるかを選ぶ印 */
 @Composable
-fun HandMark(
+private fun HandMark(
     isSelected: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,7 +133,7 @@ fun HandMark(
     }
 }
 
-val FailureButtonSize = DpSize(width = 38.dp, height = 34.dp)
+private val FailureButtonSize = DpSize(width = 38.dp, height = 34.dp)
 
 /** 原因の行。失敗を示す行は赤で、残りは本文の色で見せる */
 @Composable

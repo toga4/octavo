@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -31,11 +30,8 @@ import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.elapsed
 import dev.clomie.octavo.core.actions.look
-import dev.clomie.octavo.core.checks.CausePlaceLabel
 import dev.clomie.octavo.core.checks.CauseState
-import dev.clomie.octavo.core.checks.CauseView
-import dev.clomie.octavo.core.checks.FailureButton
-import dev.clomie.octavo.core.checks.HandMark
+import dev.clomie.octavo.core.checks.FailureDetail
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NextMark
@@ -153,9 +149,9 @@ private fun TimeBar(
     ) {}
 }
 
-/** 失敗したジョブの原因と、その場所・再実行・コピーする印 */
+/** 失敗したジョブの原因など */
 @Composable
-internal fun FailureDetail(
+internal fun FailedJobDetail(
     state: RunUiState,
     job: Job,
     onPerform: (RunAction) -> Unit,
@@ -166,21 +162,17 @@ internal fun FailureDetail(
     val currentPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(job.ref) { currentPerform(RunAction.Show(job)) }
     val cause = state.causeOf(job)
-    Column(modifier.padding(start = 34.dp, end = 12.dp, bottom = 2.dp)) {
-        CauseView(cause, onRetry = { onPerform(RunAction.Retry(job)) })
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = 10.dp)) {
-            val place = (cause as? CauseState.Found)?.cause?.place
-            val page = place?.let(state::pageOf)
-            CausePlaceLabel(place, page?.let { { onOpen(it) } }, Modifier.weight(1f).offset(x = (-10).dp))
-            FailureButton(
-                Glyph.Reload,
-                "Re-run job",
-                enabled = state.run?.canRerun == true && !state.progress.isChanging,
-                onClick = { onPerform(RunAction.RerunJob(job)) },
-            )
-            HandMark(job.ref.id in state.selected, onToggle = { onPerform(RunAction.Select(job)) })
-        }
-    }
+    val page = (cause as? CauseState.Found)?.cause?.place?.let(state::pageOf)
+    FailureDetail(
+        cause,
+        onRetry = { onPerform(RunAction.Retry(job)) },
+        onOpenPlace = page?.let { { onOpen(it) } },
+        onRerun = { onPerform(RunAction.RerunJob(job)) },
+        canRerun = state.run?.canRerun == true && !state.progress.isChanging,
+        isSelected = job.ref.id in state.selected,
+        onSelect = { onPerform(RunAction.Select(job)) },
+        modifier,
+    )
 }
 
 @Composable

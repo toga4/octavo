@@ -528,7 +528,7 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
 
-            onNodeWithContentDescription("View full log").performClick()
+            onNodeWithText("lint").performClick()
             waitForOne(hasText("Error: 行が長すぎる"))
             onNodeWithContentDescription("More").performClick()
             onNodeWithText("View run").performClick()

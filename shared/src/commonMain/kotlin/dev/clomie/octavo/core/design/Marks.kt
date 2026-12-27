@@ -29,10 +29,12 @@ fun NextMark(modifier: Modifier = Modifier) =
         Glyph.Next,
         contentDescription = null,
         modifier = modifier,
-        size = 13.dp,
+        size = NextMarkSize,
         tint = OctavoTheme.colors.subtle,
         strokeWidth = 2.6f,
     )
+
+val NextMarkSize = 13.dp
 
 /** 押すと、選ぶメニューが開くボタンの印 */
 @Composable

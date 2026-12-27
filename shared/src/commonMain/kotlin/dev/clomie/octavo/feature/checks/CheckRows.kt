@@ -1,24 +1,30 @@
 package dev.clomie.octavo.feature.checks
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.NextMark
+import dev.clomie.octavo.core.design.NextMarkSize
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckNode
@@ -33,6 +39,7 @@ internal fun RunningItem(
     check: Check,
     previous: Duration?,
     now: Instant,
+    onOpenLog: (Check) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -44,6 +51,7 @@ internal fun RunningItem(
             modifier
                 .fillMaxWidth()
                 .requiredRule(check.isRequired, colors.subtle)
+                .opensLog(check, onOpenLog)
                 .heightIn(min = 34.dp)
                 .padding(horizontal = 12.dp),
     ) {
@@ -61,6 +69,7 @@ internal fun RunningItem(
             Box(Modifier.weight(1f))
         }
         Text(elapsed?.toClockText().orEmpty(), style = OctavoTheme.type.meta, color = colors.subtle)
+        LogMark(check)
     }
 }
 
@@ -81,6 +90,7 @@ internal fun FinishedItem(
     check: Check,
     now: Instant,
     showsAge: Boolean,
+    onOpenLog: (Check) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -98,6 +108,7 @@ internal fun FinishedItem(
             modifier
                 .fillMaxWidth()
                 .requiredRule(check.isRequired, tint)
+                .opensLog(check, onOpenLog)
                 .heightIn(min = 27.dp)
                 .padding(horizontal = 12.dp),
     ) {
@@ -117,6 +128,7 @@ internal fun FinishedItem(
                 else -> check.duration?.toClockText()
             }
         Text(time.orEmpty(), style = OctavoTheme.type.meta, color = colors.subtle)
+        LogMark(check)
     }
 }
 
@@ -134,3 +146,13 @@ internal fun progressOf(
 }
 
 private const val MAX_PROGRESS = 0.95f
+
+/** 押すと、[check] のログを開く */
+internal fun Modifier.opensLog(
+    check: Check,
+    onOpenLog: (Check) -> Unit,
+) = clickable(enabled = check.hasPage, onClickLabel = "View logs", role = Role.Button) { onOpenLog(check) }
+
+/** [opensLog] の行の右端に置く印。ログの無いチェックでも、時間の位置をそろえる */
+@Composable
+internal fun LogMark(check: Check) = if (check.hasPage) NextMark() else Spacer(Modifier.size(NextMarkSize))

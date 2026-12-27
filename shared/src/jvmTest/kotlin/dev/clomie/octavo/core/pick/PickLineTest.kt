@@ -1,6 +1,5 @@
 package dev.clomie.octavo.core.pick
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.waitForOne
@@ -89,19 +89,20 @@ class PickLineTest {
         setContent {
             OctavoTheme {
                 PickLine(
+                    Glyph.Tag,
+                    "Labels",
+                    isEmpty = false,
                     Pick(
                         picked = picked.map(::Name),
                         choices = choices,
                         onFind = { searched += it },
                         onPick = { picked = if (it.key in picked) picked - it.key else picked + it.key },
                     ),
-                    label = "選ぶ",
-                    hint = "Find by name",
                     item = { Text(it.key) },
-                ) { button -> Row { button() } }
+                ) {}
             }
         }
-        onNodeWithContentDescription("選ぶ").performClick()
+        onNodeWithContentDescription("Choose labels").performClick()
         waitForOne(hasText("aoi"))
     }
 
