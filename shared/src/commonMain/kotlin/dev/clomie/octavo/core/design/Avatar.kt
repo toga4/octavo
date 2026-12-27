@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImagePainter
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.text.firstCharacter
@@ -30,27 +35,40 @@ fun Avatar(
 ) {
     val colors = OctavoTheme.colors
     val shape = if (actor.isPerson) CircleShape else RoundedCornerShape(size / 4.5f)
+    var isLoaded by remember(actor.avatarUrl) { mutableStateOf(false) }
     Box(
         contentAlignment = Alignment.Center,
         modifier =
             modifier
                 .size(size)
                 .clip(shape)
-                .background(colors.line)
+                .background(if (isLoaded) colors.imageBackground else colors.line)
                 .clearAndSetSemantics { contentDescription = actor.name },
     ) {
-        // 画像を読み終えるまでは、頭文字で見分ける
-        Text(
-            actor.name.firstCharacter().uppercase(),
-            style =
-                OctavoTheme.type.label.copy(
-                    fontSize = (size.value * INITIAL_SCALE).sp,
-                    lineHeight = size.value.sp,
-                ),
-            color = colors.text,
+        // 画像を読み終えるまでは、頭文字で見分ける。透けた画像の後ろに見えないように、読み終えたら消す
+        if (!isLoaded) Initial(actor.name, size)
+        LoadedImage(
+            model = actor.avatarUrl,
+            contentDescription = null,
+            modifier = Modifier.size(size),
+            onState = { isLoaded = it is AsyncImagePainter.State.Success },
         )
-        LoadedImage(model = actor.avatarUrl, contentDescription = null, modifier = Modifier.size(size))
     }
+}
+
+/** 行の高さは、ほかの文字と同じ比にする。アイコンの高さまで広げると、Android では余白の多くが文字の上に入り、下に寄る */
+@Composable
+private fun Initial(
+    name: String,
+    size: Dp,
+) {
+    val label = OctavoTheme.type.label
+    val fontSize = size.value * INITIAL_SCALE
+    Text(
+        name.firstCharacter().uppercase(),
+        style = label.copy(fontSize = fontSize.sp, lineHeight = label.lineHeight * (fontSize / label.fontSize.value)),
+        color = OctavoTheme.colors.text,
+    )
 }
 
 /**
