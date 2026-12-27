@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.actions.RunEvent
 import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.code.CodeHit
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -84,6 +85,7 @@ class RouteTest {
             Route.File(CodePlace(run.repository, "main", "src/a.kt")),
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), "c0ffee", LineRange(1, 3)),
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), isBlame = true, line = 3, name = "load"),
+            Route.File(CodePlace(run.repository, null, "a.kt"), "c0ffee", hit = CodeHit("a\nb", start = 2, end = 3)),
             Route.Profile("hana-k"),
             Route.Profile("hana-k", ProfileTab.Stars),
             Route.People("hana-k", PeopleGroup.Followers),

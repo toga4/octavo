@@ -2,12 +2,12 @@ package dev.clomie.octavo.core.timeline
 
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.post.PostNode
 import dev.clomie.octavo.core.timeline.ActivityNode.CommitNode
 import dev.clomie.octavo.core.timeline.ActivityNode.ItemNode
-import dev.clomie.octavo.core.timeline.ActivityNode.RepositoryNode
 
 /**
  * GraphQL の出来事の種類。
@@ -101,7 +101,7 @@ internal class ActivityType(
                 ActivityType("CommentDeletedEvent", "person: deletedCommentAuthor { ${ActorNode.FIELDS} }") {
                     it.toPeople(ActivityKind.CommentDeleted)
                 },
-                ActivityType("TransferredEvent", "fromRepository { ${RepositoryNode.FIELDS} }") {
+                ActivityType("TransferredEvent", "fromRepository { ${RepositoryNameNode.FIELDS_OF_REPOSITORY} }") {
                     Change(ActivityKind.Transferred, value = it.fromRepository?.toRef()?.toString())
                 },
                 ActivityType("ConvertedToDiscussionEvent", ActivityKind.ConvertedToDiscussion),

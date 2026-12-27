@@ -121,7 +121,20 @@ private fun RepositoryEntry(
 
 /** 検索を開いたときに、初めに見せる種類 */
 private val RepositoryTab.searched: SearchKind
-    get() = if (this == RepositoryTab.Issues) SearchKind.Issues else SearchKind.Pulls
+    get() =
+        when (this) {
+            RepositoryTab.Issues -> {
+                SearchKind.Issues
+            }
+
+            RepositoryTab.Code -> {
+                SearchKind.Code
+            }
+
+            RepositoryTab.Overview, RepositoryTab.Pulls, RepositoryTab.Actions, RepositoryTab.Releases -> {
+                SearchKind.Pulls
+            }
+        }
 
 @Composable
 private fun OverviewTabEntry(
@@ -165,7 +178,15 @@ private fun FileEntry(
         viewModel =
             viewModel {
                 FileViewModel(
-                    FileStart(route.place, route.commit, route.lines, route.isBlame, route.line, route.name),
+                    FileStart(
+                        route.place,
+                        route.commit,
+                        route.lines,
+                        route.isBlame,
+                        route.line,
+                        route.name,
+                        route.hit,
+                    ),
                     container.fileApi,
                     container.blameApi,
                     container.usageApi,

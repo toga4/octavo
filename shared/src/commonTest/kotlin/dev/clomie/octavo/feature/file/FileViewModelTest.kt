@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.file
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.code.CodeHit
+import dev.clomie.octavo.core.code.CodeSpot
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.find.FindAction
@@ -381,9 +383,23 @@ class FileViewModelTest : ViewModelTest() {
             assertFalse(viewModel.state.value.found.isOpen)
         }
 
+    /** 検索で見つけた所を探し、その行まで送る。文書でも、元の文を見せる */
+    @Test
+    fun showsHit() =
+        runTest {
+            blob = blob("a\nb\nab\n")
+
+            val state = loadedViewModel("src/a.md", hit = CodeHit("b\nab", start = 3, end = 4)).state.value
+
+            assertEquals(FileView.Source, state.view)
+            assertEquals(3, state.target)
+            assertEquals(CodeSpot(3, 1..1), state.spot)
+        }
+
     private suspend fun TestScope.loadedViewModel(
         path: String,
         lines: LineRange? = null,
+        hit: CodeHit? = null,
     ): FileViewModel {
         val (gitHub, _) =
             fakeRestGitHub { request, body ->
@@ -406,7 +422,7 @@ class FileViewModelTest : ViewModelTest() {
         val clock = testDispatcher()
         val viewModel =
             FileViewModel(
-                FileStart(CodePlace(octavo, "main", path), lines = lines),
+                FileStart(CodePlace(octavo, "main", path), lines = lines, hit = hit),
                 FileApi(gitHub, clock),
                 BlameApi(gitHub),
                 UsageApi(gitHub, clock),

@@ -34,6 +34,8 @@ fun CommitRow(
     checks: CheckSummary? = null,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
+    /** コミットのあるリポジトリ。1 つのリポジトリの一覧では null */
+    place: String? = null,
     /** 右の端に置くボタン */
     action: @Composable () -> Unit = {},
 ) {
@@ -53,6 +55,16 @@ fun CommitRow(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f),
                 ) {
+                    if (place != null) {
+                        Text(
+                            place,
+                            style = type.meta,
+                            color = colors.subtle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                    }
                     Author(commit.author, Modifier.weight(1f, fill = false))
                     Text(commit.sha.shortCommit(), style = type.metaCode, color = colors.subtle, maxLines = 1)
                     ChangeCount(commit.additions, commit.deletions, isMuted = true)

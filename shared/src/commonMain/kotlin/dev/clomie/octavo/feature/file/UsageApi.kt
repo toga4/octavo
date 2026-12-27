@@ -4,15 +4,15 @@ import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.get
+import dev.clomie.octavo.core.github.RestSearchTarget
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.searchRest
 import dev.clomie.octavo.core.github.toLines
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -40,18 +40,21 @@ class UsageApi(
             val query =
                 listOf("\"$name\"", "repo:${repository.owner}/${repository.name}") + extensions.map { "extension:$it" }
             val result =
-                gitHub.get<SearchNode>(
-                    "search",
-                    "code",
-                    query = mapOf("q" to query.joinToString(" "), "per_page" to "$MAX_FILES"),
+                gitHub.searchRest<FoundFileNode>(
+                    RestSearchTarget.Code,
+                    query.joinToString(" "),
+                    after = null,
+                    size = MAX_FILES,
                 )
-            result.items
+            // 続きがあれば、読んでいないファイルがあると伝える
+            val files = result.nodes.firstPage()
+            files
                 .map { it.path }
                 .filter { it != file.place.path }
                 .chunked(CHUNK_SIZE)
                 .map { paths -> async { read(repository, file.commit, paths, name) } }
                 .forEach { onFound(it.await()) }
-            result.totalCount > result.items.size
+            result.total > files.size
         }
 
     private suspend fun read(
@@ -89,12 +92,6 @@ class UsageApi(
         const val CHUNK_SIZE = 25
     }
 }
-
-@Serializable
-private class SearchNode(
-    @SerialName("total_count") val totalCount: Int,
-    val items: List<FoundFileNode>,
-)
 
 @Serializable
 private class FoundFileNode(

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.search
 
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.toSearchGroup
+import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.listing.ItemKind
 
 /** 探すものの種類 */
@@ -12,6 +13,8 @@ enum class SearchKind(
 ) {
     Pulls("PRs", isInRepository = true),
     Issues("Issues", isInRepository = true),
+    Code("Code", isInRepository = true),
+    Commits("Commits", isInRepository = true),
     Repositories("Repositories", isInRepository = false),
     People("People", isInRepository = false),
 }
@@ -24,6 +27,33 @@ data class SearchRequest(
     val repository: RepositoryRef? = null,
 ) {
     /** PR か Issue を探す検索の文 */
-    fun toQuery(kind: ItemKind): String =
-        listOfNotNull(repository?.let { "repo:$it" }, kind.qualifier, words.toSearchGroup()).joinToString(" ")
+    fun toQuery(kind: ItemKind): String = inScope(kind.qualifier, ownWords.toSearchGroup())
+
+    fun toCodeQuery(): String = inScope(ownWords.toCodeWords())
+
+    /** コミットの検索では、`author:` などの条件を括弧で囲むと、何も見つからない。`OR` を書いても、リポジトリの外は探さない */
+    fun toCommitQuery(): String = inScope(ownWords)
+
+    private val ownWords get() = if (repository == null) words else words.withoutPlaces()
+
+    private fun inScope(vararg conditions: String): String =
+        (listOfNotNull(repository?.let { "repo:$it" }) + conditions).joinToString(" ")
 }
+
+/**
+ * コードを探す言葉から、引用符の外にある記号を取り除く。
+ *
+ * `main()` や `a,` のように記号を付けたままにすると、GitHub は何も見つけないか、エラーを返す。
+ * `path:src/a.kt` のような条件と、`a.b`・`List<Item>` のような名前に使うものは残す。引用符の中は、そのまま探せる。
+ */
+internal fun String.toCodeWords(): String {
+    val quoted = Quoted.findAll(this).map { it.range }.toList()
+    return mapIndexed { index, char ->
+        if (char.isCode() || quoted.any { index in it }) char else ' '
+    }.joinToString("")
+}
+
+private fun Char.isCode() = isLetterOrDigit() || this in "_-.:/<>@"
+
+/** 引用符で囲んだ文字。中の `\"` は、探す文字である */
+private val Quoted = Regex(""""(?:\\"|[^"])*"""")

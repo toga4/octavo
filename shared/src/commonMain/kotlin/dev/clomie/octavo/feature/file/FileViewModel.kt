@@ -2,9 +2,12 @@ package dev.clomie.octavo.feature.file
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.code.CodeHit
+import dev.clomie.octavo.core.code.CodeSpot
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.Revision
+import dev.clomie.octavo.core.code.spotOf
 import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.find.Finder
 import dev.clomie.octavo.core.find.Finding
@@ -38,6 +41,8 @@ data class FileStart(
     val line: Int? = null,
     /** 印を付けて見せる名前 */
     val name: String? = null,
+    /** 初めに見せる、検索で見つけた所 */
+    val hit: CodeHit? = null,
 )
 
 /** 1 つのファイルの中身 */
@@ -58,6 +63,7 @@ class FileViewModel(
                 selection = start.lines,
                 target = start.lines?.first ?: start.line,
                 name = start.name,
+                hit = start.hit,
                 display = settings.state.value,
             ),
         )
@@ -344,6 +350,10 @@ data class FileUiState(
     val commits: Map<String, BlamedCommit> = emptyMap(),
     /** 印を付けて見せる名前 */
     val name: String? = null,
+    /** 検索で見つけて、開いた所 */
+    val hit: CodeHit? = null,
+    /** [hit] を、読んだファイルの中から探した所 */
+    val spot: CodeSpot? = null,
     /** [name] の定義と参照元。一覧を閉じていれば null */
     val usages: Usages? = null,
     /** 次に開く、別の行か、前の時点のファイル */
@@ -390,12 +400,13 @@ data class FileUiState(
             when {
                 view == FileView.Blame && file.code != null -> FileView.Blame
 
-                // 行を指すリンクから開いたときは、その行のある元の文を見せる
-                canPreview && selection == null -> FileView.Preview
+                // 行を指すリンクと検索から開いたときは、その行のある元の文を見せる
+                canPreview && selection == null && hit == null -> FileView.Preview
 
                 else -> FileView.Source
             }
-        return copy(place = file.place, file = file, view = shown)
+        val spot = hit?.let { file.code?.lines?.spotOf(it) }
+        return copy(place = file.place, file = file, view = shown, spot = spot, target = spot?.number ?: target)
     }
 }
 

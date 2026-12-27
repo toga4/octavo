@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.pick.Choice
 import kotlinx.serialization.Serializable
@@ -66,7 +67,7 @@ class RelatedIssueNode(
         manual: Nodes<LinkedNode>? = null,
     ) = RelatedIssue(
         id = id,
-        ref = IssueRef(repository.owner.login, repository.name, number),
+        ref = repository.issue(number),
         title = title,
         status = statusOf(id) ?: IssueStatus.of(state, stateReason),
         isLinkedByText = manual.lacks(id),
@@ -75,21 +76,6 @@ class RelatedIssueNode(
     companion object {
         const val FIELDS =
             "id number title state stateReason(enableDuplicate: true) ${RepositoryNameNode.FIELDS}"
-    }
-}
-
-@Serializable
-class RepositoryNameNode(
-    val name: String,
-    val owner: OwnerNode,
-) {
-    @Serializable
-    class OwnerNode(
-        val login: String,
-    )
-
-    companion object {
-        const val FIELDS = "repository { name owner { login } }"
     }
 }
 
@@ -106,7 +92,7 @@ class RelatedPullNode(
     fun toRelated(manual: Nodes<LinkedNode>? = null) =
         RelatedPull(
             id = id,
-            ref = PullRequestRef(repository.owner.login, repository.name, number),
+            ref = repository.pull(number),
             title = title,
             state = PullState.of(state, isDraft),
             isLinkedByText = manual.lacks(id),

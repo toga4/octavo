@@ -40,6 +40,7 @@ import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.file.BlameApi
 import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.file.UsageApi
+import dev.clomie.octavo.feature.history.FoundCommits
 import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.IssueApi
@@ -70,6 +71,7 @@ import dev.clomie.octavo.feature.review.ReviewDrafts
 import dev.clomie.octavo.feature.run.RunApi
 import dev.clomie.octavo.feature.runs.DispatchApi
 import dev.clomie.octavo.feature.runs.RunsApi
+import dev.clomie.octavo.feature.search.FoundCode
 import dev.clomie.octavo.feature.search.RecentSearches
 import dev.clomie.octavo.feature.summaries.FoundRepositories
 import dev.clomie.octavo.feature.summaries.OwnedRepositories
@@ -123,6 +125,8 @@ class AppContainer(
     val activityApi = ActivityApi(gitHub)
     val crowdApi = CrowdApi(gitHub)
     val foundRepositories = FoundRepositories(gitHub)
+    val foundCode = FoundCode(gitHub)
+    val foundCommits = FoundCommits(gitHub, historyApi)
     val runsApi = RunsApi(gitHub)
     val dispatchApi = DispatchApi(gitHub)
     val actionsApi = ActionsApi(gitHub)

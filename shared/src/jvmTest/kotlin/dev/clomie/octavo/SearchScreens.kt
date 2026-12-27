@@ -1,7 +1,11 @@
 package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
+import dev.clomie.octavo.core.code.CodeHit
+import dev.clomie.octavo.core.code.SourceLine
+import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.find.occurrencesOf
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.PartialCount
@@ -14,14 +18,19 @@ import dev.clomie.octavo.core.listing.FoundList
 import dev.clomie.octavo.core.listing.FoundUiState
 import dev.clomie.octavo.core.listing.ItemScope
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.feature.history.FoundCommit
+import dev.clomie.octavo.feature.history.FoundCommitRow
 import dev.clomie.octavo.feature.people.PersonItem
 import dev.clomie.octavo.feature.people.PersonRow
 import dev.clomie.octavo.feature.pulls.PullItem
 import dev.clomie.octavo.feature.pulls.PullRow
 import dev.clomie.octavo.feature.pulls.PullStatus
+import dev.clomie.octavo.feature.search.FoundFile
+import dev.clomie.octavo.feature.search.FoundFileRow
 import dev.clomie.octavo.feature.search.SearchKind
 import dev.clomie.octavo.feature.search.SearchScreen
 import dev.clomie.octavo.feature.search.SearchUiState
+import dev.clomie.octavo.feature.search.Snippet
 import kotlin.test.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -91,6 +100,116 @@ class SearchScreens {
                 onPerform = {},
             ) { person, _ -> PersonRow(person) }
         }
+
+    @Test
+    fun code() =
+        render("search-code", SearchUiState(words = "lineNumber"), SearchKind.Code) { Code(files, isOwn = false) }
+
+    @Test
+    fun codeInRepository() =
+        render(
+            "search-code-repository",
+            SearchUiState(repository, words = "lineNumber"),
+            SearchKind.Code,
+            darkTheme = false,
+        ) { Code(files.take(2), isOwn = true) }
+
+    @Test
+    fun commits() =
+        render("search-commits", SearchUiState(words = "行番号"), SearchKind.Commits) {
+            val long = RepositoryRef("a-very-long-organization", "a-very-long-repository-name")
+            FoundList(
+                FoundUiState(
+                    PagedList(
+                        listOf(
+                            commit(repository, "行番号の幅を、桁の数に合わせて決める", 3.hours, "hana-k", size = 24),
+                            commit(long, "行番号を押すと、行を選べるようにする", 2.days, "a-very-long-login-name", size = 1204),
+                        ),
+                        nextPage = null,
+                    ),
+                    details = mapOf("24" to CheckSummary(listOf("lint"), running = 0, passed = 9)),
+                ),
+                idOf = { it.id },
+                noun = "commits",
+                Glyph.Commit,
+                onPerform = {},
+            ) { found, checks -> FoundCommitRow(found, checks, hidesRepository = false, now, onClick = {}) }
+        }
+
+    private fun commit(
+        repository: RepositoryRef,
+        title: String,
+        age: Duration,
+        author: String,
+        size: Int,
+    ) = FoundCommit(
+        "$size",
+        repository,
+        Commit("0a1b2c3d4e5f", title, Actor(author, avatarUrl = null, isPerson = true), now - age, size, size / 2),
+    )
+
+    @Composable
+    private fun Code(
+        files: List<FoundFile>,
+        isOwn: Boolean,
+    ) = FoundList(
+        FoundUiState<FoundFile, Nothing>(PagedList(files, nextPage = null)),
+        idOf = { "${it.repository}/${it.path}" },
+        noun = "files",
+        Glyph.File,
+        onPerform = {},
+    ) { file, _ -> FoundFileRow(file, hidesRepository = isOwn, onOpen = {}) }
+
+    private val files =
+        listOf(
+            FoundFile(
+                repository,
+                "shared/src/commonMain/kotlin/dev/clomie/octavo/core/code/NumberedLine.kt",
+                "c0ffee",
+                listOf(
+                    snippet(
+                        "NumberedLine.kt",
+                        "    /** 行番号の幅 */\n    val lineNumber = number.toString()\n    Text(lineNumber, style = style)",
+                        "lineNumber",
+                    ),
+                    snippet(
+                        "NumberedLine.kt",
+                        "        verticalAlignment = Alignment.CenterVertically,\n" +
+                            "        modifier = Modifier.semantics { contentDescription = lineNumber.trim() }" +
+                            ".padding(horizontal = 8.dp),\n" +
+                            "    ) {",
+                        "lineNumber",
+                    ),
+                ),
+            ),
+            FoundFile(repository, "docs/lineNumber.md", "c0ffee", emptyList()),
+            FoundFile(
+                RepositoryRef("a-very-long-organization", "a-very-long-repository-name"),
+                "main.go",
+                "c0ffee",
+                listOf(
+                    snippet(
+                        "main.go",
+                        "func width(lineNumber int) int {\n\treturn len(strconv.Itoa(lineNumber))\n}",
+                        "lineNumber",
+                    ),
+                ),
+            ),
+        )
+
+    private fun snippet(
+        path: String,
+        fragment: String,
+        found: String,
+    ): Snippet {
+        val lines = SourceLine.readAll(path, fragment.split('\n'))
+        val start = fragment.indexOf(found)
+        return Snippet(
+            CodeHit(fragment, start, start + found.length),
+            lines,
+            lines.map { it.text.occurrencesOf(found) },
+        )
+    }
 
     @Test
     fun nothing() =

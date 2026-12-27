@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import io.ktor.client.engine.mock.respond
@@ -20,6 +21,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 abstract class SearchAppTest {
     private val searches = Records<String>()
+    private val codeSearches = Records<String>()
     private val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
@@ -32,9 +34,26 @@ abstract class SearchAppTest {
                         "viewerIsFollowing": false, "bio": null}""",
                 )
             when {
-                "type: USER" in body -> respond("""{"data": {"search": $people}}""")
-                "search(" in body -> respond("""{"data": {"search": ${found()}}}""")
-                else -> respond("{}")
+                request.url.encodedPath == "/search/code" -> {
+                    codeSearches += request.url.parameters["q"].orEmpty()
+                    respond(CODE)
+                }
+
+                "content0" in body -> {
+                    respond(FILE)
+                }
+
+                "type: USER" in body -> {
+                    respond("""{"data": {"search": $people}}""")
+                }
+
+                "search(" in body -> {
+                    respond("""{"data": {"search": ${found()}}}""")
+                }
+
+                else -> {
+                    respond("{}")
+                }
             }
         }
 
@@ -52,7 +71,7 @@ abstract class SearchAppTest {
             waitForOne(hasText("No matching pull requests"))
             assertContains(searches.all.single(), "is:pr (octavo)")
 
-            onNodeWithText("People").performClick()
+            onNodeWithText("People").performScrollTo().performClick()
             waitForOne(hasText("木の葉を集める"))
             waitForOne(hasText("kinoha"))
             assertEquals(2, searches.all.size)
@@ -70,9 +89,40 @@ abstract class SearchAppTest {
             waitForOne(hasText("No matching pull requests"))
         }
 
+    /** 見つけたコードを押すと、そのファイルを開く。戻ると、もう一度探さずに、見つけたものを見せる */
+    @Test
+    fun opensFoundCode() =
+        runComposeUiTest {
+            showApp(AppContainer(platform))
+            openSearch()
+            onNodeWithContentDescription("Search GitHub").performTextInput("width")
+            onNodeWithContentDescription("Search GitHub").performImeAction()
+            waitForOne(hasText("No matching pull requests"))
+
+            onNodeWithText("Code").performScrollTo().performClick()
+            waitForOne(hasText("Row.kt"))
+            onNodeWithText("val width = 1").performClick()
+
+            waitForOne(hasText("fun height() = 2", substring = true))
+            onNodeWithContentDescription("Back").performClick()
+            waitForOne(hasText("Commits"))
+            waitForOne(hasText("val width = 1"))
+            assertEquals(listOf("width"), codeSearches.all)
+        }
+
     private fun ComposeUiTest.openSearch() {
         waitForOne(hasContentDescription("Search GitHub"))
         onNodeWithContentDescription("Search GitHub").performClick()
         waitForOne(hasContentDescription("Back"))
+    }
+
+    private companion object {
+        const val CODE =
+            """{"total_count": 1, "items": [{"path": "src/Row.kt", "url": "https://api.github.com/a?ref=c0ffee",
+              "repository": {"name": "octavo", "owner": {"login": "toga4"}}, "text_matches": [{"property": "content",
+              "fragment": "val width = 1", "matches": [{"text": "width", "indices": [4, 9]}]}]}]}"""
+        const val FILE =
+            """{"data": {"repository": {"defaultBranchRef": {"name": "main"}, "commit0": {"oid": "c0ffee"},
+              "content0": {"byteSize": 32, "isTruncated": false, "text": "val width = 1\nfun height() = 2\n"}}}}"""
     }
 }
