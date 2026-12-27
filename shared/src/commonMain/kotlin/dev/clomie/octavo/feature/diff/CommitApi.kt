@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.optional
@@ -154,19 +155,7 @@ private class AssociatedPullNode(
     private val title: String,
     private val state: String,
     private val isDraft: Boolean,
-    private val repository: OriginNode,
+    private val repository: RepositoryNameNode,
 ) {
-    fun toPull() =
-        CommitPull(PullRequestRef(repository.owner.login, repository.name, number), title, PullState.of(state, isDraft))
+    fun toPull() = CommitPull(repository.pull(number), title, PullState.of(state, isDraft))
 }
-
-@Serializable
-private class OriginNode(
-    val name: String,
-    val owner: OwnerNode,
-)
-
-@Serializable
-private class OwnerNode(
-    val login: String,
-)

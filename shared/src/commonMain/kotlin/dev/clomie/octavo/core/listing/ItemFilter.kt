@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.withoutPlaces
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
 
@@ -35,7 +36,7 @@ data class ItemFilter(
         kind: ItemKind,
     ): String {
         // 番号だけの行を並べるため、ほかのリポジトリのものを混ぜない
-        val own = words.replace(OtherPlace, " ").trim().replace(Spaces, " ")
+        val own = words.withoutPlaces().replace(Spaces, " ")
         val conditions =
             listOfNotNull(
                 "repo:$repository",
@@ -51,7 +52,6 @@ data class ItemFilter(
     }
 
     private companion object {
-        val OtherPlace = Regex("""(?<!\S)-?(?:repo|org|user):\S+""")
         val StateWord = Regex("""(?<!\S)-?(?:is:(?:open|closed|merged|unmerged|draft)|state:|draft:)""")
         val Spaces = Regex("""\s+""")
     }

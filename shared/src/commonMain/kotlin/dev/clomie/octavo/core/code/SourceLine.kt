@@ -101,8 +101,11 @@ data class SourceLine(
                 }
             }
             highlights.forEach { highlight ->
-                val range = highlight.range
-                wrapped.ranges(range.first, range.last + 1).forEach { addHighlight(highlight, it) }
+                // 長い行を切った先にある文字は、画面に無い
+                val range = highlight.range.first..minOf(highlight.range.last, body - 1)
+                if (!range.isEmpty()) {
+                    wrapped.ranges(range.first, range.last + 1).forEach { addHighlight(highlight, it) }
+                }
             }
         }
     }

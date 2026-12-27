@@ -6,7 +6,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
-import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.post.PostNode
@@ -36,7 +36,7 @@ internal class ActivityNode(
     val commit: CommitNode? = null,
     /** マージしたコミットか、この PR や Issue を参照したコミット */
     val relatedCommit: CommitNode? = null,
-    val fromRepository: RepositoryNode? = null,
+    val fromRepository: RepositoryNameNode? = null,
     val base: String? = null,
     val before: String? = null,
     val value: String? = null,
@@ -87,12 +87,12 @@ internal class ActivityNode(
         val messageHeadline: String = "",
         val committedDate: Instant? = null,
         val author: GitAuthorNode? = null,
-        private val repository: RepositoryNode? = null,
+        private val repository: RepositoryNameNode? = null,
     ) {
         fun toRelated() = RelatedCommit(oid, repository?.toRef())
 
         companion object {
-            const val FIELDS = "oid messageHeadline repository { ${RepositoryNode.FIELDS} }"
+            const val FIELDS = "oid messageHeadline repository { ${RepositoryNameNode.FIELDS_OF_REPOSITORY} }"
         }
     }
 
@@ -121,23 +121,6 @@ internal class ActivityNode(
         val environment: String? = null,
     )
 
-    @Serializable
-    class RepositoryNode(
-        private val name: String,
-        private val owner: OwnerNode,
-    ) {
-        fun toRef() = RepositoryRef(owner.login, name)
-
-        companion object {
-            const val FIELDS = "name owner { login }"
-        }
-    }
-
-    @Serializable
-    class OwnerNode(
-        val login: String,
-    )
-
     /** 別の PR か Issue。閉じるきっかけになったコミットも、この形で受け取る。そのときは番号が無い */
     @Serializable
     class ItemNode(
@@ -148,7 +131,7 @@ internal class ActivityNode(
         private val stateReason: String? = null,
         private val pullState: String? = null,
         private val isDraft: Boolean = false,
-        private val repository: RepositoryNode? = null,
+        private val repository: RepositoryNameNode? = null,
         private val oid: String? = null,
     ) {
         fun toCommit(): RelatedCommit? = oid?.let { RelatedCommit(it, repository?.toRef()) }
@@ -168,9 +151,9 @@ internal class ActivityNode(
         companion object {
             const val ISSUE_FIELDS =
                 "id number title issueState: state stateReason(enableDuplicate: true) " +
-                    "repository { ${RepositoryNode.FIELDS} }"
+                    "repository { ${RepositoryNameNode.FIELDS_OF_REPOSITORY} }"
             const val PULL_FIELDS =
-                "id number title pullState: state isDraft repository { ${RepositoryNode.FIELDS} }"
+                "id number title pullState: state isDraft repository { ${RepositoryNameNode.FIELDS_OF_REPOSITORY} }"
 
             /** PR と Issue のどちらにもなる項目に使う */
             const val FIELDS = "... on Issue { $ISSUE_FIELDS } ... on PullRequest { $PULL_FIELDS }"

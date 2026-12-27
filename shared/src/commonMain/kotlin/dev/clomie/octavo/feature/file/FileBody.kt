@@ -168,12 +168,13 @@ private fun rememberLineText(
     val colors = OctavoTheme.colors
     val line = code.lines[number - 1]
     val marks = state.found.marksAt(number)
-    return remember(line, columns, colors, state.name, marks) {
+    val spot = state.spot?.takeIf { it.number == number }
+    return remember(line, columns, colors, state.name, marks, spot) {
         val names = state.name?.let(line::occurrences).orEmpty()
         line.toAnnotatedString(
             columns,
             colors.syntax,
-            names.map { Highlight(it, colors.nameBackground) } +
+            (names + listOfNotNull(spot?.range)).map { Highlight(it, colors.nameBackground) } +
                 marks?.highlightsIn(line.findableText, colors).orEmpty(),
             marksNames = code.hasDefinitions,
         )

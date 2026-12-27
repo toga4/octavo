@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.actions.RunQuery
+import dev.clomie.octavo.core.code.CodeHit
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -185,6 +186,8 @@ sealed interface Route : NavKey {
         val line: Int? = null,
         /** 印を付けて見せる、コードの名前 */
         val name: String? = null,
+        /** 初めに見せる、検索で見つけた所 */
+        val hit: CodeHit? = null,
     ) : InRepository
 
     /** ファイルかフォルダーを変えたコミットの一覧 */

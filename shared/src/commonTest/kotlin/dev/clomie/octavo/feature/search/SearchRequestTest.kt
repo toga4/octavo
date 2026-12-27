@@ -1,0 +1,43 @@
+package dev.clomie.octavo.feature.search
+
+import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.ItemKind
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class SearchRequestTest {
+    private val octavo = RepositoryRef("toga4", "octavo")
+
+    @Test
+    fun asksInScope() {
+        assertEquals("repo:toga4/octavo is:pr (a OR b)", SearchRequest("a OR b", octavo).toQuery(ItemKind.Pull))
+        assertEquals("is:issue (a)", SearchRequest("a").toQuery(ItemKind.Issue))
+        assertEquals("repo:toga4/octavo a", SearchRequest("a", octavo).toCodeQuery())
+        // 括弧で囲むと、GitHub は `author:` を条件として読まない
+        assertEquals("repo:toga4/octavo a author:hana-k", SearchRequest("a author:hana-k", octavo).toCommitQuery())
+    }
+
+    /** リポジトリの中を探しているときは、ほかの場所の条件を捨てる。行にリポジトリの名前を出さず、混ざっても気付けないためである */
+    @Test
+    fun staysInRepository() {
+        assertEquals("repo:toga4/octavo a", SearchRequest("repo:nagi/web a", octavo).toCodeQuery())
+        assertEquals("repo:toga4/octavo a", SearchRequest("a org:nagi ", octavo).toCommitQuery())
+        assertEquals("repo:nagi/web a", SearchRequest("repo:nagi/web a").toCodeQuery())
+    }
+
+    /** 記号の付いた言葉をそのまま送ると、コードの検索は何も見つけないか、エラーを返す */
+    @Test
+    fun dropsSymbolsFromCode() {
+        assertEquals("main  ", "main()".toCodeWords())
+        assertEquals("a  b  c ", "a, b; c=".toCodeWords())
+        assertEquals("path:src/a.kt List<Item> a.b", "path:src/a.kt List<Item> a.b".toCodeWords())
+    }
+
+    /** 引用符の中は、記号も含めて、書いたとおりに探せる */
+    @Test
+    fun keepsQuotedCode() {
+        assertEquals("\"fun main(\" a ", "\"fun main(\" a(".toCodeWords())
+        assertEquals("\"val a = \\\"b\\\"\" c", "\"val a = \\\"b\\\"\" c".toCodeWords())
+        assertEquals(" fun main ", "\"fun main(".toCodeWords())
+    }
+}

@@ -25,7 +25,10 @@ class SearchViewModelTest : ViewModelTest() {
             viewModel.perform(SearchAction.Search(" 検索 OR 一覧 "))
             val inRepository = viewModel.state.value
             assertEquals("repo:toga4/octavo is:pr (検索 OR 一覧)", inRepository.request?.toQuery(ItemKind.Pull))
-            assertEquals(listOf(SearchKind.Pulls, SearchKind.Issues), inRepository.kinds)
+            assertEquals(
+                listOf(SearchKind.Pulls, SearchKind.Issues, SearchKind.Code, SearchKind.Commits),
+                inRepository.kinds,
+            )
 
             viewModel.perform(SearchAction.SetScope(isInRepository = false))
             val everywhere = viewModel.state.value

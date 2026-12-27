@@ -1090,6 +1090,14 @@
    "h": 915,
    "title": "ラベルから開いた Issue の一覧",
    "is_interactive": true
+  },
+  "SearchCode.dc.html": {
+   "x": 984,
+   "y": 15400,
+   "w": 412,
+   "h": 915,
+   "title": "コードを検索する",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1219,7 +1227,8 @@
   "SearchBar.dc.html",
   "FindMover.dc.html",
   "Search.dc.html",
-  "SearchRecent.dc.html"
+  "SearchRecent.dc.html",
+  "SearchCode.dc.html"
  ],
  "notes": {
   "row1": {
@@ -1297,7 +1306,7 @@
    "y": 15140,
    "text": "検索",
    "kind": "title1",
-   "maxW": 904
+   "maxW": 1396
   }
  },
  "designSystems": []

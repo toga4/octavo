@@ -105,6 +105,11 @@ internal class SearchNode<T>(
     fun toPage(error: String?) = FoundPage(Nodes(nodes, pageInfo), total, error)
 }
 
+/** 検索の言葉から、探す場所の条件を除く。1 つのリポジトリの中を探すときに残すと、ほかのリポジトリのものが混ざる */
+fun String.withoutPlaces(): String = replace(Place, " ").trim()
+
+private val Place = Regex("""(?<!\S)-?(?:repo|org|user):\S+""")
+
 /**
  * 利用者が書いた検索の言葉を、前に付ける条件と組み合わせられるように、括弧で囲む。
  *

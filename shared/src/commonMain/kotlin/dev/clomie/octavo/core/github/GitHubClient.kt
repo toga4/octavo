@@ -126,8 +126,14 @@ class GitHubClient(
         path: List<String>,
         query: Map<String, String>,
         deserializer: DeserializationStrategy<T>,
+        /** 項目を足した形で受け取るときの、応答の形式 */
+        accept: String = JSON,
     ): T {
-        val response = send(HttpMethod.Get, path) { query.forEach { (name, value) -> parameter(name, value) } }
+        val response =
+            send(HttpMethod.Get, path) {
+                query.forEach { (name, value) -> parameter(name, value) }
+                headers[HttpHeaders.Accept] = accept
+            }
         return readingResponse { GitHubJson.decodeFromString(deserializer, response) }
     }
 
