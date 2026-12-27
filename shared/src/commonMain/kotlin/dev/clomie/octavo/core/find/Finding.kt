@@ -34,8 +34,11 @@ data class Finding<out P>(
     }
 
     /** 文 [place] の中で、色を付ける所。無ければ null */
-    fun marksAt(place: @UnsafeVariance P): FindMarks? {
-        val here = shown?.takeIf { it.place == place }
+    fun marksAt(place: @UnsafeVariance P): FindMarks? = marksWhere { it == place }
+
+    /** [isHere] に合う場所の文の中で、色を付ける所。無ければ null */
+    fun marksWhere(isHere: (P) -> Boolean): FindMarks? {
+        val here = shown?.takeIf { isHere(it.place) }
         if (word.isNullOrEmpty() && here == null) return null
         return FindMarks(word.orEmpty(), here?.range, if (here == null) 0 else serial)
     }

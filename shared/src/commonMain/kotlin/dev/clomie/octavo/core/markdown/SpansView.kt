@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -12,6 +15,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -43,32 +47,71 @@ internal fun Spans(
     val code = OctavoTheme.type.metaCode.fontFamily
     val formulas = remember(spans) { spans.mapNotNull { it.formula }.distinct() }
     DrawFormulas(formulas, actions.formulas)
-    val results = formulas.associateWith { actions.formulas[it] }
-    // 読めなかった画像は、場所を空けたままにせず、説明の文を見せる
-    val shown =
-        spans.map { span ->
-            val isFailed = span.image != null && actions.images.isFailed(span.image.urlFor(colors.isDark))
-            if (isFailed) span.copy(image = null) else span
-        }
-    val references =
-        shown
-            .mapNotNull { span -> span.reference?.let { at -> actions.references[at]?.let { at to it } } }
-            .toMap()
+    val shown = spans.shownWith(actions, colors)
+    val marks = actions.find?.marksOf(spans)
     val text =
-        remember(shown, colors, code, results, references) {
-            buildAnnotatedString { append(shown, colors, code, results, references) }
+        remember(shown, colors, code, marks) {
+            buildAnnotatedString { appendFound(buildAnnotatedString { append(shown, colors, code) }, marks, colors) }
         }
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val images = remember(spans, actions) { spans.inlineImages(actions.images) }
     val codeBoxes = rememberInlineCodeBoxes()
     Text(
         text,
-        modifier,
+        modifier.followFound(actions.find, listOf(spans), text) { layout },
         // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
         textModifier = with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
-        inlineContent = images + rememberInlineFormulas(results, style) + referenceIcons(references, style),
-        onTextLayout = codeBoxes::update,
+        inlineContent =
+            images + rememberInlineFormulas(shown.formulas, style) + referenceIcons(shown.references, style),
+        onTextLayout = {
+            codeBoxes.update(it)
+            layout = it
+        },
         style = style,
     )
+}
+
+/** 読んだ画像・数式・参照の結果を当てはめた文 */
+internal data class ShownSpans(
+    val spans: List<MarkdownSpan>,
+    /** 数式を描いた結果 */
+    val formulas: Map<Formula, FormulaResult?> = emptyMap(),
+    /** 参照した Issue と PR */
+    val references: Map<MarkdownReference, ReferencedItem> = emptyMap(),
+)
+
+/** 今までに読んだ結果を当てはめる。読めなかった画像は、場所を空けたままにせず、説明の文を見せる */
+internal fun List<MarkdownSpan>.shownWith(
+    actions: MarkdownActions,
+    colors: OctavoColors,
+): ShownSpans {
+    val shown =
+        map { span ->
+            val isFailed = span.image != null && actions.images.isFailed(span.image.urlFor(colors.isDark))
+            if (isFailed) span.copy(image = null) else span
+        }
+    return ShownSpans(
+        shown,
+        mapNotNull { it.formula }.distinct().associateWith { actions.formulas[it] },
+        mapNotNull { span -> span.reference?.let { at -> actions.references[at]?.let { at to it } } }.toMap(),
+    )
+}
+
+/** [code] は、文の中のコードの書体である */
+internal fun AnnotatedString.Builder.append(
+    shown: ShownSpans,
+    colors: OctavoColors,
+    code: FontFamily?,
+) = append(shown.spans, colors, code, shown.formulas, shown.references)
+
+/** 文字の代わりに絵を置く。[description] は、絵の説明 */
+internal fun AnnotatedString.Builder.appendPicture(
+    id: String,
+    description: String,
+) {
+    val start = length
+    appendInlineContent(id, description)
+    addPicture(start)
 }
 
 /** [code] は、文の中のコードの書体で、[formulas] は、数式を描いた結果である */
@@ -111,19 +154,18 @@ private fun AnnotatedString.Builder.append(
     val content: AnnotatedString.Builder.() -> Unit = {
         when {
             span.image?.isInline == true -> {
-                appendInlineContent(span.image.url, span.text)
+                appendPicture(span.image.url, span.text)
             }
 
             span.formula != null && formulas[span.formula] != null -> {
-                appendInlineContent(
-                    span.formula.inlineId,
-                    span.text,
-                )
+                appendPicture(span.formula.inlineId, span.text)
             }
 
             // すぐに描き終わるため、元の文は見せずに、場所だけを空ける
             span.formula != null -> {
+                val start = length
                 withStyle(SpanStyle(color = Color.Transparent)) { append(span.text) }
+                addPicture(start)
             }
 
             item != null -> {

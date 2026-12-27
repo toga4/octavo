@@ -8,13 +8,12 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Site
 import dev.clomie.octavo.core.label.LabelColor
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.repository.Language
 import dev.clomie.octavo.core.repository.Popularity
 import dev.clomie.octavo.core.repository.RepositoryTraits
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -98,7 +97,8 @@ class OverviewScreens {
             onOpenFile = { _, _ -> },
             onOpenHistory = {},
             onOpenRelease = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            holdFind = {},
+            markdownActions(),
             now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }

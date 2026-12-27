@@ -15,13 +15,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.RefreshBox
-import dev.clomie.octavo.core.design.TitleBar
 import dev.clomie.octavo.core.editor.EditorSize
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -109,6 +111,10 @@ fun IssueScreen(
             val isTop = timeline.order == ActivityOrder.NewestFirst
             list.animateScrollToItem(if (isTop) issue?.commentsHeader ?: 0 else list.layoutInfo.totalItemsCount - 1)
         }
+    val rows = remember(timeline) { timeline.rows() }
+    val search = rememberIssueSearch(state, list, rows, showsComments, actions)
+    // コメントを書いている間は検索欄と右下のボタンを隠し、書き終えたら同じ所から探し続ける
+    val isFinding = search.isOpen && writing.to == null
     // 入力欄を広げている間は、本文を隠す。見ていた位置は list に残る
     val showsIssue = editorSize?.isExpanded != true
     Column(
@@ -118,7 +124,7 @@ fun IssueScreen(
     ) {
         if (showsIssue) {
             val edit = issue?.body?.editableBody?.let { { onEdit(it) } }
-            TitleBar(state.ref, issue?.title, onBack, edit, onOpenRepository, onShare)
+            IssueBar(state, search, isFinding, onBack, edit, onOpenRepository, onShare)
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {
@@ -126,20 +132,23 @@ fun IssueScreen(
                 IssueList(
                     state,
                     list,
+                    rows,
+                    bottom = if (isFinding) findMoverSpaceAtEdge() else 12.dp,
                     showsComments,
                     onToggleComments = { showsComments = !showsComments },
                     timelineActions,
                     onEdit,
                     onOpen,
                     onPerform,
-                    actions,
+                    search.actions,
                     now,
                 )
+                if (isFinding) FindMover(search.control)
             }
         }
         if (editorSize != null) {
             Editor(state, writing, editorSize, onSend, onPerform, actions)
-        } else if (issue != null) {
+        } else if (issue != null && !isFinding) {
             CommentField(onClick = { writing.start(Recipient.Whole) })
         }
     }

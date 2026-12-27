@@ -2,9 +2,10 @@ package dev.clomie.octavo.core.code
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -29,23 +30,49 @@ fun ReadmeSection(
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
 ) {
+    Column(modifier) {
+        ReadmeHeading(label, onOpen)
+        ReadmeBody(readme, actions)
+    }
+}
+
+/** README のファイルの名前。[button] を右の端に置く */
+@Composable
+fun ReadmeHeading(
+    label: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    button: @Composable () -> Unit = {},
+) {
     val colors = OctavoTheme.colors
     Column(modifier) {
         HorizontalDivider(color = colors.line)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onOpen)
-                    .heightIn(min = 36.dp)
-                    .padding(horizontal = ScreenEdge),
-        ) {
-            GlyphIcon(Glyph.File, null, size = 13.dp, tint = colors.subtle)
-            PathText(label, OctavoTheme.type.label)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 4.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onOpen)
+                        .heightIn(min = HeadingHeight)
+                        .padding(horizontal = ScreenEdge),
+            ) {
+                GlyphIcon(Glyph.File, null, size = 13.dp, tint = colors.subtle)
+                PathText(label, OctavoTheme.type.label)
+            }
+            // ボタンの有無で、下の文が動かないようにする
+            Box(Modifier.height(HeadingHeight)) { button() }
         }
         HorizontalDivider(color = colors.line)
-        MarkdownView(readme.blocks, actions, Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp))
     }
 }
+
+@Composable
+fun ReadmeBody(
+    readme: Document,
+    actions: MarkdownActions,
+    modifier: Modifier = Modifier,
+) = MarkdownView(readme.blocks, actions, modifier.padding(horizontal = ScreenEdge, vertical = 12.dp))
+
+private val HeadingHeight = 36.dp

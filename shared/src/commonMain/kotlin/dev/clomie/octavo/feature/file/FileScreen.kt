@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.lineText
@@ -46,8 +47,10 @@ import dev.clomie.octavo.core.find.rememberFindControl
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -121,8 +124,10 @@ fun FileScreen(
 ) {
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        val find = rememberFindControl(state.found, "Find in file") { onPerform(FileAction.Find(it)) }
-        if (state.found.isOpen) {
+        val search = state.shownDocument?.let { rememberDocumentSearch(it, actions) }
+        val inCode = rememberFindControl(state.found, HINT) { onPerform(FileAction.Find(it)) }
+        val find = search?.control ?: inCode.takeIf { state.canFind }
+        if (find?.finding?.isOpen == true) {
             FindBar(find)
         } else {
             FileHeader(state, find, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
@@ -130,8 +135,8 @@ fun FileScreen(
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
         LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
-            FileBody(state, onPerform, openInBrowser, onCopy, actions, onOpenCommit, now)
-            FindMover(find, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp))
+            FileBody(state, search, onPerform, openInBrowser, onCopy, onOpenCommit, now)
+            if (find != null) FindMover(find)
         }
         state.selection?.let { selection ->
             SelectionBar(
@@ -147,6 +152,13 @@ fun FileScreen(
     }
 }
 
+/** 整えた文書の中の検索 */
+@Composable
+private fun rememberDocumentSearch(
+    document: Document,
+    actions: MarkdownActions,
+) = rememberMarkdownSearch(listOf(FindableItem("document", listOf(document.blocks))), HINT, actions)
+
 @Composable
 private fun RevisionLabel(
     revision: Revision,
@@ -159,7 +171,8 @@ private fun RevisionLabel(
 @Composable
 private fun FileHeader(
     state: FileUiState,
-    find: FindControl,
+    /** 中を探す操作。探せる中身が無ければ null */
+    find: FindControl?,
     onPerform: (FileAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
@@ -170,7 +183,7 @@ private fun FileHeader(
         TopBar(
             onBack,
             buttons = {
-                if (state.canFind) FindButton(find)
+                if (find != null) FindButton(find)
                 if (state.hasViews) ViewButton(state, onPerform)
                 if (state.canFind) {
                     BlameButton(isOn = state.view == FileView.Blame) { onPerform(FileAction.SelectView(it)) }
@@ -221,6 +234,8 @@ private fun ViewButton(
         }
     GlyphButton(glyph, label, onClick = { onPerform(FileAction.SelectView(next)) }, glyphSize = 17.dp)
 }
+
+private const val HINT = "Find in file"
 
 /** 名前の定義と参照元の一覧が占める、ファイルを見せる所の割合 */
 private const val PANEL_HEIGHT = 0.45f

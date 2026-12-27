@@ -10,8 +10,6 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
@@ -23,6 +21,7 @@ import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.core.timeline.TimelineSamples
 import dev.clomie.octavo.core.timeline.timelineOf
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -37,6 +36,18 @@ class IssueScreens {
 
     @Test
     fun light() = render("issue-light", issue, darkTheme = false)
+
+    /** 題名・本文・コメントのうち、本文とコメントの中を探している */
+    @Test
+    fun finding() = render("issue-find", issue, interact = ::find)
+
+    @Test
+    fun findingLight() = render("issue-find-light", issue, darkTheme = false, interact = ::find)
+
+    private fun find(stage: Stage) {
+        stage.tap("Find in issue")
+        stage.type("見出し")
+    }
 
     @Test
     fun menu() =
@@ -131,7 +142,8 @@ class IssueScreens {
             onOpenRepository = {},
             onOpen = {},
             onShare = {},
-            actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            actions =
+                markdownActions(),
             now = now,
         )
     }

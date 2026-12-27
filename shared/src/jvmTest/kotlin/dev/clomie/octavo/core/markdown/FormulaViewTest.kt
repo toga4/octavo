@@ -18,6 +18,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.formula.Formula
 import dev.clomie.octavo.core.formula.MathJaxTest
 import dev.clomie.octavo.installEmbeddedImages
+import dev.clomie.octavo.markdownActions
 import kotlinx.coroutines.runBlocking
 import kotlin.math.abs
 import kotlin.test.Test
@@ -44,7 +45,7 @@ class FormulaViewTest {
         fontScale: Float,
     ): Pair<Int, Int> {
         installEmbeddedImages()
-        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(formula = MathJaxTest.MathJax))
+        val actions = markdownActions(formula = MathJaxTest.MathJax)
         runBlocking { actions.formulas.draw(Formula(source, isBlock = false)) }
         lateinit var pixels: PixelMap
         runComposeUiTest {

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,14 +18,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
@@ -35,6 +37,7 @@ import dev.clomie.octavo.core.timeline.Change
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.isVerticalList
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -234,9 +237,58 @@ class IssueScreenTest {
                     onOpenRepository = {},
                     onOpen = { opened += it },
                     onShare = {},
-                    actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                    actions =
+                        markdownActions(),
                 )
             }
+        }
+
+    /** 本文とコメントを、画面に無いものも含めて探す。まだ読んでいないコメントがあれば、数に「+」を付ける */
+    @Test
+    fun findsInComments() =
+        runComposeUiTest {
+            val entries = comments.map { TimelineEntry.Said(it) }
+            state = IssueUiState(issue.ref, issue, IssueTimeline(list = PagedList(entries, nextPage = 2)))
+            showIssue()
+            onNodeWithContentDescription("Find in issue").performClick()
+            waitForIdle()
+            onNode(hasSetTextAction()).performTextInput("本文 1")
+            waitForIdle()
+            onNodeWithText("1/11+").assertIsDisplayed()
+            onNodeWithText("Add a comment").assertDoesNotExist()
+
+            onNodeWithContentDescription("Previous match").performClick()
+            waitForIdle()
+            onNodeWithText("本文 19").assertIsDisplayed()
+
+            onNodeWithContentDescription("Close search").performClick()
+            waitForIdle()
+            onNodeWithText("Add a comment").assertIsDisplayed()
+        }
+
+    /** コメントを書いている間は検索を隠し、書き終えたら同じ所から探し続ける */
+    @Test
+    fun hidesFindingWhileWriting() =
+        runComposeUiTest {
+            showIssue()
+            onNodeWithContentDescription("Find in issue").performClick()
+            waitForIdle()
+            onNode(hasSetTextAction()).performTextInput("本文 3")
+            waitForIdle()
+
+            runOnIdle {
+                state =
+                    state.copy(
+                        opened =
+                            OpenedSource(
+                                EditableBody(EditableBody.Kind.Comment, "post-3"),
+                                SourceText(null, "本文 3"),
+                            ),
+                    )
+            }
+            waitForIdle()
+            onNodeWithContentDescription("Next match").assertDoesNotExist()
+            onNodeWithContentDescription("Close search").assertDoesNotExist()
         }
 
     /** 最後まで読んだ、新しい順の一覧 */

@@ -1,12 +1,12 @@
 package dev.clomie.octavo.feature.pull
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -25,8 +25,14 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.diff.DiffPlace
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.SearchedList
+import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.post.ActivityBar
 import dev.clomie.octavo.core.post.CommentField
 import dev.clomie.octavo.core.post.CommentsFilter
@@ -41,9 +47,6 @@ import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.isTargetOf
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
-import dev.clomie.octavo.core.timeline.arranged
-import dev.clomie.octavo.core.timeline.rowsWith
-import dev.clomie.octavo.core.timeline.timelineItems
 import kotlin.time.Instant
 
 /** アクティビティのタブの絞り込み。どちらも選んでいなければ、会話のほかに、コミットなどの出来事も並べる */
@@ -117,70 +120,70 @@ internal fun PullActivity(
     writing: Writing,
     onOpenDiff: (DiffPlace) -> Unit,
     onPerform: (TalkAction) -> Unit,
+    /** 会話の中を探す操作を、上のバーに渡す */
+    holdFind: @Composable (FindControl) -> Unit,
     actions: MarkdownActions,
     now: Instant,
 ) {
-    val filter = activity.filter
-    val shown =
-        talks
-            .of(filter)
-            .orEmpty()
-            .asReversed()
-            .arranged(timeline.order)
-    // 返信のたびにコミットとの前後が変わらないように、会話は、書き始めた日時の所に置く
-    val rows =
-        remember(timeline, talks.talks) {
-            timeline.rowsWith(talks.talks.orEmpty(), idOf = { it.id }, startOf = { it.posts.first().createdAt })
-        }
-    val isTarget = { talk: Talk -> talk.isTargetOf(writing.to) }
-    val target = if (filter == null) rows.indexOf(isTarget) else shown.indexOfFirst(isTarget)
-    KeepItemVisible(activity.lazy, if (target < 0) target else PullActivityState.FIRST + target)
+    val listing = rememberTalkListing(activity.filter, talks, timeline)
+    KeepItemVisible(activity.lazy, listing.indexOf { it.isTargetOf(writing.to) })
+    val search =
+        rememberMarkdownSearch(
+            listing.talks.map { talk -> FindableItem(talk.id, talk.posts.map { it.body }) },
+            "Find in conversations",
+            actions,
+            SearchedList(activity.lazy) { key -> listing.indexOf { it.id == key } },
+        )
+    holdFind(search.control)
+    val isFinding = search.isOpen && writing.to == null
     Column(Modifier.fillMaxSize()) {
-        LazyColumn(
-            state = activity.lazy,
-            contentPadding = PaddingValues(bottom = 12.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            item(key = "filters", contentType = "filters") {
-                ActivityBar(
-                    timeline.order,
-                    onArrange = { order ->
-                        timelineActions.onArrange(order)
-                        activity.keepTop()
-                    },
-                ) { TalkFilters(talks, filter, activity::toggle) }
-            }
-            val item: @Composable (Talk) -> Unit = { talk ->
-                Column {
-                    TalkItem(
-                        talk,
-                        onOpenDiff = { onOpenDiff(DiffPlace(it)) },
-                        writing::start,
-                        onPerform,
-                        actions,
-                        now,
-                        Modifier.padding(horizontal = ScreenEdge),
-                    )
-                    HorizontalDivider(color = OctavoTheme.colors.line)
+        Box(Modifier.weight(1f)) {
+            LazyColumn(
+                state = activity.lazy,
+                contentPadding = PaddingValues(bottom = if (isFinding) findMoverSpaceAtEdge() else 12.dp),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                item(key = "filters", contentType = "filters") {
+                    ActivityBar(
+                        timeline.order,
+                        onArrange = { order ->
+                            timelineActions.onArrange(order)
+                            activity.keepTop()
+                        },
+                    ) { TalkFilters(talks, activity.filter, activity::toggle) }
+                }
+                val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
+                talkItems(listing, ref, now, rowActions) { talk ->
+                    TalkRow(talk, onOpenDiff, writing, onPerform, search.actions, now)
                 }
             }
-            if (filter == null) {
-                val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
-                timelineItems(rows, ref, now, rowActions, item)
-            } else {
-                items(shown, key = { it.id }, contentType = { "talk" }) { item(it) }
-            }
+            if (isFinding) FindMover(search.control)
         }
-        if (writing.to == null) CommentField(onClick = { writing.start(Recipient.Whole) })
+        if (writing.to == null && !isFinding) CommentField(onClick = { writing.start(Recipient.Whole) })
     }
 }
 
-private fun TalkUiState.of(filter: TalkFilter?): List<Talk>? =
-    when (filter) {
-        null -> null
-        TalkFilter.Comments -> talks
-        TalkFilter.Unresolved -> unresolved
-    }
+/** 1 つの会話と、次の項目との境 */
+@Composable
+private fun TalkRow(
+    talk: Talk,
+    onOpenDiff: (DiffPlace) -> Unit,
+    writing: Writing,
+    onPerform: (TalkAction) -> Unit,
+    actions: MarkdownActions,
+    now: Instant,
+) = Column {
+    TalkItem(
+        talk,
+        onOpenDiff = { onOpenDiff(DiffPlace(it)) },
+        writing::start,
+        onPerform,
+        actions,
+        now,
+        Modifier.padding(horizontal = ScreenEdge),
+    )
+    HorizontalDivider(color = OctavoTheme.colors.line)
+}
 
 @Composable
 private fun TalkFilters(

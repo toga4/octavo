@@ -5,6 +5,7 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,8 +18,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.HorizontalOffset
+import dev.clomie.octavo.core.design.laidOut
 import kotlinx.coroutines.flow.first
 
 /**
@@ -33,6 +36,9 @@ class FindScroll internal constructor(
 ) {
     /** 一覧の下の、右下のボタンやキーボードに隠れる高さ (px) */
     internal var covered = 0
+
+    /** [serial] の回で見せる所まで、もう送った */
+    internal fun isRevealed(serial: Int): Boolean = serial == revealed
 
     internal suspend fun list(
         serial: Int,
@@ -91,10 +97,20 @@ fun ShowFound(
     }
 }
 
+/** 一覧に並べていない中身で、下の端で隠れる高さ [covered] を伝える */
+@Composable
+fun CoverBottom(
+    scroll: FindScroll,
+    covered: Dp,
+) {
+    val height = with(LocalDensity.current) { covered.roundToPx() }
+    SideEffect { scroll.covered = height }
+}
+
 /**
  * [text] に今見せている所があれば、上に残る見出しと右下のボタンに隠れない所まで、縦に送る。
  *
- * 横に送る行では、[sideways] も動かす。
+ * 横に送る行では、[sideways] も動かす。[isNested] なら、囲んでいる、横に送れるものも動かす。
  */
 @Composable
 fun Modifier.revealShown(
@@ -102,6 +118,7 @@ fun Modifier.revealShown(
     layout: () -> TextLayoutResult?,
     scroll: FindScroll,
     sideways: HorizontalOffset? = null,
+    isNested: Boolean = false,
 ): Modifier {
     val mark = remember(text) { text.shownMark() } ?: return this
     val requester = remember { BringIntoViewRequester() }
@@ -110,13 +127,16 @@ fun Modifier.revealShown(
     LaunchedEffect(mark, current) {
         if (current == null || mark.end > current.layoutInput.text.length) return@LaunchedEffect
         scroll.reveal(mark.item.toInt()) {
-            val first = current.getBoundingBox(mark.start)
-            val last = current.getBoundingBox(mark.end - 1)
+            val first = current.getBoundingBox(current.laidOut(mark.start))
+            val last = current.getBoundingBox(current.laidOut(mark.end - 1))
             sideways?.reveal(first.left, last.right)
-            // 横は sideways が送る。幅を渡すと、外側のタブのページまで動く
+            // 横を sideways が送るときに幅を渡すと、外側のタブのページまで動く
+            val across = if (isNested) minOf(first.left, last.left)..maxOf(first.right, last.right) else 0f..1f
             with(density) {
                 val below = maxOf(BottomSpace.toPx(), scroll.covered + Margin.toPx())
-                requester.bringIntoView(Rect(0f, first.top - TopSpace.toPx(), 1f, last.bottom + below))
+                requester.bringIntoView(
+                    Rect(across.start, first.top - TopSpace.toPx(), across.endInclusive, last.bottom + below),
+                )
             }
         }
     }

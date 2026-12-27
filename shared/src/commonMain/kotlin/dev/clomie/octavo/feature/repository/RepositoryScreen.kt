@@ -32,6 +32,9 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.design.rememberTabPagerState
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.rememberTabFinds
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.platform.SharedLink
 
@@ -60,7 +63,7 @@ fun RepositoryRoute(
     onBack: () -> Unit,
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
+    content: @Composable (RepositoryTab, RepositoryHead?, holdFind: @Composable (FindControl) -> Unit) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
@@ -76,7 +79,11 @@ fun RepositoryRoute(
     )
 }
 
-/** リポジトリの見出しとタブ。選んだタブの中身を [content] で描く。見出しをまだ読んでいなければ、null を渡す */
+/**
+ * リポジトリの見出しとタブ。選んだタブの中身を [content] で描く。見出しをまだ読んでいなければ、null を渡す。
+ *
+ * 中身が `holdFind` で探す操作を渡すと、探している間は、上のバーを検索欄に替える。
+ */
 @Composable
 fun RepositoryScreen(
     state: RepositoryUiState,
@@ -87,24 +94,13 @@ fun RepositoryScreen(
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
     initialTab: RepositoryTab = RepositoryTab.Overview,
-    content: @Composable (RepositoryTab, RepositoryHead?) -> Unit,
+    content: @Composable (RepositoryTab, RepositoryHead?, holdFind: @Composable (FindControl) -> Unit) -> Unit,
 ) {
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
+    val finds = rememberTabFinds(tabs)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(
-            onBack,
-            buttons = {
-                if (state.head != null) {
-                    GlyphButton(
-                        Glyph.Pin,
-                        if (state.isPinned) "Unpin" else "Pin to top",
-                        onTogglePin,
-                        isFilled = state.isPinned,
-                    )
-                }
-                ShareButton(SharedLink(tabs.selected.urlIn(state.ref), "${state.ref}"), onShare)
-            },
-        ) { Name(state) }
+        val find = finds.current
+        if (find?.finding?.isOpen == true) FindBar(find) else Bar(state, tabs.selected, onTogglePin, onBack, onShare)
         TabStrip(
             tabs = RepositoryTab.entries.map { TabItem(it, it.label, state.head?.count(it)) },
             state = tabs,
@@ -112,9 +108,32 @@ fun RepositoryScreen(
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry) }
-        TabPager(tabs, Modifier.weight(1f)) { content(it, state.head) }
+        TabPager(tabs, Modifier.weight(1f)) { tab -> content(tab, state.head) { finds.Hold(tab, it) } }
     }
 }
+
+/** 名前と、リポジトリの全体でできる操作 */
+@Composable
+private fun Bar(
+    state: RepositoryUiState,
+    tab: RepositoryTab,
+    onTogglePin: () -> Unit,
+    onBack: () -> Unit,
+    onShare: (SharedLink) -> Unit,
+) = TopBar(
+    onBack,
+    buttons = {
+        if (state.head != null) {
+            GlyphButton(
+                Glyph.Pin,
+                if (state.isPinned) "Unpin" else "Pin to top",
+                onTogglePin,
+                isFilled = state.isPinned,
+            )
+        }
+        ShareButton(SharedLink(tab.urlIn(state.ref), "${state.ref}"), onShare)
+    },
+) { Name(state) }
 
 /** タブに添える、開いているものの数 */
 private fun RepositoryHead.count(tab: RepositoryTab): Int? =

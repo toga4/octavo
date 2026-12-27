@@ -42,7 +42,7 @@ const st = (k) => ({ stName: ST[k][0], stTx: ST[k][1], stIcon: ST[k][2] });
 const GET = 'M12 3v11M7 9.5l5 5 5-5M5 19h14', X = 'M6 6l12 12M18 6L6 18', BOX = 'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8', FILE = 'M6 3h8l5 5v13H6zM14 3v5h5';
 class Component extends DCLogic {
   renderVals() {
-    return { topButtons: ['Share'], themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: who('toga4'),
+    return { topButtons: [{ glyph: 'Search', says: 'Find in release notes' }, 'Share'], themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: who('toga4'),
       added: [{ t: 'Issue の一覧から、新しい Issue を作れる', no: 110 }, { t: 'マージを予約し、方法を選べる', no: 107 }, { t: 'Issue を Duplicate にし、元の Issue を指定できる', no: 111 }], fixed: [{ t: '差分を開いている間に push があると、会話が違う行に付くのを直す', no: 106 }, { t: '文中の画像の後ろで、コードの背景がずれるのを直す', no: 105 }],
       assets: [{ name: 'octavo-0.2.0.apk', size: '7.1 / 11.6 MB', icon: BOX, p: '61%', act: X }, { name: 'mapping-0.2.0.txt', size: '57.7 MB · 2 downloads', icon: FILE, act: GET }, { name: 'Source code (zip)', size: '', icon: FILE, act: GET }, { name: 'Source code (tar.gz)', size: '', icon: FILE, act: GET }] };
   }

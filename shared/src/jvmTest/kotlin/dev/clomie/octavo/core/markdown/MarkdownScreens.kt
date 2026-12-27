@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.installEmbeddedImages
 import dev.clomie.octavo.installImages
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -157,7 +158,7 @@ class MarkdownScreens {
                 OctavoTheme {
                     MarkdownView(
                         blocks,
-                        MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                        markdownActions(),
                         onToggleTask = if (canUpdate) ({ toggled += it }) else null,
                     )
                 }
@@ -202,7 +203,7 @@ class MarkdownScreens {
         val store =
             ReferenceStore { it.associateWith { at -> sampleItem(at.number) }.filterKeys { at -> at.number != 114 } }
         runBlocking { store.load(blocks.references()) }
-        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(references = store))
+        val actions = markdownActions(references = store)
         renderScreen(name, darkTheme) { View(blocks, actions = actions) }
     }
 
@@ -226,7 +227,7 @@ class MarkdownScreens {
         darkTheme: Boolean,
     ) {
         val html = Samples.resolve("formulas.html").readText()
-        val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(formula = MathJaxTest.MathJax))
+        val actions = markdownActions(formula = MathJaxTest.MathJax)
         // 描画の時刻は自分で進めるため、別のスレッドで描く数式を、先に描いておく
         runBlocking {
             parseHtml(html).flatMap { it.formulas() }.forEach { actions.formulas.draw(it) }
@@ -246,7 +247,7 @@ class MarkdownScreens {
     private fun View(
         blocks: List<MarkdownBlock>,
         scroll: Int = 0,
-        actions: MarkdownActions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+        actions: MarkdownActions = markdownActions(),
     ) = MarkdownView(
         blocks,
         actions,

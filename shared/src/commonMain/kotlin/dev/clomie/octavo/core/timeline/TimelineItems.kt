@@ -22,6 +22,9 @@ class TimelineRows<T>(
     val error: String?,
     internal val idOf: (T) -> String,
 ) {
+    /** 並べる文 */
+    val posts: List<T> get() = entries.mapNotNull { (it as? TimelineEntry.Said)?.post }
+
     /** 一覧の中での、[predicate] に合う文の番号。前に、読めなかったときの説明を置く。無ければ負 */
     fun indexOf(predicate: (T) -> Boolean): Int {
         val index = entries.indexOfFirst { it is TimelineEntry.Said && predicate(it.post) }

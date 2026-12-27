@@ -28,33 +28,30 @@ internal fun HtmlNode.Element.reference(): MarkdownReference? {
 internal fun List<MarkdownBlock>.references(): Set<MarkdownReference> =
     spans().mapNotNullTo(mutableSetOf()) { it.reference }
 
-/** 本文のすべての文 */
+/** 本文の、図とコードを除くすべての文 */
 private fun List<MarkdownBlock>.spans(): List<MarkdownSpan> =
     flatMap { block ->
-        when (block) {
-            is MarkdownBlock.Heading -> block.text
+        val own =
+            when (block) {
+                is MarkdownBlock.Heading -> block.text
 
-            is MarkdownBlock.Paragraph -> block.text
+                is MarkdownBlock.Paragraph -> block.text
 
-            is MarkdownBlock.Items -> block.items.flatMap { it.content.spans() }
+                is MarkdownBlock.Details -> block.summary
 
-            is MarkdownBlock.Footnotes -> block.notes.flatMap { it.content.spans() }
-
-            is MarkdownBlock.Quote -> block.content.spans()
-
-            is MarkdownBlock.Alert -> block.content.spans()
-
-            is MarkdownBlock.Details -> block.summary + block.content.spans()
-
-            is MarkdownBlock.Table -> block.rows.flatten().flatMap { it.content.spans() }
-
-            is MarkdownBlock.Images,
-            is MarkdownBlock.Code,
-            is MarkdownBlock.Diagram,
-            is MarkdownBlock.Equation,
-            MarkdownBlock.Divider,
-            -> emptyList()
-        }
+                is MarkdownBlock.Items,
+                is MarkdownBlock.Footnotes,
+                is MarkdownBlock.Table,
+                is MarkdownBlock.Quote,
+                is MarkdownBlock.Alert,
+                is MarkdownBlock.Images,
+                is MarkdownBlock.Code,
+                is MarkdownBlock.Diagram,
+                is MarkdownBlock.Equation,
+                MarkdownBlock.Divider,
+                -> emptyList()
+            }
+        own + block.nested().flatMap { it.spans() }
     }
 
 private const val REFERENCE = "octavo-reference"

@@ -36,13 +36,14 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ZoomBox
 import dev.clomie.octavo.core.download.fileSizeText
+import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.find.Highlight
 import dev.clomie.octavo.core.find.ListItem
 import dev.clomie.octavo.core.find.ShowFound
 import dev.clomie.octavo.core.find.rememberFindScroll
 import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.markdown.FullImage
-import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.markdown.rememberImageRequest
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -53,10 +54,11 @@ import kotlin.time.Instant
 @Composable
 internal fun FileBody(
     state: FileUiState,
+    /** 整えた文書の中の検索。文書を見せていなければ null */
+    search: MarkdownSearch?,
     onPerform: (FileAction) -> Unit,
     onOpenInBrowser: () -> Unit,
     onCopy: (String) -> Unit,
-    actions: MarkdownActions,
     onOpenCommit: (sha: String) -> Unit,
     now: Instant,
 ) {
@@ -69,10 +71,13 @@ internal fun FileBody(
         }
 
         state.view == FileView.Preview -> {
-            state.document?.let {
-                LazyColumn(Modifier.fillMaxSize()) {
+            val document = state.shownDocument
+            if (document != null && search != null) {
+                val bottom = if (search.isOpen) FindMoverSpace else 0.dp
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
                     item {
-                        MarkdownView(it.blocks, actions, Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp))
+                        val inset = Modifier.padding(horizontal = ScreenEdge, vertical = 12.dp)
+                        MarkdownView(document.blocks, search.actions, inset)
                     }
                 }
             }
@@ -120,7 +125,7 @@ private fun CodeLines(
                 contentPadding =
                     PaddingValues(
                         top = if (blame == null) 4.dp else 0.dp,
-                        bottom = if (state.found.isOpen) 72.dp else 24.dp,
+                        bottom = if (state.found.isOpen) FindMoverSpace else 24.dp,
                     ),
                 modifier =
                     Modifier

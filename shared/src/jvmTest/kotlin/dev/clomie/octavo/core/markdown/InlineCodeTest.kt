@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImages
+import dev.clomie.octavo.markdownActions
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -135,7 +136,7 @@ class InlineCodeTest {
                         .padding(horizontal = 12.dp)
                         .width(width),
                 ) {
-                    MarkdownView(readMarkdown("<p>$html</p>"), MarkdownActions({}, {}, MarkdownRenderers()))
+                    MarkdownView(readMarkdown("<p>$html</p>"), markdownActions())
                 }
             }
         }

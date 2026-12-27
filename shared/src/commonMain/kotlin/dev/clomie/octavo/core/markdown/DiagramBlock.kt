@@ -36,7 +36,7 @@ internal fun DiagramBlock(
     val source = diagram.code.source
     val renderer = actions.diagramRenderer
     val result = actions.diagrams[source]
-    if (renderer == null || result == DiagramResult.Failed) {
+    if (renderer == null || actions.showsSource(diagram)) {
         CodeBlock(diagram.code, actions)
         return
     }

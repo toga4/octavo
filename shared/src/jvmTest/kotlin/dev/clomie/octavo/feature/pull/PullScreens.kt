@@ -7,8 +7,6 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.SourceText
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.talk.TalkSamples
@@ -16,6 +14,7 @@ import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineSamples
 import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -42,6 +41,23 @@ class PullScreens {
 
     @Test
     fun draft() = render("pull-draft", draft)
+
+    /** 本文の中を探している間は、下のボタンを隠す */
+    @Test
+    fun finding() =
+        render("pull-find", draft) {
+            tap("Find in description")
+            type("折り返")
+        }
+
+    /** 解決して畳んだ会話の中も探し、移るときに開く */
+    @Test
+    fun findingInTalks() =
+        render("pull-talks-find", draft, tab = PullTab.Activity) {
+            tap("Find in conversations")
+            type("ません")
+            tap("Next match")
+        }
 
     /** 値が無くても、何の行かが分かるようにする */
     @Test
@@ -387,7 +403,8 @@ class PullScreens {
             onOpenInBrowser = {},
             onShare = {},
             onCopy = {},
-            actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            actions =
+                markdownActions(),
             initialView = PullView(tab),
             now = now,
             diff = {},

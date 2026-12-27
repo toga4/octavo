@@ -1034,6 +1034,14 @@
    "h": 42,
    "title": "前と次へ順に移るボタン (FindMover)",
    "page": "parts"
+  },
+  "IssueWords.dc.html": {
+   "x": 3936,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Issue の本文とコメントの中を探す",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1100,6 +1108,7 @@
   "IssueNewRepo.dc.html",
   "IssueFind.dc.html",
   "IssueDuplicate.dc.html",
+  "IssueWords.dc.html",
   "HomeRepos.dc.html",
   "RepoOverview.dc.html",
   "Repo.dc.html",

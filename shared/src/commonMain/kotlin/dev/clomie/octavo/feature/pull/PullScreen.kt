@@ -166,7 +166,7 @@ fun PullScreen(
                         state,
                         view.tabs,
                         talks.unresolved?.size,
-                        find = { view.find },
+                        find = { view.finds.current },
                         shape = { view.shapeWith(writing) },
                         onBack = if (view.canGoBack) view::goBack else onBack,
                         onEdit = { onPerformTalk(TalkAction.Edit(SourceAction.Open(it))) },
@@ -253,6 +253,7 @@ private fun PullPages(
                             view.moveTo(PullView(PullTab.Activity))
                         },
                         onOpenInBrowser,
+                        holdFind = { view.finds.Hold(PullTab.Overview, it) },
                         actions,
                     )
                 }
@@ -271,6 +272,7 @@ private fun PullPages(
                             writing,
                             onOpenDiff = { view.moveTo(PullView(PullTab.Diff, it)) },
                             onPerformTalk,
+                            holdFind = { view.finds.Hold(PullTab.Activity, it) },
                             actions,
                             now,
                         )

@@ -10,9 +10,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.use
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -157,6 +159,35 @@ class Stage internal constructor(
         up(x, y)
         advance(MOTION_MILLIS)
     }
+
+    /** [description] と読み上げるボタンを押し、動きが終わるまで待つ */
+    fun tap(description: String) {
+        val button =
+            nodes().last { button ->
+                SemanticsActions.OnClick in button.config &&
+                    button.withChildren().any { description in it.descriptions() }
+            }
+        val isDone = button.config[SemanticsActions.OnClick].action?.invoke()
+        assertEquals(true, isDone, description)
+        advance(MOTION_MILLIS)
+    }
+
+    /** 画面にある入力欄に [text] と書き、動きが終わるまで待つ */
+    fun type(text: String) {
+        val field = nodes().single { SemanticsActions.SetText in it.config }
+        val isDone = field.config[SemanticsActions.SetText].action?.invoke(AnnotatedString(text))
+        assertEquals(true, isDone, text)
+        advance(MOTION_MILLIS)
+    }
+
+    private fun nodes(): List<SemanticsNode> =
+        scene.semanticsOwners.flatMap { it.unmergedRootSemanticsNode.withChildren() }
+
+    private fun SemanticsNode.descriptions(): List<String> =
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+    private fun SemanticsNode.withChildren(): List<SemanticsNode> =
+        listOf(this) + children.flatMap { it.withChildren() }
 
     /** 高さ [y] (dp) で、[fromX] から [toX] (dp) まで、指を離さずに引く */
     fun drag(

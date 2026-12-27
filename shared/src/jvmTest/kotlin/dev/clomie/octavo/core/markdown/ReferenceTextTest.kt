@@ -16,6 +16,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForOne
 import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
@@ -99,8 +100,7 @@ class ReferenceTextTest {
         }
 
     @Composable
-    private fun rememberActions() =
-        remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(references = store)) }
+    private fun rememberActions() = remember { markdownActions(references = store) }
 
     @Composable
     private fun Body(actions: MarkdownActions) = MarkdownView(Blocks, actions)

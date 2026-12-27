@@ -2,11 +2,10 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.compose.runtime.remember
 import dev.clomie.octavo.core.github.CheckSummary
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.feature.diff.CommitSamples.inPull
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 
@@ -123,7 +122,7 @@ class CommitScreens {
             onOpenInBrowser = {},
             onCopy = {},
             onOpenFiles = {},
-            markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+            markdownActions = remember { markdownActions() },
             now = TalkSamples.now,
             picker = picker,
             frame = { shape, find, content ->

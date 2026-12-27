@@ -2,14 +2,23 @@ package dev.clomie.octavo.core.find
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.Glyph
@@ -49,13 +58,14 @@ enum class FindKind(
     Error(Glyph.Close, "error"),
 }
 
-/** 前と次へ順に移るボタンと、何番目かの数。探していなければ、移る先があるときだけ見せる */
+/** 画面の右下に置く、前と次へ順に移るボタンと、何番目かの数。探していなければ、移る先があるときだけ見せる */
 @Composable
-fun FindMover(
+fun BoxScope.FindMover(
     find: FindControl,
     modifier: Modifier = Modifier,
     kind: FindKind = FindKind.Match,
 ) {
+    val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End)
     val finding = find.finding
     if (finding.hits.isEmpty() && (finding.word.isNullOrEmpty() || !finding.isDone)) return
     val colors = OctavoTheme.colors
@@ -63,6 +73,9 @@ fun FindMover(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(insets)
+                .padding(end = 12.dp, bottom = 18.dp)
                 .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
                 .background(colors.text)
@@ -96,3 +109,13 @@ private fun MoveButton(
     strokeWidth = 3f,
     enabled = finding.hits.isNotEmpty(),
 )
+
+/** 一覧の終わりに空ける高さ。[FindMover] に、最後の行が隠れないようにする */
+val FindMoverSpace = 72.dp
+
+/** 画面の下の端まで続く一覧の、終わりに空ける高さ。端末のナビゲーションバーとキーボードの高さも含む */
+@Composable
+fun findMoverSpaceAtEdge(): Dp {
+    val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+    return bottom.calculateBottomPadding() + FindMoverSpace
+}

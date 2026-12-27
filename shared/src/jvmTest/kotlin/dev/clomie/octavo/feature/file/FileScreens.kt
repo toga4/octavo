@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.file
 
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.find.Finding
@@ -7,13 +8,12 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.installImages
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -87,6 +87,25 @@ class FileScreens {
             ),
         )
 
+    /** 整えた文書の中も、コードと同じように探す */
+    @Test
+    fun findingInDocument() {
+        val document =
+            "<h1>使い方</h1><p>リポジトリを開き、<strong>コード</strong>のタブを押す。</p>" +
+                "<table><tr><th>コード</th><th>意味</th></tr><tr><td><code>main</code></td><td>既定のブランチ</td></tr></table>" +
+                "<pre><code>fun main() = println(\"コードの例\")</code></pre>"
+        render(
+            "file-document-find",
+            shown("docs/guide.md", "# 使い方").copy(
+                view = FileView.Preview,
+                document = Document("docs/guide.md", readMarkdown(document)),
+            ),
+        ) {
+            tap("Find in file")
+            type("コード")
+        }
+    }
+
     @Test
     fun image() {
         installImages(width = 640, height = 400) { it.endsWith("icon.png") }
@@ -129,7 +148,8 @@ class FileScreens {
         name: String,
         state: FileUiState,
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) {
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
         FileScreen(
             state,
             onPerform = {},
@@ -141,7 +161,7 @@ class FileScreens {
             onOpenInBrowser = {},
             onShare = {},
             onCopy = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            markdownActions(),
             now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }

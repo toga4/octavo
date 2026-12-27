@@ -23,14 +23,19 @@ data class FindMarks(
     val shown: IntRange?,
     val serial: Int,
 ) {
-    /** [text] に付ける色。今見せている所は、差分の色の上でも見分けられるように、濃く塗る */
+    /**
+     * [text] に付ける色。今見せている所は、差分の色の上でも見分けられるように、濃く塗る。
+     *
+     * 文が変わってから探し直すまでの間は、[shown] が前の文の位置を指すことがある。言葉が無い所には、色を付けない。
+     */
     fun highlightsIn(
         text: String,
         colors: OctavoColors,
     ): List<Highlight> {
-        val others = text.occurrencesOf(word).filter { it != shown }
-        return others.map { Highlight(it, colors.nameBackground) } +
-            listOfNotNull(shown?.let { Highlight(it, shownStyle(colors), serial) })
+        val found = text.occurrencesOf(word)
+        val here = shown?.takeIf { word.isEmpty() || it in found }
+        return found.filter { it != here }.map { Highlight(it, colors.nameBackground) } +
+            listOfNotNull(here?.let { Highlight(it, shownStyle(colors), serial) })
     }
 
     /** 言葉を探さずに移る所は、色を付けずに、行を見せるだけにする */

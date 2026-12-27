@@ -81,7 +81,7 @@ class Component extends DCLogic {
     const lines = isDocument ? [['k', '# 使い方'], [], ['', 'リポジトリを開き、**コード**のタブを押す。フォルダーは、その場で開く。']] : CODE;
     const found = spot(lines.map((segs) => segs.length ? mark(this.pairs(segs), name) : [{ c: 'inherit', t: ' ', b: 'transparent' }]), word, at);
     return { topButtons: [
-        !preview && { glyph: 'Search', says: 'Find in file', press: () => this.setState({ word: '', at: 0 }) },
+        { glyph: 'Search', says: 'Find in file', press: preview ? undefined : () => this.setState({ word: '', at: 0 }) },
         isDocument && { glyph: preview ? 'Code' : 'File', says: preview ? 'View code' : 'View preview', press: () => this.setState({ preview: !preview, from: 0, to: 0 }) },
         !preview && { glyph: 'Blame', says: blame ? 'Hide blame' : 'View blame', on: blame, press: () => this.setState({ blame: !blame }) },
         !preview && { glyph: wrap ? 'Scroll' : 'Wrap', says: wrap ? 'Scroll long lines' : 'Wrap long lines', press: () => this.setState({ wrap: !wrap }) },

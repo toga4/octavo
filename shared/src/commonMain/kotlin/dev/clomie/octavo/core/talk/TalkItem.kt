@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.CodeSnippet
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.OpenForFound
 import dev.clomie.octavo.core.markdown.firstLine
 import dev.clomie.octavo.core.notes.BubbleShape
 import dev.clomie.octavo.core.post.PostItem
@@ -57,6 +58,7 @@ fun TalkItem(
     modifier: Modifier = Modifier,
 ) {
     var isOpen by rememberOpen(talk)
+    OpenForFound(actions.find, isInside = { it.item == talk.id }, onOpen = { isOpen = true })
     if (talk.place != null && !isOpen) {
         FoldedTalk(talk, talk.place.label, onOpen = { isOpen = true }, modifier)
         return

@@ -99,7 +99,11 @@ sealed interface MarkdownBlock {
     /** 文から分けて、大きく見せる数式 */
     data class Equation(
         val formula: Formula,
-    ) : MarkdownBlock
+    ) : MarkdownBlock {
+        /** 数式を描けないときに見せる元の文 */
+        val code =
+            Code(formula.source.lines().map { CodeLine(listOf(MarkdownSpan(it))) }, formula.source)
+    }
 
     data class CodeLine(
         val text: List<MarkdownSpan>,
@@ -116,6 +120,31 @@ sealed interface MarkdownBlock {
 
     data object Divider : MarkdownBlock
 }
+
+/** 入れ子の中身。画面に並ぶ順に返す */
+internal fun MarkdownBlock.nested(): List<List<MarkdownBlock>> =
+    when (this) {
+        is MarkdownBlock.Items -> items.map { it.content }
+
+        is MarkdownBlock.Footnotes -> notes.map { it.content }
+
+        is MarkdownBlock.Table -> rows.flatten().map { it.content }
+
+        is MarkdownBlock.Quote -> listOf(content)
+
+        is MarkdownBlock.Alert -> listOf(content)
+
+        is MarkdownBlock.Details -> listOf(content)
+
+        is MarkdownBlock.Heading,
+        is MarkdownBlock.Paragraph,
+        is MarkdownBlock.Images,
+        is MarkdownBlock.Code,
+        is MarkdownBlock.Diagram,
+        is MarkdownBlock.Equation,
+        MarkdownBlock.Divider,
+        -> emptyList()
+    }
 
 enum class MarkdownAlignment { Start, Center, End }
 
