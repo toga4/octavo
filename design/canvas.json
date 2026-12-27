@@ -994,6 +994,14 @@
    "h": 42,
    "title": "画面の一番下の大きいボタン (PillButton)",
    "page": "parts"
+  },
+  "ToggleChip.dc.html": {
+   "x": 852,
+   "y": 0,
+   "w": 110,
+   "h": 30,
+   "title": "押すと入と切が変わるボタン (ToggleChip)",
+   "page": "parts"
   }
  },
  "order": [
@@ -1111,7 +1119,8 @@
   "StateBadge.dc.html",
   "SegmentedChoice.dc.html",
   "ChoicePill.dc.html",
-  "PillButton.dc.html"
+  "PillButton.dc.html",
+  "ToggleChip.dc.html"
  ],
  "notes": {
   "row1": {

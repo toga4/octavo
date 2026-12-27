@@ -234,7 +234,7 @@ class Component extends DCLogic {
     const shows = st.shows ?? this.props.talks !== 'hide', talks = pr.talks.map((k) => talkOf(this, k)), left = talks.filter((k) => k.left).length + (pr.mine ? ELSEWHERE : 0);
     const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
-      return { change: () => {},
+      return {
         name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, open: !!st.open[f.id] && f.rows.length > 0,
         nameColor: viewed ? 'var(--sub)' : 'var(--tx)', boxLine: 'var(--sub)',
         boxFill: viewed ? 'var(--sub)' : 'transparent', tick: viewed ? 'var(--bg)' : 'transparent',
@@ -266,7 +266,7 @@ class Component extends DCLogic {
     });
     const cur = sel && pr.files.find((f) => f.id === sel.f);
     const c = st.notes.length, done = Object.values(st.viewed).filter(Boolean).length;
-    return {
+    return { change: () => {},
       topButtons: [pr.mine && { text: 'Recheck', href: 'Recheck.dc.html' }, 'Share'],
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 5.5h11V17h-1M15.5 17H11l-4 3.5V17H4V5.5M3 3l18 18' },
       choosing: this.props.commits === 'open', commits: COMMITS.map(([title, by, sha, change, time]) => ({ title, by, sha, change, time, ...AV[by] })),
