@@ -44,7 +44,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </sc-for>
 </div>
 <div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); flex-shrink: 0; display: flex; gap: 8px">
-<button onClick="{{with}}" aria-pressed="{{both}}" aria-label="Include comments" style="min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid {{chipLine}}; background: {{chipBg}}; color: {{chipTx}}; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>4</button><a href="Handoff.dc.html" style="flex: 1; display: flex; align-items: center; justify-content: center; min-height: 42px; border-radius: 21px; padding: 0 18px; font-weight: 600; font-size: 13.5px; background: {{sendBg}}; color: {{sendTx}}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0; margin-right: 8px"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg>{{sendLabel}}</a>
+<button onClick="{{with}}" aria-pressed="{{both}}" aria-label="Include comments" style="min-height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid {{chipLine}}; background: {{chipBg}}; color: {{chipTx}}; display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 600"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>4</button><div style="flex: 1; min-width: 0"><dc-import name="PillButton" label="{{sendLabel}}" icon="M9 9h11v11H9zM5 15H4V4h11v1" kind="mark" off="{{sendOff}}" href="Handoff.dc.html" hint-size="100%,42px"></dc-import></div>
 </div>
 </div>
 </x-dc>
@@ -54,7 +54,7 @@ const FAILS = [
   { id: 'lint', name: 'lint', must: true, time: '1:12', jump: 'DiffLine.kt:26', log: [{ c: sb, t: 'ui/diff/DiffLine.kt' }, { c: er, t: '26:9 error: hanging を宣言した行と使う行が離れています。使う直前で宣言してください' }, { c: er, t: '32:21 error: 1 行は 100 文字以内にしてください' }] },
   { id: 'test', name: 'test (android)', must: true, time: '2:48', jump: 'DiffListTest.kt:41', log: [{ c: er, t: 'DiffListTest > 閉じたグループを開くと、元の行がすべて戻る FAILED' }, { c: tx, t: 'expected: 24  but was: 21' }, { c: sb, t: 'at DiffListTest.kt:41' }, { c: sb, t: '86 tests completed, 1 failed' }] }
 ];
-const OK = ['var(--adt)', 'M5 12l4.5 4.5L19 7'], NG = [er, 'M6 6l12 12M18 6L6 18'], RUN = [sb, 'M12 5a7 7 0 1 0 7 7'], SKIP = [sb, 'M6 12h12'];
+const OK = ['var(--adt)', 'M5 12l4.5 4.5L19 7'], NG = [er, 'M6 6l12 12M18 6L6 18'], RUN = [sb, 'M12 5a7 7 0 1 0 7 7'], SKIP = [sb, 'M5 12h14'];
 const pass = (list) => list.map(([name, time]) => ({ name, time, c: OK[0], icon: OK[1] })), skip = (list) => list.map((name) => ({ name, time: '', c: SKIP[0], icon: SKIP[1] }));
 // ワークフローごとの結果。失敗のあるもの・実行中・成功の順に並べる
 const GROUPS = [
@@ -71,7 +71,7 @@ class Component extends DCLogic {
     const { on, open, both } = this.state, n = FAILS.filter((f) => on[f.id]).length + (both ? 4 : 0);
     return { topButtons: [{ glyph: 'Reload', says: 'Re-run jobs' }], themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       groups: GROUPS.map((g, i) => ({ ...g, counts: countsOf(g), fails: FAILS.filter((f) => g.fails.includes(f.id)).map((f) => ({ ...f, on: !!on[f.id], edge: on[f.id] ? 'var(--mk)' : 'var(--sub)', fill: on[f.id] ? 'var(--mk)' : 'transparent', tick: on[f.id] ? 'var(--mkt)' : 'transparent', pick: () => this.setState({ on: { ...on, [f.id]: !on[f.id] } }) })), open: open[i], arrow: g.items.length ? open[i] ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6' : '', toggle: () => this.setState({ open: open.map((o, j) => j === i ? !o : o) }) })),
-      both, with: () => this.setState({ both: !both }), chipLine: both ? 'var(--mk)' : 'var(--ln)', chipBg: both ? 'var(--mkb)' : 'transparent', chipTx: both ? 'var(--tx)' : 'var(--sub)', sendLabel: n ? 'Copy ' + n : 'Copy', sendBg: n ? 'var(--mk)' : 'var(--rs)', sendTx: n ? 'var(--mkt)' : 'var(--sub)' };
+      both, with: () => this.setState({ both: !both }), chipLine: both ? 'var(--mk)' : 'var(--ln)', chipBg: both ? 'var(--mkb)' : 'transparent', chipTx: both ? 'var(--tx)' : 'var(--sub)', sendLabel: n ? 'Copy ' + n : 'Copy', sendOff: !n };
   }
 }
 </script>

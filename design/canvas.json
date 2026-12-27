@@ -932,11 +932,75 @@
    "page": "parts"
   },
   "MenuChip.dc.html": {
-   "x": 0,
-   "y": 160,
+   "x": 532,
+   "y": 0,
    "w": 120,
    "h": 40,
    "title": "メニューを開くボタン (MenuChip)",
+   "page": "parts"
+  },
+  "TabStrip.dc.html": {
+   "x": 0,
+   "y": 160,
+   "w": 412,
+   "h": 42,
+   "title": "横に並ぶタブ (TabStrip)",
+   "page": "parts"
+  },
+  "SectionBar.dc.html": {
+   "x": 0,
+   "y": 320,
+   "w": 412,
+   "h": 61,
+   "title": "最初の画面の下のタブ (SectionBar)",
+   "page": "parts"
+  },
+  "ChoiceMenu.dc.html": {
+   "x": 0,
+   "y": 500,
+   "w": 232,
+   "h": 128,
+   "title": "ボタンから開くメニュー (ChoiceMenu)",
+   "page": "parts"
+  },
+  "StateBadge.dc.html": {
+   "x": 532,
+   "y": 160,
+   "w": 110,
+   "h": 30,
+   "title": "状態。押して変える (StateBadge)",
+   "page": "parts"
+  },
+  "SegmentedChoice.dc.html": {
+   "x": 532,
+   "y": 320,
+   "w": 200,
+   "h": 36,
+   "title": "つなげて並べる選択肢 (SegmentedChoice)",
+   "page": "parts"
+  },
+  "ChoicePill.dc.html": {
+   "x": 532,
+   "y": 500,
+   "w": 80,
+   "h": 32,
+   "title": "離して並べる選択肢 (ChoicePill)",
+   "page": "parts"
+  },
+  "PillButton.dc.html": {
+   "x": 532,
+   "y": 660,
+   "w": 200,
+   "h": 42,
+   "title": "画面の一番下の大きいボタン (PillButton)",
+   "page": "parts"
+  },
+  "ToggleChip.dc.html": {
+   "x": 852,
+   "y": 0,
+   "w": 110,
+   "h": 30,
+   "title": "押すと入と切が変わるボタン (ToggleChip)",
    "page": "parts"
   }
  },
@@ -1048,7 +1112,15 @@
   "FileBlame.dc.html",
   "FileUsages.dc.html",
   "TopBar.dc.html",
-  "MenuChip.dc.html"
+  "MenuChip.dc.html",
+  "TabStrip.dc.html",
+  "SectionBar.dc.html",
+  "ChoiceMenu.dc.html",
+  "StateBadge.dc.html",
+  "SegmentedChoice.dc.html",
+  "ChoicePill.dc.html",
+  "PillButton.dc.html",
+  "ToggleChip.dc.html"
  ],
  "notes": {
   "row1": {
