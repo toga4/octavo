@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -107,14 +108,7 @@ fun ReleasesScreen(
                     }
                     moreRow(state.releases, onReadMore = { onPerform(ReleasesAction.ReadMore) })
                     if (state.releases.items.isEmpty()) {
-                        item {
-                            Text(
-                                "No releases",
-                                style = OctavoTheme.type.body,
-                                color = colors.subtle,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
-                            )
-                        }
+                        item { EmptyNotice(Glyph.Tag, "No releases") }
                     }
                 }
             }

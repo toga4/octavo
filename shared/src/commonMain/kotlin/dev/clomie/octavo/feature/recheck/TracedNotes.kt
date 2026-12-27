@@ -22,10 +22,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.code.placeText
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.CodeBand
 import dev.clomie.octavo.core.diff.CodeShape
@@ -44,12 +46,7 @@ internal fun TracedNotes(
     LazyColumn(Modifier.fillMaxSize()) {
         if (state.notes.isEmpty()) {
             item(key = "empty") {
-                Text(
-                    "Copy comments to check here whether they were addressed",
-                    style = OctavoTheme.type.body,
-                    color = OctavoTheme.colors.subtle,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-                )
+                EmptyNotice(Glyph.Talk, "Copy comments to check here whether they were addressed")
             }
         }
         items(state.notes, key = { it.id }) { note ->
@@ -110,9 +107,12 @@ private fun TracedNote(
 @Composable
 private fun TraceIcon(trace: Trace?) {
     val colors = OctavoTheme.colors
+    if (trace == null) {
+        Spinner(description = "Checking", size = 14.dp)
+        return
+    }
     val (glyph, label, tint) =
         when (trace) {
-            null -> Triple(Glyph.Running, "Checking", colors.subtle)
             is Trace.Changed -> Triple(Glyph.Check, "Lines changed", colors.added)
             is Trace.Kept -> Triple(Glyph.Minus, "Lines unchanged", colors.subtle)
             Trace.Lost -> Triple(Glyph.Exclamation, "Lines can't be traced", colors.removed)

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -180,12 +181,7 @@ internal val FileKind.label: String
 /** 変えたファイルが無い差分 */
 @Composable
 internal fun EmptyRow() {
-    Text(
-        "No changed files",
-        style = OctavoTheme.type.body,
-        color = OctavoTheme.colors.subtle,
-        modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
-    )
+    EmptyNotice(Glyph.Files, "No changed files")
 }
 
 /** GitHub が差分を返さず、ブラウザで見るしかないファイル */

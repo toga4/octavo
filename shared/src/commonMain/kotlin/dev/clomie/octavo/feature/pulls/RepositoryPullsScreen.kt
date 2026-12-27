@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -45,6 +46,7 @@ fun RepositoryPullsScreen(
     state.listing,
     state.progress,
     noun = "pull requests",
+    glyph = Glyph.Open,
     states = PullStates,
     onPerform,
     onRefresh,

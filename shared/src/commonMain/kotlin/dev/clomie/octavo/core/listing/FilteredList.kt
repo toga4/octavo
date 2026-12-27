@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -28,12 +29,13 @@ import dev.clomie.octavo.core.label.LabelFilter
 import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.task.Progress
 
-/** リポジトリの PR か Issue を、条件で絞って並べる。[noun] は、一覧に並べるものの名前である */
+/** リポジトリの PR か Issue を、条件で絞って並べる。[noun] と [glyph] は、一覧に並べるものの名前とアイコンである */
 @Composable
 fun <T : ListedItem> FilteredList(
     listing: ItemListing<T>,
     progress: Progress,
     noun: String,
+    glyph: Glyph,
     /** 選べる状態 */
     states: List<MenuChoice<ItemState>>,
     onPerform: (ListingAction) -> Unit,
@@ -91,7 +93,9 @@ fun <T : ListedItem> FilteredList(
                     if (listing.isCut) {
                         item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add filters to see the rest") }
                     } else if (list.items.isEmpty()) {
-                        item { Notice(if (filter == ItemFilter()) "No open $noun" else "No matching $noun") }
+                        item {
+                            EmptyNotice(glyph, if (filter == ItemFilter()) "No open $noun" else "No matching $noun")
+                        }
                     }
                 }
             }

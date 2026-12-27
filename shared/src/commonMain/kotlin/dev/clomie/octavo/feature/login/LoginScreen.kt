@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.Logo
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.SignOutCause
 
@@ -88,7 +89,7 @@ fun LoginScreen(
         ) {
             when (state) {
                 LoginUiState.Requesting -> {
-                    GlyphIcon(Glyph.Running, "Getting a code", size = 22.dp, tint = colors.subtle)
+                    Spinner(description = "Getting a code", size = 22.dp)
                 }
 
                 is LoginUiState.Waiting -> {

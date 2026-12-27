@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -109,7 +111,7 @@ fun InboxScreen(
                         HorizontalDivider(color = OctavoTheme.colors.line)
                     }
                 }
-                state.notice?.let { item(key = "notice") { Notice(it) } }
+                endOf(state)
             }
         }
         if (selected.isNotEmpty()) {
@@ -121,15 +123,19 @@ fun InboxScreen(
 }
 
 /** 一覧の終わりに出す文 */
-private val InboxUiState.notice: String?
-    get() =
-        when {
-            inbox == null -> null
-            inbox.isCut -> "Showing the newest ${inbox.items.size}. Mark some as done to see the rest"
-            items.isNotEmpty() -> null
-            filter == InboxFilter() -> "No notifications"
-            else -> "No matching notifications"
+private fun LazyListScope.endOf(state: InboxUiState) {
+    if (state.inbox != null && state.items.isEmpty()) {
+        item(key = "empty") {
+            val isPlain = state.filter == InboxFilter()
+            EmptyNotice(Glyph.Inbox, if (isPlain) "No notifications" else "No matching notifications")
         }
+    }
+    if (state.inbox?.isCut == true) {
+        item(key = "cut") {
+            Notice("Showing the newest ${state.inbox.items.size}. Mark some as done to see the rest")
+        }
+    }
+}
 
 @Composable
 private fun InboxFilters(

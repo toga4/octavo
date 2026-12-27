@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.PillButton
@@ -96,9 +97,11 @@ private fun DispatchPanel(
                 // 欄の決まりが変わったら、入力の途中の文を捨てて作り直す
                 key(workflow.file, input) { InputField(input, state, onPerform) }
             }
-            if (workflow == null && state.progress.error == null) {
+            if (state.isLoading) {
+                LoadingRow()
+            } else if (workflow == null && state.progress.error == null) {
                 Text(
-                    if (state.isLoading) "Loading" else "No workflows to run manually",
+                    "No workflows to run manually",
                     style = OctavoTheme.type.body,
                     color = OctavoTheme.colors.subtle,
                 )

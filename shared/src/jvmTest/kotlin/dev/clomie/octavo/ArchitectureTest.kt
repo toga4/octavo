@@ -75,6 +75,39 @@ class ArchitectureTest {
         assertEquals(emptyList(), outside)
     }
 
+    /** 画面ごとに書くと、文字・止まった印・回る丸に分かれる。`Spinner`・`LoadingRow`・`LoadingBox` を使う */
+    @Test
+    fun showsLoadingInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "Loading.kt" }
+                .filter { OwnLoading.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnLoading.containsMatchIn("""Notice("Loading")"""))
+        assertTrue(OwnLoading.containsMatchIn("import androidx.compose.material3.CircularProgressIndicator"))
+    }
+
+    /** 画面ごとに書くと、左上の文と、中央のアイコンに分かれる。`EmptyNotice` を使う */
+    @Test
+    fun showsEmptyScreensInOneForm() {
+        // メニューとシートは狭いため、左上に文だけを出す
+        val narrow = setOf("PickLine.kt", "DispatchSheet.kt")
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name !in narrow }
+                .filter { OwnEmpty.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnEmpty.containsMatchIn("""Notice(if (isPlain) "No runs" else "No matching runs")"""))
+        assertTrue(OwnEmpty.containsMatchIn("Text(\n    \"No releases\","))
+        assertTrue(!OwnEmpty.containsMatchIn("""EmptyNotice(Glyph.Tag, "No releases")"""))
+    }
+
     /** Coil の部品は、読み終える前に画面の外へ出た画像を、戻っても読み直さないことがある。`LoadedImage` を使う */
     @Test
     fun loadsImagesInOnePlace() {
@@ -315,6 +348,11 @@ class ArchitectureTest {
 
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
+
+        val OwnLoading = Regex(""""Loading"|CircularProgressIndicator""")
+
+        /** 「No …」で始まる文を、アイコンを付けずに出す部品 */
+        val OwnEmpty = Regex("""\b(Notice|Text)\(\s*(if \([^\n]*\) )?"No """)
 
         /** ファイルの名前に続けて書く文と、行の番号を「–」でつなぐ文 */
         val OwnPlace = Regex("""substringAfterLast\('/'\)}[ :]|[\w}]–\$""")

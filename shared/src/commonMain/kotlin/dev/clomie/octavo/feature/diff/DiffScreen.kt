@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.diff
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,11 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderFrame
 import dev.clomie.octavo.core.design.HeaderShape
-import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -86,7 +83,7 @@ fun DiffScreen(
             talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
             // 入力欄を広げている間は、差分を隠す。見ていた位置は listState に残る
             if (shape != HeaderShape.Hidden) {
-                Box(Modifier.weight(1f)) {
+                LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
                     DiffList(
                         state,
                         talks,
@@ -101,7 +98,6 @@ fun DiffScreen(
                         markdownActions,
                         now,
                     )
-                    if (state.progress.isLoading) LoadingIcon(Modifier.align(Alignment.Center))
                     if (anchor == null && writing.to == null) {
                         FloatingActions(state, talks, listState, onPerform, onReload, onOpenPanel, onOpenReview)
                     }
@@ -208,8 +204,3 @@ private fun LineNoteEditor(
     rememberCodeMetrics(state.display.codeSize).style,
     onPerform,
 )
-
-@Composable
-internal fun LoadingIcon(modifier: Modifier = Modifier) {
-    GlyphIcon(Glyph.Running, "Loading", modifier, size = 24.dp, tint = OctavoTheme.colors.subtle)
-}

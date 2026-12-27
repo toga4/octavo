@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.code.ReadmeSection
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Fact
 import dev.clomie.octavo.core.design.FactText
@@ -35,7 +36,6 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.ReleaseRef
-import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
@@ -95,7 +95,7 @@ fun OverviewScreen(
             val latest = overview.latest
             item(key = "introduction") { Introduction(overview, onStar, actions) }
             if (latest == null) {
-                item(key = "empty") { Notice("No commits yet") }
+                item(key = "empty") { EmptyNotice(Glyph.Commit, "No commits yet") }
                 return@LazyColumn
             }
             val openFile = { path: String -> onOpenFile(latest.root.at(path), latest.sha) }

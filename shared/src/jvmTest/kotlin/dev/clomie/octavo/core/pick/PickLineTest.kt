@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -67,7 +68,7 @@ class PickLineTest {
 
             onNodeWithContentDescription("Find by name").performTextInput("xyz")
             choices = choices.copy(isSearching = true)
-            waitForOne(hasText("Loading"))
+            waitForOne(hasContentDescription("Loading"))
             onNodeWithText("No matches").assertDoesNotExist()
 
             choices = Choices(emptyList(), isSearching = false)

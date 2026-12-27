@@ -63,6 +63,8 @@ fun IssuesScreen(
         ItemList(
             tabs = IssuesTab.entries.map { ItemTab(it, it.label, state.lists?.of(it)) },
             initialTab = initialTab,
+            noun = "issues",
+            glyph = Glyph.Issue,
             filter = state.filter,
             isLoading = state.progress.isLoading,
             error = state.error,

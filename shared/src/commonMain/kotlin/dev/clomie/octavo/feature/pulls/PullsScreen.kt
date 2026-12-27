@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.listing.ItemList
 import dev.clomie.octavo.core.listing.ItemTab
@@ -47,6 +48,8 @@ fun PullsScreen(
     ItemList(
         tabs = PullsTab.entries.map { ItemTab(it, it.label, state.lists?.of(it)) },
         initialTab = initialTab,
+        noun = "pull requests",
+        glyph = Glyph.Open,
         filter = state.filter,
         isLoading = state.progress.isLoading,
         error = state.error,

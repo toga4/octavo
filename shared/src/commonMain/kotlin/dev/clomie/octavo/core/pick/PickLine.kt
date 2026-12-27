@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.design.FactLabel
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MenuPanel
 import dev.clomie.octavo.core.design.MenuRow
 import dev.clomie.octavo.core.design.MenuRowHeight
@@ -177,7 +178,7 @@ private fun <T : Choice> PickList(
             }
             choices.error?.let { ErrorRow(it, onRetry = { pick.onFind(word) }) }
             if (choices.isSearching && rest.isEmpty()) {
-                Notice("Loading")
+                LoadingRow()
             } else if (choices.error == null && top.isEmpty() && rest.isEmpty()) {
                 Notice("No matches")
             }

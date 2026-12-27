@@ -29,9 +29,9 @@ import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
-import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.ListHeading
 
@@ -59,7 +59,7 @@ internal fun UsagesPanel(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (usages.isSearching) GlyphIcon(Glyph.Running, "Searching", size = 16.dp, tint = colors.subtle)
+            if (usages.isSearching) Spinner(description = "Searching")
             GlyphButton(Glyph.Close, "Close", close, glyphSize = 17.dp)
         }
         usages.error?.let { error ->

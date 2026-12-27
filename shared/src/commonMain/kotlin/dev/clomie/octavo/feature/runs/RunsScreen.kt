@@ -18,13 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.github.RunRef
-import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
@@ -106,7 +106,8 @@ fun RunsScreen(
                     moreRow(runs, onReadMore = { onPerform(RunsAction.ReadMore) })
                     if (runs.items.isEmpty()) {
                         item {
-                            Notice(if (state.filter == RunFilter()) "No workflow runs" else "No matching workflow runs")
+                            val isPlain = state.filter == RunFilter()
+                            EmptyNotice(Glyph.Flow, if (isPlain) "No workflow runs" else "No matching workflow runs")
                         }
                     }
                 }

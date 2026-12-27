@@ -1,16 +1,11 @@
 package dev.clomie.octavo.core.listing
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ErrorRow
-import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.task.TaskRunner
 
 /** すべてを読むには多すぎるため、下まで送るたびに続きを読む一覧 */
@@ -189,13 +184,3 @@ fun LazyListScope.moreRow(
         }
     }
 }
-
-/** 一覧を読み終えるまで、その所に置く行 */
-@Composable
-fun LoadingRow(modifier: Modifier = Modifier) =
-    Text(
-        "Loading",
-        style = OctavoTheme.type.meta,
-        color = OctavoTheme.colors.subtle,
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 11.dp),
-    )
