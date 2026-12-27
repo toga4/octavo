@@ -21,20 +21,22 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
+import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -197,6 +199,26 @@ class FileScreenTest {
             )
         }
 
+    /** 整えた文書を見ている間は、その中を探す。コードに替えると検索を閉じる */
+    @Test
+    fun findsInPreview() =
+        runComposeUiTest {
+            val document = Document("a.md", readMarkdown("<p>前の文</p>".repeat(60) + "<p>終わりの文</p>"))
+            state = opened(listOf("# 終わりの文")).copy(view = FileView.Preview, document = document)
+            show()
+            onNodeWithContentDescription("Find in file").performClick()
+            waitForIdle()
+            onNode(hasSetTextAction()).performTextInput("終わりの文")
+            waitForIdle()
+            onNode(isLineOf("終わりの文")).assertIsDisplayed()
+            onNodeWithText("1/1").assertIsDisplayed()
+
+            state = state.copy(view = FileView.Source)
+            waitForIdle()
+            onNodeWithContentDescription("Close search").assertDoesNotExist()
+            assertTrue(performed.none { it is FileAction.Find })
+        }
+
     private fun opened(lines: List<String>) =
         FileUiState(place).show(
             OpenedFile(place, "c0ffee", isTag = false, 9, SourceCode(SourceLine.readAll("a.txt", lines))),
@@ -234,7 +256,7 @@ class FileScreenTest {
                     onOpenInBrowser = {},
                     onShare = { shared += it },
                     onCopy = { copied += it },
-                    MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                    markdownActions(),
                 )
             }
         }

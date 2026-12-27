@@ -16,6 +16,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImageServer
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForCondition
 import dev.clomie.octavo.waitForOne
 import io.ktor.client.engine.mock.respond
@@ -31,7 +32,7 @@ import kotlin.test.Test
 /** 絵文字などの、文字と同じ行に置く画像 */
 @OptIn(ExperimentalTestApi::class)
 class InlineImageTest {
-    private val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers())
+    private val actions = markdownActions()
     private val list = LazyListState()
 
     /** 読み終える前に行が画面の外へ出ても、戻ったときに読み直す */

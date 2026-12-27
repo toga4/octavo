@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -65,10 +66,10 @@ private fun RepositoryEntry(
         tab = route.tab,
         onBack = navigator::back,
         onShare = container.platform::share,
-    ) { tab, head ->
+    ) { tab, head, holdFind ->
         when (tab) {
             RepositoryTab.Overview -> {
-                OverviewTabEntry(route.ref, container, navigator)
+                OverviewTabEntry(route.ref, container, navigator, holdFind)
             }
 
             RepositoryTab.Code -> {
@@ -120,12 +121,14 @@ private fun OverviewTabEntry(
     repository: RepositoryRef,
     container: AppContainer,
     navigator: Navigator,
+    holdFind: @Composable (FindControl) -> Unit,
 ) = OverviewRoute(
     viewModel { OverviewViewModel(repository, container.overviewApi, container.documentApi) },
     onOpenFile = { place, commit -> navigator.open(Route.File(place, commit)) },
     onOpenHistory = { navigator.open(Route.History(it)) },
     onOpenRelease = { navigator.open(Route.Release(it)) },
     onCopy = container.platform::copyText,
+    holdFind = holdFind,
     markdownRenderers = container.markdownRenderers,
 )
 

@@ -1,11 +1,11 @@
 package dev.clomie.octavo.feature.release
 
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.release.ReleaseKind
 import dev.clomie.octavo.core.release.TestRelease
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.hours
@@ -24,6 +24,14 @@ class ReleaseScreens {
     @Test
     fun light() =
         render("release-light", state.copy(downloads = mapOf("zip" to DownloadState.Saved)), darkTheme = false)
+
+    /** 変更点の中を探している */
+    @Test
+    fun finding() =
+        render("release-find", state) {
+            tap("Find in release notes")
+            type("を")
+        }
 
     /** 初めの版には、比べる前の版が無い */
     @Test
@@ -49,7 +57,8 @@ class ReleaseScreens {
         name: String,
         state: ReleaseUiState,
         darkTheme: Boolean = true,
-    ) = renderScreen(name, darkTheme) {
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, darkTheme, interact) {
         ReleaseScreen(
             state,
             onPerform = {},
@@ -60,7 +69,7 @@ class ReleaseScreens {
             onOpenChanges = {},
             onOpenInBrowser = {},
             onShare = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            markdownActions(),
             now = TestRelease.publishedAt + 2.hours,
         )
     }

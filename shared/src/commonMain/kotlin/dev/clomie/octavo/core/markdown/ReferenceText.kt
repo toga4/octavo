@@ -2,7 +2,6 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -28,7 +27,7 @@ internal fun AnnotatedString.Builder.appendReference(
     colors: OctavoColors,
 ) {
     val reference = span.reference ?: return
-    appendInlineContent(reference.inlineId, item.look(colors).label)
+    appendPicture(reference.inlineId, item.look(colors).label)
     append(NO_BREAK_SPACE)
     withStyle(style) { append(item.title) }
     val quiet =

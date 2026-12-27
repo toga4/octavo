@@ -1,4 +1,4 @@
-package dev.clomie.octavo.core.markdown
+package dev.clomie.octavo.core.design
 
 /** Compose は、元の文字数を保ったまま画像に置き換える */
 internal actual val countsPlaceholderAsOne: Boolean = false

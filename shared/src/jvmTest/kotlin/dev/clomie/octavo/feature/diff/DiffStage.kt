@@ -5,13 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.post.rememberSize
 import dev.clomie.octavo.core.post.rememberWriting
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkEditor
 import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.markdownActions
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -30,7 +29,7 @@ internal fun DiffStage(
     val panels = rememberDiffPanelState()
     val writing = rememberWriting(talks.opened, talks.sentTo) { onPerformTalk(TalkAction.DraftCleared) }
     val editorSize = writing.rememberSize()
-    val actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) }
+    val actions = remember { markdownActions() }
     DiffLayers(panels, { PanelContent(it, panels, DiffSamples.ref, state, onPerform, onCopy) }, modifier) {
         Column {
             Box(Modifier.weight(1f)) {

@@ -11,7 +11,7 @@ class Finder<P>(
     private val scope: CoroutineScope,
     private val computation: CoroutineDispatcher,
     /** 今の画面の中身から探す。[computation] で動く */
-    private val find: (word: String) -> List<Hit<P>>,
+    private val find: suspend (word: String) -> List<Hit<P>>,
     /** 今の状態 */
     private val current: () -> Finding<P>,
     /** 状態を変える */
@@ -57,11 +57,20 @@ class Finder<P>(
         hits: List<Hit<P>>,
         first: Int,
     ): Finding<P> =
-        if (isDone) {
-            copy(hits = hits, current = hits.indexOf(shown))
-        } else {
-            copy(hits = hits, current = first - 1, isDone = true).move(1)
+        when {
+            isDone -> copy(hits = hits, current = hits.indexOfSame(shown))
+
+            // 画面に戻り、離れる前の番号だけが残っている
+            current >= 0 -> copy(hits = hits, current = minOf(current, hits.lastIndex), isDone = true)
+
+            else -> copy(hits = hits, current = first - 1, isDone = true).move(1)
         }
+
+    /** 参照が題名に変わるなどして、同じ文の中で位置がずれていれば、その文の初めの 1 つにする */
+    private fun List<Hit<P>>.indexOfSame(hit: Hit<P>?): Int {
+        val index = indexOf(hit)
+        return if (index >= 0) index else indexOfFirst { it.place == hit?.place }
+    }
 
     private fun close() {
         finding?.cancel()

@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.design.LoadingBox
 import dev.clomie.octavo.core.editor.EditorSize
 import dev.clomie.octavo.core.editor.rememberEditorSize
 import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.notes.NoteAnchor
@@ -177,7 +178,7 @@ private fun BoxScope.FloatingActions(
         NewCommitButton(onReload, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
     }
     if (find != null && state.found.isOpen) {
-        DiffMover(find, Modifier.align(Alignment.BottomEnd))
+        FindMover(find)
         return
     }
     DiffToolbar(

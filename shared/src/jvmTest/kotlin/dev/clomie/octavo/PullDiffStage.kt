@@ -3,8 +3,6 @@ package dev.clomie.octavo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
@@ -41,7 +39,7 @@ internal fun PullDiffStage(
 ) {
     val pull = PullSamples.draft
     val panels = rememberDiffPanelState()
-    val actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) }
+    val actions = remember { markdownActions() }
     PullScreen(
         state = PullUiState(pull.ref, pull),
         talks = talks,

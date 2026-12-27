@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.markdownActions
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -68,7 +69,7 @@ class WideContentTest {
                 Box(Modifier.width(WIDTH)) {
                     MarkdownView(
                         readMarkdown(html),
-                        MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                        markdownActions(),
                     )
                 }
             }

@@ -362,6 +362,9 @@ data class FileUiState(
     /** 見せ方を切り替えられる */
     val hasViews: Boolean get() = file?.code != null && (file.isDocument || file.imageUrl != null)
 
+    /** 整えた見せ方で見せている文書。画像やコードを見せていれば null */
+    val shownDocument: Document? get() = document?.takeIf { view == FileView.Preview && file?.imageUrl == null }
+
     /** コードを見せていて、その中を探せる */
     val canFind: Boolean get() = view != FileView.Preview && file?.code != null
 

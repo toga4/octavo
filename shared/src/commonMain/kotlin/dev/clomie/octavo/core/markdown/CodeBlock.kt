@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.find.FindMarks
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine
 import dev.clomie.octavo.core.markdown.MarkdownBlock.CodeLine.Change
 import dev.clomie.octavo.core.settings.LineDisplay
@@ -54,8 +55,8 @@ internal fun CodeBlock(
         WideContent(button = { CopyButton(code.source, actions.onCopy) }) { display ->
             val style = type.code(11.5.sp)
             when (display) {
-                LineDisplay.Scroll -> ScrolledCode(code, style)
-                LineDisplay.Wrap -> WrappedCode(code, style)
+                LineDisplay.Scroll -> ScrolledCode(code, style, actions.find)
+                LineDisplay.Wrap -> WrappedCode(code, style, actions.find)
             }
         }
     }
@@ -65,6 +66,7 @@ internal fun CodeBlock(
 private fun ScrolledCode(
     code: MarkdownBlock.Code,
     style: TextStyle,
+    find: MarkdownFind?,
 ) {
     val colors = OctavoTheme.colors
     // 行の色を、送った先でも端から端まで塗る。そのため、送らない外側に描く
@@ -87,8 +89,10 @@ private fun ScrolledCode(
     ) {
         val numbers = code.numbers()
         if (numbers != null) LineNumber(numbers.joinToString("\n"), style, Modifier.padding(vertical = VerticalPadding))
+        val marks = code.lines.map { find?.marksOf(it.text) }
+        val text = remember(code, colors, marks) { code.lines.toAnnotatedString(marks, colors) }
         Text(
-            remember(code, colors) { code.lines.toAnnotatedString(colors) },
+            text,
             style = style,
             softWrap = false,
             onTextLayout = { layout = it },
@@ -96,7 +100,8 @@ private fun ScrolledCode(
                 Modifier
                     .weight(1f)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = VerticalPadding),
+                    .padding(horizontal = 10.dp, vertical = VerticalPadding)
+                    .followFound(find, code.lines.map { it.text }, text) { layout },
         )
     }
 }
@@ -106,12 +111,15 @@ private fun ScrolledCode(
 private fun WrappedCode(
     code: MarkdownBlock.Code,
     style: TextStyle,
+    find: MarkdownFind?,
 ) {
     val colors = OctavoTheme.colors
     val numbers = code.numbers()
     Column(Modifier.fillMaxWidth().padding(vertical = VerticalPadding)) {
         code.lines.forEachIndexed { index, line ->
-            val text = remember(line, colors) { listOf(line).toAnnotatedString(colors) }
+            val marks = find?.marksOf(line.text)
+            val text = remember(line, colors, marks) { listOf(line).toAnnotatedString(listOf(marks), colors) }
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
             val indent = text.text.takeWhile { it == ' ' }.length + EXTRA_INDENT
             Row(Modifier.fillMaxWidth().background(line.change?.background(colors) ?: Color.Transparent)) {
                 if (numbers != null) LineNumber(numbers[index], style)
@@ -122,7 +130,12 @@ private fun WrappedCode(
                             textIndent =
                                 TextIndent(restLine = (indent.coerceAtMost(MAX_INDENT) * HALF_WIDTH).em),
                         ),
-                    modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                    onTextLayout = { layout = it },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 10.dp)
+                            .followFound(find, listOf(line.text), text) { layout },
                 )
             }
         }
@@ -166,12 +179,16 @@ private fun CopyButton(
     )
 }
 
-private fun List<CodeLine>.toAnnotatedString(colors: OctavoColors): AnnotatedString =
+/** [marks] は、行ごとの、探している言葉の色 */
+private fun List<CodeLine>.toAnnotatedString(
+    marks: List<FindMarks?>,
+    colors: OctavoColors,
+): AnnotatedString =
     buildAnnotatedString {
         this@toAnnotatedString.forEachIndexed { index, line ->
             if (index > 0) append('\n')
             val start = length
-            append(line.text, colors, code = null)
+            appendFound(buildAnnotatedString { append(line.text, colors, code = null) }, marks[index], colors)
             // 行頭の `+` と `-` だけに色を付ける
             line.change?.let { addStyle(SpanStyle(color = it.color(colors)), start, start + 1) }
         }

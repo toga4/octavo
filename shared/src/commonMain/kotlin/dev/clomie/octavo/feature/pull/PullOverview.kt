@@ -25,9 +25,15 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.OutlinedPillButton
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.FindMoverSpace
+import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.reaction.ReactionRow
 import kotlinx.coroutines.launch
 
@@ -41,24 +47,37 @@ internal fun PullOverview(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
+    /** 本文の中を探す操作を、上のバーに渡す */
+    holdFind: @Composable (FindControl) -> Unit,
     actions: MarkdownActions,
 ) = Column(Modifier.fillMaxSize()) {
     val pull = state.pull ?: return@Column
+    val search =
+        rememberMarkdownSearch(
+            listOf(FindableItem("body", listOf(pull.body))),
+            "Find in description",
+            actions,
+            covered = findMoverSpaceAtEdge(),
+        )
+    holdFind(search.control)
+    // 探している間は、押し間違えないように、右下のボタンの近くからマージなどのボタンを隠す
+    val showsButtons = !isWriting && !search.isOpen && pull.hasButtons
     // 下に置くものが無ければ、本文の終わりを、端末のナビゲーションバーの上まで送れるようにする
     val bottom =
-        if (isWriting || pull.hasButtons) WindowInsets() else WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+        if (isWriting || showsButtons) WindowInsets() else WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
     Description(
         pull,
         state,
         bottom,
+        search.control.takeIf { search.isOpen && !isWriting },
         onPerform,
         onOpenChecks,
         onOpenTalk,
         onOpenInBrowser,
-        actions,
+        search.actions,
         Modifier.weight(1f),
     )
-    if (!isWriting && pull.hasButtons) PullButtons(pull, state, onPerform)
+    if (showsButtons) PullButtons(pull, state, onPerform)
 }
 
 /** 本文まで。マージできない理由は、その上に重ねる */
@@ -68,6 +87,8 @@ private fun Description(
     state: PullUiState,
     /** 終わりに空ける余白 */
     bottom: WindowInsets,
+    /** 本文の中を探す操作。探していなければ null */
+    find: FindControl?,
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
@@ -83,7 +104,7 @@ private fun Description(
                 .fillMaxSize()
                 .verticalScroll(scroll)
                 .windowInsetsPadding(bottom)
-                .padding(top = 6.dp, bottom = 12.dp),
+                .padding(top = 6.dp, bottom = if (find == null) 12.dp else FindMoverSpace),
         ) {
             PullFacts(pull, state, onPerform, onOpenChecks)
             Column(Modifier.padding(horizontal = ScreenEdge)) {
@@ -99,7 +120,9 @@ private fun Description(
                 )
             }
         }
-        if (state.merging.step == Merging.Step.Explaining) {
+        if (find != null) {
+            FindMover(find)
+        } else if (state.merging.step == Merging.Step.Explaining) {
             val scope = rememberCoroutineScope()
             MergeReasons(
                 pull,

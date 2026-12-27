@@ -156,8 +156,7 @@ fun JobScreen(
             }
             FindMover(
                 find,
-                Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 18.dp),
-                if (state.marks.isOpen) FindKind.Match else FindKind.Error,
+                kind = if (state.marks.isOpen) FindKind.Match else FindKind.Error,
             )
         }
     }

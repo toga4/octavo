@@ -2,11 +2,10 @@ package dev.clomie.octavo.feature.releases
 
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.release.ReleaseKind
 import dev.clomie.octavo.core.release.TestRelease
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -79,7 +78,7 @@ class ReleasesScreens {
             onRefresh = {},
             onOpen = {},
             onOpenInBrowser = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            markdownActions(),
             now = TestRelease.publishedAt + 4.minutes,
         )
     }

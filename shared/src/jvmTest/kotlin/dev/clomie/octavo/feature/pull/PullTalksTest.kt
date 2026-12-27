@@ -41,8 +41,6 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.post.Post
@@ -66,6 +64,7 @@ import dev.clomie.octavo.core.timeline.RelatedPush
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.isVerticalList
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.saveFrames
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
@@ -518,7 +517,7 @@ class PullTalksTest {
                     onOpenInBrowser = {},
                     onShare = {},
                     onCopy = {},
-                    actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+                    actions = remember { markdownActions() },
                     modifier = Modifier.background(OctavoTheme.colors.background),
                     initialView = PullView(PullTab.Activity),
                     requestedView = requested,

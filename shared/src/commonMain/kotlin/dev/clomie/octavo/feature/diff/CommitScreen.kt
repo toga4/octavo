@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.diff.ChangeCount
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.shortCommit
@@ -160,7 +161,7 @@ fun CommitScreen(
                         }
                     }
                     if (find != null && state.found.isOpen) {
-                        DiffMover(find, Modifier.align(Alignment.BottomEnd))
+                        FindMover(find)
                     } else {
                         CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
                     }

@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,9 +20,9 @@ import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.rememberTabPagerState
 import dev.clomie.octavo.core.diff.DiffPlace
-import dev.clomie.octavo.core.find.FindAction
-import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.find.HeaderFrame
+import dev.clomie.octavo.core.find.TabFinds
+import dev.clomie.octavo.core.find.rememberTabFinds
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.Writing
 import kotlinx.coroutines.flow.drop
@@ -58,6 +57,7 @@ internal data class PullMove(
 @Stable
 internal class PullViewState(
     val tabs: TabPagerState<PullTab>,
+    val finds: TabFinds<PullTab>,
     place: MutableState<DiffPlace?>,
     move: MutableState<PullMove?>,
 ) {
@@ -68,12 +68,6 @@ internal class PullViewState(
 
     /** 行へのコメントを書いている間の見出しの形。差分のタブが決める */
     private var diffShape by mutableStateOf(HeaderShape.Whole)
-
-    /** タブの中身を探す操作。中身を見せている間だけある */
-    private val finds = mutableStateMapOf<PullTab, FindControl>()
-
-    /** 今のタブの中を探す操作。探せなければ null */
-    val find: FindControl? get() = finds[tabs.target]
 
     /** 「戻る」で、画面を閉じずに、移る前のタブに戻る */
     val canGoBack: Boolean get() = move?.to == tabs.target
@@ -92,18 +86,12 @@ internal class PullViewState(
     /** 利用者がタブを押すかスライドして移ったら、その後で同じタブに来ても、「戻る」で前のタブに戻らない */
     suspend fun followUser() = snapshotFlow { tabs.settled }.drop(1).collect { if (it != move?.to) forgetMove() }
 
-    /** タブを替えたら、検索を閉じる */
-    suspend fun closeFinds() =
-        snapshotFlow { tabs.target }.drop(1).collect {
-            finds.values.filter { find -> find.finding.isOpen }.forEach { find -> find.onFind(FindAction.Close) }
-        }
-
     /** 今の見出しの形。会話への入力欄は、どのタブでも開いている */
     fun shapeWith(writing: Writing): HeaderShape =
         when {
             writing.to != null -> HeaderShape.Tabs
             tabs.target == PullTab.Diff && diffShape != HeaderShape.Whole -> diffShape
-            find?.finding?.isOpen == true -> HeaderShape.Bar
+            finds.current?.finding?.isOpen == true -> HeaderShape.Bar
             else -> HeaderShape.Whole
         }
 
@@ -119,7 +107,7 @@ internal class PullViewState(
                     diffShape = shape
                     onDispose { diffShape = HeaderShape.Whole }
                 }
-                HoldFind(PullTab.Diff, find)
+                finds.Hold(PullTab.Diff, find)
                 content()
             },
             place,
@@ -131,16 +119,6 @@ internal class PullViewState(
             writing,
             actions,
         )
-    }
-
-    /** [tab] の中身を見せている間、上のバーで [find] を使えるようにする */
-    @Composable
-    private fun HoldFind(
-        tab: PullTab,
-        find: FindControl?,
-    ) = DisposableEffect(tab, find) {
-        if (find != null) finds[tab] = find
-        onDispose { finds.remove(tab) }
     }
 
     private fun placeShown() {
@@ -165,9 +143,9 @@ internal fun rememberPullViewState(
         rememberSerializable(stateSerializer = DiffPlace.serializer().nullable) { mutableStateOf(initial.place) }
     val move =
         rememberSerializable(stateSerializer = PullMove.serializer().nullable) { mutableStateOf<PullMove?>(null) }
-    val state = remember(tabs, place, move) { PullViewState(tabs, place, move) }
+    val finds = rememberTabFinds(tabs)
+    val state = remember(tabs, finds, place, move) { PullViewState(tabs, finds, place, move) }
     LaunchedEffect(state) { state.followUser() }
-    LaunchedEffect(state) { state.closeFinds() }
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(state, requested) {
         if (requested == null) return@LaunchedEffect

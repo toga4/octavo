@@ -10,9 +10,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -40,6 +40,9 @@ import kotlin.time.Instant
 internal fun IssueList(
     state: IssueUiState,
     list: LazyListState,
+    rows: TimelineRows<Post>,
+    /** 下の端に空ける高さ */
+    bottom: Dp,
     /** 出来事を隠し、コメントだけを並べる */
     showsComments: Boolean,
     onToggleComments: () -> Unit,
@@ -51,10 +54,9 @@ internal fun IssueList(
     now: Instant,
 ) {
     val timeline = state.timeline
-    val rows = remember(timeline) { timeline.rows() }
-    LazyColumn(state = list, contentPadding = PaddingValues(bottom = 12.dp), modifier = Modifier.fillMaxSize()) {
+    LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
         val issue = state.issue ?: return@LazyColumn
-        item { Heading(issue, state, onPerform, onOpen, actions, now) }
+        item(key = ISSUE) { Heading(issue, state, onPerform, onOpen, actions, now) }
         if (issue.subIssues.isNotEmpty()) {
             item { SubIssues(issue, onOpen, Modifier.padding(start = ScreenEdge, top = 9.dp, end = ScreenEdge)) }
         }
@@ -89,7 +91,7 @@ internal fun IssueList(
     }
 }
 
-private fun IssueTimeline.rows(): TimelineRows<Post> {
+internal fun IssueTimeline.rows(): TimelineRows<Post> {
     val entries =
         list
             ?.items
@@ -163,3 +165,6 @@ private fun Comment(
         HorizontalDivider(color = OctavoTheme.colors.line)
     }
 }
+
+/** 題名と本文の項目の key */
+internal const val ISSUE = "issue"

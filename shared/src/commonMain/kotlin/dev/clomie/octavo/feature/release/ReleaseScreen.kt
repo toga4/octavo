@@ -1,11 +1,13 @@
 package dev.clomie.octavo.feature.release
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,11 +29,19 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
+import dev.clomie.octavo.core.find.FindBar
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.github.shortCommit
 import dev.clomie.octavo.core.listing.ListHeading
+import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.markdown.SearchedList
+import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.release.Release
@@ -94,24 +104,32 @@ fun ReleaseScreen(
     now: Instant = Clock.System.now(),
 ) {
     val release = state.release
+    val list = rememberLazyListState()
+    val body = release?.body.orEmpty()
+    val search =
+        rememberMarkdownSearch(
+            listOf(FindableItem(BODY, listOf(body))),
+            "Find in release notes",
+            actions,
+            SearchedList(list) { BODY_INDEX },
+        )
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        TopBar(
-            onBack,
-            buttons = {
-                ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
-            },
-        ) { RepositoryName(state.ref.repository, onOpenRepository) }
+        Bar(state, search, onBack, onOpenRepository, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             if (release != null) {
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    list,
+                    contentPadding = PaddingValues(bottom = if (search.isOpen) FindMoverSpace else 0.dp),
+                ) {
                     item(key = "heading") {
                         Heading(release, state.changes, onOpenCommit, onOpenChanges, onOpenInBrowser, now)
                     }
-                    item(key = "body") {
+                    item(key = BODY) {
                         Column(Modifier.padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 10.dp)) {
-                            if (release.body.isNotEmpty()) {
-                                MarkdownView(release.body, actions, Modifier.padding(bottom = 12.dp))
+                            if (body.isNotEmpty()) {
+                                MarkdownView(body, search.actions, Modifier.padding(bottom = 12.dp))
                             }
                             ReactionRow(
                                 release.reactions,
@@ -134,8 +152,31 @@ fun ReleaseScreen(
                     }
                 }
             }
+            if (search.isOpen) FindMover(search.control)
         }
     }
+}
+
+/** 場所と、Release の全体でできる操作。変更点の中を探している間は、検索欄に替える */
+@Composable
+private fun Bar(
+    state: ReleaseUiState,
+    search: MarkdownSearch,
+    onBack: () -> Unit,
+    onOpenRepository: () -> Unit,
+    onShare: (SharedLink) -> Unit,
+) {
+    if (search.isOpen) {
+        FindBar(search.control)
+        return
+    }
+    TopBar(
+        onBack,
+        buttons = {
+            if (state.release?.body?.isNotEmpty() == true) FindButton(search.control)
+            ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
+        },
+    ) { RepositoryName(state.ref.repository, onOpenRepository) }
 }
 
 /** 題名・種類・作った人と、タグのコミット・前の版からの変更 */
@@ -177,3 +218,7 @@ private fun Heading(
         }
     }
 }
+
+/** 変更点の項目の key と、一覧の中での番号 */
+private const val BODY = "body"
+private const val BODY_INDEX = 1

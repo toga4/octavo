@@ -8,20 +8,25 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.core.find.Finding
 import dev.clomie.octavo.core.find.rememberFindControl
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.talk.Talk
+import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
+import dev.clomie.octavo.markdownActions
 import kotlin.test.Test
 import kotlin.test.assertFalse
 
@@ -64,6 +69,52 @@ class PullFindTest {
             onNodeWithContentDescription("Find in diff").assertDoesNotExist()
         }
 
+    /** 概要では本文の中を探し、押し間違えないように、マージなどのボタンを隠す */
+    @Test
+    fun findsInDescription() =
+        runComposeUiTest {
+            val body = "<p>前の文</p>".repeat(60) + "<p>終わりの文</p>"
+            show(PullTab.Overview, PullSamples.draft.copy(body = readMarkdown(body)))
+            onNodeWithText("Ready for review").assertIsDisplayed()
+
+            find("Find in description", "終わりの文")
+
+            onNode(hasText("終わりの文") and hasSetTextAction().not()).assertIsDisplayed()
+            onNodeWithText("1/1").assertIsDisplayed()
+            onNodeWithText("Ready for review").assertDoesNotExist()
+
+            onNodeWithText("Activity").performClick()
+            waitForIdle()
+            onNodeWithText("Overview").performClick()
+            waitForIdle()
+            onNodeWithText("Ready for review").assertIsDisplayed()
+        }
+
+    /** 会話の中を探し、解決して畳んだ会話は、そこへ移るときに開く */
+    @Test
+    fun findsInFoldedTalk() =
+        runComposeUiTest {
+            val folded = TalkSamples.talks.first { it.isResolved && it.place != null }
+            val post = folded.posts.first().copy(body = readMarkdown("<p>始まりの文</p><p>畳んだ中の文</p>"))
+            show(PullTab.Activity, talks = TalkSamples.talks - folded + folded.copy(posts = listOf(post)))
+            onNodeWithText("畳んだ中の文").assertDoesNotExist()
+
+            find("Find in conversations", "畳んだ中の文")
+
+            onNode(hasText("畳んだ中の文") and hasSetTextAction().not()).assertIsDisplayed()
+            onNodeWithText("Add a comment").assertDoesNotExist()
+        }
+
+    private fun ComposeUiTest.find(
+        button: String,
+        word: String,
+    ) {
+        onNodeWithContentDescription(button).performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performTextInput(word)
+        waitForIdle()
+    }
+
     private fun perform(action: FindAction) {
         finding =
             when (action) {
@@ -73,29 +124,35 @@ class PullFindTest {
             }
     }
 
-    private fun ComposeUiTest.show() =
-        setContent {
-            OctavoTheme {
-                PullScreen(
-                    state = PullUiState(PullSamples.draft.ref, PullSamples.draft),
-                    talks = TalkUiState(PullSamples.draft.ref, emptyList()),
-                    timeline = TimelineUiState(emptyList()),
-                    timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
-                    onRefresh = {},
-                    onPerform = {},
-                    onPerformTalk = {},
-                    onBack = {},
-                    onOpenRepository = {},
-                    onOpenChecks = {},
-                    onOpenRecheck = {},
-                    onOpenInBrowser = {},
-                    onShare = {},
-                    onCopy = {},
-                    actions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
-                    initialView = PullView(PullTab.Diff),
-                ) { tab ->
-                    tab.frame(HeaderShape.Whole, rememberFindControl(finding, "Find in diff", onFind = ::perform)) {}
-                }
+    private fun ComposeUiTest.show(
+        tab: PullTab = PullTab.Diff,
+        pull: Pull = PullSamples.draft,
+        talks: List<Talk> = emptyList(),
+    ) = setContent {
+        OctavoTheme {
+            PullScreen(
+                state = PullUiState(pull.ref, pull),
+                talks = TalkUiState(pull.ref, talks),
+                timeline = TimelineUiState(emptyList()),
+                timelineActions = TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenCode = {}),
+                onRefresh = {},
+                onPerform = {},
+                onPerformTalk = {},
+                onBack = {},
+                onOpenRepository = {},
+                onOpenChecks = {},
+                onOpenRecheck = {},
+                onOpenInBrowser = {},
+                onShare = {},
+                onCopy = {},
+                actions =
+                    remember {
+                        markdownActions()
+                    },
+                initialView = PullView(tab),
+            ) {
+                it.frame(HeaderShape.Whole, rememberFindControl(finding, "Find in diff", onFind = ::perform)) {}
             }
         }
+    }
 }

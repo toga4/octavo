@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.OctavoTheme
+import kotlinx.coroutines.CoroutineDispatcher
 
 /**
  * 本文の中でできる操作と、画面を開いている間の記録。一覧の項目の外で作る。
@@ -44,14 +45,24 @@ class MarkdownActions private constructor(
     val onCopy: (String) -> Unit,
     internal val diagramRenderer: DiagramRenderer?,
     private val records: MarkdownRecords,
+    /** 本文の中を探す計算を動かす所 */
+    internal val computation: CoroutineDispatcher,
     /** チェックボックスを番号で切り替える。null なら、本文を変えられない */
     internal val onToggleTask: ((Int) -> Unit)?,
+    /** 本文の中の検索。探せない所では null */
+    internal val find: MarkdownFind? = null,
 ) {
     constructor(
         onCopy: (String) -> Unit,
         onReload: () -> Unit,
         renderers: MarkdownRenderers,
-    ) : this(onCopy, renderers.diagram, MarkdownRecords(onReload, renderers), onToggleTask = null)
+    ) : this(
+        onCopy,
+        renderers.diagram,
+        MarkdownRecords(onReload, renderers),
+        renderers.computation,
+        onToggleTask = null,
+    )
 
     internal val images get() = records.images
     internal val diagrams get() = records.diagrams
@@ -59,7 +70,16 @@ class MarkdownActions private constructor(
     internal val references get() = records.references
 
     /** 1 つの本文を変える操作を足す */
-    internal fun withTasks(onToggle: ((Int) -> Unit)?) = MarkdownActions(onCopy, diagramRenderer, records, onToggle)
+    internal fun withTasks(onToggle: ((Int) -> Unit)?) =
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggle, find)
+
+    /** 本文の中を探せるようにする */
+    internal fun with(find: MarkdownFind) =
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find)
+
+    /** 図を描けず、元の文をコードとして見せる */
+    internal fun showsSource(diagram: MarkdownBlock.Diagram): Boolean =
+        diagramRenderer == null || diagrams[diagram.code.source] == DiagramResult.Failed
 
     /** 利用者が画面を読み直したときに、読めなかった画像と、描けなかった図と数式と、参照した Issue と PR をもう一度読む */
     fun retry() = records.retry()
@@ -202,6 +222,7 @@ private fun DetailsBlock(
     actions: MarkdownActions,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(details.isOpen) }
+    OpenForFound(actions.find, isInside = { place -> place.folds.any { it === details } }, onOpen = { isOpen = true })
     Column {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

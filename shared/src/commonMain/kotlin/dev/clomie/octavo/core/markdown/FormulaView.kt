@@ -51,7 +51,7 @@ internal fun EquationBlock(
         }
 
         FormulaResult.Failed -> {
-            CodeBlock(formula.toCode(), actions)
+            CodeBlock(equation.code, actions)
         }
 
         is FormulaResult.Drawn -> {
@@ -63,9 +63,6 @@ internal fun EquationBlock(
         }
     }
 }
-
-private fun Formula.toCode() =
-    MarkdownBlock.Code(source.lines().map { MarkdownBlock.CodeLine(listOf(MarkdownSpan(it))) }, source)
 
 /** [style] の文の中に置く数式。キーは [inlineId] である */
 @Composable

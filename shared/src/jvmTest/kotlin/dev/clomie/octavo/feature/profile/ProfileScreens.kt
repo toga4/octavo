@@ -5,14 +5,13 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.LabelColor
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.repository.Language
 import dev.clomie.octavo.core.repository.Popularity
 import dev.clomie.octavo.core.repository.RepositorySummary
 import dev.clomie.octavo.core.repository.RepositoryTraits
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Instant
@@ -100,7 +99,7 @@ class ProfileScreens {
             onOpenRepository = {},
             onOpenInBrowser = {},
             onShare = {},
-            MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+            markdownActions(),
             now = NOW,
         ) { tab, _ -> Text(tab.name) }
     }

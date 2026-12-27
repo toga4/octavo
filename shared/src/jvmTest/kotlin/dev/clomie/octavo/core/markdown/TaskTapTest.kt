@@ -24,6 +24,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.installImageServer
+import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForOne
 import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
@@ -128,7 +129,7 @@ class TaskTapTest {
                 Box(Modifier.testTag(BODY).width(WIDTH.dp)) {
                     MarkdownView(
                         readMarkdown(html),
-                        MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()),
+                        markdownActions(),
                         onToggleTask = if (canUpdate) ({ events += it }) else null,
                     )
                 }

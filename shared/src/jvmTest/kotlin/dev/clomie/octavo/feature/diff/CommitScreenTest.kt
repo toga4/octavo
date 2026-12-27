@@ -16,9 +16,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.find.FindAction
-import dev.clomie.octavo.core.markdown.MarkdownActions
-import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.feature.diff.CommitSamples.inPull
+import dev.clomie.octavo.markdownActions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -172,7 +171,7 @@ class CommitScreenTest {
                         onOpenInBrowser = { opened += it },
                         onCopy = { copied += it },
                         onOpenFiles = { panels.open(DiffPanel.Files) },
-                        markdownActions = remember { MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers()) },
+                        markdownActions = remember { markdownActions() },
                         picker = picker,
                         frame = { shape, find, content ->
                             if (picker == null) {

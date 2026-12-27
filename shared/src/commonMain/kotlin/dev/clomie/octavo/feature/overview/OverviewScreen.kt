@@ -5,11 +5,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,7 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.clomie.octavo.core.code.ReadmeSection
+import dev.clomie.octavo.core.code.ReadmeBody
+import dev.clomie.octavo.core.code.ReadmeHeading
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Fact
@@ -35,11 +38,18 @@ import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ToggleChip
+import dev.clomie.octavo.core.find.FindButton
+import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.find.FindMover
+import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.ReleaseRef
+import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.markdown.SearchedList
+import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.text.toShortCount
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -52,6 +62,8 @@ fun OverviewRoute(
     onOpenHistory: (CodePlace) -> Unit,
     onOpenRelease: (ReleaseRef) -> Unit,
     onCopy: (String) -> Unit,
+    /** README の中を探す操作を、上のバーに渡す */
+    holdFind: @Composable (FindControl) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
 ) {
@@ -71,6 +83,7 @@ fun OverviewRoute(
         onOpenFile,
         onOpenHistory,
         onOpenRelease,
+        holdFind,
         actions,
         modifier,
     )
@@ -85,13 +98,29 @@ fun OverviewScreen(
     onOpenFile: (CodePlace, commit: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
     onOpenRelease: (ReleaseRef) -> Unit,
+    /** README の中を探す操作を、上のバーに渡す */
+    holdFind: @Composable (FindControl) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) = Column(modifier.fillMaxSize()) {
+    val list = rememberLazyListState()
+    val readme = state.readme
+    val search =
+        rememberMarkdownSearch(
+            listOfNotNull(readme?.let { FindableItem(README, listOf(it.blocks)) }),
+            "Find in README",
+            actions,
+            SearchedList(list) { README_INDEX },
+        )
+    if (readme != null) holdFind(search.control)
     state.error?.let { ErrorRow(it, onRefresh) }
     RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            list,
+            contentPadding = PaddingValues(bottom = if (search.isOpen) FindMoverSpace else 0.dp),
+        ) {
             val overview = state.overview ?: return@LazyColumn
             val latest = overview.latest
             item(key = "introduction") { Introduction(overview, onStar, actions) }
@@ -111,18 +140,19 @@ fun OverviewScreen(
                     openFile,
                 )
             }
-            state.readme?.let { readme ->
-                item(key = "readme") {
-                    ReadmeSection(
-                        readme,
+            if (readme != null) {
+                // 長い README を読んでいる途中でも探せるように、見出しを残す
+                stickyHeader(key = "readme-heading") {
+                    ReadmeHeading(
                         readme.path,
                         onOpen = { openFile(readme.path) },
-                        actions,
-                        Modifier.padding(top = 6.dp),
-                    )
+                        Modifier.background(OctavoTheme.colors.background).padding(top = 6.dp),
+                    ) { if (!search.isOpen) FindButton(search.control) }
                 }
+                item(key = README) { ReadmeBody(readme, search.actions) }
             }
         }
+        if (search.isOpen) FindMover(search.control)
     }
 }
 
@@ -214,3 +244,7 @@ private fun CountFact(
 ) = Fact(glyph, Modifier.semantics(mergeDescendants = true) { contentDescription = "$name $count" }) {
     FactText(count.toShortCount())
 }
+
+/** README の項目の key と、一覧の中での番号 */
+private const val README = "readme"
+private const val README_INDEX = 3
