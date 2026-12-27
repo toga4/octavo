@@ -16,5 +16,5 @@ fun BrowserNotice(
     modifier: Modifier = Modifier,
 ) = Column(modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
     Text(reason, style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
-    GlyphButton(Glyph.External, "ブラウザで見る", onOpenInBrowser)
+    GlyphButton(Glyph.External, "View in browser", onOpenInBrowser)
 }

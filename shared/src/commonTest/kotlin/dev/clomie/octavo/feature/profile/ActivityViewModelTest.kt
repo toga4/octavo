@@ -44,7 +44,7 @@ class ActivityViewModelTest : ViewModelTest() {
             }
 
             val list = assertNotNull(viewModel.state.value.list)
-            assertEquals(listOf("2026 年 12 月", "2026 年 10 月"), list.items.map { it.month.label })
+            assertEquals(listOf("December 2026", "October 2026"), list.items.map { it.month.label })
             assertNull(list.nextPage)
         }
 

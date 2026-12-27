@@ -168,7 +168,7 @@ class ChecksScreens {
             failedState().copy(
                 progress =
                     dev.clomie.octavo.core.task
-                        .Progress(error = "GitHub に接続できない"),
+                        .Progress(error = "Can't reach GitHub"),
             ),
         )
 

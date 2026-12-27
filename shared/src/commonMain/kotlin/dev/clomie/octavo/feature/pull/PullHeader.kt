@@ -127,7 +127,7 @@ private fun Heading(
 @Composable
 private fun RecheckButton(onClick: () -> Unit) =
     Text(
-        "再確認",
+        "Recheck",
         style = OctavoTheme.type.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
         color = OctavoTheme.colors.subtle,
         modifier =

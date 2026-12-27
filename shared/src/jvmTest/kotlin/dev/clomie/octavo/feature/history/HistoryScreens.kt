@@ -44,7 +44,10 @@ class HistoryScreens {
 
     @Test
     fun failed() =
-        render("history-failed", HistoryUiState(CodePlace(octavo, "gone"), progress = Progress(error = "gone が無い")))
+        render(
+            "history-failed",
+            HistoryUiState(CodePlace(octavo, "gone"), progress = Progress(error = "gone not found")),
+        )
 
     private fun render(
         name: String,

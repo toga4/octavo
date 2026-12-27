@@ -149,23 +149,23 @@ private fun PersonRow(
         )
         when (person.role) {
             Person.Role.PullAuthor -> {
-                GlyphIcon(Glyph.Open, "PR の作者", size = 15.dp, tint = subtle)
+                GlyphIcon(Glyph.Open, "Pull request author", size = 15.dp, tint = subtle)
             }
 
             Person.Role.IssueAuthor -> {
-                GlyphIcon(Glyph.Issue, "Issue の作者", size = 15.dp, tint = subtle)
+                GlyphIcon(Glyph.Issue, "Issue author", size = 15.dp, tint = subtle)
             }
 
             Person.Role.Reviewer -> {
-                GlyphIcon(Glyph.Reviewer, "レビュアー", size = 15.dp, tint = subtle)
+                GlyphIcon(Glyph.Reviewer, "Reviewer", size = 15.dp, tint = subtle)
             }
 
             Person.Role.Assignee -> {
-                GlyphIcon(Glyph.Person, "担当者", size = 15.dp, tint = subtle)
+                GlyphIcon(Glyph.Person, "Assignee", size = 15.dp, tint = subtle)
             }
 
             Person.Role.Participant -> {
-                GlyphIcon(Glyph.Talk, "会話に参加した人", size = 15.dp, tint = subtle)
+                GlyphIcon(Glyph.Talk, "Participant", size = 15.dp, tint = subtle)
             }
 
             null -> {}

@@ -41,11 +41,11 @@ private enum class HomeSection { Inbox, Pulls, Issues, Repositories, Profile }
 
 private fun sections(hasUnread: Boolean) =
     listOf(
-        SectionItem(HomeSection.Inbox, "通知", Glyph.Inbox, hasNews = hasUnread),
-        SectionItem(HomeSection.Pulls, "PR", Glyph.Open),
-        SectionItem(HomeSection.Issues, "Issue", Glyph.Issue),
-        SectionItem(HomeSection.Repositories, "リポジトリ", Glyph.Repository),
-        SectionItem(HomeSection.Profile, "自分", Glyph.Person),
+        SectionItem(HomeSection.Inbox, "Notifications", Glyph.Inbox, hasNews = hasUnread),
+        SectionItem(HomeSection.Pulls, "Pull requests", Glyph.Open),
+        SectionItem(HomeSection.Issues, "Issues", Glyph.Issue),
+        SectionItem(HomeSection.Repositories, "Repositories", Glyph.Repository),
+        SectionItem(HomeSection.Profile, "Profile", Glyph.Person),
     )
 
 /** 最初の画面。通知・PR・Issue・リポジトリの一覧と、[ownProfile] で描く自分のページを、下のタブで切り替える */

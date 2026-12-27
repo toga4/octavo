@@ -46,7 +46,7 @@ internal fun JobHeader(
     val colors = OctavoTheme.colors
     val page = state.page
     Row(modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
         Row(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -73,10 +73,10 @@ internal fun JobHeader(
         }
         if (state.log is LogState.Found) {
             LineDisplayButton(state.lineDisplay, onChange = { onPerform(JobAction.SelectLineDisplay(it)) })
-            GlyphButton(Glyph.Search, "ログの中を探す", onClick = { onPerform(JobAction.Search("")) })
+            GlyphButton(Glyph.Search, "Search logs", onClick = { onPerform(JobAction.Search("")) })
         }
         if (page?.canRerun == true && !state.progress.isChanging) {
-            GlyphButton(Glyph.Reload, "このジョブを再実行", onClick = { onPerform(JobAction.Rerun) })
+            GlyphButton(Glyph.Reload, "Re-run job", onClick = { onPerform(JobAction.Rerun) })
         }
         MoreMenu(onOpenRun, onShare)
     }
@@ -86,8 +86,8 @@ private enum class MoreItem(
     val label: String,
     val glyph: Glyph,
 ) {
-    Run("実行の全体を見る", Glyph.Tasks),
-    Share("共有", Glyph.Share),
+    Run("View run", Glyph.Tasks),
+    Share("Share", Glyph.Share),
 }
 
 @Composable
@@ -97,7 +97,7 @@ private fun MoreMenu(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        GlyphButton(Glyph.More, "そのほか", onClick = { isOpen = true }, strokeWidth = 3f)
+        GlyphButton(Glyph.More, "More", onClick = { isOpen = true }, strokeWidth = 3f)
         ChoiceMenu(
             isOpen,
             MoreItem.entries.map { MenuChoice(it, it.label) { GlyphIcon(it.glyph, null) } },
@@ -130,10 +130,10 @@ internal fun MarkMover(
                 .background(colors.text)
                 .heightIn(min = 42.dp),
     ) {
-        val name = if (isSearching) "見つけた行" else "エラー"
+        val name = if (isSearching) "match" else "error"
         GlyphButton(
             Glyph.Up,
-            "前の$name",
+            "Previous $name",
             onClick = { onPerform(JobAction.Move(-1)) },
             glyphSize = 15.dp,
             tint = colors.background,
@@ -150,7 +150,7 @@ internal fun MarkMover(
         }
         GlyphButton(
             Glyph.Down,
-            "次の$name",
+            "Next $name",
             onClick = { onPerform(JobAction.Move(1)) },
             glyphSize = 15.dp,
             tint = colors.background,

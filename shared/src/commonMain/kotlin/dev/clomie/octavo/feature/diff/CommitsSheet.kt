@@ -69,7 +69,7 @@ internal fun CommitsSheet(
                     (now - commit.committedAt).toShortText(),
                     onClick = { onPick(end?.let { commits.rangeOf(it, commit) } ?: CommitRange(commit.sha)) },
                     onLongClick = { end = commit },
-                    longClickLabel = "このコミットから、まとめて選ぶ",
+                    longClickLabel = "Select a range from this commit",
                 )
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -83,8 +83,8 @@ private fun hintOf(
     end: Commit?,
 ): String =
     when {
-        end != null -> "もう一方の端を選ぶ"
-        state.commits.orEmpty().size > 1 -> "長押しで範囲を選ぶ"
+        end != null -> "Tap the other end"
+        state.commits.orEmpty().size > 1 -> "Long press to select a range"
         else -> ""
     }
 
@@ -105,7 +105,7 @@ private fun AllRow(
 ) {
     PickedMark(isPicked)
     val type = OctavoTheme.type
-    Text("すべての変更", style = type.body.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
+    Text("All changes", style = type.body.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
     Text(hint, style = type.meta, color = OctavoTheme.colors.subtle)
 }
 
@@ -113,5 +113,5 @@ private fun AllRow(
 @Composable
 private fun PickedMark(isPicked: Boolean) =
     Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.width(30.dp)) {
-        if (isPicked) GlyphIcon(Glyph.Check, "選択中", size = 16.dp, strokeWidth = 2.6f)
+        if (isPicked) GlyphIcon(Glyph.Check, "Selected", size = 16.dp, strokeWidth = 2.6f)
     }

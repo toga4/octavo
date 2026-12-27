@@ -61,7 +61,7 @@ class TalkViewModelTest : ViewModelTest() {
 
             head = "head-2"
             lines += mapOf("thread" to 9, "new" to 5)
-            replies += "返信"
+            replies += "Reply"
             viewModel.refresh(byUser = false)
             val moved = viewModel.state.first { it.headCommit == "head-2" && it.progress == Progress() }
 

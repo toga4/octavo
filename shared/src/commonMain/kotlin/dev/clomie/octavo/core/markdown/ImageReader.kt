@@ -15,7 +15,7 @@ internal fun readImage(
     val url = element.link("src") ?: return null
     return MarkdownImage(
         url = url,
-        description = element.attributes["alt"].orEmpty().ifBlank { "画像" },
+        description = element.attributes["alt"].orEmpty().ifBlank { "Image" },
         darkUrl = picture?.sourceFor("dark"),
         width = element.attributes["width"]?.let(::readLength),
         height = element.attributes["height"]?.toIntOrNull(),

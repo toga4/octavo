@@ -47,7 +47,7 @@ class CommitsSheetScreens {
             show()
 
             onNodeWithText(CommitSamples.commits[2].title).performTouchInput { longClick() }
-            onNodeWithText("もう一方の端を選ぶ").assertIsDisplayed()
+            onNodeWithText("Tap the other end").assertIsDisplayed()
             assertEquals(emptyList(), picked)
             onNodeWithText(CommitSamples.commits[0].title).performClick()
 

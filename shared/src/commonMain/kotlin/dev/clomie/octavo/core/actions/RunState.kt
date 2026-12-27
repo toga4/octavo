@@ -52,13 +52,13 @@ enum class RunState(
 /** 一覧・実行・ジョブ・ステップで、同じアイコンと色を使う */
 fun RunState.look(colors: OctavoColors): StateLook =
     when (this) {
-        RunState.Queued -> StateLook("待っている", Glyph.DottedCircle, colors.subtle)
-        RunState.Running -> StateLook("実行中", Glyph.Running, colors.subtle)
-        RunState.Waiting -> StateLook("承認待ち", Glyph.Clock, colors.accent)
-        RunState.Passed -> StateLook("成功", Glyph.Check, colors.added)
-        RunState.Failed -> StateLook("失敗", Glyph.Close, colors.removed)
-        RunState.Cancelled -> StateLook("取り消し", Glyph.SlashedCircle, colors.subtle)
-        RunState.Skipped -> StateLook("スキップ", Glyph.Minus, colors.subtle)
+        RunState.Queued -> StateLook("Queued", Glyph.DottedCircle, colors.subtle)
+        RunState.Running -> StateLook("In progress", Glyph.Running, colors.subtle)
+        RunState.Waiting -> StateLook("Waiting", Glyph.Clock, colors.accent)
+        RunState.Passed -> StateLook("Success", Glyph.Check, colors.added)
+        RunState.Failed -> StateLook("Failure", Glyph.Close, colors.removed)
+        RunState.Cancelled -> StateLook("Cancelled", Glyph.SlashedCircle, colors.subtle)
+        RunState.Skipped -> StateLook("Skipped", Glyph.Minus, colors.subtle)
     }
 
 /** 札の背景の色。人が対応するものと結果だけを目立たせる */

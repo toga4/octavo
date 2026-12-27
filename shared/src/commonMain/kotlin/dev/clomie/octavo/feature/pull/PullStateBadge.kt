@@ -34,7 +34,7 @@ internal fun PullStateBadge(
 internal val PullChange.label: String
     get() =
         when (this) {
-            PullChange.Ready -> "Ready"
+            PullChange.Ready -> "Ready for review"
             PullChange.ConvertToDraft -> "Convert to draft"
             PullChange.Close -> "Close"
             PullChange.Reopen -> "Reopen"

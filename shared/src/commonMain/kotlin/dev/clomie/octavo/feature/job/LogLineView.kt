@@ -65,7 +65,7 @@ internal fun LogLineView(
     val toggle =
         if (isHeading) {
             Modifier.clickable(
-                onClickLabel = if (row.isOpen) "たたむ" else "開く",
+                onClickLabel = if (row.isOpen) "Collapse" else "Expand",
                 role = Role.Button,
                 onClick = onToggle,
             )

@@ -121,7 +121,7 @@ fun HistoryScreen(
     }
 }
 
-private val CodePlace.emptyNotice: String get() = if (path.isEmpty()) "コミットがまだ無い" else "$path を変えたコミットが無い"
+private val CodePlace.emptyNotice: String get() = if (path.isEmpty()) "No commits yet" else "No commits changed $path"
 
 /** リポジトリと見ている版の下に、ファイルかフォルダーのパスを置く */
 @Composable
@@ -135,7 +135,7 @@ private fun HistoryHeader(
     val place = state.place
     Column {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -153,7 +153,10 @@ private fun HistoryHeader(
                     )
                 }
             }
-            ShareButton(SharedLink(place.historyUrl, "履歴: ${place.path.ifEmpty { "${place.repository}" }}"), onShare)
+            ShareButton(
+                SharedLink(place.historyUrl, "History: ${place.path.ifEmpty { "${place.repository}" }}"),
+                onShare,
+            )
         }
         if (place.path.isNotEmpty()) {
             PathText(
@@ -184,7 +187,7 @@ private fun HistoryRow(
     ) {
         GlyphButton(
             Glyph.Code,
-            "この時点のコードを見る",
+            "Browse files at this commit",
             onOpenCode,
             glyphSize = 17.dp,
             tint = OctavoTheme.colors.subtle,

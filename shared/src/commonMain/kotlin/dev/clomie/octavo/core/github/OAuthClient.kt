@@ -71,5 +71,5 @@ internal class TokenResponse(
     val interval: Int? = null,
 ) {
     val credentials get() = accessToken?.let { Credentials(it, refreshToken) }
-    val reason get() = errorDescription ?: error ?: "GitHub の応答にトークンが無い"
+    val reason get() = errorDescription ?: error ?: "No token in the response from GitHub"
 }

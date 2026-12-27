@@ -95,7 +95,7 @@ fun OverviewScreen(
             val latest = overview.latest
             item(key = "introduction") { Introduction(overview, onStar, actions) }
             if (latest == null) {
-                item(key = "empty") { Notice("コミットがまだ無い") }
+                item(key = "empty") { Notice("No commits yet") }
                 return@LazyColumn
             }
             val openFile = { path: String -> onOpenFile(latest.root.at(path), latest.sha) }
@@ -153,12 +153,12 @@ private fun AboutFacts(about: About) {
     val open = { url: String -> Modifier.clickable(role = Role.Button) { uriHandler.openUri(url) } }
     val traits = about.traits
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (traits.isPrivate) Fact(Glyph.Lock) { FactText("非公開") }
-        if (traits.isArchived) Fact(Glyph.Package) { FactText("保管したリポジトリ") }
+        if (traits.isPrivate) Fact(Glyph.Lock) { FactText("Private") }
+        if (traits.isArchived) Fact(Glyph.Package) { FactText("Archived") }
         if (traits.isFork) {
             val source = traits.source
             Fact(Glyph.Fork, if (source == null) Modifier else open("https://github.com/$source")) {
-                FactText(if (source == null) "fork" else "$source から fork")
+                FactText(if (source == null) "Fork" else "Forked from $source")
             }
         }
         about.site?.let { Fact(Glyph.Link, open(it.url)) { FactText(it.text) } }
@@ -201,7 +201,7 @@ private fun AttentionLine(
         glyphTint = if (attention.isStarred) colors.warning else colors.subtle,
         isGlyphFilled = attention.isStarred,
     )
-    CountFact(Glyph.Fork, "fork", forks)
+    CountFact(Glyph.Fork, "Fork", forks)
     CountFact(Glyph.Eye, "watch", attention.watchers)
 }
 

@@ -89,7 +89,7 @@ fun RunsScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             RunFilterBar(state, onPerform, Modifier.weight(1f))
             if (onDispatch != null) {
-                GlyphButton(Glyph.Play, "手動で実行", onDispatch, glyphSize = 17.dp, strokeWidth = 2.4f)
+                GlyphButton(Glyph.Play, "Run workflow", onDispatch, glyphSize = 17.dp, strokeWidth = 2.4f)
             }
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
@@ -106,7 +106,7 @@ fun RunsScreen(
                     moreRow(runs, onReadMore = { onPerform(RunsAction.ReadMore) })
                     if (runs.items.isEmpty()) {
                         item {
-                            Notice(if (state.filter == RunFilter()) "実行が無い" else "条件に合う実行が無い")
+                            Notice(if (state.filter == RunFilter()) "No workflow runs" else "No matching workflow runs")
                         }
                     }
                 }

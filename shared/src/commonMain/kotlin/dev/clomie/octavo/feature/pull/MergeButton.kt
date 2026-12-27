@@ -95,8 +95,8 @@ private fun MergeLook.border(colors: OctavoColors): Color =
 private val MergeLook.description: String?
     get() =
         when (this) {
-            MergeLook.Blocked -> "できない"
-            MergeLook.Reserved -> "予約済み"
+            MergeLook.Blocked -> "Blocked"
+            MergeLook.Reserved -> "Auto-merge enabled"
             MergeLook.Clean, MergeLook.Allowed, MergeLook.Bypass -> null
         }
 
@@ -133,7 +133,7 @@ internal fun MergeButton(
                     .weight(1f)
                     .clickable(enabled = enabled, role = Role.Button) { onPerform(MergeAction.Press) }
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "マージ"
+                        contentDescription = "Merge"
                         look.description?.let { stateDescription = it }
                     }.heightIn(min = 42.dp)
                     .padding(
@@ -144,7 +144,7 @@ internal fun MergeButton(
             val content = look.content(colors)
             val glyph = if (look == MergeLook.Reserved) Glyph.Clock else Glyph.Merge
             GlyphIcon(glyph, null, size = 17.dp, tint = content, strokeWidth = 2.2f)
-            Text("マージ", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)
+            Text("Merge", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)
         }
     }
 }
@@ -167,7 +167,7 @@ private fun Lock(
     ) {
         GlyphIcon(
             if (isUnlocked) Glyph.Unlock else Glyph.Lock,
-            "ルールを bypass する",
+            "Bypass rules",
             size = 17.dp,
             tint = if (isUnlocked) colors.background else colors.text,
             strokeWidth = 2.2f,
@@ -190,7 +190,7 @@ internal fun MergeConfirmation(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        GlyphButton(Glyph.Close, "マージをやめる", { onPerform(MergeAction.Leave) }, size = 42.dp)
+        GlyphButton(Glyph.Close, "Cancel merge", { onPerform(MergeAction.Leave) }, size = 42.dp)
         ConfirmButton(pull, status, merging, isChanging, onPerform, Modifier.weight(1f))
     }
 }
@@ -217,13 +217,13 @@ private fun ConfirmButton(
             GlyphIcon(if (isChanging) Glyph.Running else Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
             // base の名前が長くても、マージの方法は残す
             Row {
+                Text("${method.label} into ", maxLines = 1)
                 Text(
                     pull.base,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                Text(" へ${method.label}", maxLines = 1)
             }
         }
         if (look == MergeLook.Allowed) {

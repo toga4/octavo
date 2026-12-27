@@ -80,7 +80,7 @@ fun SummariesScreen(
             SummaryFilterBar(state, hasPrivate, onPerform, Modifier.weight(1f))
             GlyphButton(
                 Glyph.Search,
-                "言葉で探す",
+                "Search",
                 onClick = { isSearching = true },
                 glyphSize = 17.dp,
                 tint = OctavoTheme.colors.subtle,
@@ -90,7 +90,7 @@ fun SummariesScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             SearchBar(
                 filter.words,
-                hint = "名前と説明の言葉",
+                hint = "Search names and descriptions",
                 onChange = ::search,
                 onClose = {
                     search("")
@@ -111,9 +111,9 @@ fun SummariesScreen(
                     }
                     moreRow(list, onReadMore = { onPerform(SummariesAction.ReadMore) })
                     if (state.isCut) {
-                        item { Notice("多すぎて、読めないリポジトリがある。条件で絞ると、残りも見られることがある") }
+                        item { Notice("Too many repositories to load them all. Filters may show the rest") }
                     } else if (list.items.isEmpty()) {
-                        item { Notice(if (filter.isPlain) "リポジトリが無い" else "条件に合うリポジトリが無い") }
+                        item { Notice(if (filter.isPlain) "No repositories" else "No matching repositories") }
                     }
                 }
             }
@@ -138,13 +138,13 @@ private fun SummaryFilterBar(
             SummaryKind.entries
                 .filter { hasPrivate || it != SummaryKind.Private }
                 .map { MenuChoice(it, it.label) },
-            name = "種類",
+            name = "Type",
             onChange = { change(filter.copy(kind = it)) },
         )
         PickFilter(
             filter.language,
             state.languages,
-            name = "言語",
+            name = "Language",
             label = { it.name },
             onFind = { onPerform(SummariesAction.FindLanguages(it)) },
             onChange = { change(filter.copy(language = it)) },
@@ -154,7 +154,8 @@ private fun SummaryFilterBar(
             filter.order,
             default = default,
             state.orders.map { MenuChoice(it, it.label) },
-            name = "並べる順",
+            name = "Sort",
+            description = "Sort",
             onChange = { change(filter.copy(order = it)) },
             defaultLabel = default.label,
         )

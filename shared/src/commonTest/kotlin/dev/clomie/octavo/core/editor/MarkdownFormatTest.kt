@@ -45,13 +45,13 @@ class MarkdownFormatTest {
     /** 前後の文に続けて書くと、GitHub は表や折りたたみとして読まない */
     @Test
     fun separatesBlocksFromText() {
-        val table = "| <項目> |  |\n| --- | --- |\n|  |  |"
+        val table = "| <Header> |  |\n| --- | --- |\n|  |  |"
         assertEquals(table, "|".apply(MarkdownFormat.Table))
         assertEquals("前\n\n$table\n\n後", "前|後".apply(MarkdownFormat.Table))
         assertEquals("前\n\n$table\n\n後", "前\n|\n後".apply(MarkdownFormat.Table))
         assertEquals("前\n\n$table\n\n後", "前\n\n|\n\n後".apply(MarkdownFormat.Table))
         assertEquals(
-            "<details>\n<summary><詳細></summary>\n\na\nb\n\n</details>",
+            "<details>\n<summary><Details></summary>\n\na\nb\n\n</details>",
             "<a\nb>".apply(MarkdownFormat.Details),
         )
     }

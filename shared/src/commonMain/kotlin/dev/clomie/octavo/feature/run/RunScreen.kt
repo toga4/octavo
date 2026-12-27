@@ -130,11 +130,11 @@ fun RunScreen(
                         ListedJob(state, run, it, now, onPerform, onOpen)
                     }
                     if (state.notices.isNotEmpty()) {
-                        item(key = "notices") { ListHeading("注意", state.notices.size) }
+                        item(key = "notices") { ListHeading("Annotations", state.notices.size) }
                         items(state.notices, key = { "notice:${it.message}" }) { NoticeItem(it) }
                     }
                     if (state.artifacts.isNotEmpty()) {
-                        item(key = "artifacts") { ListHeading("成果物", state.artifacts.size) }
+                        item(key = "artifacts") { ListHeading("Artifacts", state.artifacts.size) }
                         items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
                             val file = artifact.toFile(state.ref.repository)
                             ArtifactItem(
@@ -195,11 +195,18 @@ private fun JobsHeading(
     val tint = OctavoTheme.colors.subtle
     var isFullScreen by rememberSaveable { mutableStateOf(false) }
     // 図には、GitHub がまだ作っていないジョブも並ぶ
-    ListHeading("ジョブ", if (showsGraph) graph.boxes.sumOf { it.rows.size } else run.jobs.size) {
+    ListHeading("Jobs", if (showsGraph) graph.boxes.sumOf { it.rows.size } else run.jobs.size) {
         if (showsGraph) {
-            GlyphButton(Glyph.Expand, "全画面で見る", { isFullScreen = true }, size = 36.dp, glyphSize = 16.dp, tint = tint)
+            GlyphButton(
+                Glyph.Expand,
+                "Full screen",
+                { isFullScreen = true },
+                size = 36.dp,
+                glyphSize = 16.dp,
+                tint = tint,
+            )
         }
-        val (glyph, description) = if (showsGraph) Glyph.Bullets to "一覧で見る" else Glyph.Flow to "流れ図で見る"
+        val (glyph, description) = if (showsGraph) Glyph.Bullets to "View as list" else Glyph.Flow to "View as graph"
         GlyphButton(
             glyph,
             description,

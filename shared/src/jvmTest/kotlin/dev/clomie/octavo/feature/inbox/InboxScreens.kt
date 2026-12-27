@@ -92,11 +92,11 @@ class InboxScreens {
             InboxScreen(state, onPerform, onRefresh = {}, onOpenSettings = {}, Modifier.weight(1f), NOW)
             SectionBar(
                 listOf(
-                    SectionItem(0, "通知", Glyph.Inbox, hasNews = state.hasUnread),
-                    SectionItem(1, "PR", Glyph.Open),
-                    SectionItem(2, "Issue", Glyph.Issue),
-                    SectionItem(3, "リポジトリ", Glyph.Repository),
-                    SectionItem(4, "自分", Glyph.Person),
+                    SectionItem(0, "Notifications", Glyph.Inbox, hasNews = state.hasUnread),
+                    SectionItem(1, "Pull requests", Glyph.Open),
+                    SectionItem(2, "Issues", Glyph.Issue),
+                    SectionItem(3, "Repositories", Glyph.Repository),
+                    SectionItem(4, "Profile", Glyph.Person),
                 ),
                 selected = 0,
                 onSelect = {},

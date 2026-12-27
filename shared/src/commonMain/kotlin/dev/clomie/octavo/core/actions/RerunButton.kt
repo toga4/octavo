@@ -45,16 +45,16 @@ fun RerunButton(
         onRerun(withDebugLog)
     }
     Box(modifier) {
-        GlyphButton(Glyph.Reload, "再実行", onClick = { isOpen = true }, enabled = enabled)
+        GlyphButton(Glyph.Reload, "Re-run jobs", onClick = { isOpen = true }, enabled = enabled)
         MenuPanel(isOpen, onClose = { isOpen = false }) {
             if (failed > 0) {
-                RerunChoice(Glyph.Close, colors.removed, "失敗したジョブだけ", failed) { choose(onRerunFailures) }
+                RerunChoice(Glyph.Close, colors.removed, "Re-run failed jobs", failed) { choose(onRerunFailures) }
             }
-            RerunChoice(Glyph.Reload, colors.text, "すべてのジョブ", all) { choose(onRerunAll) }
+            RerunChoice(Glyph.Reload, colors.text, "Re-run all jobs", all) { choose(onRerunAll) }
             HorizontalDivider(color = colors.line)
             MenuRow(Modifier.toggleable(withDebugLog, role = Role.Checkbox) { withDebugLog = it }) {
                 GlyphIcon(Glyph.Log, null, tint = colors.subtle)
-                Text("デバッグのログを付ける", style = OctavoTheme.type.body, modifier = Modifier.weight(1f))
+                Text("Enable debug logging", style = OctavoTheme.type.body, modifier = Modifier.weight(1f))
                 CheckMark(withDebugLog, tickColor = colors.raised)
             }
         }

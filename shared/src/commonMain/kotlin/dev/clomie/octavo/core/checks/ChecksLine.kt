@@ -56,7 +56,7 @@ fun ChecksLine(
                 )
             }
             if (checks.failed.size > MAX_FAILED) {
-                Text("他 ${checks.failed.size - MAX_FAILED}", style = type.body, color = colors.subtle, maxLines = 1)
+                Text("+${checks.failed.size - MAX_FAILED}", style = type.body, color = colors.subtle, maxLines = 1)
             }
         }
         val count = type.body.copy(fontSize = 12.sp)

@@ -71,7 +71,7 @@ fun CodeLine(
         if (!row.line.hasNewline) {
             GlyphIcon(
                 Glyph.NoNewline,
-                "末尾に改行が無い",
+                "No newline at end of file",
                 Modifier.align(Alignment.Bottom),
                 size = 14.dp,
                 tint = colors.subtle,
@@ -97,8 +97,12 @@ fun GapLine(
             modifier
                 .fillMaxWidth()
                 .background(colors.surface)
-                .clickable(enabled = !isLoading, onClickLabel = "省いた行を開く", role = Role.Button, onClick = onClick)
-                .heightIn(min = 20.dp),
+                .clickable(
+                    enabled = !isLoading,
+                    onClickLabel = "Expand hidden lines",
+                    role = Role.Button,
+                    onClick = onClick,
+                ).heightIn(min = 20.dp),
     ) {
         Box(Modifier.width(layout.gutterWidth).padding(end = 4.dp), contentAlignment = Alignment.CenterEnd) {
             GlyphIcon(

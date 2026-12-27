@@ -82,7 +82,7 @@ fun InboxScreen(
             ) {
                 Logo(20.dp)
                 InboxFilters(state, onChange = { onPerform(InboxAction.Filter(it)) }, Modifier.weight(1f))
-                GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+                GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
             }
         } else {
             SelectionHeader(selected.size, onPerform, insets)
@@ -125,10 +125,10 @@ private val InboxUiState.notice: String?
     get() =
         when {
             inbox == null -> null
-            inbox.isCut -> "新しい ${inbox.items.size} 件まで。片付けると、残りも見られる"
+            inbox.isCut -> "Showing the newest ${inbox.items.size}. Mark some as done to see the rest"
             items.isNotEmpty() -> null
-            filter == InboxFilter() -> "通知は無い"
-            else -> "条件に合う通知が無い"
+            filter == InboxFilter() -> "No notifications"
+            else -> "No matching notifications"
         }
 
 @Composable
@@ -142,23 +142,23 @@ private fun InboxFilters(
         MenuFilter(
             filter.isUnreadOnly,
             default = false,
-            listOf(MenuChoice(false, "すべて"), MenuChoice(true, "未読")),
-            name = "未読か",
+            listOf(MenuChoice(false, "All"), MenuChoice(true, "Unread")),
+            name = "Read status",
             onChange = { onChange(filter.copy(isUnreadOnly = it)) },
-            defaultLabel = "すべて",
+            defaultLabel = "All",
         )
         MenuFilter(
             filter.reason,
             default = null,
-            listOf(MenuChoice<String?>(null, "すべて")) + state.reasons.map { MenuChoice(it, reasonLabel(it)) },
-            name = "理由",
+            listOf(MenuChoice<String?>(null, "All")) + state.reasons.map { MenuChoice(it, reasonLabel(it)) },
+            name = "Reason",
             onChange = { onChange(filter.copy(reason = it)) },
         )
         MenuFilter(
             filter.repository,
             default = null,
-            listOf(MenuChoice<RepositoryRef?>(null, "すべて")) + state.repositories.map { MenuChoice(it, "$it") },
-            name = "リポジトリ",
+            listOf(MenuChoice<RepositoryRef?>(null, "All")) + state.repositories.map { MenuChoice(it, "$it") },
+            name = "Repository",
             onChange = { onChange(filter.copy(repository = it)) },
         )
     }
@@ -176,7 +176,7 @@ private fun UndoBar(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp)) {
             GlyphIcon(Glyph.Check, null, size = 14.dp, tint = colors.added, strokeWidth = 3f)
             Text(
-                "$count 件を完了にした",
+                "$count marked as done",
                 style = OctavoTheme.type.body,
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
             )
@@ -190,7 +190,7 @@ private fun UndoBar(
                         .padding(horizontal = 14.dp),
             ) {
                 GlyphIcon(Glyph.Undo, null, size = 15.dp, strokeWidth = 2.4f)
-                Text("元に戻す", style = OctavoTheme.type.label)
+                Text("Undo", style = OctavoTheme.type.label)
             }
         }
     }

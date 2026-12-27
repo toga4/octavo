@@ -23,7 +23,7 @@ internal fun FullScreenDialog(
             content()
             GlyphButton(
                 Glyph.Close,
-                "閉じる",
+                "Close",
                 onClose,
                 Modifier.align(Alignment.TopEnd).safeDrawingPadding().background(colors.raised, CircleShape),
             )

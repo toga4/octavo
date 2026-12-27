@@ -57,7 +57,7 @@ fun <T : ListedItem> FilteredList(
             ItemFilterBar(listing, states, hasAssignee, onPerform, Modifier.weight(1f))
             GlyphButton(
                 Glyph.Search,
-                "言葉で探す",
+                "Search",
                 onClick = { isSearching = true },
                 glyphSize = 17.dp,
                 tint = OctavoTheme.colors.subtle,
@@ -68,7 +68,7 @@ fun <T : ListedItem> FilteredList(
             HorizontalDivider(color = OctavoTheme.colors.line)
             SearchBar(
                 filter.words,
-                hint = "題名と本文の言葉",
+                hint = "Search titles and descriptions",
                 onChange = { onPerform(ListingAction.Filter(filter.copy(words = it))) },
                 onClose = {
                     onPerform(ListingAction.Filter(filter.copy(words = "")))
@@ -89,9 +89,9 @@ fun <T : ListedItem> FilteredList(
                     }
                     moreRow(list, onReadMore = { onPerform(ListingAction.ReadMore) })
                     if (listing.isCut) {
-                        item { Notice("GitHub が返すのは $SEARCH_LIMIT 件まで。条件で絞ると、残りも見られる") }
+                        item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add filters to see the rest") }
                     } else if (list.items.isEmpty()) {
-                        item { Notice(if (filter == ItemFilter()) "開いている $noun が無い" else "条件に合う $noun が無い") }
+                        item { Notice(if (filter == ItemFilter()) "No open $noun" else "No matching $noun") }
                     }
                 }
             }
@@ -115,14 +115,14 @@ private fun ItemFilterBar(
             filter.state,
             default = ItemState.Open,
             states,
-            name = "状態",
+            name = "State",
             onChange = { change(filter.copy(state = it)) },
             defaultLabel = states.first { it.value == ItemState.Open }.label,
         )
         PickFilter(
             filter.author,
             listing.people,
-            name = "作成者",
+            name = "Author",
             label = { it.actor.name },
             onFind = { onPerform(ListingAction.FindPeople(it)) },
             onChange = { change(filter.copy(author = it)) },
@@ -134,7 +134,7 @@ private fun ItemFilterBar(
             PickFilter(
                 filter.assignee,
                 listing.people,
-                name = "担当者",
+                name = "Assignee",
                 label = { it.actor.name },
                 onFind = { onPerform(ListingAction.FindPeople(it)) },
                 onChange = { change(filter.copy(assignee = it)) },
@@ -153,7 +153,8 @@ private fun ItemFilterBar(
             filter.order,
             default = ItemOrder.Updated,
             ItemOrder.entries.map { MenuChoice(it, it.label) },
-            name = "並べる順",
+            name = "Sort",
+            description = "Sort",
             onChange = { change(filter.copy(order = it)) },
             defaultLabel = ItemOrder.Updated.label,
         )

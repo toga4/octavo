@@ -194,7 +194,7 @@ fun LazyListScope.moreRow(
 @Composable
 fun LoadingRow(modifier: Modifier = Modifier) =
     Text(
-        "読み込み中",
+        "Loading",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         modifier = modifier.padding(horizontal = 12.dp, vertical = 11.dp),

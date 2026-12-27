@@ -11,4 +11,4 @@ fun ShareButton(
     link: SharedLink,
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
-) = GlyphButton(Glyph.Share, "共有", { onShare(link) }, modifier, glyphSize = 17.dp)
+) = GlyphButton(Glyph.Share, "Share", { onShare(link) }, modifier, glyphSize = 17.dp)

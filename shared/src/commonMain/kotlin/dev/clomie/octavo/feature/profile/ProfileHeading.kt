@@ -73,7 +73,7 @@ private fun ColumnScope.Names(profile: Profile) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(profile.name ?: login, style = OctavoTheme.type.title, modifier = Modifier.weight(1f, fill = false))
         if (profile.about.isVerified) {
-            GlyphIcon(Glyph.Passed, "GitHub が確かめた organization", size = 16.dp, tint = colors.added)
+            GlyphIcon(Glyph.Passed, "Verified", size = 16.dp, tint = colors.added)
         }
     }
     val details = listOfNotNull(login.takeIf { profile.name != null }, profile.about.pronouns)
@@ -100,7 +100,7 @@ private fun Status(
                 .padding(horizontal = 9.dp, vertical = 5.dp),
     ) {
         if (status.emoji.isNotEmpty()) MarkdownView(status.emoji, actions)
-        val message = status.message ?: if (status.isBusy) "取り込み中" else null
+        val message = status.message ?: if (status.isBusy) "Busy" else null
         message?.let {
             Text(it, style = OctavoTheme.type.body, color = if (status.isBusy) colors.warning else colors.text)
         }
@@ -127,8 +127,9 @@ private fun CrowdFact(
             style = OctavoTheme.type.body,
             modifier =
                 Modifier
-                    .clickable(onClickLabel = "一覧を見る", role = Role.Button) { uriHandler.openUri(group.urlOf(login)) }
-                    .heightIn(min = 30.dp)
+                    .clickable(onClickLabel = "View list", role = Role.Button) {
+                        uriHandler.openUri(group.urlOf(login))
+                    }.heightIn(min = 30.dp)
                     .wrapContentHeight()
                     .padding(end = 6.dp),
         )

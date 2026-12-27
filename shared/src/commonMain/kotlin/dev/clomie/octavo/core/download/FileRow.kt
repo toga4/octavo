@@ -47,14 +47,14 @@ fun FileRow(
     val label =
         when (state) {
             is DownloadState.Running -> state.toText()
-            DownloadState.Failed -> "保存できなかった"
+            DownloadState.Failed -> "Download failed"
             DownloadState.Saved, null -> detail
         }
     val press =
         if (onDownload == null || running != null) {
             Modifier
         } else {
-            Modifier.clickable(onClickLabel = "端末に保存する", role = Role.Button, onClick = onDownload)
+            Modifier.clickable(onClickLabel = "Download", role = Role.Button, onClick = onDownload)
         }
     Column(press.then(modifier).fillMaxWidth()) {
         Row(
@@ -108,7 +108,7 @@ private fun StateMark(
             // 押せる範囲を広げたまま、印をほかの行とそろえる
             GlyphButton(
                 Glyph.Close,
-                "保存をやめる",
+                "Cancel download",
                 onCancel,
                 Modifier.height(34.dp).offset(x = 12.dp),
                 size = 38.dp,
@@ -118,7 +118,7 @@ private fun StateMark(
         }
 
         DownloadState.Saved -> {
-            GlyphIcon(Glyph.Check, "保存した", size = 15.dp, tint = colors.added, strokeWidth = 2.6f)
+            GlyphIcon(Glyph.Check, "Downloaded", size = 15.dp, tint = colors.added, strokeWidth = 2.6f)
         }
 
         DownloadState.Failed -> {

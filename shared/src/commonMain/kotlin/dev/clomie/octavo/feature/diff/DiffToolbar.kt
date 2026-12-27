@@ -74,10 +74,10 @@ private fun ReviewButton(
     onClick: () -> Unit,
 ) {
     if (count == 0) {
-        OutlinedPillButton(onClick) { Text("レビュー") }
+        OutlinedPillButton(onClick) { Text("Review") }
     } else {
         val colors = OctavoTheme.colors
-        PillButton(onClick, color = colors.mark, contentColor = colors.onMark) { Text("レビュー $count") }
+        PillButton(onClick, color = colors.mark, contentColor = colors.onMark) { Text("Review $count") }
     }
 }
 
@@ -113,12 +113,12 @@ internal fun NewCommitButton(
             modifier
                 .shadow(12.dp, CircleShape)
                 .background(colors.text, CircleShape)
-                .clickable(onClickLabel = "差分を読み直す", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "Reload diff", role = Role.Button, onClick = onClick)
                 .heightIn(min = 36.dp)
                 .padding(start = 12.dp, end = 15.dp),
     ) {
         GlyphIcon(Glyph.Reload, contentDescription = null, size = 15.dp, tint = colors.background, strokeWidth = 2.4f)
-        Text("新しいコミット", style = OctavoTheme.type.label, color = colors.background)
+        Text("New commits", style = OctavoTheme.type.label, color = colors.background)
     }
 }
 
@@ -153,11 +153,11 @@ private fun FilesButton(
         modifier =
             Modifier
                 .clip(CircleShape)
-                .clickable(onClickLabel = "ファイルの一覧を開く", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "Show files", role = Role.Button, onClick = onClick)
                 .heightIn(min = 40.dp)
                 .padding(start = 13.dp, end = 10.dp),
     ) {
-        GlyphIcon(Glyph.Files, "ファイル", size = 16.dp)
+        GlyphIcon(Glyph.Files, "Files", size = 16.dp)
         Text(viewedCount, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
     }
 }
@@ -188,7 +188,7 @@ private fun TalksButton(
     ) {
         GlyphIcon(
             if (isShown) Glyph.Talk else Glyph.TalkOff,
-            "差分の中の会話",
+            "Conversations in the diff",
             size = 16.dp,
             tint = tint,
             strokeWidth = 2.2f,
@@ -217,14 +217,14 @@ private fun NotesButton(
                 .background(if (count > 0) colors.mark else Color.Transparent)
                 .clickable(
                     enabled = notes.isNotEmpty(),
-                    onClickLabel = "コピーするコメントを見る",
+                    onClickLabel = "View comments to copy",
                     role = Role.Button,
                     onClick = onClick,
                 ).heightIn(min = 40.dp)
                 .padding(horizontal = 15.dp),
     ) {
         Text(
-            if (count > 0) "コメント $count" else "コメント",
+            if (count > 0) "Comments $count" else "Comments",
             style = OctavoTheme.type.label,
             color = if (count > 0) colors.onMark else colors.subtle,
         )

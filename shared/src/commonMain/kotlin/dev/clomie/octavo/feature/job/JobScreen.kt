@@ -112,7 +112,7 @@ fun JobScreen(
         } else {
             SearchBar(
                 state.search.word,
-                hint = "ログの中を探す",
+                hint = "Search logs",
                 onChange = { onPerform(JobAction.Search(it)) },
                 onClose = { onPerform(JobAction.CloseSearch) },
             )
@@ -215,7 +215,7 @@ private fun StepHeading(
                     .fillMaxWidth()
                     .clickable(
                         enabled = canOpen,
-                        onClickLabel = if (isOpen) "たたむ" else "ログを開く",
+                        onClickLabel = if (isOpen) "Collapse" else "View logs",
                         role = Role.Button,
                     ) { onPerform(JobAction.ToggleStep(step.number)) }
                     .heightIn(min = 36.dp)
@@ -251,10 +251,10 @@ private fun LogNotice(
     val colors = OctavoTheme.colors
     val text =
         when (log) {
-            LogState.Loading -> "読み込み中"
-            LogState.Unfinished -> "ログは、ジョブが終わると読める"
-            LogState.Missing -> "ログが残っていない"
-            is LogState.Found -> if (log.log.isCut) "大きいログの、前の部分は読まない" else "ログは無い"
+            LogState.Loading -> "Loading"
+            LogState.Unfinished -> "Logs are available after the job finishes"
+            LogState.Missing -> "The logs have expired"
+            is LogState.Found -> if (log.log.isCut) "Only the end of this large log is shown" else "No logs"
         }
     Column {
         Row(
@@ -263,7 +263,13 @@ private fun LogNotice(
         ) {
             Text(text, style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
             if (log != LogState.Loading) {
-                GlyphButton(Glyph.External, "ブラウザでログを見る", onOpenInBrowser, glyphSize = 16.dp, tint = colors.subtle)
+                GlyphButton(
+                    Glyph.External,
+                    "View logs in browser",
+                    onOpenInBrowser,
+                    glyphSize = 16.dp,
+                    tint = colors.subtle,
+                )
             }
         }
         HorizontalDivider(color = colors.line)

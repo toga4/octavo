@@ -56,12 +56,12 @@ fun NotesPanel(
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(color = colors.subtle, fontWeight = FontWeight.Normal)) { append("#$number ") }
-                    append("コメント ${shown.size}")
+                    append("Comments ${shown.size}")
                 },
                 style = OctavoTheme.type.heading,
                 modifier = Modifier.weight(1f),
             )
-            GlyphButton(Glyph.Close, "閉じて差分に戻る", onClose)
+            GlyphButton(Glyph.Close, "Close", onClose)
         }
         LazyColumn(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 12.dp),

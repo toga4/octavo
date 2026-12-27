@@ -26,10 +26,10 @@ class WideContentTest {
             show("<table><tr><td>$LONG</td><td>$LONG</td><td>最後の列</td></tr></table>")
             onNodeWithText("最後の列").assertIsNotDisplayed()
 
-            onNodeWithContentDescription("折り返して見る").performClick()
+            onNodeWithContentDescription("Wrap long lines").performClick()
 
             onNodeWithText("最後の列").assertIsDisplayed()
-            val _ = onNodeWithContentDescription("横に送って見る").assertIsDisplayed()
+            val _ = onNodeWithContentDescription("Scroll long lines").assertIsDisplayed()
         }
 
     /** 横に送る表でも、文章は画面より長い 1 行にしない */
@@ -45,9 +45,9 @@ class WideContentTest {
     fun foldsWideCode() =
         runComposeUiTest {
             show("<pre>${"name ".repeat(40)}</pre>")
-            val _ = onNodeWithContentDescription("コードをコピー").assertIsDisplayed()
+            val _ = onNodeWithContentDescription("Copy code").assertIsDisplayed()
 
-            onNodeWithContentDescription("折り返して見る").performClick()
+            onNodeWithContentDescription("Wrap long lines").performClick()
 
             assertTrue(onNodeWithText("name", substring = true).getUnclippedBoundsInRoot().width <= WIDTH)
         }
@@ -57,7 +57,7 @@ class WideContentTest {
         for (html in listOf("<table><tr><td>短い</td><td>表</td></tr></table>", "<pre>val a = 1</pre>")) {
             runComposeUiTest {
                 show(html)
-                onNodeWithContentDescription("折り返して見る").assertIsNotDisplayed()
+                onNodeWithContentDescription("Wrap long lines").assertIsNotDisplayed()
             }
         }
     }

@@ -83,7 +83,8 @@ class OverviewScreens {
         )
 
     @Test
-    fun failed() = render("overview-repository-failed", OverviewUiState(progress = Progress(error = "GitHub に接続できない")))
+    fun failed() =
+        render("overview-repository-failed", OverviewUiState(progress = Progress(error = "Can't reach GitHub")))
 
     private fun render(
         name: String,

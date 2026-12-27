@@ -78,7 +78,7 @@ class FormatBarTest {
         runComposeUiTest {
             show()
             field().performClick()
-            button("囲み").performScrollTo().performClick()
+            button("Alert").performScrollTo().performClick()
             field().assertIsFocused()
             onNodeWithText("Warning").performClick()
 
@@ -92,7 +92,7 @@ class FormatBarTest {
         runComposeUiTest {
             var isClosed = false
             show(onBack = { isClosed = true })
-            button("囲み").performScrollTo().performClick()
+            button("Alert").performScrollTo().performClick()
 
             goBack()
             onNodeWithText("Warning").assertDoesNotExist()
@@ -108,16 +108,16 @@ class FormatBarTest {
         runComposeUiTest {
             show()
             field().performTextInput("- a")
-            button("字下げを深くする").assertIsNotEnabled()
+            button("Indent").assertIsNotEnabled()
             enter()
-            button("字下げを深くする").assertIsEnabled()
-            button("字下げを浅くする").assertIsNotEnabled()
+            button("Indent").assertIsEnabled()
+            button("Outdent").assertIsNotEnabled()
 
-            button("字下げを深くする").performScrollTo().performClick()
+            button("Indent").performScrollTo().performClick()
 
             assertEquals("- a\n  - |", draft.content.show())
-            button("字下げを深くする").assertIsNotEnabled()
-            button("字下げを浅くする").assertIsEnabled()
+            button("Indent").assertIsNotEnabled()
+            button("Outdent").assertIsEnabled()
         }
 
     private fun ComposeUiTest.enter() {
@@ -125,7 +125,7 @@ class FormatBarTest {
         waitForIdle()
     }
 
-    private fun ComposeUiTest.field() = onNodeWithContentDescription("コメント")
+    private fun ComposeUiTest.field() = onNodeWithContentDescription("Comment")
 
     private fun ComposeUiTest.button(label: String) = onNodeWithContentDescription(label)
 

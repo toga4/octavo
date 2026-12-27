@@ -34,13 +34,13 @@ fun LabelsLine(
     pick: Pick<Label>?,
     modifier: Modifier = Modifier,
 ) {
-    PickLine(pick, label = "ラベルを選ぶ", hint = "ラベル", item = { LabelChoice(it) }, modifier) { button ->
+    PickLine(pick, label = "Choose labels", hint = "Find by name", item = { LabelChoice(it) }, modifier) { button ->
         Row(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 35.dp),
         ) {
-            FactLabel(Glyph.Tag, "ラベル", showsName = labels.isEmpty())
+            FactLabel(Glyph.Tag, "Labels", showsName = labels.isEmpty())
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),

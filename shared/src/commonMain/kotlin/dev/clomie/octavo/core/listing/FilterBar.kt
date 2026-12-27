@@ -68,12 +68,13 @@ fun <T> MenuFilter(
     modifier: Modifier = Modifier,
     /** [default] のときに見せる文 */
     defaultLabel: String = name,
+    description: String = "Filter by ${name.lowercase()}",
 ) {
     var isOpen by remember { mutableStateOf(false) }
     val chosen = choices.firstOrNull { it.value == value }
     val label = if (value == default) defaultLabel else chosen?.label ?: name
     Box(modifier) {
-        MenuChip(label, "${name}で絞る", onClick = { isOpen = true }, isChosen = value != default)
+        MenuChip(label, description, onClick = { isOpen = true }, isChosen = value != default)
         ChoiceMenu(
             isOpen,
             choices.map { choice ->
@@ -105,7 +106,12 @@ fun <T : Choice> PickFilter(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box(modifier) {
-        MenuChip(value?.let(label) ?: name, "${name}で絞る", onClick = { isOpen = true }, isChosen = value != null)
+        MenuChip(
+            value?.let(label) ?: name,
+            "Filter by ${name.lowercase()}",
+            onClick = { isOpen = true },
+            isChosen = value != null,
+        )
         PickMenu(
             isOpen,
             Pick(
@@ -118,7 +124,7 @@ fun <T : Choice> PickFilter(
                     onChange(picked.takeIf { it.key != value?.key })
                 },
             ),
-            hint = "${name}の名前",
+            hint = "Find by name",
             width = 268.dp,
             onClose = { isOpen = false },
             item = item,

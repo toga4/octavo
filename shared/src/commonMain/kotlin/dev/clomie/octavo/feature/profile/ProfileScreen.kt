@@ -167,7 +167,7 @@ private fun Overview(
                     // GitHub の案内のページは、URL だけでは利用者と見分けられない
                     item(key = "missing") {
                         BrowserNotice(
-                            "この名前の利用者も organization も無い",
+                            "No user or organization with this name",
                             { state.url(ProfileTab.Overview)?.let(onOpenInBrowser) },
                         )
                     }
@@ -209,7 +209,7 @@ private fun TopBar(
     verticalAlignment = Alignment.CenterVertically,
     modifier = Modifier.padding(start = if (onBack == null) 14.dp else 0.dp, end = 4.dp).heightIn(min = 40.dp),
 ) {
-    if (onBack != null) GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+    if (onBack != null) GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
     Text(
         state.login.orEmpty(),
         style = OctavoTheme.type.heading,
@@ -220,7 +220,7 @@ private fun TopBar(
     state.url(tab)?.let { url ->
         ShareButton(SharedLink(url, state.login.orEmpty()), onShare)
     }
-    if (onOpenSettings != null) GlyphButton(Glyph.Settings, "設定", onOpenSettings)
+    if (onOpenSettings != null) GlyphButton(Glyph.Settings, "Settings", onOpenSettings)
 }
 
 /** 固定したものか、よく見られるリポジトリ */
@@ -232,7 +232,7 @@ private fun LazyListScope.showcase(
 ) {
     val (isPinned, items) = profile.showcase
     if (items.isEmpty()) return
-    item(key = "showcase") { ListHeading(if (isPinned) "固定" else "よく見られるリポジトリ", items.size) }
+    item(key = "showcase") { ListHeading(if (isPinned) "Pinned" else "Popular repositories", items.size) }
     items(items) { item ->
         Column {
             when (item) {

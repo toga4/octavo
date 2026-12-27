@@ -48,7 +48,7 @@ class AndroidPlatform(
     override fun openInBrowser(url: String) {
         // ブラウザは https のほかのリンクを受け取らず、指定して開くとアプリが落ちる
         if (url.startsWith(MAIL_SCHEME, ignoreCase = true)) return writeMail(url)
-        val browser = browserPackage() ?: return warn("ブラウザが無い")
+        val browser = browserPackage() ?: return warn("No browser found")
         // Custom Tabs に対応していれば、ログイン済みの状態のまま、アプリの上に重ねて開く
         val intent =
             CustomTabsIntent
@@ -58,10 +58,10 @@ class AndroidPlatform(
                 .intent
         intent.setPackage(browser)
         intent.setData(url.toUri())
-        start(intent, "開けないリンク")
+        start(intent, "Can't open this link")
     }
 
-    private fun writeMail(url: String) = start(Intent(Intent.ACTION_SENDTO, url.toUri()), "メールのアプリが無い")
+    private fun writeMail(url: String) = start(Intent(Intent.ACTION_SENDTO, url.toUri()), "No email app found")
 
     /** [intent] を受け取るアプリが無ければ、[problem] を伝える */
     private fun start(
@@ -105,7 +105,7 @@ class AndroidPlatform(
         send.putExtra(Intent.EXTRA_TEXT, link.url).putExtra(Intent.EXTRA_TITLE, link.title)
         start(
             Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, own.toTypedArray()),
-            "送れるアプリが無い",
+            "No app to share with",
         )
     }
 

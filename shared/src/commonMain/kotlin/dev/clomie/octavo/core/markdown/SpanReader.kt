@@ -60,7 +60,7 @@ private class SpanBuilder {
             }
 
             element.tag == "video" -> {
-                append("動画を再生", style.copy(url = element.link("src")))
+                append("Play video", style.copy(url = element.link("src")))
             }
 
             else -> {

@@ -38,8 +38,8 @@ internal fun SelectionHeader(
         modifier.fillMaxWidth().heightIn(min = 42.dp).padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlyphButton(Glyph.Close, "選ぶのをやめる", onClose)
-        Text("$count 件", style = OctavoTheme.type.heading, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        GlyphButton(Glyph.Close, "Clear selection", onClose)
+        Text("$count selected", style = OctavoTheme.type.heading, modifier = Modifier.weight(1f).padding(start = 4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier =
@@ -47,7 +47,7 @@ internal fun SelectionHeader(
                     .clickable(role = Role.Button) { onPerform(InboxAction.SelectAll) }
                     .heightIn(min = 40.dp)
                     .padding(horizontal = 10.dp),
-        ) { Text("すべて選ぶ", style = OctavoTheme.type.label) }
+        ) { Text("Select all", style = OctavoTheme.type.label) }
     }
 }
 
@@ -64,9 +64,9 @@ internal fun SelectionActions(
         HorizontalDivider(color = colors.line)
         Row(Modifier.fillMaxWidth()) {
             val hasUnread = items.any { it.isUnread }
-            ActionCell(Glyph.MailOpen, "既読", isEnabled = hasUnread) { onPerform(InboxAction.MarkRead(ids)) }
-            ActionCell(Glyph.Check, "完了") { onPerform(InboxAction.Finish(ids)) }
-            ActionCell(Glyph.BellOff, "購読解除") { onPerform(InboxAction.Unsubscribe(ids)) }
+            ActionCell(Glyph.MailOpen, "Mark as read", isEnabled = hasUnread) { onPerform(InboxAction.MarkRead(ids)) }
+            ActionCell(Glyph.Check, "Done") { onPerform(InboxAction.Finish(ids)) }
+            ActionCell(Glyph.BellOff, "Unsubscribe") { onPerform(InboxAction.Unsubscribe(ids)) }
         }
     }
 }

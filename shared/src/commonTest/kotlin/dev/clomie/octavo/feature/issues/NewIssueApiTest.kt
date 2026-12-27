@@ -40,12 +40,12 @@ class NewIssueApiTest {
                     },
                 )
 
-            assertEquals(IssueRef("toga4", "octavo", 12), api.create(OCTAVO, BUG, "題名", "本文"))
-            val _ = api.create(OCTAVO, IssueTemplate.Blank, "題名", "")
+            assertEquals(IssueRef("toga4", "octavo", 12), api.create(OCTAVO, BUG, "Title", "Description"))
+            val _ = api.create(OCTAVO, IssueTemplate.Blank, "Title", "")
 
             assertContains(
                 sent.first(),
-                """"input":{"repositoryId":"id-of-octavo","title":"題名","body":"本文","issueTemplate":"不具合"}""",
+                """"input":{"repositoryId":"id-of-octavo","title":"Title","body":"Description","issueTemplate":"不具合"}""",
             )
             assertFalse("issueTemplate" in sent.last())
         }

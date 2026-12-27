@@ -186,7 +186,7 @@ private fun CommitBar(
     onCopy: (String) -> Unit,
 ) {
     Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+        GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             RepositoryName(
                 state.subject.repository,
@@ -220,7 +220,7 @@ private fun CommitNumber(
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier
-                .clickable(onClickLabel = "コミットの番号をコピー", role = Role.Button) { onCopy(sha) }
+                .clickable(onClickLabel = "Copy commit SHA", role = Role.Button) { onCopy(sha) }
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 8.dp),
     ) {
@@ -294,7 +294,7 @@ private fun CommitFacts(
                 Glyph.Commit,
                 colors.subtle,
                 parent.title,
-                "親 ${parent.sha.shortCommit()}",
+                "Parent ${parent.sha.shortCommit()}",
                 onClick = { onOpen(CommitPage.Commit(parent.sha)) },
             )
         }

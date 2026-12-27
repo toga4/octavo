@@ -67,7 +67,7 @@ fun PostItem(
                     Spacer(Modifier.weight(1f))
                     GlyphButton(
                         Glyph.Edit,
-                        "編集",
+                        "Edit",
                         onClick = { onEdit(post.editableBody) },
                         // 押せる広さを保ったまま、名前の行を高くしない
                         modifier = Modifier.height(18.dp).offset(x = 10.dp).requiredSize(36.dp),
@@ -92,5 +92,5 @@ fun PostItem(
 /** まだ送っていないレビューに入っていることを示す */
 @Composable
 private fun PendingMark(modifier: Modifier = Modifier) {
-    Text("送信前", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
+    Text("Pending", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
 }

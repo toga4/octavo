@@ -117,7 +117,7 @@ private fun ReviewersLine(
     pick: Pick<Candidate>?,
 ) {
     val colors = OctavoTheme.colors
-    PickLine(pick, label = "レビュアーを選ぶ", hint = "名前", item = { ReviewerChoice(pull, it) }) { button ->
+    PickLine(pick, label = "Choose reviewers", hint = "Find by name", item = { ReviewerChoice(pull, it) }) { button ->
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(11.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -130,7 +130,7 @@ private fun ReviewersLine(
                     false -> colors.removed
                     null -> colors.subtle
                 }
-            FactLabel(Glyph.Person, "レビュアー", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
+            FactLabel(Glyph.Person, "Reviewers", showsName = pull.reviewers.isEmpty(), tint = reviewTint)
             pull.reviewers.forEach { ReviewerName(it) }
             // 押せる範囲を広げたまま、行の高さを抑える
             Box(Modifier.height(20.dp).wrapContentHeight(unbounded = true)) { button() }

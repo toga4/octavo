@@ -52,7 +52,7 @@ class RepositoriesScreens {
                 listOf(
                     SectionItem(0, "PR", Glyph.Open),
                     SectionItem(1, "Issue", Glyph.Issue),
-                    SectionItem(2, "リポジトリ", Glyph.Repository),
+                    SectionItem(2, "Repositories", Glyph.Repository),
                 ),
                 selected = 2,
                 onSelect = {},

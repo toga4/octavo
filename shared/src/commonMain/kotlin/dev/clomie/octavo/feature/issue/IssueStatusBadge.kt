@@ -53,7 +53,7 @@ internal fun StatusLine(
                     duplicate = null
                 },
             ),
-            hint = "元の Issue の題名か番号",
+            hint = "Find by title or number",
             width,
             onClose = { duplicate = null },
         ) { OriginalRow(it) }

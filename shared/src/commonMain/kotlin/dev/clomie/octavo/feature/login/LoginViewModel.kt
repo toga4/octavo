@@ -45,17 +45,17 @@ class LoginViewModel(
                         }
 
                         DeviceFlow.Answer.Denied -> {
-                            LoginUiState.Failed("拒否された")
+                            LoginUiState.Failed("Access denied")
                         }
 
                         DeviceFlow.Answer.Expired -> {
-                            LoginUiState.Failed("期限切れ")
+                            LoginUiState.Failed("Expired")
                         }
                     }
                 } catch (e: GitHubException) {
                     LoginUiState.Failed(e.message)
                 } catch (_: IOException) {
-                    LoginUiState.Failed("ログインを保存できない")
+                    LoginUiState.Failed("Can't save the sign-in")
                 }
         }
     }

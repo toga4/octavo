@@ -154,7 +154,7 @@ private fun CopyButton(
     var isCopied by remember(source) { mutableStateOf(false) }
     GlyphButton(
         if (isCopied) Glyph.Check else Glyph.Copy,
-        if (isCopied) "コピーした" else "コードをコピー",
+        if (isCopied) "Copied" else "Copy code",
         onClick = {
             onCopy(source)
             isCopied = true

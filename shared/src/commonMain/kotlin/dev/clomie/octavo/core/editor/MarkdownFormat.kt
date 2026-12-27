@@ -11,31 +11,31 @@ enum class MarkdownFormat(
     /** 押した後に選ぶもの。1 つだけなら、選ばせずに変える */
     val options: List<FormatOption>,
 ) {
-    Heading("見出し", Glyph.Heading, { it.toggleLines(HeadingMark) { "### " } }),
-    Bold("太字", Glyph.Bold, { it.toggleWrap("**") }),
-    Italic("斜体", Glyph.Italic, { it.toggleWrap("_") }),
-    Quote("引用", Glyph.Quote, { it.toggleLines(QuoteMark) { "> " } }),
+    Heading("Heading", Glyph.Heading, { it.toggleLines(HeadingMark) { "### " } }),
+    Bold("Bold", Glyph.Bold, { it.toggleWrap("**") }),
+    Italic("Italic", Glyph.Italic, { it.toggleWrap("_") }),
+    Quote("Quote", Glyph.Quote, { it.toggleLines(QuoteMark) { "> " } }),
     Alert(
-        "囲み",
+        "Alert",
         Glyph.Info,
         MarkdownBlock.Alert.Kind.entries
             .map { kind -> FormatOption(kind.name, kind) { it.alert(kind) } },
     ),
-    Code("コード", Glyph.Code, { if ('\n' in it.selected) it.fence() else it.toggleWrap("`") }),
+    Code("Code", Glyph.Code, { if ('\n' in it.selected) it.fence() else it.toggleWrap("`") }),
     CodeBlock(
-        "コードブロック",
+        "Code block",
         Glyph.CodeBlock,
-        Languages.map { language -> FormatOption(language ?: "指定なし") { it.fence(language) } },
+        Languages.map { language -> FormatOption(language ?: "Plain") { it.fence(language) } },
     ),
-    Link("リンク", Glyph.Link, EditorText::link),
-    Numbers("番号の一覧", Glyph.Numbers, { it.toggleLines(NumberMark, ItemMark) { index -> "${index + 1}. " } }),
-    Bullets("箇条書き", Glyph.Bullets, { it.toggleLines(BulletMark, ItemMark) { "- " } }),
-    Tasks("チェックリスト", Glyph.Tasks, { it.toggleLines(TaskMark, ItemMark) { "- [ ] " } }),
-    Outdent("字下げを浅くする", Glyph.Outdent, EditorText::outdent),
-    Indent("字下げを深くする", Glyph.Indent, EditorText::indent),
-    Table("表", Glyph.Table, EditorText::table),
-    Details("折りたたみ", Glyph.Details, EditorText::details),
-    Mention("メンション", Glyph.Mention, EditorText::startMention),
+    Link("Link", Glyph.Link, EditorText::link),
+    Numbers("Numbered list", Glyph.Numbers, { it.toggleLines(NumberMark, ItemMark) { index -> "${index + 1}. " } }),
+    Bullets("Bulleted list", Glyph.Bullets, { it.toggleLines(BulletMark, ItemMark) { "- " } }),
+    Tasks("Task list", Glyph.Tasks, { it.toggleLines(TaskMark, ItemMark) { "- [ ] " } }),
+    Outdent("Outdent", Glyph.Outdent, EditorText::outdent),
+    Indent("Indent", Glyph.Indent, EditorText::indent),
+    Table("Table", Glyph.Table, EditorText::table),
+    Details("Details", Glyph.Details, EditorText::details),
+    Mention("Mention", Glyph.Mention, EditorText::startMention),
     ;
 
     constructor(

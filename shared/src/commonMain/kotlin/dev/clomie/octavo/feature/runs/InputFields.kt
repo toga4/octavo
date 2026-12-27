@@ -186,7 +186,7 @@ private fun PickButton(
             modifier =
                 Modifier
                     .clip(BoxShape)
-                    .clickable(onClickLabel = "${name}を選ぶ", role = Role.DropdownList) { isOpen = true }
+                    .clickable(onClickLabel = "Choose $name", role = Role.DropdownList) { isOpen = true }
                     .box(),
         ) {
             Text(

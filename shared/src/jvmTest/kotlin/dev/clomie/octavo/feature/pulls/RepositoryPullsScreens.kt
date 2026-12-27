@@ -105,7 +105,7 @@ class RepositoryPullsScreens {
     private val filtered =
         RepositoryPullsUiState(
             ItemListing(
-                ItemFilter(ItemState.All, words = "設定", author = ActorChoice(hana), labels = listOf(bug, look)),
+                ItemFilter(ItemState.All, words = "Settings", author = ActorChoice(hana), labels = listOf(bug, look)),
                 PagedList(
                     listOf(
                         item(36, "設定の画面を足す", 4.days, PullState.Merged, labels = listOf(bug, look)),

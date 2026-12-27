@@ -33,7 +33,7 @@ fun Note.findIn(lines: List<DiffLine>): IntRange? {
 private fun List<DiffLine>.numberAt(
     index: Int,
     note: Note,
-): Int = checkNotNull(this[index].numberIn(note.side)) { "${note.side} の版に無い行" }
+): Int = checkNotNull(this[index].numberIn(note.side)) { "Line not in the ${note.side} version" }
 
 /** 文字か数字を含むコードかどうか */
 private fun List<String>.hasWord(): Boolean = any { line -> line.any { it.isLetterOrDigit() } }

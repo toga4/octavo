@@ -61,7 +61,7 @@ fun CommentsFilter(
     count: Int?,
     isOn: Boolean,
     onToggle: () -> Unit,
-) = ToggleChip("コメント", count, isOn, onToggle, glyph = Glyph.Talk)
+) = ToggleChip("Comments", count, isOn, onToggle, glyph = Glyph.Talk)
 
 /** 今の並び順。押すと逆の順にする */
 @Composable
@@ -78,14 +78,14 @@ private fun OrderButton(
             Modifier
                 .clip(CircleShape)
                 .clickable(
-                    onClickLabel = if (isNewestFirst) "古い順にする" else "新しい順にする",
+                    onClickLabel = if (isNewestFirst) "Show oldest first" else "Show newest first",
                     role = Role.Button,
                 ) { onArrange(order.reversed()) }
                 .heightIn(min = 42.dp)
                 .padding(horizontal = 10.dp),
     ) {
         GlyphIcon(if (isNewestFirst) Glyph.NewestFirst else Glyph.OldestFirst, null, size = 15.dp, tint = subtle)
-        Text(if (isNewestFirst) "新しい順" else "古い順", style = OctavoTheme.type.label, color = subtle)
+        Text(if (isNewestFirst) "Newest" else "Oldest", style = OctavoTheme.type.label, color = subtle)
     }
 }
 
@@ -110,6 +110,6 @@ fun CommentField(
                     .clickable(role = Role.Button, onClick = onClick)
                     .heightIn(min = 40.dp)
                     .padding(horizontal = 16.dp),
-        ) { Text("コメントを書く", style = OctavoTheme.type.body, color = colors.subtle) }
+        ) { Text("Add a comment", style = OctavoTheme.type.body, color = colors.subtle) }
     }
 }

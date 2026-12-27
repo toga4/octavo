@@ -16,6 +16,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.download.FileRow
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.core.text.countText
 
 /** Release の種類の札。古い版には付けない。[isFilled] なら、色で塗って目立たせる */
 @Composable
@@ -58,7 +59,7 @@ fun ReleaseFileRow(
     modifier: Modifier = Modifier,
     isTall: Boolean = false,
 ) {
-    val count = file.downloadCount?.takeIf { isTall }?.let { "$it 回" }
+    val count = file.downloadCount?.takeIf { isTall }?.let { countText(it, "download") }
     FileRow(
         file.name,
         listOfNotNull(file.bytes?.let(::fileSizeText), count).joinToString(" · "),

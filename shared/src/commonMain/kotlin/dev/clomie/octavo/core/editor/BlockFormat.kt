@@ -85,6 +85,6 @@ private val EditorText.startsLine get() = selection.min == 0 || text[selection.m
 private val EditorText.endsLine get() = selection.max == text.length || text[selection.max] == '\n'
 
 private const val FENCE = "```"
-private const val COLUMN = "項目"
-private const val SUMMARY = "詳細"
+private const val COLUMN = "Header"
+private const val SUMMARY = "Details"
 private val AlertMark = Regex("""> (\[!\w+])""")

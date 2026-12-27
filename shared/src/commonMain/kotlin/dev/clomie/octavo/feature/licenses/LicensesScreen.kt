@@ -47,7 +47,7 @@ fun LicensesScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("ライセンス", onBack)
+        NamedBar("Licenses", onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
         SelectionContainer {
             LazyColumn(Modifier.fillMaxSize()) {
@@ -93,8 +93,11 @@ private fun SoftwareRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .clickable(onClickLabel = if (isOpen) "たたむ" else "開く", role = Role.Button, onClick = onClick)
-                    .heightIn(min = 38.dp)
+                    .clickable(
+                        onClickLabel = if (isOpen) "Collapse" else "Expand",
+                        role = Role.Button,
+                        onClick = onClick,
+                    ).heightIn(min = 38.dp)
                     .padding(horizontal = 14.dp),
         ) {
             Row(

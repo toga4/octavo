@@ -47,7 +47,7 @@ internal fun RunningItem(
                 .heightIn(min = 34.dp)
                 .padding(horizontal = 12.dp),
     ) {
-        GlyphIcon(Glyph.Running, "実行中", size = 14.dp, tint = colors.subtle, strokeWidth = 3f)
+        GlyphIcon(Glyph.Running, "In progress", size = 14.dp, tint = colors.subtle, strokeWidth = 3f)
         Text(
             check.name,
             style = OctavoTheme.type.item,
@@ -86,10 +86,10 @@ internal fun FinishedItem(
     val colors = OctavoTheme.colors
     val (glyph, tint, description) =
         when (check.result) {
-            CheckNode.Result.Failed -> Triple(Glyph.Close, colors.removed, "失敗")
-            CheckNode.Result.Passed -> Triple(Glyph.Check, colors.added, "成功")
-            CheckNode.Result.Skipped -> Triple(Glyph.Minus, colors.subtle, "スキップ")
-            CheckNode.Result.Running -> Triple(Glyph.Running, colors.subtle, "実行中")
+            CheckNode.Result.Failed -> Triple(Glyph.Close, colors.removed, "Failure")
+            CheckNode.Result.Passed -> Triple(Glyph.Check, colors.added, "Success")
+            CheckNode.Result.Skipped -> Triple(Glyph.Minus, colors.subtle, "Skipped")
+            CheckNode.Result.Running -> Triple(Glyph.Running, colors.subtle, "In progress")
         }
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

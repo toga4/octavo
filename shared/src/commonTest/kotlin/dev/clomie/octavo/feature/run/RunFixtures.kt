@@ -18,7 +18,7 @@ internal fun testRun(
     number = 1,
     attempt = 1,
     lastAttempt = 1,
-    title = "変更",
+    title = "Modified",
     state = state,
     actor = Actor.Ghost,
     sha = "7be20d1",

@@ -55,10 +55,10 @@ class EditableBodyTest {
     @Test
     fun writesTitleOnlyWhereItExists() =
         runTest {
-            gitHub().writeSource(EditableBody(EditableBody.Kind.Issue, "issue-1"), SourceText("題名", "本文"))
+            gitHub().writeSource(EditableBody(EditableBody.Kind.Issue, "issue-1"), SourceText("Title", "Description"))
             gitHub().writeSource(EditableBody(EditableBody.Kind.Comment, "comment-1"), SourceText(null, "文"))
 
-            assertContains(sent[0], """"input":{"id":"issue-1","title":"題名","body":"本文"}""")
+            assertContains(sent[0], """"input":{"id":"issue-1","title":"Title","body":"Description"}""")
             assertContains(sent[1], """"input":{"id":"comment-1","body":"文"}""")
         }
 

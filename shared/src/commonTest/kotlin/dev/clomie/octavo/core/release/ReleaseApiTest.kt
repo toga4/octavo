@@ -64,7 +64,7 @@ class ReleaseApiTest {
 
             assertNull(api().latest(repository))
             val failure = assertFailsWith<GitHubException> { api().load(ReleaseRef(repository, "v9")) }
-            assertEquals("v9 の Release が無い", failure.message)
+            assertEquals("Release v9 not found", failure.message)
         }
 
     /** 名前にタグの版だけを書いた Release では、タグを題名にする */

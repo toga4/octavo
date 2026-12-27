@@ -75,7 +75,7 @@ internal fun FileBody(
         }
 
         else -> {
-            BrowserNotice("アプリでは見られないファイル (${fileSizeText(file.bytes)})", onOpenInBrowser)
+            BrowserNotice("Can't show this file here (${fileSizeText(file.bytes)})", onOpenInBrowser)
         }
     }
 }
@@ -209,7 +209,7 @@ private fun FileImage(
 ) {
     var isFailed by remember(url) { mutableStateOf(false) }
     if (isFailed) {
-        BrowserNotice("画像を読めない", onOpenInBrowser)
+        BrowserNotice("Can't load the image", onOpenInBrowser)
         return
     }
     ZoomBox(Modifier.fillMaxSize()) {

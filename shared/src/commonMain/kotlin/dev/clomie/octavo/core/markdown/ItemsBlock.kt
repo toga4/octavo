@@ -68,7 +68,7 @@ private fun TaskItem(
     actions: MarkdownActions,
     spacing: Dp,
 ) {
-    val state = if (task.isDone) "済み" else "まだ"
+    val state = if (task.isDone) "Done" else "Not done"
     val onToggle = actions.onToggleTask
     val click =
         if (onToggle == null) {

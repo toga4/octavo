@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.isTargetOf
+import dev.clomie.octavo.core.text.countText
 
 @Composable
 internal fun FileList(
@@ -130,8 +131,8 @@ private fun LazyListScope.endOfFiles(
     }
     val rest =
         when {
-            state.isCut -> "ほかのファイル"
-            state.omittedFiles > 0 -> "ほか ${state.omittedFiles} ファイル"
+            state.isCut -> "More files"
+            state.omittedFiles > 0 -> countText(state.omittedFiles, "more file")
             else -> return
         }
     item(key = "omitted", contentType = "omitted") {
@@ -246,7 +247,7 @@ private fun LazyListScope.fileContent(
     }
     if (file.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            DisableSelection { BrowserRow("大きいファイルかバイナリ") { actions.onOpenInBrowser(state.subject.url) } }
+            DisableSelection { BrowserRow("Large or binary file") { actions.onOpenInBrowser(state.subject.url) } }
         }
         return
     }

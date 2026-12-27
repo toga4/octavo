@@ -39,10 +39,10 @@ enum class RepositoryTab(
     /** GitHub の Web で同じ内容を見せる場所 */
     private val path: String,
 ) {
-    Overview("概要", ""),
-    Code("コード", "tree/HEAD"),
-    Issues("Issue", "issues"),
-    Pulls("PR", "pulls"),
+    Overview("Overview", ""),
+    Code("Code", "tree/HEAD"),
+    Issues("Issues", "issues"),
+    Pulls("PRs", "pulls"),
     Actions("Actions", "actions"),
     Releases("Releases", "releases"),
     ;
@@ -90,12 +90,12 @@ fun RepositoryScreen(
     val tabs = rememberTabPagerState(RepositoryTab.entries, initialTab)
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
             Name(state, Modifier.weight(1f))
             if (state.head != null) {
                 GlyphButton(
                     Glyph.Pin,
-                    if (state.isPinned) "一覧の上に固定するのをやめる" else "一覧の上に固定する",
+                    if (state.isPinned) "Unpin" else "Pin to top",
                     onTogglePin,
                     isFilled = state.isPinned,
                 )

@@ -84,48 +84,48 @@ fun SettingsScreen(
 ) {
     val display = state.display
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("設定", onBack)
+        NamedBar("Settings", onBack)
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRetry = null) }
         // 低い画面でも、最後の行まで見られるようにする
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            SettingRow(Glyph.Wrap, "長い行") {
+            SettingRow(Glyph.Wrap, "Long lines") {
                 SegmentedChoice(
-                    options = listOf(Segment(LineDisplay.Wrap, "折り返し"), Segment(LineDisplay.Scroll, "横送り")),
+                    options = listOf(Segment(LineDisplay.Wrap, "Wrap"), Segment(LineDisplay.Scroll, "Scroll")),
                     selected = display.lineDisplay,
                     onSelect = onSelectLineDisplay,
                 )
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
-            SettingRow(Glyph.Letters, "コードの文字") {
-                GlyphButton(Glyph.Minus, "小さく", { onStepCodeSize(-1) })
+            SettingRow(Glyph.Letters, "Code size") {
+                GlyphButton(Glyph.Minus, "Smaller", { onStepCodeSize(-1) })
                 Text("${display.codeSize}", style = OctavoTheme.type.code(display.codeSize.sp))
-                GlyphButton(Glyph.Add, "大きく", { onStepCodeSize(1) })
+                GlyphButton(Glyph.Add, "Larger", { onStepCodeSize(1) })
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
             CodeThemeRow(display.codeThemes, onSelectCodeTheme)
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Link,
-                "GitHub のリンクを Octavo で開く",
+                "Open GitHub links in Octavo",
                 trailing = { CheckMark(state.opensLinks) },
                 onClick = onOpenLinkSettings,
             )
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Lock,
-                "組織のアクセス",
+                "Organization access",
                 trailing = { GlyphIcon(Glyph.External, contentDescription = null, tint = OctavoTheme.colors.subtle) },
                 onClick = onOpenOrganizationAccess,
             )
             HorizontalDivider(color = OctavoTheme.colors.line)
-            ActionRow(Glyph.Person, "ログアウト", onClick = onSignOut)
+            ActionRow(Glyph.Person, "Sign out", onClick = onSignOut)
             HorizontalDivider(color = OctavoTheme.colors.line)
-            ActionRow(Glyph.File, "ライセンス", trailing = { NextMark() }, onClick = onOpenLicenses)
+            ActionRow(Glyph.File, "Licenses", trailing = { NextMark() }, onClick = onOpenLicenses)
             HorizontalDivider(color = OctavoTheme.colors.line)
             ActionRow(
                 Glyph.Tag,
-                "バージョン",
+                "Version",
                 trailing = { ValueLabel(state.version) },
                 onClick = { onOpenRelease(state.version) },
             )
@@ -142,7 +142,7 @@ private fun CodeThemeRow(
     var isChoosing by rememberSaveable { mutableStateOf(false) }
     ActionRow(
         Glyph.Code,
-        "コードの配色",
+        "Code theme",
         trailing = { ValueLabel(themes.of(OctavoTheme.colors.isDark).label) },
         onClick = { isChoosing = true },
     )

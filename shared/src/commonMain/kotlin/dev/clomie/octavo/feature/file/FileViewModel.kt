@@ -226,7 +226,7 @@ class FileViewModel(
                     it.copy(commits = it.commits + (range.commitId to commit.copy(parent = null)))
                 }
             }
-            if (place == null) throw GitHubException.Refused("このコミットより前に、このファイルは無い")
+            if (place == null) throw GitHubException.Refused("This file does not exist before this commit")
         }
 
     private fun set(change: (DisplaySettings) -> DisplaySettings) = tasks.runAlongside { settings.update(change) }

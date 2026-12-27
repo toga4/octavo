@@ -39,17 +39,17 @@ enum class SubjectKind(
     /** 状態を読むまでと、状態の無い種類で見せるアイコン */
     internal val glyph: Glyph,
 ) {
-    Pull("PR", Glyph.Open),
+    Pull("Pull request", Glyph.Open),
     Issue("Issue", Glyph.Issue),
-    Release("リリース", Glyph.Tag),
-    Commit("コミット", Glyph.Commit),
-    Discussion("ディスカッション", Glyph.Talk),
+    Release("Release", Glyph.Tag),
+    Commit("Commit", Glyph.Commit),
+    Discussion("Discussion", Glyph.Talk),
     Actions("Actions", Glyph.Play),
-    Security("セキュリティ", Glyph.Warning),
-    Invitation("招待", Glyph.Mail),
+    Security("Security alert", Glyph.Warning),
+    Invitation("Invitation", Glyph.Mail),
 
     /** アプリの知らない種類。GitHub が増やすことがある */
-    Other("通知", Glyph.Info),
+    Other("Notification", Glyph.Info),
 }
 
 /** 通知には無く、指すものから読む項目 */
@@ -71,22 +71,22 @@ private val Requests = setOf("review_requested", "mention", "team_mention", "ass
 /** 自分への頼みごとを前に並べる */
 private val Reasons =
     linkedMapOf(
-        "review_requested" to "レビュー依頼",
-        "mention" to "メンション",
-        "team_mention" to "チームへのメンション",
-        "assign" to "割り当て",
-        "approval_requested" to "デプロイの承認",
-        "author" to "自分が作った",
-        "comment" to "コメントした",
-        "state_change" to "状態を変えた",
-        "manual" to "購読",
-        "subscribed" to "リポジトリの購読",
-        "ci_activity" to "Actions の結果",
-        "agent_session_finished" to "Copilot の終了",
-        "invitation" to "招待",
-        "security_alert" to "脆弱性の警告",
-        "security_advisory_credit" to "脆弱性の報告",
-        "member_feature_requested" to "機能の申請",
+        "review_requested" to "Review requested",
+        "mention" to "Mentioned",
+        "team_mention" to "Team mentioned",
+        "assign" to "Assigned",
+        "approval_requested" to "Approval requested",
+        "author" to "Author",
+        "comment" to "Commented",
+        "state_change" to "State changed",
+        "manual" to "Subscribed manually",
+        "subscribed" to "Subscribed",
+        "ci_activity" to "CI activity",
+        "agent_session_finished" to "Agent session finished",
+        "invitation" to "Invitation",
+        "security_alert" to "Security alert",
+        "security_advisory_credit" to "Security advisory credit",
+        "member_feature_requested" to "Feature requested",
     )
 
 /** 絞り込みに並べる順。知らない理由は、最後に置く */

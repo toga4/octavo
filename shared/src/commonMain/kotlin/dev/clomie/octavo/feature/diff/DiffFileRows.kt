@@ -51,7 +51,7 @@ internal fun KindRow(
                 Modifier
                     .fillMaxWidth()
                     .clickable(
-                        onClickLabel = if (section.isOpen) "たたむ" else "開く",
+                        onClickLabel = if (section.isOpen) "Collapse" else "Expand",
                         role = Role.Button,
                         onClick = onClick,
                     ).heightIn(min = 34.dp)
@@ -97,7 +97,7 @@ internal fun FileHeader(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clickable(onClickLabel = if (state.isOpen) "閉じる" else "開く", onClick = onClick)
+                        .clickable(onClickLabel = if (state.isOpen) "Collapse" else "Expand", onClick = onClick)
                         .heightIn(min = 34.dp)
                         .padding(start = 10.dp, end = if (onToggleView == null) 10.dp else 0.dp),
             ) {
@@ -115,7 +115,7 @@ private fun UnresolvedCount(count: Int) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clearAndSetSemantics { contentDescription = "未解決の会話 $count" },
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "Unresolved conversations: $count" },
     ) {
         GlyphIcon(Glyph.Talk, null, size = 12.dp, tint = OctavoTheme.colors.removed, strokeWidth = 2.6f)
         Text("$count", style = OctavoTheme.type.label.copy(fontSize = 11.5.sp))
@@ -137,7 +137,7 @@ internal fun ViewedCheck(
             Modifier
                 .size(width = CHECK_WIDTH, height = height)
                 .toggleable(isViewed, role = Role.Checkbox) { onToggle() }
-                .semantics { contentDescription = "確認済み" },
+                .semantics { contentDescription = "Viewed" },
     ) { CheckMark(isViewed) }
 }
 
@@ -172,16 +172,16 @@ internal val DiffFile.previousLabel: String
 internal val FileKind.label: String
     get() =
         when (this) {
-            FileKind.Source -> "通常"
-            FileKind.Test -> "テスト"
-            FileKind.Generated -> "生成ファイル"
+            FileKind.Source -> "Source"
+            FileKind.Test -> "Tests"
+            FileKind.Generated -> "Generated"
         }
 
 /** 変えたファイルが無い差分 */
 @Composable
 internal fun EmptyRow() {
     Text(
-        "変えたファイルは無い",
+        "No changed files",
         style = OctavoTheme.type.body,
         color = OctavoTheme.colors.subtle,
         modifier = Modifier.padding(horizontal = 10.dp, vertical = 11.dp),
@@ -206,6 +206,6 @@ internal fun BrowserRow(
                 .padding(horizontal = 10.dp),
     ) {
         Text(label, style = OctavoTheme.type.body, color = colors.subtle, modifier = Modifier.weight(1f))
-        GlyphIcon(Glyph.External, "ブラウザで開く", tint = colors.subtle)
+        GlyphIcon(Glyph.External, "Open in browser", tint = colors.subtle)
     }
 }

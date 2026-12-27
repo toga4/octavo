@@ -210,7 +210,7 @@ private fun DetailsBlock(
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button) { isOpen = !isOpen }
-                    .semantics { stateDescription = if (isOpen) "開いている" else "閉じている" }
+                    .semantics { stateDescription = if (isOpen) "Expanded" else "Collapsed" }
                     .heightIn(min = 34.dp),
         ) {
             FoldMark(isOpen)

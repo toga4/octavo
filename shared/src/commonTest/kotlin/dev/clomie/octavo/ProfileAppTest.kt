@@ -97,14 +97,14 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             openProfile()
 
-            onNodeWithText("フォロー").performClick()
+            onNodeWithText("Follow").performClick()
             waitForOne(hasText("ABCD-1234"))
-            onNodeWithText("コピーして GitHub へ").performClick()
+            onNodeWithText("Copy and open GitHub").performClick()
             assertEquals(listOf("ABCD-1234"), platform.copied)
             assertEquals(listOf("https://github.com/login/device"), platform.opened)
             answer = """{"access_token": "token-2"}"""
 
-            waitForOne(hasText("フォロー中"))
+            waitForOne(hasText("Following"))
             onNodeWithText("ABCD-1234").assertDoesNotExist()
             assertEquals("token-2", platform.tokenStore.credentials?.token)
         }
@@ -114,14 +114,14 @@ abstract class ProfileAppTest {
     fun keepsLoginWithoutNewScopes() =
         runComposeUiTest {
             openProfile()
-            onNodeWithText("フォロー").performClick()
+            onNodeWithText("Follow").performClick()
             waitForOne(hasText("ABCD-1234"))
 
-            onNodeWithContentDescription("閉じる").performClick()
+            onNodeWithContentDescription("Close").performClick()
 
-            waitForOne(hasText("GitHub での許可が足りない"))
+            waitForOne(hasText("More access is needed on GitHub"))
             onNodeWithText("ABCD-1234").assertDoesNotExist()
-            waitForOne(hasText("フォロー"))
+            waitForOne(hasText("Follow"))
             assertEquals("token-1", platform.tokenStore.token)
         }
 
@@ -135,9 +135,9 @@ abstract class ProfileAppTest {
     private fun ComposeUiTest.openProfile() {
         val container = AppContainer(platform)
         showApp(container)
-        waitForOne(hasContentDescription("自分"))
+        waitForOne(hasContentDescription("Profile"))
         container.openLink("https://github.com/hana-k")
-        waitForOne(hasText("フォロー"))
+        waitForOne(hasText("Follow"))
     }
 
     /** リポジトリの持ち主のページを開き、紹介の中の @ の付いた名前から、organization のページへ移る */
@@ -146,17 +146,17 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("自分"))
+            waitForOne(hasContentDescription("Profile"))
             container.openLink("https://github.com/hana-k/wrap")
 
-            waitForOne(hasContentDescription("一覧の上に固定する"))
+            waitForOne(hasContentDescription("Pin to top"))
             onNodeWithText("hana-k/").performClick()
             waitForOne(hasText("花田 花"))
             onNodeWithContentDescription("nagi").performClick()
             waitForOne(hasText("静かな道具"))
-            repeat(2) { onNodeWithContentDescription("戻る").performClick() }
+            repeat(2) { onNodeWithContentDescription("Back").performClick() }
 
-            waitForOne(hasContentDescription("一覧の上に固定する"))
+            waitForOne(hasContentDescription("Pin to top"))
             assertEquals(emptyList(), platform.opened)
         }
 
@@ -166,14 +166,14 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("自分"))
+            waitForOne(hasContentDescription("Profile"))
 
-            onNodeWithContentDescription("自分").performClick()
+            onNodeWithContentDescription("Profile").performClick()
             waitForOne(hasText("花田 花"))
-            onNodeWithContentDescription("戻る").assertDoesNotExist()
-            onNodeWithContentDescription("設定").performClick()
+            onNodeWithContentDescription("Back").assertDoesNotExist()
+            onNodeWithContentDescription("Settings").performClick()
 
-            waitForOne(hasText("ログアウト"))
+            waitForOne(hasText("Sign out"))
         }
 
     /** フォロワーの数から一覧を開き、その中の人のページへ移る */
@@ -182,15 +182,15 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("自分"))
+            waitForOne(hasContentDescription("Profile"))
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
-            onNode(hasText("フォロワー", substring = true)).performScrollTo().performClick()
+            onNode(hasText("Followers", substring = true)).performScrollTo().performClick()
             waitForOne(hasText("たぬき"))
             onNodeWithText("たぬき").performClick()
             waitForOne(hasText("花田 花"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("たぬき"))
         }
@@ -201,15 +201,15 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("自分"))
+            waitForOne(hasContentDescription("Profile"))
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
-            onNode(isVerticalList()).performScrollToNode(hasText("コミット"))
+            onNode(isVerticalList()).performScrollToNode(hasText("Commits"))
             // コミットの数の行。同じリポジトリの PR の行は、押すと中身を並べる
             onNode(hasText("hana-k/wrap") and hasText("5")).performScrollTo().performClick()
 
-            waitForOne(hasContentDescription("一覧の上に固定する"))
+            waitForOne(hasContentDescription("Pin to top"))
         }
 
     /** star の一覧のリンクから開き、並んだリポジトリへ移る */
@@ -218,13 +218,13 @@ abstract class ProfileAppTest {
         runComposeUiTest {
             val container = AppContainer(platform)
             showApp(container)
-            waitForOne(hasContentDescription("自分"))
+            waitForOne(hasContentDescription("Profile"))
             container.openLink("https://github.com/hana-k?tab=stars")
 
             waitForOne(hasText("tanuki/tiles"))
             onNodeWithText("tanuki/tiles").performClick()
 
-            waitForOne(hasContentDescription("一覧の上に固定する"))
+            waitForOne(hasContentDescription("Pin to top"))
         }
 
     private companion object {

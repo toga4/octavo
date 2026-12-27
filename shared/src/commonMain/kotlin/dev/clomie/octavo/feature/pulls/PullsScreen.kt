@@ -73,8 +73,8 @@ fun PullsScreen(
 enum class PullsTab(
     val label: String,
 ) {
-    Mine("自分の PR"),
-    Requested("レビュー依頼"),
+    Mine("Created"),
+    Requested("Review requests"),
 }
 
 private fun PullLists.of(tab: PullsTab) =

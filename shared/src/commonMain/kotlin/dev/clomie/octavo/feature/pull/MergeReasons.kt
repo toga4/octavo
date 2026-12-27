@@ -55,51 +55,55 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
     val page = ReasonPlace.Page(pull.ref.url)
     return when (this) {
         MergeBlocker.Checking -> {
-            Reason(Glyph.Running, "確認しています", page, isWaiting = true)
+            Reason(Glyph.Running, "Checking for merge conflicts", page, isWaiting = true)
         }
 
         MergeBlocker.Queued -> {
-            Reason(Glyph.Running, "順番を待っています", page, "merge queue", isWaiting = true)
+            Reason(Glyph.Running, "In the merge queue", page, isWaiting = true)
         }
 
         MergeBlocker.Conflict -> {
-            Reason(Glyph.Warning, "コンフリクト", ReasonPlace.Page("${pull.ref.url}/conflicts"))
+            Reason(Glyph.Warning, "Merge conflicts", ReasonPlace.Page("${pull.ref.url}/conflicts"))
         }
 
         is MergeBlocker.FailedChecks -> {
-            Reason(Glyph.Passed, names.joinToString("、"), ReasonPlace.Checks)
+            Reason(Glyph.Passed, names.joinToString(), ReasonPlace.Checks)
         }
 
         is MergeBlocker.WaitingChecks -> {
-            Reason(Glyph.Running, names.joinToString("、"), ReasonPlace.Checks)
+            Reason(Glyph.Running, names.joinToString(), ReasonPlace.Checks)
         }
 
         MergeBlocker.ChangesRequested -> {
-            Reason(Glyph.Person, "変更の要求", ReasonPlace.Reviewers)
+            Reason(Glyph.Person, "Changes requested", ReasonPlace.Reviewers)
         }
 
         is MergeBlocker.Approvals -> {
-            Reason(Glyph.Person, if (given < required) "承認 $given/$required" else "承認待ち", ReasonPlace.Reviewers)
+            Reason(
+                Glyph.Person,
+                if (given < required) "Approvals $given/$required" else "Review required",
+                ReasonPlace.Reviewers,
+            )
         }
 
         is MergeBlocker.Conversations -> {
-            Reason(Glyph.Talk, "未解決 $unresolved", ReasonPlace.Talk)
+            Reason(Glyph.Talk, "Unresolved conversations: $unresolved", ReasonPlace.Talk)
         }
 
         MergeBlocker.Behind -> {
-            Reason(Glyph.Commit, "${pull.base} の変更が入っていません", page)
+            Reason(Glyph.Commit, "Out of date with ${pull.base}", page)
         }
 
         is MergeBlocker.FrozenBase -> {
-            Reason(Glyph.Forbidden, "${pull.base} を更新できません", pull.rulesPage, rules.joinToString("、"))
+            Reason(Glyph.Forbidden, "${pull.base} can't be updated", pull.rulesPage, rules.joinToString())
         }
 
         is MergeBlocker.OtherRules -> {
-            Reason(Glyph.Forbidden, rules.joinToString("、"), pull.rulesPage)
+            Reason(Glyph.Forbidden, rules.joinToString(), pull.rulesPage)
         }
 
         MergeBlocker.Unexplained -> {
-            Reason(Glyph.Forbidden, "GitHub が止めています", page)
+            Reason(Glyph.Forbidden, "Merging is blocked", page)
         }
     }
 }
@@ -125,7 +129,7 @@ internal fun BoxScope.MergeReasons(
 ) {
     val status = pull.merge ?: return
     val onClose = { onPerform(MergeAction.Leave) }
-    Balloon("マージできない理由", onClose, modifier) {
+    Balloon("Why merging is blocked", onClose, modifier) {
         status.blockers.forEach { blocker ->
             val reason = blocker.toReason(pull)
             ReasonRow(
@@ -174,7 +178,7 @@ private fun AutoMergeRow(
             strokeWidth = 2.2f,
         )
         Text(
-            "そろったら${method.label}",
+            method.autoLabel,
             style = OctavoTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.weight(1f).padding(start = 10.dp),
         )

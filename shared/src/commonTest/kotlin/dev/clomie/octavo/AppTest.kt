@@ -66,7 +66,7 @@ abstract class AppTest {
             showApp(AppContainer(platform))
             waitForOne(hasText("ABCD-1234"))
 
-            onNodeWithText("コピーして GitHub へ").performClick()
+            onNodeWithText("Copy and open GitHub").performClick()
 
             assertEquals(listOf("ABCD-1234"), platform.copied)
             assertEquals(listOf("https://github.com/login/device"), platform.opened)
@@ -96,8 +96,8 @@ abstract class AppTest {
 
             waitForCondition { platform.tokenStore.credentials?.token == "token-2" }
 
-            waitForOne(hasContentDescription("自分"))
-            onNodeWithText("コピーして GitHub へ").assertDoesNotExist()
+            waitForOne(hasContentDescription("Profile"))
+            onNodeWithText("Copy and open GitHub").assertDoesNotExist()
             assertEquals("refresh-2", platform.tokenStore.credentials?.refreshToken)
         }
 
@@ -129,10 +129,10 @@ abstract class AppTest {
                     }
                 }
             showApp(AppContainer(platform))
-            waitForOne(hasContentDescription("設定"))
-            onNodeWithContentDescription("設定").performClick()
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
 
-            onNodeWithText("ログアウト").performClick()
+            onNodeWithText("Sign out").performClick()
 
             waitForOne(hasText("CODE-2"))
         }
@@ -142,10 +142,10 @@ abstract class AppTest {
         runComposeUiTest {
             val platform = FakePlatform(token = "token-1") { respond("{}") }
             showApp(AppContainer(platform))
-            waitForOne(hasContentDescription("設定"))
-            onNodeWithContentDescription("設定").performClick()
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
 
-            onNodeWithText("ログアウト").performClick()
+            onNodeWithText("Sign out").performClick()
 
             waitForOne(hasText("Octavo"))
             assertNull(platform.tokenStore.token)
@@ -165,7 +165,7 @@ abstract class AppTest {
 
             onNodeWithText("差分を読みやすくする").performClick()
             waitForOne(hasText("本文の文章"))
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Share").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/pull/42"), platform.shared.map { it.url })
         }
@@ -179,10 +179,10 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
+            onNode(hasText("Files changed", substring = true) and isSelectable()).performClick()
 
             waitForOne(hasText("    val hanging = 2"))
-            onNodeWithText("概要").performClick()
+            onNodeWithText("Overview").performClick()
             waitForOne(hasText("本文の文章"))
         }
 
@@ -195,24 +195,24 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
-            waitForOne(hasContentDescription("確認済み"))
-            onNodeWithText("すべての変更").performClick()
+            onNode(hasText("Files changed", substring = true) and isSelectable()).performClick()
+            waitForOne(hasContentDescription("Viewed"))
+            onNodeWithText("All changes").performClick()
             waitForOne(hasText("abc1234 の題名"))
             onNodeWithText("abc1234 の題名").performClick()
             waitForOne(hasText("1/1"))
             waitForOne(hasText("    val hanging = 2"))
-            onNodeWithContentDescription("確認済み").assertDoesNotExist()
+            onNodeWithContentDescription("Viewed").assertDoesNotExist()
 
-            onNodeWithText("概要").performClick()
+            onNodeWithText("Overview").performClick()
             waitForOne(hasText("本文の文章"))
-            onNode(hasText("差分", substring = true) and isSelectable()).performClick()
+            onNode(hasText("Files changed", substring = true) and isSelectable()).performClick()
             waitForOne(hasText("1/1"))
 
             onNodeWithText("abc1234 の題名").performClick()
-            waitForOne(hasText("すべての変更"))
-            onNodeWithText("すべての変更").performClick()
-            waitForOne(hasContentDescription("確認済み"))
+            waitForOne(hasText("All changes"))
+            onNodeWithText("All changes").performClick()
+            waitForOne(hasContentDescription("Viewed"))
         }
 
     /** 見ている PR のコミットの一覧のリンクは、同じ画面の差分のタブで開く。戻ると、見ていたタブに戻る */
@@ -229,7 +229,7 @@ abstract class AppTest {
             onNodeWithText("abc1234 の題名").performClick()
             waitForOne(hasText("1/1"))
 
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("本文の文章"))
         }
 
@@ -243,18 +243,18 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithText("    val hanging = 2").performClick()
-            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
-            onNodeWithText("追加").performClick()
-            waitForOne(hasText("コメント 1"))
-            onNodeWithText("コメント 1").performClick()
-            waitForOne(hasText("コピー 2"))
-            onNodeWithText("コピー 2").performClick()
-            onNodeWithContentDescription("閉じて差分に戻る").performClick()
-            waitForOne(hasText("再確認"))
+            onNodeWithContentDescription("Comment").performTextInput("名前で保存して。")
+            onNodeWithText("Add").performClick()
+            waitForOne(hasText("Comments 1"))
+            onNodeWithText("Comments 1").performClick()
+            waitForOne(hasText("Copy 2"))
+            onNodeWithText("Copy 2").performClick()
+            onNodeWithContentDescription("Close").performClick()
+            waitForOne(hasText("Recheck"))
 
-            onNodeWithText("再確認").performClick()
-            waitForOne(hasContentDescription("行は変わっていない"))
-            onNodeWithContentDescription("もう一度コピーする").performClick()
+            onNodeWithText("Recheck").performClick()
+            waitForOne(hasContentDescription("Lines unchanged"))
+            onNodeWithContentDescription("Copy again").performClick()
 
             assertEquals(NOTE_MESSAGE, platform.copied.last())
         }
@@ -269,23 +269,23 @@ abstract class AppTest {
             waitForOne(hasText("    val hanging = 2"))
 
             onNodeWithText("    val hanging = 2").performClick()
-            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
-            onNodeWithText("追加").performClick()
-            waitForOne(hasText("コメント 1"))
-            onNodeWithText("コメント 1").performClick()
+            onNodeWithContentDescription("Comment").performTextInput("名前で保存して。")
+            onNodeWithText("Add").performClick()
+            waitForOne(hasText("Comments 1"))
+            onNodeWithText("Comments 1").performClick()
             // CI の失敗も、初めから一緒にコピーする
-            waitForOne(hasText("コピー 2"))
-            onNodeWithText("コピー 2").performClick()
+            waitForOne(hasText("Copy 2"))
+            onNodeWithText("Copy 2").performClick()
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
-            waitForOne(hasContentDescription("コピーした"))
+            waitForOne(hasContentDescription("Copied"))
 
-            onNodeWithContentDescription("Checks の失敗も含める").performClick()
-            onNodeWithContentDescription("コピーした").assertDoesNotExist()
-            onNodeWithText("コピー 1").performClick()
+            onNodeWithContentDescription("Include failed checks").performClick()
+            onNodeWithContentDescription("Copied").assertDoesNotExist()
+            onNodeWithText("Copy 1").performClick()
             assertEquals(NOTE_MESSAGE, platform.copied.last())
-            onNodeWithContentDescription("閉じて差分に戻る").performClick()
+            onNodeWithContentDescription("Close").performClick()
             // コピーしたコメントは数えないが、差分には残す
-            waitForOne(hasText("コメント"))
+            waitForOne(hasText("Comments"))
             waitForOne(hasText("名前で保存して。"))
         }
 
@@ -297,18 +297,18 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42")
             waitForOne(hasText("本文の文章"))
 
-            onNodeWithText("アクティビティ").performClick()
+            onNodeWithText("Activity").performClick()
             waitForOne(hasText("定数にしませんか?"))
             onNodeWithText("DiffLine.kt:2").performClick()
 
             waitForOne(hasText("    val hanging = 2"))
-            waitForOne(hasContentDescription("差分の中の会話"))
+            waitForOne(hasContentDescription("Conversations in the diff"))
             // 差分でも、行の下に同じ会話を見せる
             waitForOne(hasText("定数にしませんか?"))
             onNodeWithText("DiffLine.kt", substring = true).performClick()
             onNodeWithText("    val hanging = 2").assertDoesNotExist()
-            onNodeWithContentDescription("戻る").performClick()
-            waitForOne(hasText("コメント 1"))
+            onNodeWithContentDescription("Back").performClick()
+            waitForOne(hasText("Comments 1"))
             waitForOne(hasText("定数にしませんか?"))
 
             // 差分を読んだ後にもう一度押しても、畳んだファイルを開いて、その場所へ移る
@@ -348,18 +348,18 @@ abstract class AppTest {
             val container = AppContainer(platform)
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            waitForOne(hasText("アクティビティ") and hasText("1"))
-            onNodeWithText("アクティビティ").performClick()
-            waitForOne(hasText("未解決 1"))
+            waitForOne(hasText("Activity") and hasText("1"))
+            onNodeWithText("Activity").performClick()
+            waitForOne(hasText("Unresolved 1"))
             waitForIdle()
 
             // 小さい画面では、会話の数と会話が同時に入らない
             val list = onNode(isVerticalList())
             list.performScrollToNode(hasText("定数にしませんか?"))
-            onNodeWithText("解決").performScrollTo().performClick()
-            waitForOne(hasText("アクティビティ") and !hasText("1"))
+            onNodeWithText("Resolve").performScrollTo().performClick()
+            waitForOne(hasText("Activity") and !hasText("1"))
             list.performScrollToIndex(0)
-            waitForOne(hasText("未解決 0"))
+            waitForOne(hasText("Unresolved 0"))
         }
 
     @Test
@@ -382,14 +382,14 @@ abstract class AppTest {
 
             onNodeWithText("Checks").performClick()
             waitForOne(hasText("長すぎる"))
-            onNodeWithContentDescription("コピーに含める").performClick()
-            onNodeWithText("コピー 1").performClick()
+            onNodeWithContentDescription("Include in copy").performClick()
+            onNodeWithText("Copy 1").performClick()
 
             assertEquals(
                 listOf(FAILURE_MESSAGE),
                 platform.copied,
             )
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("本文の文章"))
         }
 
@@ -402,14 +402,14 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42/files")
             waitForOne(hasText("    val hanging = 2"))
             onNodeWithText("    val hanging = 2").performClick()
-            onNodeWithContentDescription("コメント").performTextInput("名前で保存して。")
-            onNodeWithText("追加").performClick()
-            waitForOne(hasText("コメント 1"))
+            onNodeWithContentDescription("Comment").performTextInput("名前で保存して。")
+            onNodeWithText("Add").performClick()
+            waitForOne(hasText("Comments 1"))
 
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
-            onNodeWithContentDescription("コピーに含める").performClick()
-            onNodeWithText("コピー 2").performClick()
+            onNodeWithContentDescription("Include in copy").performClick()
+            onNodeWithText("Copy 2").performClick()
 
             assertEquals(listOf("$NOTE_MESSAGE\n\n$FAILURE_MESSAGE"), platform.copied)
         }
@@ -426,7 +426,7 @@ abstract class AppTest {
             onNodeWithText("DiffLine.kt:26").performClick()
 
             waitForOne(hasText("    val hanging = 2"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("長すぎる"))
         }
 
@@ -465,17 +465,17 @@ abstract class AppTest {
             val container = AppContainer(platform)
             showApp(container)
             container.openLink("https://github.com/toga4/octavo/pull/42")
-            waitForOne(hasContentDescription("マージ"))
+            waitForOne(hasContentDescription("Merge"))
 
-            onNodeWithContentDescription("マージ").performClick()
-            waitForOne(hasText("未解決 1"))
-            onNodeWithText("未解決 1").performClick()
-            waitForOne(hasText("未解決 0") and isOn())
-            onNodeWithText("概要").performClick()
-            onNodeWithContentDescription("ルールを bypass する").performClick()
-            onNodeWithContentDescription("マージ").performClick()
-            waitForOne(hasText(" へマージ"))
-            onNodeWithText(" へマージ").performClick()
+            onNodeWithContentDescription("Merge").performClick()
+            waitForOne(hasText("Unresolved conversations: 1"))
+            onNodeWithText("Unresolved conversations: 1").performClick()
+            waitForOne(hasText("Unresolved 0") and isOn())
+            onNodeWithText("Overview").performClick()
+            onNodeWithContentDescription("Bypass rules").performClick()
+            onNodeWithContentDescription("Merge").performClick()
+            waitForOne(hasText("Merge into "))
+            onNodeWithText("Merge into ").performClick()
 
             waitForOne(hasText("Merged"))
             assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges)
@@ -528,19 +528,19 @@ abstract class AppTest {
             container.openLink("https://github.com/toga4/octavo/pull/42/checks")
             waitForOne(hasText("長すぎる"))
 
-            onNodeWithContentDescription("ログ全文").performClick()
+            onNodeWithContentDescription("View full log").performClick()
             waitForOne(hasText("Error: 行が長すぎる"))
-            onNodeWithContentDescription("そのほか").performClick()
-            onNodeWithText("実行の全体を見る").performClick()
+            onNodeWithContentDescription("More").performClick()
+            onNodeWithText("View run").performClick()
 
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
             // 実行の画面から同じジョブを開き、また実行の画面へ移ると、重ねずに戻る
             onNodeWithText("lint").performClick()
             waitForOne(hasText("Error: 行が長すぎる"))
-            onNodeWithContentDescription("そのほか").performClick()
-            onNodeWithText("実行の全体を見る").performClick()
+            onNodeWithContentDescription("More").performClick()
+            onNodeWithText("View run").performClick()
             waitForOne(hasText("長い行の見せ方を選べるようにする"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("Error: 行が長すぎる"))
         }
 
@@ -569,7 +569,7 @@ abstract class AppTest {
                             "issue(number" !in body -> PULL
                             "timelineItems(" in body -> issueTimelineResponse()
                             "planningStatuses" in body -> statusResponse()
-                            """"number":7""" in body -> issueResponse(title = "親の Issue")
+                            """"number":7""" in body -> issueResponse(title = "Parent issue")
                             else -> issueResponse()
                         },
                     )
@@ -581,14 +581,14 @@ abstract class AppTest {
 
             onNodeWithText("#42").performClick()
             waitForOne(hasText("差分を読みやすくする"))
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("In progress"))
             onNodeWithText("#7").performClick()
-            waitForOne(hasText("親の Issue"))
-            onNodeWithContentDescription("共有").performClick()
+            waitForOne(hasText("Parent issue"))
+            onNodeWithContentDescription("Share").performClick()
 
             assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.shared.map { it.url })
-            assertEquals(listOf("親の Issue #7"), platform.shared.map { it.title })
+            assertEquals(listOf("Parent issue #7"), platform.shared.map { it.title })
         }
 
     /** 一覧から Issue を作り、その画面を開く。書いている間は、下のタブを隠す */
@@ -604,21 +604,21 @@ abstract class AppTest {
             showApp(AppContainer(platform))
             showPulls()
             waitForOne(hasText("差分を読みやすくする"))
-            onNodeWithContentDescription("Issue").performClick()
+            onNodeWithContentDescription("Issues").performClick()
 
-            onNodeWithContentDescription("Issue を作る").performClick()
-            onNodeWithContentDescription("PR").assertDoesNotExist()
-            onNodeWithText("リポジトリ").performClick()
+            onNodeWithContentDescription("New issue").performClick()
+            onNodeWithContentDescription("Pull requests").assertDoesNotExist()
+            onNodeWithText("Find a repository").performClick()
             waitForOne(hasText("toga4/octavo"))
             onNodeWithText("toga4/octavo").performClick()
             waitForOne(hasText("不具合"))
-            onNodeWithContentDescription("題名").performTextInput("色が遅れる")
-            onNodeWithContentDescription("Issue を作る").performClick()
+            onNodeWithContentDescription("Title").performTextInput("色が遅れる")
+            onNodeWithContentDescription("Create issue").performClick()
             waitForOne(hasText("In progress"))
             waitForOne(hasText("色が遅れる"))
 
-            onNodeWithContentDescription("戻る").performClick()
-            waitForOne(hasContentDescription("PR"))
+            onNodeWithContentDescription("Back").performClick()
+            waitForOne(hasContentDescription("Pull requests"))
         }
 
     /** 下のタブで切り替えて戻っても、それぞれの一覧で選んだ種類を保つ */
@@ -633,19 +633,19 @@ abstract class AppTest {
             showApp(AppContainer(platform))
             showPulls()
             waitForOne(hasText("差分を読みやすくする"))
-            onNodeWithText("レビュー依頼", substring = true).performClick()
+            onNodeWithText("Review requests", substring = true).performClick()
 
-            onNodeWithContentDescription("Issue").performClick()
+            onNodeWithContentDescription("Issues").performClick()
             waitForOne(hasContentDescription("In review"))
             onNodeWithText("一覧を足す").performClick()
             waitForOne(hasText("In progress"))
             // 下のタブは、一覧だけに出す
-            onNodeWithContentDescription("PR").assertDoesNotExist()
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Pull requests").assertDoesNotExist()
+            onNodeWithContentDescription("Back").performClick()
             waitForOne(hasContentDescription("In review"))
-            onNodeWithContentDescription("PR").performClick()
+            onNodeWithContentDescription("Pull requests").performClick()
 
-            waitForOne(hasText("レビュー依頼", substring = true) and isSelected())
+            waitForOne(hasText("Review requests", substring = true) and isSelected())
         }
 
     /** PR と Issue の一覧と、Issue の画面の応答 */
@@ -680,16 +680,16 @@ abstract class AppTest {
                     )
                 }
             showApp(AppContainer(platform))
-            waitForOne(hasContentDescription("未読がある"))
+            waitForOne(hasContentDescription("Has unread items"))
 
-            onNodeWithContentDescription("通知").performClick()
+            onNodeWithContentDescription("Notifications").performClick()
             waitForOne(hasText("PullRequest 42"))
             onNodeWithText("PullRequest 42").performClick()
-            waitForOne(hasContentDescription("戻る"))
-            onNodeWithContentDescription("戻る").performClick()
+            waitForOne(hasContentDescription("Back"))
+            onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("PullRequest 42"))
-            onNodeWithContentDescription("未読がある").assertDoesNotExist()
+            onNodeWithContentDescription("Unread").assertDoesNotExist()
         }
 
     @Test
@@ -748,7 +748,7 @@ abstract class AppTest {
               "patch": "@@ -1,2 +1,3 @@\n fun draw() {\n+    val hanging = 2\n }"}]
         """
         const val COMMIT =
-            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "題名"}, "parents": [], "files": $PATCHES}"""
+            """{"sha": "abc1234", "node_id": "commit-1", "commit": {"message": "Title"}, "parents": [], "files": $PATCHES}"""
         val PULL = pullResponse(isDraft = true)
     }
 }

@@ -20,8 +20,8 @@ class ReviewScreenTest {
             val state = ReviewUiState(PullRequestRef("nagi", "web", 80), "head", text = "直して")
             setContent { OctavoTheme { ReviewScreen(state, performed::add, onClose = {}) } }
 
-            onNodeWithContentDescription("コメント").assertTextEquals("直して", includeEditableText = true)
-            onNodeWithContentDescription("コメント").performTextInput("ください")
+            onNodeWithContentDescription("Comment").assertTextEquals("直して", includeEditableText = true)
+            onNodeWithContentDescription("Comment").performTextInput("ください")
             waitForIdle()
 
             assertEquals(ReviewAction.Write("直してください"), performed.last())

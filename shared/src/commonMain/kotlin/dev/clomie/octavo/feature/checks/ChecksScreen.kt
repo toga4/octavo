@@ -217,7 +217,7 @@ private val Checks.isEmpty: Boolean
 private fun Modifier.opensLog(
     check: Check,
     onOpenLog: (Check) -> Unit,
-) = clickable(enabled = check.hasPage, onClickLabel = "ログを開く", role = Role.Button) { onOpenLog(check) }
+) = clickable(enabled = check.hasPage, onClickLabel = "View logs", role = Role.Button) { onOpenLog(check) }
 
 @Composable
 private fun NoChecks() {
@@ -227,7 +227,7 @@ private fun NoChecks() {
         modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
     ) {
         GlyphIcon(Glyph.Passed, null, size = 28.dp, tint = OctavoTheme.colors.line)
-        Text("チェックなし", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
+        Text("No checks", style = OctavoTheme.type.body, color = OctavoTheme.colors.subtle)
     }
 }
 

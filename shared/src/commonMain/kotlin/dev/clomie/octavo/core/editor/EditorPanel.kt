@@ -74,7 +74,7 @@ fun EditorField(
     focus: FocusRequester,
     size: EditorSize,
     modifier: Modifier = Modifier,
-    label: String = "コメント",
+    label: String = "Comment",
     button: (@Composable () -> Unit)? = null,
 ) {
     val colors = OctavoTheme.colors

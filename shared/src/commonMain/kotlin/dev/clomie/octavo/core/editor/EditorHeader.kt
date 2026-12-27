@@ -58,7 +58,7 @@ fun EditorHeader(
     size: EditorSize,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    closeLabel: String = "やめる",
+    closeLabel: String = "Cancel",
     hasHandle: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -79,7 +79,7 @@ fun EditorHeader(
             // 焦点を取ると、書いている途中でキーボードが閉じる
             GlyphButton(
                 if (size.isExpanded) Glyph.Shrink else Glyph.Expand,
-                if (size.isExpanded) "元の大きさに戻す" else "広げる",
+                if (size.isExpanded) "Collapse editor" else "Expand editor",
                 onClick = size::toggle,
                 Modifier.focusProperties { canFocus = false },
                 size = HEIGHT,

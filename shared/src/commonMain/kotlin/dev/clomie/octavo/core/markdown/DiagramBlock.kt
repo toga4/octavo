@@ -61,8 +61,8 @@ internal fun DiagramBlock(
         Box(
             Modifier
                 .matchParentSize()
-                .clickable(onClickLabel = "拡大", role = Role.Button) { isOpen = true }
-                .semantics { contentDescription = "図" },
+                .clickable(onClickLabel = "Enlarge", role = Role.Button) { isOpen = true }
+                .semantics { contentDescription = "Diagram" },
         )
     }
     if (isOpen) {

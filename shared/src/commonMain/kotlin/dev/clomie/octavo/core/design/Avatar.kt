@@ -74,11 +74,19 @@ fun ReviewerAvatar(
         }
 
         Reviewer.State.Approved -> {
-            BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "$name が承認", background, modifier)
+            BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "Approved by $name", background, modifier)
         }
 
         Reviewer.State.ChangesRequested -> {
-            BadgedAvatar(reviewer.actor, size, Glyph.Changes, colors.removed, "$name が変更を要求", background, modifier)
+            BadgedAvatar(
+                reviewer.actor,
+                size,
+                Glyph.Changes,
+                colors.removed,
+                "Changes requested by $name",
+                background,
+                modifier,
+            )
         }
     }
 }

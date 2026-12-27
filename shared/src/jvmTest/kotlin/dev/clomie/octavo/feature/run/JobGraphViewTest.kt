@@ -64,10 +64,10 @@ class JobGraphViewTest {
             show(file, *Array(9) { "test (n$it)" })
             onAllNodesWithText("n8").assertCountEquals(0)
 
-            onNodeWithText("ほか 9").performClick()
+            onNodeWithText("Show 9 more").performClick()
             onNodeWithText("n8").assertIsDisplayed()
 
-            onNodeWithText("畳む").performClick()
+            onNodeWithText("Show less").performClick()
             onAllNodesWithText("n8").assertCountEquals(0)
         }
 
@@ -96,13 +96,13 @@ class JobGraphViewTest {
         runComposeUiTest {
             show("jobs: { build: {}, end: { needs: build } }", "build")
 
-            onNodeWithContentDescription("全画面で見る").performClick()
-            onAllNodesWithContentDescription("閉じる").assertCountEquals(1)
+            onNodeWithContentDescription("Full screen").performClick()
+            onAllNodesWithContentDescription("Close").assertCountEquals(1)
             onAllNodesWithText("build")[1].performClick()
             mainClock.advanceTimeBy(1_000)
 
             assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 0))), opened)
-            onAllNodesWithContentDescription("閉じる").assertCountEquals(0)
+            onAllNodesWithContentDescription("Close").assertCountEquals(0)
         }
 
     /** 全画面では、行の上でも、画像と同じように 2 回押して拡大する */
@@ -110,7 +110,7 @@ class JobGraphViewTest {
     fun zoomsOnDoubleTapOverRow() =
         runComposeUiTest {
             show("jobs: { build: {}, end: { needs: build } }", "build")
-            onNodeWithContentDescription("全画面で見る").performClick()
+            onNodeWithContentDescription("Full screen").performClick()
             val before = onAllNodesWithText("build")[1].fetchSemanticsNode().boundsInRoot.width
 
             onAllNodesWithText("build")[1].performTouchInput { doubleClick() }
@@ -124,11 +124,11 @@ class JobGraphViewTest {
     fun switchesBetweenListAndGraph() =
         runComposeUiTest {
             show("jobs: { build: {}, end: { needs: build } }", "build")
-            onNodeWithContentDescription("一覧で見る").performClick()
+            onNodeWithContentDescription("View as list").performClick()
 
             state = state.copy(showsGraph = false)
             onAllNodesWithText("end").assertCountEquals(0)
-            onNodeWithContentDescription("流れ図で見る").performClick()
+            onNodeWithContentDescription("View as graph").performClick()
 
             assertEquals(listOf<RunAction>(RunAction.ShowGraph(false), RunAction.ShowGraph(true)), actions)
         }
@@ -146,7 +146,7 @@ class JobGraphViewTest {
 
             onAllNodesWithText("build").assertCountEquals(1)
             onAllNodesWithText("lint").assertCountEquals(2)
-            onAllNodesWithContentDescription("このジョブを再実行").assertCountEquals(1)
+            onAllNodesWithContentDescription("Re-run job").assertCountEquals(1)
             assertEquals(listOf<RunAction>(RunAction.Show(state.run!!.failed.single())), actions)
         }
 
@@ -159,7 +159,7 @@ class JobGraphViewTest {
             onNodeWithText("lint").performClick()
 
             assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 1))), opened)
-            onAllNodesWithContentDescription("一覧で見る").assertCountEquals(0)
+            onAllNodesWithContentDescription("View as list").assertCountEquals(0)
         }
 
     private fun ComposeUiTest.show(

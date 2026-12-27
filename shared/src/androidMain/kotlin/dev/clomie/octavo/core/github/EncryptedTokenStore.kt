@@ -29,10 +29,10 @@ class EncryptedTokenStore(
     override suspend fun read(): String? =
         withContext(dispatcher) {
             if (!file.baseFile.exists()) return@withContext null
-            failingAsIo("トークンを読めない") {
+            failingAsIo("Can't read the token") {
                 val saved = file.readFully()
                 // ここで鍵を作り直すと、保存したトークンを二度と読めなくなる
-                val key = findKey() ?: throw IOException("トークンの鍵が無い")
+                val key = findKey() ?: throw IOException("No key for the token")
                 val cipher = Cipher.getInstance(TRANSFORMATION)
                 cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, saved, 0, IV_BYTES))
                 cipher.doFinal(saved, IV_BYTES, saved.size - IV_BYTES).decodeToString()
@@ -53,7 +53,7 @@ class EncryptedTokenStore(
         }
 
     private fun encrypt(token: String): ByteArray =
-        failingAsIo("トークンを暗号化できない") {
+        failingAsIo("Can't encrypt the token") {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.ENCRYPT_MODE, findKey() ?: createKey())
             cipher.iv + cipher.doFinal(token.encodeToByteArray())

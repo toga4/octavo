@@ -191,7 +191,7 @@ private fun TalkFilters(
     val unresolved = talks.unresolved?.size
     CommentsFilter(talks.talks?.size, filter == TalkFilter.Comments, onToggle = { onToggle(TalkFilter.Comments) })
     ToggleChip(
-        "未解決",
+        "Unresolved",
         unresolved,
         filter == TalkFilter.Unresolved,
         onToggle = { onToggle(TalkFilter.Unresolved) },

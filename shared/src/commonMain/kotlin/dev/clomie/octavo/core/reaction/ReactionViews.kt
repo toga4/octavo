@@ -99,7 +99,7 @@ private fun ReactionButton(
     Box(modifier) {
         GlyphButton(
             Glyph.Smile,
-            "リアクションを付ける",
+            "Add reaction",
             onClick = { isOpen = true },
             size = ButtonSize,
             glyphSize = GlyphSize,

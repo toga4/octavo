@@ -119,7 +119,7 @@ fun FileScreen(
             if (state.progress.isLoading) {
                 GlyphIcon(
                     Glyph.Running,
-                    "読み込み中",
+                    "Loading",
                     Modifier.align(Alignment.Center),
                     size = 24.dp,
                     tint = OctavoTheme.colors.subtle,
@@ -151,7 +151,7 @@ private fun FileHeader(
     val colors = OctavoTheme.colors
     Column {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -178,7 +178,7 @@ private fun FileHeader(
                     onChange = { onPerform(FileAction.SelectLineDisplay(it)) },
                 )
             }
-            GlyphButton(Glyph.History, "コミットの履歴", onOpenHistory, glyphSize = 17.dp)
+            GlyphButton(Glyph.History, "History", onOpenHistory, glyphSize = 17.dp)
             ShareButton(SharedLink(state.webUrl, state.place.name), onShare)
         }
         PathText(
@@ -196,7 +196,7 @@ private fun BlameButton(
     onSelect: (FileView) -> Unit,
 ) = GlyphButton(
     Glyph.Blame,
-    if (isOn) "blame を閉じる" else "blame を見る",
+    if (isOn) "Hide blame" else "View blame",
     onClick = { onSelect(if (isOn) FileView.Source else FileView.Blame) },
     modifier = if (isOn) Modifier.background(OctavoTheme.colors.raised, CircleShape) else Modifier,
     glyphSize = 17.dp,
@@ -210,9 +210,9 @@ private fun ViewButton(
 ) {
     val (glyph, label, next) =
         when {
-            state.view == FileView.Preview -> Triple(Glyph.Code, "元の文を見る", FileView.Source)
-            state.file?.imageUrl != null -> Triple(Glyph.Picture, "画像を見る", FileView.Preview)
-            else -> Triple(Glyph.File, "整えて見る", FileView.Preview)
+            state.view == FileView.Preview -> Triple(Glyph.Code, "View code", FileView.Source)
+            state.file?.imageUrl != null -> Triple(Glyph.Picture, "View image", FileView.Preview)
+            else -> Triple(Glyph.File, "View preview", FileView.Preview)
         }
     GlyphButton(glyph, label, onClick = { onPerform(FileAction.SelectView(next)) }, glyphSize = 17.dp)
 }
@@ -238,12 +238,12 @@ private fun SelectionBar(
             modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 4.dp),
         ) {
             Text("$selection", style = OctavoTheme.type.code(13.sp), modifier = Modifier.weight(1f))
-            GlyphButton(Glyph.Link, "この行の URL をコピーする", onCopyLink, glyphSize = 17.dp)
+            GlyphButton(Glyph.Link, "Copy permalink", onCopyLink, glyphSize = 17.dp)
             if (onCopyBranchLink != null) {
-                GlyphButton(Glyph.Branch, "この行の、ブランチの URL をコピーする", onCopyBranchLink, glyphSize = 17.dp)
+                GlyphButton(Glyph.Branch, "Copy link on this branch", onCopyBranchLink, glyphSize = 17.dp)
             }
-            GlyphButton(Glyph.Copy, "この行のコードをコピーする", onCopyCode, glyphSize = 17.dp)
-            GlyphButton(Glyph.Close, "選ぶのをやめる", onClose, glyphSize = 17.dp)
+            GlyphButton(Glyph.Copy, "Copy lines", onCopyCode, glyphSize = 17.dp)
+            GlyphButton(Glyph.Close, "Clear selection", onClose, glyphSize = 17.dp)
         }
     }
 }

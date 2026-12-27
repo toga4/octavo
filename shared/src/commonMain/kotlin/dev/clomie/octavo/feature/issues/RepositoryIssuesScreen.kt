@@ -66,12 +66,12 @@ fun RepositoryIssuesScreen(
     FilteredList(
         state.listing,
         state.progress,
-        noun = "Issue",
+        noun = "issues",
         states = IssueStates,
         onPerform,
         onRefresh,
         hasAssignee = true,
-        action = { GlyphButton(Glyph.Add, "Issue を作る", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
+        action = { GlyphButton(Glyph.Add, "New issue", onClick = { onWrite(true) }, strokeWidth = 2.2f) },
     ) { item ->
         IssueRow(item, state.statuses[item.id], now, onClick = { onOpen(item.ref) }, isInRepository = true)
     }
@@ -81,7 +81,7 @@ private val IssueStates =
     listOf(
         choice(ItemState.Open, "Open", IssueStatus.of("OPEN", reason = null)),
         choice(ItemState.Closed, "Closed", IssueStatus.of("CLOSED", reason = null)),
-        MenuChoice(ItemState.All, "すべて", startsGroup = true),
+        MenuChoice(ItemState.All, "All", startsGroup = true),
     )
 
 private fun choice(

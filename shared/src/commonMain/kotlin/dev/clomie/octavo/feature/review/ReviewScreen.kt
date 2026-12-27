@@ -113,7 +113,7 @@ fun ReviewScreen(
                 Modifier
                     .background(OctavoTheme.colors.raised)
                     .padding(start = 12.dp, top = 2.dp, bottom = 6.dp),
-            ) { SendButton(state, draft, send) { GlyphIcon(Glyph.Send, "送信", size = 17.dp, strokeWidth = 2.2f) } }
+            ) { SendButton(state, draft, send) { GlyphIcon(Glyph.Send, "Submit", size = 17.dp, strokeWidth = 2.2f) } }
         } else {
             HorizontalDivider(color = OctavoTheme.colors.line)
             SendButton(
@@ -121,7 +121,7 @@ fun ReviewScreen(
                 draft,
                 send,
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            ) { Text(if (state.notes.isEmpty()) "送信" else "送信 ${state.notes.size}") }
+            ) { Text(if (state.notes.isEmpty()) "Submit" else "Submit ${state.notes.size}") }
         }
     }
 }
@@ -137,7 +137,7 @@ private fun Header(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(start = 12.dp, end = 4.dp),
     ) {
-        Text("レビューを送る", style = OctavoTheme.type.heading)
+        Text("Submit review", style = OctavoTheme.type.heading)
         Text("${state.ref.repo} #${state.ref.number}", style = OctavoTheme.type.meta, color = subtle, maxLines = 1)
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -149,7 +149,7 @@ private fun Header(
                 Text(it.name, style = OctavoTheme.type.meta, color = subtle, maxLines = 1)
             }
         }
-        GlyphButton(Glyph.Close, "閉じる", onClose)
+        GlyphButton(Glyph.Close, "Close", onClose)
     }
 }
 
@@ -173,9 +173,9 @@ private fun SendButton(
 private val Verdict.label: String
     get() =
         when (this) {
-            Verdict.Comment -> "コメント"
+            Verdict.Comment -> "Comment"
             Verdict.Approve -> "Approve"
-            Verdict.RequestChanges -> "修正"
+            Verdict.RequestChanges -> "Request changes"
         }
 
 private val Verdict.glyph: Glyph

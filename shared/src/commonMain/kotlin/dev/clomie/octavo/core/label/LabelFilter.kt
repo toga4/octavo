@@ -25,16 +25,16 @@ fun LabelFilter(
     var isOpen by remember { mutableStateOf(false) }
     val text =
         when (labels.size) {
-            0 -> "ラベル"
+            0 -> "Label"
             1 -> labels.single().name
-            else -> "${labels.first().name} 他 ${labels.size - 1}"
+            else -> "${labels.first().name} +${labels.size - 1}"
         }
     Box(modifier) {
-        MenuChip(text, "ラベルで絞る", onClick = { isOpen = true }, isChosen = labels.isNotEmpty())
+        MenuChip(text, "Filter by label", onClick = { isOpen = true }, isChosen = labels.isNotEmpty())
         PickMenu(
             isOpen,
             Pick(picked = labels, choices = choices, onFind = onFind, onPick = onToggle),
-            hint = "ラベルの名前",
+            hint = "Find by name",
             width = 268.dp,
             onClose = { isOpen = false },
         ) { LabelChoice(it) }

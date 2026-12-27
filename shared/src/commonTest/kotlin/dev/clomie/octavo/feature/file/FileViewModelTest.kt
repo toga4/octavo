@@ -280,7 +280,7 @@ class FileViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             val state = viewModel.state.value
-            assertEquals("このコミットより前に、このファイルは無い", state.progress.error)
+            assertEquals("This file does not exist before this commit", state.progress.error)
             assertNull(state.next)
             assertNull(state.commits.getValue("C_a1").parent)
         }

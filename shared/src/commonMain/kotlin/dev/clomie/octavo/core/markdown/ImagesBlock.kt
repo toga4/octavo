@@ -81,7 +81,7 @@ private fun BlockImage(
                     .clip(RoundedCornerShape(4.dp))
                     .background(if (loaded.isSpecified) OctavoTheme.colors.background else OctavoTheme.colors.surface)
                     .clickable(
-                        onClickLabel = if (image.link == null) "拡大" else "リンクを開く",
+                        onClickLabel = if (image.link == null) "Enlarge" else "Open link",
                         role = Role.Button,
                         onClick = open,
                     ),
@@ -115,10 +115,10 @@ private fun MissingImage(
             Modifier
                 .clip(RoundedCornerShape(6.dp))
                 .border(1.dp, colors.line, RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = "ブラウザで開く", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "Open in browser", role = Role.Button, onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
-        GlyphIcon(Glyph.Picture, "読めない画像", size = 15.dp, tint = colors.subtle)
+        GlyphIcon(Glyph.Picture, "Image not loaded", size = 15.dp, tint = colors.subtle)
         Text(image.description, style = OctavoTheme.type.meta, color = colors.subtle)
     }
 }

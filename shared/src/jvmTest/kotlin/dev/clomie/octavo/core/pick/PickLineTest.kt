@@ -50,7 +50,7 @@ class PickLineTest {
         runComposeUiTest {
             open()
 
-            onNodeWithContentDescription("名前").performTextInput("n")
+            onNodeWithContentDescription("Find by name").performTextInput("n")
             choices = choices.copy(isSearching = true)
             waitForIdle()
 
@@ -65,13 +65,13 @@ class PickLineTest {
         runComposeUiTest {
             open()
 
-            onNodeWithContentDescription("名前").performTextInput("xyz")
+            onNodeWithContentDescription("Find by name").performTextInput("xyz")
             choices = choices.copy(isSearching = true)
-            waitForOne(hasText("読み込み中"))
-            onNodeWithText("候補が無い").assertDoesNotExist()
+            waitForOne(hasText("Loading"))
+            onNodeWithText("No matches").assertDoesNotExist()
 
             choices = Choices(emptyList(), isSearching = false)
-            waitForOne(hasText("候補が無い"))
+            waitForOne(hasText("No matches"))
         }
 
     /** 別の言葉で探して選んだものは、検索欄を空にしても残す */
@@ -96,7 +96,7 @@ class PickLineTest {
                         onPick = { picked = if (it.key in picked) picked - it.key else picked + it.key },
                     ),
                     label = "選ぶ",
-                    hint = "名前",
+                    hint = "Find by name",
                     item = { Text(it.key) },
                 ) { button -> Row { button() } }
             }

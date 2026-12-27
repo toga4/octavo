@@ -54,13 +54,13 @@ class IssueApiTest {
     fun readsOriginalOfDuplicate() =
         runTest {
             assertEquals(null, api().load(ref).duplicateOf)
-            issue = issueResponse(duplicateOf = relatedNode("original", number = 5, title = "元の Issue"))
+            issue = issueResponse(duplicateOf = relatedNode("original", number = 5, title = "Original issue"))
 
             assertEquals(
                 RelatedIssue(
                     "original",
                     IssueRef("toga4", "octavo", 5),
-                    "元の Issue",
+                    "Original issue",
                     IssueStatus("In review", "In review", Stage.Finishing),
                 ),
                 api().load(ref).duplicateOf,

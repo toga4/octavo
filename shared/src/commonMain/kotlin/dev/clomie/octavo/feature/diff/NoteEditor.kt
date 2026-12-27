@@ -125,7 +125,7 @@ private fun AddButton(
 ) {
     val colors = OctavoTheme.colors
     PillButton(onClick, enabled = enabled, color = colors.mark, contentColor = colors.onMark, minHeight = 30.dp) {
-        Text("追加", style = OctavoTheme.type.label)
+        Text("Add", style = OctavoTheme.type.label)
     }
 }
 
@@ -163,7 +163,7 @@ private fun InsertCodeButton(
                 .border(1.dp, color, CircleShape)
                 // 押したときに焦点を取ると、選択を持つ一覧が焦点を失い、押す前に選択が解除される
                 .focusProperties { canFocus = false }
-                .clickable(onClickLabel = "選んだ文字を入力欄に入れる", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "Insert the selected text", role = Role.Button, onClick = onClick)
                 .heightIn(min = 28.dp)
                 .padding(start = 9.dp, end = 11.dp),
     ) {

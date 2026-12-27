@@ -64,7 +64,7 @@ internal fun PullRow(
             )
         }
         if (item.unresolvedThreads.value > 0) {
-            CountMark(Glyph.Talk, "未解決の会話 ${item.unresolvedThreads}", "${item.unresolvedThreads}")
+            CountMark(Glyph.Talk, "Unresolved conversations: ${item.unresolvedThreads}", "${item.unresolvedThreads}")
         }
         if (noteCount > 0) NoteCount(noteCount)
     }
@@ -82,9 +82,9 @@ private fun FailedChecks(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
-        GlyphIcon(Glyph.Close, "Checks が失敗", size = 12.dp, tint = color, strokeWidth = 3f)
+        GlyphIcon(Glyph.Close, "Failed checks", size = 12.dp, tint = color, strokeWidth = 3f)
         Text(
-            if (names.size > 1) "${names.first()} 他 ${names.size - 1}" else names.first(),
+            if (names.size > 1) "${names.first()} +${names.size - 1}" else names.first(),
             style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold),
             color = color,
             maxLines = 1,

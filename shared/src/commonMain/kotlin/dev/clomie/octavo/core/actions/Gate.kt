@@ -20,8 +20,8 @@ data class Gate(
 /** 何を待っているかを伝える文。待っているものを GitHub が返さなければ null */
 fun List<Gate>.toLabel(): String? {
     if (isEmpty()) return null
-    val names = joinToString("・") { it.environment }
-    return if (any { it.reviewers.isNotEmpty() }) "$names の承認待ち" else "$names の公開待ち"
+    val names = joinToString { it.environment }
+    return if (any { it.reviewers.isNotEmpty() }) "Review: $names" else "Waiting: $names"
 }
 
 /** REST API の、待っている environment */

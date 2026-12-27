@@ -93,7 +93,7 @@ fun CodeScreen(
         } else {
             RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
                 LazyColumn(Modifier.fillMaxSize(), tree) {
-                    if (state.isEmpty) item(key = "empty") { Notice("コミットがまだ無い") }
+                    if (state.isEmpty) item(key = "empty") { Notice("No commits yet") }
                     items(rows, key = { "entry:${it.entry.path}" }, contentType = { "row" }) { row ->
                         EntryRow(row, onPerform, onOpenFile, onOpenSubmodule, onOpenHistory)
                     }
@@ -126,14 +126,14 @@ private fun CodeBar(
             if (!state.isEmpty) {
                 GlyphButton(
                     Glyph.History,
-                    "コミットの履歴",
+                    "History",
                     onClick = onOpenHistory,
                     glyphSize = 17.dp,
                     tint = OctavoTheme.colors.subtle,
                 )
                 GlyphButton(
                     Glyph.Search,
-                    "ファイルを名前で探す",
+                    "Go to file",
                     onClick = { onPerform(CodeAction.Search("")) },
                     glyphSize = 17.dp,
                     tint = OctavoTheme.colors.subtle,
@@ -143,7 +143,7 @@ private fun CodeBar(
     } else {
         SearchBar(
             state.search.word,
-            hint = "ファイルの名前",
+            hint = "File name",
             onChange = { onPerform(CodeAction.Search(it)) },
             onClose = { onPerform(CodeAction.CloseSearch) },
         )
@@ -181,15 +181,15 @@ private fun EntryRow(
     val (label, onClick) =
         when (entry.kind) {
             CodeEntry.Kind.Folder -> {
-                (if (row.isOpen) "閉じる" else "開く") to { onPerform(CodeAction.Toggle(entry.path)) }
+                (if (row.isOpen) "Collapse" else "Expand") to { onPerform(CodeAction.Toggle(entry.path)) }
             }
 
             CodeEntry.Kind.Submodule -> {
-                "取り込んだリポジトリを開く" to { entry.submodule?.let(onOpenSubmodule) ?: Unit }
+                "Open submodule" to { entry.submodule?.let(onOpenSubmodule) ?: Unit }
             }
 
             CodeEntry.Kind.File, CodeEntry.Kind.Link -> {
-                "ファイルを開く" to { onOpenFile(entry.path) }
+                "Open file" to { onOpenFile(entry.path) }
             }
         }
     Row(
@@ -209,11 +209,11 @@ private fun EntryRow(
     ) {
         EntryIcon(row)
         PathText(row.label, OctavoTheme.type.body, Modifier.weight(1f))
-        if (row.isReading) GlyphIcon(Glyph.Running, "読み込み中", size = 14.dp, tint = colors.subtle)
+        if (row.isReading) GlyphIcon(Glyph.Running, "Loading", size = 14.dp, tint = colors.subtle)
         if (row.isOpen) {
             GlyphButton(
                 Glyph.History,
-                "${row.label} の履歴",
+                "History of ${row.label}",
                 onClick = { onOpenHistory(row.path) },
                 // 行の高さを変えない
                 size = 34.dp,
@@ -237,11 +237,11 @@ private fun EntryIcon(row: CodeRow) {
         }
 
         CodeEntry.Kind.Link -> {
-            GlyphIcon(Glyph.Link, "シンボリックリンク", size = 13.dp, tint = subtle)
+            GlyphIcon(Glyph.Link, "Symbolic link", size = 13.dp, tint = subtle)
         }
 
         CodeEntry.Kind.Submodule -> {
-            GlyphIcon(Glyph.Repository, "取り込んだリポジトリ", size = 13.dp, tint = subtle)
+            GlyphIcon(Glyph.Repository, "Submodule", size = 13.dp, tint = subtle)
         }
     }
 }
@@ -258,18 +258,18 @@ private fun SearchResult(
         search.error?.let { item(key = "error") { ErrorRow(it, onRetry) } }
         when {
             hits == null -> {
-                if (search.error == null) item(key = "reading") { Notice("読み込み中") }
+                if (search.error == null) item(key = "reading") { Notice("Loading") }
             }
 
             hits.isEmpty() -> {
-                item(key = "none") { Notice("その名前のファイルが無い") }
+                item(key = "none") { Notice("No matching files") }
             }
 
             else -> {
                 items(hits, key = { "hit:$it" }, contentType = { "hit" }) { HitRow(it, onClick = { onOpenFile(it) }) }
             }
         }
-        if (search.isCut) item(key = "cut") { Notice("ファイルが多いため、一部のファイルは名前で探せない") }
+        if (search.isCut) item(key = "cut") { Notice("Too many files, so some can't be found by name") }
     }
 }
 
@@ -286,7 +286,7 @@ private fun HitRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "ファイルを開く", role = Role.Button, onClick = onClick)
+                .clickable(onClickLabel = "Open file", role = Role.Button, onClick = onClick)
                 .heightIn(min = 38.dp)
                 .padding(horizontal = 12.dp),
     ) {

@@ -59,19 +59,19 @@ internal fun UsagesPanel(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (usages.isSearching) GlyphIcon(Glyph.Running, "探している", size = 16.dp, tint = colors.subtle)
-            GlyphButton(Glyph.Close, "閉じる", close, glyphSize = 17.dp)
+            if (usages.isSearching) GlyphIcon(Glyph.Running, "Searching", size = 16.dp, tint = colors.subtle)
+            GlyphButton(Glyph.Close, "Close", close, glyphSize = 17.dp)
         }
         usages.error?.let { error ->
             ErrorRow(error, onRetry = { onPerform(FileAction.FindUsages(usages.name, usages.number)) })
         }
         LazyColumn(Modifier.weight(1f)) {
-            usageItems("定義", usages.definitions, usages.name, onPerform)
-            usageItems("参照", usages.references, usages.name, onPerform)
+            usageItems("Definitions", usages.definitions, usages.name, onPerform)
+            usageItems("References", usages.references, usages.name, onPerform)
             if (usages.isPartial) {
                 item {
                     Text(
-                        "使っているファイルが多いため、一部だけを見せている",
+                        "Too many files use this name, so only some are shown",
                         style = OctavoTheme.type.meta,
                         color = colors.subtle,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

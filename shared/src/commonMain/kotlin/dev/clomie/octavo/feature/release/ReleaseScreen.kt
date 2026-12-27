@@ -98,7 +98,7 @@ fun ReleaseScreen(
     val release = state.release
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Row(Modifier.padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            GlyphButton(Glyph.Back, "戻る", onBack, glyphSize = 19.dp)
+            GlyphButton(Glyph.Back, "Back", onBack, glyphSize = 19.dp)
             Box(Modifier.weight(1f)) { RepositoryName(state.ref.repository, onOpenRepository) }
             ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
         }
@@ -121,7 +121,7 @@ fun ReleaseScreen(
                         }
                     }
                     val files = release.files + release.sources
-                    item(key = "files") { ListHeading("ファイル", files.size) }
+                    item(key = "files") { ListHeading("Files", files.size) }
                     items(files, key = { it.file.key }) { file ->
                         ReleaseFileRow(
                             file,
@@ -170,7 +170,7 @@ private fun Heading(
                 FactRow(
                     Glyph.Commit,
                     colors.subtle,
-                    "${changes.previous} からの変更",
+                    "Changes since ${changes.previous}",
                     "${changes.commits}",
                     onClick = { onOpenChanges(changes.previous) },
                 )

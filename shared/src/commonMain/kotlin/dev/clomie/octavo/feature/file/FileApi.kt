@@ -63,7 +63,7 @@ class FileApi(
         last?.takeIf { it.place == place && it.commit == commit }?.let { return Opened.File(it) }
         val found =
             gitHub.findCode<BlobNode>(place, BLOB, commit)
-                ?: throw GitHubException.Refused("コミットがまだ無い")
+                ?: throw GitHubException.Refused("No commits yet")
         val bytes = found.content.byteSize ?: return Opened.Folder(found.place)
         val text = textOf(found)
         val code =

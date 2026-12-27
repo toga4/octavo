@@ -139,7 +139,7 @@ private fun List<RuleNode>.toGuard(): BranchGuard {
     val types = map { it.type }.toSet()
     val parameters = mapNotNull { it.parameters }
     return BranchGuard(
-        source = BranchGuard.Source.Ruleset(ruleset?.name ?: "ルールセット", ruleset?.databaseId),
+        source = BranchGuard.Source.Ruleset(ruleset?.name ?: "Ruleset", ruleset?.databaseId),
         requiredApprovals = parameters.maxOfOrNull { it.requiredApprovingReviewCount } ?: 0,
         limitsApprovers = parameters.any { it.limitsApprovers },
         requiresResolution =

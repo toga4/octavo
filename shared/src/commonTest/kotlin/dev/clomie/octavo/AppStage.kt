@@ -21,6 +21,6 @@ fun ComposeUiTest.showApp(container: AppContainer) = setContent { App(container,
 /** 初めに見せる通知の一覧から、PR の一覧へ移る */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.showPulls() {
-    waitForOne(hasContentDescription("PR"))
-    onNodeWithContentDescription("PR").performClick()
+    waitForOne(hasContentDescription("Pull requests"))
+    onNodeWithContentDescription("Pull requests").performClick()
 }

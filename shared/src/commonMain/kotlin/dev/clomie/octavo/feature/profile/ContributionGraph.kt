@@ -39,6 +39,10 @@ import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.text.countText
+import dev.clomie.octavo.core.time.toDateText
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.format.MonthNames
 
 /** 1 年分の活動の多さを、週ごとの列に並べて色で示す。初めは、最近の週を見せる */
 @Composable
@@ -60,7 +64,7 @@ internal fun ContributionGraph(
                 .horizontalScroll(rememberScrollState(initial = Int.MAX_VALUE))
                 .padding(horizontal = 14.dp)
                 .size(width = Step * calendar.weeks.size, height = LabelHeight + Step * DAYS)
-                .semantics { contentDescription = "活動 ${calendar.total}" }
+                .semantics { contentDescription = "Contributions: ${calendar.total}" }
                 .pointerInput(calendar) {
                     detectTapGestures { tap -> calendar.dayAt(tap, this)?.let { currentOnSelect(it) } }
                 },
@@ -83,20 +87,18 @@ private fun Caption(selected: ContributionDay?) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).heightIn(min = 26.dp),
     ) {
         Text(selected?.label().orEmpty(), Modifier.weight(1f), style = meta)
-        Text("少", style = meta, color = colors.subtle)
+        Text("Less", style = meta, color = colors.subtle)
         for (level in 0..ContributionDay.MAX_LEVEL) {
             Box(Modifier.size(CellSize).background(colors.contribution(level), RoundedCornerShape(CellCorner)))
         }
-        Text("多", style = meta, color = colors.subtle)
+        Text("More", style = meta, color = colors.subtle)
     }
 }
 
-private fun ContributionDay.label(): String {
-    val (_, month, day) = date.split('-').map { it.toInt() }
-    return "$month 月 $day 日 (${WEEKDAYS[weekday]}): $count"
-}
+private fun ContributionDay.label(): String =
+    "${countText(count, "contribution")} on ${LocalDate.parse(date).toDateText()}"
 
-/** 月が替わった週の上に、月の番号を書く。左の端の月は、すぐ右の月と重なるときに省く */
+/** 月が替わった週の上に、月の名前を書く。左の端の月は、すぐ右の月と重なるときに省く */
 private fun DrawScope.drawMonths(
     calendar: ContributionCalendar,
     measurer: TextMeasurer,
@@ -108,7 +110,7 @@ private fun DrawScope.drawMonths(
         if (week == 0 && months.getOrNull(1) != month) return@forEachIndexed
         drawText(
             measurer,
-            "${month.substringAfter('-').toInt()} 月",
+            MonthNames.ENGLISH_ABBREVIATED.names[month.substringAfter('-').toInt() - 1],
             topLeft = Offset(week * Step.toPx(), 0f),
             style = style,
             softWrap = false,
@@ -153,4 +155,3 @@ private val CellCorner = 2.5.dp
 private val Step = 14.dp
 private val LabelHeight = 16.dp
 private const val DAYS = 7
-private const val WEEKDAYS = "日月火水木金土"

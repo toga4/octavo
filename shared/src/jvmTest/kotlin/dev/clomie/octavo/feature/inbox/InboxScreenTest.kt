@@ -68,7 +68,7 @@ class InboxScreenTest {
         runComposeUiTest {
             showInbox()
 
-            onNodeWithText("題名 1").performCustomAccessibilityActionWithLabel("完了にする")
+            onNodeWithText("題名 1").performCustomAccessibilityActionWithLabel("Mark as done")
 
             assertEquals(listOf<InboxAction>(InboxAction.Finish(setOf("1"))), performed)
         }
@@ -79,17 +79,17 @@ class InboxScreenTest {
         runComposeUiTest {
             showInbox()
             onNodeWithText("題名 2").performTouchInput { longClick() }
-            onNodeWithText("既読").assertIsNotEnabled()
+            onNodeWithText("Mark as read").assertIsNotEnabled()
             onNodeWithText("題名 1").performClick()
             swipe("題名 1", by = -200f)
             assertEquals(emptyList(), performed)
 
-            onNodeWithText("2 件").assertExists()
-            onNodeWithText("購読解除").performClick()
+            onNodeWithText("2 selected").assertExists()
+            onNodeWithText("Unsubscribe").performClick()
 
             assertEquals(listOf<InboxAction>(InboxAction.Unsubscribe(setOf("1", "2"))), performed)
-            onNodeWithContentDescription("選ぶのをやめる").performClick()
-            onNodeWithText("購読解除").assertDoesNotExist()
+            onNodeWithContentDescription("Clear selection").performClick()
+            onNodeWithText("Unsubscribe").assertDoesNotExist()
         }
 
     private fun ComposeUiTest.swipe(

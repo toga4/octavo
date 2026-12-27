@@ -244,7 +244,7 @@ class TaskRunnerTest {
         runTest {
             runner().runAlongside { throw IOException("disk full") }
 
-            assertEquals(Progress(error = "端末に保存できない"), progress)
+            assertEquals(Progress(error = "Can't save to this device"), progress)
         }
 
     private fun TestScope.runner() =

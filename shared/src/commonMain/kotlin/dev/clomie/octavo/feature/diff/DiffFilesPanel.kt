@@ -125,9 +125,9 @@ private fun Header(
 ) {
     Row(Modifier.padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (state.canMark) {
-            GlyphIcon(Glyph.Check, "確認済み", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 3f)
+            GlyphIcon(Glyph.Check, "Viewed", size = 14.dp, tint = OctavoTheme.colors.subtle, strokeWidth = 3f)
         } else {
-            GlyphIcon(Glyph.Files, "ファイル", size = 14.dp, tint = OctavoTheme.colors.subtle)
+            GlyphIcon(Glyph.Files, "Files", size = 14.dp, tint = OctavoTheme.colors.subtle)
         }
         Text(
             state.viewedCount,
@@ -151,9 +151,9 @@ private fun Header(
             }
         }
         val isTree = state.display.showsFileTree
-        val (glyph, description) = if (isTree) Glyph.Bullets to "リストで見る" else Glyph.Tree to "ツリーで見る"
+        val (glyph, description) = if (isTree) Glyph.Bullets to "View as list" else Glyph.Tree to "View as tree"
         GlyphButton(glyph, description, { onShowTree(!isTree) }, tint = OctavoTheme.colors.subtle)
-        GlyphButton(Glyph.Close, "閉じて差分に戻る", onClose)
+        GlyphButton(Glyph.Close, "Close", onClose)
     }
 }
 
@@ -172,8 +172,11 @@ private fun DirectoryRow(
             Modifier
                 .fillMaxWidth()
                 .treeGuides(row.depth, colors.line)
-                .clickable(onClickLabel = if (row.isOpen) "閉じる" else "開く", role = Role.Button, onClick = onClick)
-                .heightIn(min = 26.dp)
+                .clickable(
+                    onClickLabel = if (row.isOpen) "Collapse" else "Expand",
+                    role = Role.Button,
+                    onClick = onClick,
+                ).heightIn(min = 26.dp)
                 .padding(start = treeIndent(row.depth), end = endSpace(canMark)),
     ) {
         FoldMark(row.isOpen)
@@ -304,10 +307,10 @@ private fun ChangeIcon(change: DiffFile.Change) {
     val colors = OctavoTheme.colors
     val (glyph, label, color) =
         when (change) {
-            DiffFile.Change.Added -> Triple(Glyph.DiffAdded, "追加", colors.added)
-            DiffFile.Change.Removed -> Triple(Glyph.DiffRemoved, "削除", colors.removed)
-            DiffFile.Change.Moved -> Triple(Glyph.DiffMoved, "移動", colors.subtle)
-            DiffFile.Change.Modified -> Triple(Glyph.DiffModified, "変更", colors.warning)
+            DiffFile.Change.Added -> Triple(Glyph.DiffAdded, "Added", colors.added)
+            DiffFile.Change.Removed -> Triple(Glyph.DiffRemoved, "Deleted", colors.removed)
+            DiffFile.Change.Moved -> Triple(Glyph.DiffMoved, "Renamed", colors.subtle)
+            DiffFile.Change.Modified -> Triple(Glyph.DiffModified, "Modified", colors.warning)
         }
     GlyphIcon(glyph, label, size = 15.dp, tint = color, strokeWidth = 2.2f)
 }

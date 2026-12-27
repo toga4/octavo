@@ -438,7 +438,7 @@ class IssueViewModelTest : ViewModelTest() {
                     }
 
                     "hasNumber" in request -> {
-                        """{"data": {"repository": {"issues": ${nodes(relatedNode("original", 5, "元の Issue"))}}}}"""
+                        """{"data": {"repository": {"issues": ${nodes(relatedNode("original", 5, "Original issue"))}}}}"""
                     }
 
                     "nodes(ids" in request -> {
@@ -486,7 +486,7 @@ class IssueViewModelTest : ViewModelTest() {
     /** 1 ページに 2 件ずつの、[count] 件のコメントにする */
     private fun addComments(count: Int) {
         pageSize = 2
-        repeat(count - 1) { comments += "コメント" }
+        repeat(count - 1) { comments += "Comment" }
     }
 
     private suspend fun answerTimeline(request: String): String {

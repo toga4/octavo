@@ -52,12 +52,12 @@ internal fun CodeThemeSheet(
     var isDark by remember { mutableStateOf(isDarkNow) }
     Row(Modifier.padding(start = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         SegmentedChoice(
-            options = listOf(Segment(true, "暗い画面"), Segment(false, "明るい画面")),
+            options = listOf(Segment(true, "Dark"), Segment(false, "Light")),
             selected = isDark,
             onSelect = { isDark = it },
         )
         Spacer(Modifier.weight(1f))
-        GlyphButton(Glyph.Close, "閉じる", onClose)
+        GlyphButton(Glyph.Close, "Close", onClose)
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -135,7 +135,7 @@ private val Sample =
     SourceLine.readAll(
         "Row.kt",
         listOf(
-            "// 幅を数える",
+            "// Count columns",
             "fun width(row: Row): Int {",
             "    return row.size + 1",
             "    return count(\"a\") + 12",

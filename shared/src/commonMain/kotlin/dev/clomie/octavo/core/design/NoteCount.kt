@@ -27,7 +27,7 @@ fun NoteCount(
             modifier
                 .background(colors.mark, CircleShape)
                 .padding(horizontal = 7.dp)
-                .semantics(mergeDescendants = true) { contentDescription = "コピーしていないコメント $count" },
+                .semantics(mergeDescendants = true) { contentDescription = "Comments to copy: $count" },
     ) {
         GlyphIcon(Glyph.Talk, null, size = 11.dp, tint = colors.onMark, strokeWidth = 2.8f)
         Text(

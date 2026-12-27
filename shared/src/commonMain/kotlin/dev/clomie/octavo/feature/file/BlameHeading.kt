@@ -53,7 +53,7 @@ internal fun BlameHeading(
                 .fillMaxWidth()
                 .height(BlameHeadingHeight)
                 .background(colors.surface)
-                .clickable(onClickLabel = "コミットを開く") { onOpenCommit(range.sha) }
+                .clickable(onClickLabel = "View commit") { onOpenCommit(range.sha) }
                 .padding(start = 10.dp),
     ) {
         if (commit == null) {
@@ -74,7 +74,7 @@ internal fun BlameHeading(
         } else {
             GlyphButton(
                 Glyph.Versions,
-                "この変更の前を見る",
+                "View blame prior to this change",
                 onOpenBefore,
                 size = BlameHeadingHeight,
                 glyphSize = 14.dp,

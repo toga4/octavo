@@ -94,7 +94,7 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
 
-            onNodeWithText("返信", index = 1).performClick()
+            onNodeWithText("Reply", index = 1).performClick()
             waitForIdle()
             onField().assertIsFocused()
             onSend().assertIsNotEnabled()
@@ -109,7 +109,7 @@ class PullTalksTest {
             onField().assertDoesNotExist()
             assertEquals(TalkAction.DraftCleared, performed.last())
 
-            onNodeWithText("返信", index = 1).performClick()
+            onNodeWithText("Reply", index = 1).performClick()
             assertEquals("", fieldText())
         }
 
@@ -142,12 +142,12 @@ class PullTalksTest {
             val (locked, unlocked) = ActivityKind.Locked.text to ActivityKind.Unlocked.text
             assertInOrder(unlocked, locked)
 
-            onNodeWithText("新しい順").performClick()
+            onNodeWithText("Newest").performClick()
             assertInOrder(locked, unlocked)
 
-            onNodeWithText("コメント 2").performClick()
+            onNodeWithText("Comments 2").performClick()
             assertInOrder("質問 0", "質問 1")
-            onNodeWithText("古い順").performClick()
+            onNodeWithText("Oldest").performClick()
             assertInOrder("質問 1", "質問 0")
         }
 
@@ -163,7 +163,7 @@ class PullTalksTest {
     fun opensWhatHappened() =
         runComposeUiTest {
             val commit = RelatedCommit("7be20d1", repository = null)
-            val item = RelatedItem.Issue(IssueRef("toga4", "octavo", 7), "元の Issue", IssueStatus.of("OPEN", null))
+            val item = RelatedItem.Issue(IssueRef("toga4", "octavo", 7), "Original issue", IssueStatus.of("OPEN", null))
             val push = RelatedPush("old1", "new1", isBase = false)
             state = state.copy(talks = emptyList())
             timeline =
@@ -176,8 +176,8 @@ class PullTalksTest {
                 )
             showTalks()
 
-            onNodeWithText("元の Issue").performClick()
-            onNodeWithText("比較").performClick()
+            onNodeWithText("Original issue").performClick()
+            onNodeWithText("Compare").performClick()
             // この PR に入っているコミットは、同じ画面の差分のタブで開く
             onNodeWithText("行を直す").performClick()
             waitForIdle()
@@ -193,7 +193,7 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             onNode(isVerticalList()).performScrollToNode(hasText("質問 9"))
-            onNodeWithText("返信", index = 1).performClick()
+            onNodeWithText("Reply", index = 1).performClick()
             waitForIdle()
             onField().performTextInput("直しました")
             onSend().performClick()
@@ -220,21 +220,21 @@ class PullTalksTest {
     fun keepsDraftForEachRecipient() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("全体へ")
             goBack()
             onField().assertDoesNotExist()
 
-            onNodeWithText("返信", index = 0).performClick()
+            onNodeWithText("Reply", index = 0).performClick()
             assertEquals("", fieldText())
-            onField().performTextInput("返信")
+            onField().performTextInput("Reply")
             goBack()
 
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             assertEquals("全体へ", fieldText())
             // 「やめる」は、文も捨てる
-            onNodeWithContentDescription("やめる").performClick()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithContentDescription("Cancel").performClick()
+            onNodeWithText("Add a comment").performClick()
             assertEquals("", fieldText())
         }
 
@@ -242,15 +242,15 @@ class PullTalksTest {
     fun showsRepliedPostWhileExpanded() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("返信", index = 1).performClick()
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithText("Reply", index = 1).performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
 
-            onNodeWithText("返信", index = 1).assertDoesNotExist()
+            onNodeWithText("Reply", index = 1).assertDoesNotExist()
             onNodeWithText("質問 1").assertIsDisplayed()
             onSend().assertIsDisplayed()
 
             goBack()
-            onNodeWithContentDescription("広げる").assertIsDisplayed()
+            onNodeWithContentDescription("Expand editor").assertIsDisplayed()
             // 返信する会話が、入力欄に隠れない
             onNodeWithText("質問 1").assertIsDisplayed()
         }
@@ -259,7 +259,7 @@ class PullTalksTest {
     fun waitsForPreviousChangeBeforeSending() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("全体へ")
             onSend().assertIsEnabled()
 
@@ -297,12 +297,12 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             onNodeWithText("a.kt:0").performClick()
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithContentDescription("Back").performClick()
             onNodeWithText("質問 0").assertIsDisplayed()
             assertEquals(0, closedCount)
 
-            onNodeWithText("差分 1").performClick()
-            onNodeWithContentDescription("戻る").performClick()
+            onNodeWithText("Files changed 1").performClick()
+            onNodeWithContentDescription("Back").performClick()
             assertEquals(1, closedCount)
         }
 
@@ -327,7 +327,7 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             onNode(isVerticalList()).performScrollToIndex(15)
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
 
@@ -344,8 +344,8 @@ class PullTalksTest {
         runComposeUiTest {
             timeline = timeline.copy(order = ActivityOrder.OldestFirst)
             showTalks()
-            onNodeWithText("コメント 20").performClick()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Comments 20").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("直しました")
             onSend().performClick()
 
@@ -364,7 +364,7 @@ class PullTalksTest {
             showTalks()
             onNodeWithText("質問 2").assertIsDisplayed()
 
-            onNode(hasText("未解決 1")).performClick()
+            onNode(hasText("Unresolved 1")).performClick()
 
             onNodeWithText("質問 1").assertIsDisplayed()
             onNodeWithText("質問 0").assertDoesNotExist()
@@ -377,22 +377,22 @@ class PullTalksTest {
         runComposeUiTest {
             state = state.copy(talks = listOf(talk(0)))
             showTalks()
-            onNodeWithText("返信").assertIsDisplayed()
+            onNodeWithText("Reply").assertIsDisplayed()
 
             state = state.copy(talks = listOf(talk(0).copy(isResolved = true)))
-            onNodeWithText("返信").assertDoesNotExist()
+            onNodeWithText("Reply").assertDoesNotExist()
             onNodeWithText("質問 0", substring = true).performClick()
-            onNodeWithText("未解決に戻す").assertIsDisplayed()
+            onNodeWithText("Unresolve").assertIsDisplayed()
 
-            onNodeWithContentDescription("会話を畳む").performClick()
-            onNodeWithText("未解決に戻す").assertDoesNotExist()
+            onNodeWithContentDescription("Hide conversation").performClick()
+            onNodeWithText("Unresolve").assertDoesNotExist()
         }
 
     @Test
     fun resolvesThread() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("解決", index = 0).performClick()
+            onNodeWithText("Resolve", index = 0).performClick()
 
             assertEquals(listOf<TalkAction>(TalkAction.SetResolved("0", isResolved = true)), performed)
         }
@@ -403,7 +403,7 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             onNodeWithText("❤️", index = 0).performClick()
-            onAllNodes(hasContentDescription("リアクションを付ける"))[0].performClick()
+            onAllNodes(hasContentDescription("Add reaction"))[0].performClick()
             waitForOne(hasText("🚀"))
             onNode(hasText("🚀")).performClick()
 
@@ -421,11 +421,11 @@ class PullTalksTest {
     fun formatsAndKeepsFocus() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("重要")
             onField().performTextInputSelection(TextRange(0, 2))
 
-            onNodeWithContentDescription("太字").performClick()
+            onNodeWithContentDescription("Bold").performClick()
 
             assertEquals("**重要**", fieldText())
             onField().assertIsFocused()
@@ -436,7 +436,7 @@ class PullTalksTest {
     fun mentionsPerson() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("コメントを書く").performClick()
+            onNodeWithText("Add a comment").performClick()
             onField().performTextInput("cc @")
             waitForIdle()
             assertEquals(TalkAction.FindPeople(""), performed.last())
@@ -460,8 +460,8 @@ class PullTalksTest {
         runComposeUiTest {
             showTalks()
             state = state.copy(people = people)
-            onNodeWithText("コメントを書く").performClick()
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithText("Add a comment").performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
             onField().performTextInput("@")
 
             onNodeWithText("ren-m").assertIsDisplayed()
@@ -475,11 +475,11 @@ class PullTalksTest {
     fun rendersReply() =
         runComposeUiTest {
             showTalks()
-            onNodeWithText("返信", index = 1).performClick()
+            onNodeWithText("Reply", index = 1).performClick()
             onField().performTextInput("開いているグループが変わったときだけ計算します。")
             waitForIdle()
             saveFrames("transition-talk-reply", 50)
-            onNodeWithContentDescription("広げる").performClick()
+            onNodeWithContentDescription("Expand editor").performClick()
             waitForIdle()
             saveFrames("transition-talk-reply-expanded", 50)
             runOnIdle { state = state.copy(people = people) }
@@ -541,7 +541,7 @@ class PullTalksTest {
             id = "pull",
             ref = ref,
             title = "差分を読みやすくする",
-            body = readMarkdown("本文"),
+            body = readMarkdown("Description"),
             reactions = Reactions("pull", emptyList(), canReact = false),
             state = PullState.Open,
             author = Actor("toga4", avatarUrl = null, isPerson = true),
@@ -574,7 +574,7 @@ class PullTalksTest {
         index: Int,
     ) = onAllNodes(hasText(text))[index]
 
-    private fun ComposeUiTest.onField() = onNode(hasContentDescription("コメント"))
+    private fun ComposeUiTest.onField() = onNode(hasContentDescription("Comment"))
 
     private fun ComposeUiTest.fieldText() =
         onField()
@@ -582,7 +582,7 @@ class PullTalksTest {
             .config[SemanticsProperties.EditableText]
             .text
 
-    private fun ComposeUiTest.onSend() = onNodeWithContentDescription("送信")
+    private fun ComposeUiTest.onSend() = onNodeWithContentDescription("Send")
 
     private fun talk(index: Int) =
         Talk(

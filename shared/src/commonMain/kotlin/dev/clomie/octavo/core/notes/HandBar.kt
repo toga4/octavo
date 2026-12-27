@@ -62,11 +62,11 @@ fun HandBar(
         ) {
             GlyphIcon(
                 if (isCopied) Glyph.Check else Glyph.Copy,
-                if (isCopied) "コピーした" else null,
+                if (isCopied) "Copied" else null,
                 size = 17.dp,
                 strokeWidth = 2.2f,
             )
-            Text(if (chosen.count > 0) "コピー ${chosen.count}" else "コピー")
+            Text(if (chosen.count > 0) "Copy ${chosen.count}" else "Copy")
         }
     }
 }
@@ -95,11 +95,11 @@ private fun PartToggle(
     ) {
         when (part) {
             Handoff.Part.Notes -> {
-                GlyphIcon(Glyph.Talk, "コメントも含める", size = 15.dp, tint = content, strokeWidth = 2.6f)
+                GlyphIcon(Glyph.Talk, "Include comments", size = 15.dp, tint = content, strokeWidth = 2.6f)
             }
 
             Handoff.Part.Failures -> {
-                GlyphIcon(Glyph.Close, "Checks の失敗も含める", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
+                GlyphIcon(Glyph.Close, "Include failed checks", size = 15.dp, tint = colors.removed, strokeWidth = 2.6f)
             }
         }
         Text("$count", style = OctavoTheme.type.label.copy(fontSize = 13.5.sp), color = content)

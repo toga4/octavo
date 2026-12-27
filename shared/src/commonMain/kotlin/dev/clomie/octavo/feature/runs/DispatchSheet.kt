@@ -66,7 +66,7 @@ private fun DispatchPanel(
             Box(Modifier.weight(1f)) {
                 if (workflow != null) WorkflowButton(workflow, state.workflows.orEmpty(), onPerform)
             }
-            GlyphButton(Glyph.Close, "やめる", onClose)
+            GlyphButton(Glyph.Close, "Cancel", onClose)
         }
         state.progress.error?.let { error ->
             // 始められなかったときは、実行のボタンをもう一度押す
@@ -87,7 +87,7 @@ private fun DispatchPanel(
                 PickField(
                     NameChoice(branch),
                     state.branches,
-                    "ブランチ",
+                    "Branch",
                     onFind = { onPerform(DispatchAction.FindBranches(it)) },
                     onPick = { onPerform(DispatchAction.PickBranch(it.name)) },
                 )
@@ -98,7 +98,7 @@ private fun DispatchPanel(
             }
             if (workflow == null && state.progress.error == null) {
                 Text(
-                    if (state.isLoading) "読み込み中" else "手動で実行できるワークフローが無い",
+                    if (state.isLoading) "Loading" else "No workflows to run manually",
                     style = OctavoTheme.type.body,
                     color = OctavoTheme.colors.subtle,
                 )
@@ -111,7 +111,7 @@ private fun DispatchPanel(
                 modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
             ) {
                 GlyphIcon(Glyph.Play, null, size = 15.dp, strokeWidth = 2.4f)
-                Text("${state.branch} で実行", maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                Text("Run on ${state.branch}", maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             }
         }
     }
@@ -133,7 +133,7 @@ private fun WorkflowButton(
             modifier =
                 Modifier
                     .clip(CircleShape)
-                    .clickable(onClickLabel = "ワークフローを選ぶ", role = Role.DropdownList) { isOpen = true }
+                    .clickable(onClickLabel = "Choose a workflow", role = Role.DropdownList) { isOpen = true }
                     .heightIn(min = 40.dp)
                     .padding(end = 8.dp),
         ) {
@@ -158,7 +158,7 @@ private fun WorkflowButton(
                     onPerform(DispatchAction.PickWorkflow(it))
                 },
             ),
-            hint = "ワークフローの名前",
+            hint = "Find by name",
             width,
             onClose = { isOpen = false },
         ) { ChoiceLabel(it.name) }

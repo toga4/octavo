@@ -6,8 +6,8 @@ enum class ProfileTab(
     /** GitHub の Web で同じ内容を見せる場所 */
     private val path: String,
 ) {
-    Overview("概要", ""),
-    Repositories("リポジトリ", "repositories"),
+    Overview("Overview", ""),
+    Repositories("Repositories", "repositories"),
 
     /** 利用者だけにある */
     Stars("Stars", "stars"),

@@ -50,7 +50,7 @@ class LoginViewModelTest : ViewModelTest() {
         runTest {
             answer = """{"error":"access_denied"}"""
 
-            assertEquals("拒否された", viewModel().first<LoginUiState.Failed>().reason)
+            assertEquals("Access denied", viewModel().first<LoginUiState.Failed>().reason)
         }
 
     @Test
@@ -58,7 +58,7 @@ class LoginViewModelTest : ViewModelTest() {
         runTest {
             store.isBroken = true
 
-            assertEquals("ログインを保存できない", viewModel().first<LoginUiState.Failed>().reason)
+            assertEquals("Can't save the sign-in", viewModel().first<LoginUiState.Failed>().reason)
             assertNull(store.token)
         }
 

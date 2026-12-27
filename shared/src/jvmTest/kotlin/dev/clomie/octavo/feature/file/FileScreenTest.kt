@@ -62,9 +62,9 @@ class FileScreenTest {
             assertEquals(listOf<FileAction>(FileAction.SelectLine(3)), performed)
 
             state = state.copy(selection = LineRange(3, 4))
-            onNodeWithContentDescription("この行の URL をコピーする").performClick()
-            onNodeWithContentDescription("この行のコードをコピーする").performClick()
-            onNodeWithContentDescription("共有").performClick()
+            onNodeWithContentDescription("Copy permalink").performClick()
+            onNodeWithContentDescription("Copy lines").performClick()
+            onNodeWithContentDescription("Share").performClick()
 
             assertEquals(
                 listOf("https://github.com/toga4/octavo/blob/c0ffee/a.kt#L3-L4", "line 3\nline 4"),
@@ -100,7 +100,7 @@ class FileScreenTest {
 
             state = state.copy(name = "line", usages = Usages("line", last))
 
-            waitForOne(hasText("定義"))
+            waitForOne(hasText("Definitions"))
             onNodeWithText("line $last").assertIsDisplayed()
         }
 

@@ -215,17 +215,17 @@ class RunsViewModelTest : ViewModelTest() {
             runs = listOf(runResponse("waiting", conclusion = null))
             gate = gateResponse(7, "staging")
             val viewModel = loaded()
-            assertEquals("staging の承認待ち", viewModel.labels().single())
+            assertEquals("Review: staging", viewModel.labels().single())
 
             gate = gateResponse(8, "production", canApprove = false, reviewer = null, waitMinutes = 30)
             viewModel.refresh(byUser = true)
             advanceUntilIdle()
-            assertEquals("staging の承認待ち", viewModel.labels().single())
+            assertEquals("Review: staging", viewModel.labels().single())
             runs = listOf(runs.single().replace("00:05:00Z", "00:06:00Z"))
             viewModel.refresh(byUser = true)
             advanceUntilIdle()
 
-            assertEquals("production の公開待ち", viewModel.labels().single())
+            assertEquals("Waiting: production", viewModel.labels().single())
             assertEquals(2, requests.count { it.endsWith("pending_deployments") })
         }
 

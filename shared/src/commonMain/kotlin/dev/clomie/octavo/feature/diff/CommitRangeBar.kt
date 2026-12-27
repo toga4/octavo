@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.text.countText
 
 /** PR の差分で見るコミットと、それを選び直す操作 */
 class CommitPicker(
@@ -47,7 +48,7 @@ internal fun CommitRangeBar(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .clickable(onClickLabel = "見るコミットを選ぶ", role = Role.Button, onClick = picker.onChoose)
+                        .clickable(onClickLabel = "Choose commits", role = Role.Button, onClick = picker.onChoose)
                         .heightIn(min = 38.dp)
                         .padding(start = 14.dp, top = 4.dp, end = 14.dp, bottom = 4.dp),
             ) {
@@ -60,12 +61,12 @@ internal fun CommitRangeBar(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 MenuMark(tint = colors.subtle)
-                val note = if (range == null) commits.all?.let { "${it.size} コミット" } else commits.place
+                val note = if (range == null) commits.all?.let { countText(it.size, "commit") } else commits.place
                 if (note != null) Text(note, style = OctavoTheme.type.meta, color = colors.subtle, maxLines = 1)
             }
             if (range?.isSingle == true) {
-                StepButton(Glyph.Back, "1 つ前のコミット", commits.older, picker.onPick)
-                StepButton(Glyph.Next, "1 つ後のコミット", commits.newer, picker.onPick)
+                StepButton(Glyph.Back, "Previous commit", commits.older, picker.onPick)
+                StepButton(Glyph.Next, "Next commit", commits.newer, picker.onPick)
             }
         }
         HorizontalDivider(color = colors.line)
@@ -84,7 +85,7 @@ private fun StepButton(
 /** 一覧を読むまでは、コミットの題名の代わりに番号を見せる */
 private fun PickedCommits.title(): String =
     when {
-        range == null -> "すべての変更"
+        range == null -> "All changes"
         range.isSingle -> picked.firstOrNull()?.title ?: range.newest.shortCommit()
-        else -> "${picked.size} コミット"
+        else -> countText(picked.size, "commit")
     }

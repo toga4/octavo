@@ -59,7 +59,7 @@ class NewIssueTest {
             showIssues()
             open()
             // 選べる雛形が無ければ、「白紙」だけを並べない
-            onNodeWithText("白紙").assertDoesNotExist()
+            onNodeWithText("Blank issue").assertDoesNotExist()
             onCreate().assertIsNotEnabled()
 
             onTitle().performTextInput("色が遅れる")
@@ -83,7 +83,7 @@ class NewIssueTest {
             open()
             onTitle().performTextInput("色が遅れる")
             onCreate().performClick()
-            onNodeWithContentDescription("閉じる").performClick()
+            onNodeWithContentDescription("Close").performClick()
 
             newIssue = newIssue.finish(IssueRef("toga4", "octavo", 12))
             waitForIdle()
@@ -104,7 +104,7 @@ class NewIssueTest {
             showIssues()
             open()
 
-            onNodeWithText("リポジトリ").performClick()
+            onNodeWithText("Find a repository").performClick()
             waitForOne(hasText("nagi/web"))
             onNodeWithText("nagi/web").performClick()
             waitForIdle()
@@ -124,10 +124,10 @@ class NewIssueTest {
             showIssues()
             open()
             onTitle().performTextInput("色が遅れる")
-            onNodeWithText("割り当て", substring = true).assertDoesNotExist()
-            onNodeWithContentDescription("元の大きさに戻す").performClick()
-            waitForOne(hasText("割り当て", substring = true))
-            onNodeWithContentDescription("閉じる").performClick()
+            onNodeWithText("Assigned", substring = true).assertDoesNotExist()
+            onNodeWithContentDescription("Collapse editor").performClick()
+            waitForOne(hasText("Assigned", substring = true))
+            onNodeWithContentDescription("Close").performClick()
             onTitle().assertDoesNotExist()
 
             open()
@@ -136,13 +136,13 @@ class NewIssueTest {
         }
 
     private fun ComposeUiTest.open() {
-        onNodeWithContentDescription("Issue を作る").performClick()
+        onNodeWithContentDescription("New issue").performClick()
         waitForIdle()
     }
 
-    private fun ComposeUiTest.onTitle() = onNodeWithContentDescription("題名")
+    private fun ComposeUiTest.onTitle() = onNodeWithContentDescription("Title")
 
-    private fun ComposeUiTest.onCreate() = onNodeWithContentDescription("Issue を作る")
+    private fun ComposeUiTest.onCreate() = onNodeWithContentDescription("Create issue")
 
     /** 題名と本文の欄にある文 */
     private fun ComposeUiTest.texts(): Pair<String, String> {
@@ -151,7 +151,7 @@ class NewIssueTest {
                 .fetchSemanticsNode()
                 .config[SemanticsProperties.EditableText]
                 .text
-        return text("題名") to text("本文")
+        return text("Title") to text("Description")
     }
 
     private fun perform(action: NewIssueAction) {
