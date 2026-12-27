@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 class PullsViewModelTest : ViewModelTest() {
     private var lists = """{"data": {"search": ${found(ITEM)}}}"""
     private var statuses = CompletableDeferred("""{"data": {"nodes": [$STATUS]}}""")
-    private val owner = """{"data": {"repositoryOwner": {"__typename": "Organization", "login": "nagi"}}}"""
+    private var owner = """{"data": {"repositoryOwner": {"__typename": "Organization", "login": "nagi"}}}"""
 
     @Test
     fun showsListsBeforeStatuses() =
@@ -87,6 +87,20 @@ class PullsViewModelTest : ViewModelTest() {
             val state = viewModel.state.first { it.filter.owners.size == 2 }
 
             assertEquals(listOf("nagi" to false, "toga4" to true), state.filter.owners.map { it.name to it.isPerson })
+        }
+
+    /** アイコンを読めなくても、一覧は最後まで読む */
+    @Test
+    fun showsStatusesWhenOwnerIsUnreadable() =
+        runTest {
+            owner = """{"errors": [{"message": "rate limited"}]}"""
+            val viewModel = viewModel(RepositoryFilter(listOf(RepositoryScope("nagi"))))
+            viewModel.refresh(byUser = false)
+
+            val state = viewModel.state.first { !it.progress.isLoading && it.statuses.isNotEmpty() }
+
+            assertEquals(null, state.error)
+            assertEquals(emptyList(), state.filter.owners)
         }
 
     private suspend fun viewModel(filter: RepositoryFilter = RepositoryFilter()): PullsViewModel {

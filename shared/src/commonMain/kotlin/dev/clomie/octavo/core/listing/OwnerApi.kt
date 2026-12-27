@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.listing
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
@@ -11,13 +12,17 @@ import kotlinx.serialization.json.put
 class OwnerApi(
     private val gitHub: GitHubClient,
 ) {
-    /** 名前を変えたか退会した持ち主は null */
+    /** 名前を変えたか退会した持ち主と、読めなかった持ち主は null。アイコンのために、一覧の読み込みを失敗させない */
     suspend fun load(login: String): Actor? =
-        gitHub
-            .graphql<OwnerData>(QUERY) { put("login", login) }
-            .readable
-            .repositoryOwner
-            ?.toActor()
+        try {
+            gitHub
+                .graphql<OwnerData>(QUERY) { put("login", login) }
+                .readable
+                .repositoryOwner
+                ?.toActor()
+        } catch (_: GitHubException) {
+            null
+        }
 
     private companion object {
         const val QUERY = """
