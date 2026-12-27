@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.design.move
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.task.InstantChanges
@@ -23,6 +24,15 @@ internal class RelationEditor(
             val child = action.issue
             change({ it.copy(subIssues = it.subIssues.set(child, action.isOn)) }) {
                 if (action.isOn) api.addSubIssue(issue.id, child.id) else api.removeSubIssue(issue.id, child.id)
+            }
+        }
+
+        is IssueAction.MoveSubIssue -> {
+            val child = action.issue
+            val others = issue.subIssues.filterNot { it.id == child.id }
+            change({ it.copy(subIssues = it.subIssues.move(child, action.to.coerceAtMost(it.subIssues.lastIndex))) }) {
+                val after = others.getOrNull(action.to - 1)
+                api.moveSubIssue(issue.id, child.id, after?.id, beforeId = others.firstOrNull()?.id)
             }
         }
 

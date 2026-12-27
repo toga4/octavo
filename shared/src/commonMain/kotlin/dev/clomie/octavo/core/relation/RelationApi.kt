@@ -37,6 +37,18 @@ class RelationApi(
         put("subIssueId", childId)
     }
 
+    /** [issueId] の sub-issue の [childId] を、[afterId] の次に動かす。[afterId] が null なら、[beforeId] の前に動かす */
+    suspend fun moveSubIssue(
+        issueId: String,
+        childId: String,
+        afterId: String?,
+        beforeId: String?,
+    ) = gitHub.mutate("reprioritizeSubIssue") {
+        put("issueId", issueId)
+        put("subIssueId", childId)
+        if (afterId != null) put("afterId", afterId) else put("beforeId", beforeId)
+    }
+
     /** [blockerId] を閉じるまで、[issueId] を進められないことにするか、やめる */
     suspend fun setBlocker(
         issueId: String,

@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.ReorderColumn
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
@@ -36,6 +37,7 @@ import dev.clomie.octavo.core.pick.isNotBlank
 import dev.clomie.octavo.core.pick.rememberFactAdding
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.IssueStatusIcon
+import dev.clomie.octavo.core.relation.RelatedIssue
 
 /** 元の Issue・担当者やラベルなどの属性・ほかの Issue や PR との関係。あるものだけを並べる */
 @Composable
@@ -64,11 +66,12 @@ internal fun IssueFacts(
     }
 }
 
-/** sub-issue の進み具合と一覧。進み具合の行を押すと、一覧を畳む */
+/** sub-issue の進み具合と一覧。進み具合の行を押すと、一覧を畳む。一覧の行は、長押ししてから引くと並べ替えられる */
 @Composable
 internal fun SubIssues(
     issue: Issue,
     onOpen: (ItemRef) -> Unit,
+    onMove: (issue: RelatedIssue, to: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
@@ -82,7 +85,12 @@ internal fun SubIssues(
             onToggle = { isOpen = !isOpen },
         )
         if (isOpen) {
-            issue.subIssues.forEach { child ->
+            ReorderColumn(
+                issue.subIssues,
+                keyOf = { it.id },
+                canMove = issue.canSetRelations && issue.subIssues.size > 1,
+                onMove = onMove,
+            ) { child ->
                 RelatedLine(
                     title = child.title,
                     ref = child.ref,
