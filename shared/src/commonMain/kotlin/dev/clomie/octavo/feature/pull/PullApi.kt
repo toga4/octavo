@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.toggleTask
+import dev.clomie.octavo.core.issue.issueStatuses
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
@@ -31,6 +32,9 @@ import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.reaction.setReaction
+import dev.clomie.octavo.core.relation.LinkedNode
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedIssueNode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -56,6 +60,9 @@ data class Pull(
     val unresolvedThreads: PartialCount,
     val commits: Int,
     val attributes: Attributes,
+    /** マージすると閉じる Issue */
+    val closingIssues: List<RelatedIssue> = emptyList(),
+    val canSetClosingIssues: Boolean = false,
     val canUpdate: Boolean,
     val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
@@ -117,8 +124,17 @@ class PullApi(
             canSetReviewers = repository.canTriage && pull.isOpen,
             // GitHub は、PR の Milestone を変えられるかを返さない
             attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
+            closingIssues = closingIssues(node),
+            canSetClosingIssues = repository.canMerge,
             error = response.errors.firstOrNull { it.field !in BaseRefNode.OPTIONAL_FIELDS }?.message,
         )
+    }
+
+    private suspend fun closingIssues(pull: PullNode): List<RelatedIssue> {
+        val issues = pull.closingIssuesReferences?.firstPage().orEmpty()
+        if (issues.isEmpty()) return emptyList()
+        val statuses = gitHub.issueStatuses(issues.map { it.id })
+        return issues.map { it.toRelated(statuses::get, pull.manuallyLinkedIssues) }
     }
 
     private suspend fun mergeStatus(
@@ -198,6 +214,12 @@ class PullApi(
                   ${Reviewer.FIELDS}
                   ${ReviewThreadNode.FIELDS}
                   ${Attributes.FIELDS}
+                  closingIssuesReferences(first: 100) {
+                    ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} }
+                  }
+                  manuallyLinkedIssues: closingIssuesReferences(first: 100, userLinkedOnly: true) {
+                    ${Nodes.PAGE_INFO} nodes { id }
+                  }
                   commits { totalCount }
                   lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
@@ -306,6 +328,8 @@ private class PullNode(
     val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
     val milestone: MilestoneNode? = null,
+    val closingIssuesReferences: Nodes<RelatedIssueNode>? = null,
+    val manuallyLinkedIssues: Nodes<LinkedNode>? = null,
     val commits: Count,
     val lastCommit: Last<CommitNode>,
 ) {

@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.timeline.Activity
 import dev.clomie.octavo.core.timeline.ActivityKind
@@ -176,14 +177,14 @@ class IssueScreenTest {
         runComposeUiTest {
             val original = RelatedIssue("8", IssueRef("toga4", "octavo", 8), "元の Issue", todo)
             val other = RelatedIssue("9", IssueRef("toga4", "octavo", 9), "別の Issue", done)
-            state = state.copy(originalChoices = Choices(listOf(other, original), isSearching = false))
+            state = state.copy(issueChoices = Choices(listOf(other, original), isSearching = false))
             showIssue()
 
             onNodeWithText("Todo").performClick()
             waitForOne(hasText("Duplicate"))
             onNodeWithText("Duplicate").performClick()
             waitForOne(hasText("元の Issue"))
-            assertEquals(listOf<IssueAction>(IssueAction.FindOriginals("")), performed)
+            assertEquals(listOf<IssueAction>(IssueAction.FindIssues("")), performed)
             onNodeWithContentDescription("Find by title or number").performTextInput("元の")
             onNodeWithText("別の Issue").assertDoesNotExist()
             onNode(hasText("元の Issue")).performClick()

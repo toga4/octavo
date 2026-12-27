@@ -252,6 +252,7 @@ private fun PullPages(
                             activity.show(TalkFilter.Unresolved)
                             view.moveTo(PullView(PullTab.Activity))
                         },
+                        timelineActions.onOpenItem,
                         onOpenInBrowser,
                         holdFind = { view.finds.Hold(PullTab.Overview, it) },
                         actions,

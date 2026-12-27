@@ -1,16 +1,16 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.relation
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
-import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.issue.issueStatuses
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
-/** Issue を Duplicate にするときに選ぶ、元の Issue の候補を探す */
-class OriginalApi(
+/** 親の Issue や元の Issue のように、つなぐ Issue の候補を探す */
+class RelatedIssueApi(
     private val gitHub: GitHubClient,
 ) {
     /**
@@ -19,12 +19,12 @@ class OriginalApi(
      * GitHub の検索は、日本語の言葉の一部では見つけられないことがある。そのため、最近の Issue も渡し、題名と照らせるようにする。
      */
     suspend fun candidates(
-        ref: IssueRef,
+        ref: ItemRef,
         word: String,
     ): List<RelatedIssue> {
         val number = word.removePrefix("#").toIntOrNull()
         val response =
-            gitHub.graphql<OriginalsData>(ORIGINALS_QUERY) {
+            gitHub.graphql<IssuesData>(CANDIDATES_QUERY) {
                 put("owner", ref.owner)
                 put("repo", ref.repo)
                 put("search", "repo:${ref.owner}/${ref.repo} is:issue in:title $word")
@@ -41,7 +41,7 @@ class OriginalApi(
 
     private companion object {
         // 細かい状態は、1 回に 100 件まで読める。3 つの合計を、それより少なくする
-        const val ORIGINALS_QUERY = """
+        const val CANDIDATES_QUERY = """
             query(
               ${'$'}owner: String!, ${'$'}repo: String!,
               ${'$'}search: String!, ${'$'}hasWord: Boolean!, ${'$'}number: Int!, ${'$'}hasNumber: Boolean!
@@ -61,8 +61,8 @@ class OriginalApi(
 }
 
 @Serializable
-private class OriginalsData(
-    private val repository: OriginalsRepositoryNode,
+private class IssuesData(
+    private val repository: IssuesRepositoryNode,
     private val search: Nodes<RelatedIssueNode>? = null,
 ) {
     val all: List<RelatedIssueNode>
@@ -73,7 +73,7 @@ private class OriginalsData(
 }
 
 @Serializable
-private class OriginalsRepositoryNode(
+private class IssuesRepositoryNode(
     val issue: RelatedIssueNode? = null,
     val issues: Nodes<RelatedIssueNode>,
 )

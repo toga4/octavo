@@ -25,6 +25,9 @@ import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.reference.ReferenceApi
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelatedPullApi
+import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.release.ReleaseApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -42,7 +45,6 @@ import dev.clomie.octavo.feature.history.HistoryApi
 import dev.clomie.octavo.feature.inbox.InboxApi
 import dev.clomie.octavo.feature.issue.IssueApi
 import dev.clomie.octavo.feature.issue.IssueChoiceApis
-import dev.clomie.octavo.feature.issue.OriginalApi
 import dev.clomie.octavo.feature.issues.IssueDraft
 import dev.clomie.octavo.feature.issues.IssuesApi
 import dev.clomie.octavo.feature.issues.NewIssueApi
@@ -54,6 +56,7 @@ import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
 import dev.clomie.octavo.feature.pull.PullApi
+import dev.clomie.octavo.feature.pull.PullChoiceApis
 import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
@@ -89,7 +92,6 @@ class AppContainer(
     private val gitHub = GitHubClient(platform.httpEngine, session)
     val pullsApi = PullsApi(gitHub)
     val pullApi = PullApi(gitHub)
-    val reviewerApi = ReviewerApi(gitHub)
     val diffApi = DiffApi(gitHub)
     val pullHistoryApi = PullHistoryApi(gitHub)
     val recheckApi = RecheckApi(gitHub)
@@ -100,7 +102,7 @@ class AppContainer(
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
-    val attributeApis = AttributeApis(gitHub)
+    private val attributeApis = AttributeApis(gitHub)
     val itemFilterApi = ItemFilterApi(gitHub, attributeApis.labels)
     val causeApi = CauseApi(gitHub)
     val checksApi = ChecksApi(gitHub, causeApi)
@@ -127,7 +129,11 @@ class AppContainer(
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
     val peopleApi = PeopleApi(gitHub)
-    val issueChoiceApis = IssueChoiceApis(attributeApis, OriginalApi(gitHub), peopleApi)
+    private val relatedIssueApi = RelatedIssueApi(gitHub)
+    private val relationApi = RelationApi(gitHub)
+    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relatedIssueApi, relationApi)
+    val issueChoiceApis =
+        IssueChoiceApis(attributeApis, relatedIssueApi, RelatedPullApi(gitHub), relationApi, peopleApi)
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =

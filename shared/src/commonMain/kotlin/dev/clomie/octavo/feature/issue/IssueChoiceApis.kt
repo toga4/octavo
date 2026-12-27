@@ -5,16 +5,21 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.pick.ChoiceFinder
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelatedPullApi
+import dev.clomie.octavo.core.relation.RelationApi
 import kotlinx.coroutines.CoroutineScope
 
-/** Issue の画面で選ぶ、値の候補を読む */
+/** Issue の画面で選ぶ値の候補を読み、選んだものを送る */
 class IssueChoiceApis(
     val attributes: AttributeApis,
-    val originals: OriginalApi,
+    val issues: RelatedIssueApi,
+    val pulls: RelatedPullApi,
+    val relations: RelationApi,
     val people: PeopleApi,
 )
 
-/** Issue の画面で選ぶ、元の Issue とメンションの候補を探す。見つけた候補は、[onChange] に渡す関数で画面の状態に入れる */
+/** Issue の画面で選ぶ、つなぐ Issue と PR・メンションの候補を探す。見つけた候補は、[onChange] に渡す関数で画面の状態に入れる */
 internal class IssueFinder(
     ref: IssueRef,
     apis: IssueChoiceApis,
@@ -23,14 +28,20 @@ internal class IssueFinder(
 ) {
     private val people = PeopleFinder(ref, apis.people, scope) { people -> onChange { it.copy(people = people) } }
 
-    private val originals =
-        ChoiceFinder(scope, search = { word -> apis.originals.candidates(ref, word) }) { choices ->
-            onChange { it.copy(originalChoices = choices) }
+    private val issues =
+        ChoiceFinder(scope, search = { word -> apis.issues.candidates(ref, word) }) { choices ->
+            onChange { it.copy(issueChoices = choices) }
+        }
+
+    private val pulls =
+        ChoiceFinder(scope, search = { word -> apis.pulls.candidates(ref, word) }) { choices ->
+            onChange { it.copy(pullChoices = choices) }
         }
 
     fun find(action: IssueAction.Find) =
         when (action) {
-            is IssueAction.FindOriginals -> originals.find(action.word)
+            is IssueAction.FindIssues -> issues.find(action.word)
+            is IssueAction.FindPulls -> pulls.find(action.word)
             is IssueAction.FindPeople -> people.find(action.word)
         }
 }

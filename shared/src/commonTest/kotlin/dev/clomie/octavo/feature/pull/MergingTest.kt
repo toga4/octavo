@@ -4,6 +4,8 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -380,8 +382,12 @@ class MergingTest : ViewModelTest() {
             PullViewModel(
                 PullRequestRef("toga4", "octavo", 42),
                 PullApi(gitHub),
-                ReviewerApi(gitHub),
-                AttributeApis(gitHub),
+                PullChoiceApis(
+                    ReviewerApi(gitHub),
+                    AttributeApis(gitHub),
+                    RelatedIssueApi(gitHub),
+                    RelationApi(gitHub),
+                ),
             )
         viewModel.refresh(byUser = false)
         val _ = viewModel.state.first { it.pull != null && it.progress == Progress() }

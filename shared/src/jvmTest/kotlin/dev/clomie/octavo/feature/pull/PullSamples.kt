@@ -3,15 +3,18 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
+import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.talk.TalkSamples
 import kotlin.time.Duration.Companion.hours
 
@@ -62,6 +65,9 @@ internal object PullSamples {
             commits = 3,
             attributes =
                 Attributes(canSetAssignees = true, labels = labels, canSetLabels = true, canSetMilestone = true),
+            closingIssues =
+                listOf(RelatedIssue("38", IssueRef("toga4", "octavo", 38), "長い行が読みにくい", IssueStatus.Basic.first())),
+            canSetClosingIssues = true,
             canUpdate = true,
             canSetReviewers = true,
             isMine = true,

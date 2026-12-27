@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.relation.RelatedIssue
 
 /** 概要の画面での操作 */
 sealed interface PullAction {
@@ -38,6 +39,17 @@ sealed interface PullAction {
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
         val action: AttributeAction,
+    ) : PullAction
+
+    /** 題名か番号が [word] に合う、マージすると閉じる Issue の候補を探す */
+    data class FindIssues(
+        val word: String,
+    ) : PullAction
+
+    /** マージしたときに [issue] を閉じるか、やめる */
+    data class SetClosingIssue(
+        val issue: RelatedIssue,
+        val isOn: Boolean,
     ) : PullAction
 }
 

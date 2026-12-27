@@ -5,6 +5,9 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.IssueStatus.Stage
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedPull
+import dev.clomie.octavo.core.relation.relatedNode
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -47,9 +50,30 @@ class IssueApiTest {
                 issue.subIssues,
             )
             assertEquals(
-                listOf(RelatedPull(PullRequestRef("toga4", "octavo", 42), "一覧の行を直す", PullState.Draft)),
+                listOf(
+                    RelatedPull("pull", PullRequestRef("toga4", "octavo", 42), "一覧の行を直す", PullState.Draft),
+                    RelatedPull(
+                        "typed",
+                        PullRequestRef("toga4", "octavo", 43),
+                        "本文に書いてつないだ PR",
+                        PullState.Open,
+                        isLinkedByText = true,
+                    ),
+                ),
                 issue.pulls,
             )
+            assertEquals(
+                listOf(
+                    RelatedIssue(
+                        "blocker",
+                        IssueRef("toga4", "octavo", 8),
+                        "先に閉じる",
+                        IssueStatus("In progress", "In progress", Stage.Started),
+                    ),
+                ),
+                issue.blockedBy,
+            )
+            assertEquals(emptyList(), issue.blocking)
         }
 
     @Test

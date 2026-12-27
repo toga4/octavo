@@ -14,6 +14,9 @@ import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.reaction.ReactionKind
+import dev.clomie.octavo.core.relation.RelatedIssue
+import dev.clomie.octavo.core.relation.RelatedIssueApi
+import dev.clomie.octavo.core.relation.RelationApi
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
@@ -29,11 +32,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
+/** PR の画面で選ぶ値の候補を読み、選んだものを送る */
+class PullChoiceApis(
+    val reviewers: ReviewerApi,
+    val attributes: AttributeApis,
+    val issues: RelatedIssueApi,
+    val relations: RelationApi,
+)
+
 class PullViewModel(
     ref: PullRequestRef,
     private val api: PullApi,
-    private val reviewerApi: ReviewerApi,
-    attributeApis: AttributeApis,
+    private val choices: PullChoiceApis,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(PullUiState(ref))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
@@ -46,14 +56,19 @@ class PullViewModel(
     private val merges = MergePerformer(mutableState, api, tasks, changes)
 
     private val reviewerFinder =
-        ChoiceFinder(viewModelScope, search = { word -> reviewerApi.candidates(ref, word) }) { choices ->
-            mutableState.update { it.copy(reviewerChoices = choices) }
+        ChoiceFinder(viewModelScope, search = { word -> choices.reviewers.candidates(ref, word) }) { found ->
+            mutableState.update { it.copy(reviewerChoices = found) }
+        }
+
+    private val issueFinder =
+        ChoiceFinder(viewModelScope, search = { word -> choices.issues.candidates(ref, word) }) { found ->
+            mutableState.update { it.copy(issueChoices = found) }
         }
 
     private val attributes =
         AttributeEditor(
             ref,
-            attributeApis,
+            choices.attributes,
             viewModelScope,
             changes,
             onFind = { find -> mutableState.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
@@ -86,6 +101,8 @@ class PullViewModel(
             is PullAction.FindReviewers -> reviewerFinder.find(action.word)
             is PullAction.SetReviewer -> setReviewer(pull, action.reviewer, action.isRequested)
             is PullAction.Attribute -> attributes.perform(pull.id, action.action)
+            is PullAction.FindIssues -> issueFinder.find(action.word)
+            is PullAction.SetClosingIssue -> setClosingIssue(pull, action.issue, action.isOn)
             is MergeAction -> merges.perform(pull, action)
         }
     }
@@ -124,7 +141,18 @@ class PullViewModel(
             shown.copy(reviewers = if (isRequested) reviewers.request(reviewer) else reviewers.cancel(reviewer))
         },
         reloadsAfter = true,
-    ) { if (isRequested) reviewerApi.request(pull, reviewer) else reviewerApi.cancel(pull, reviewer) }
+    ) { if (isRequested) choices.reviewers.request(pull, reviewer) else choices.reviewers.cancel(pull, reviewer) }
+
+    private fun setClosingIssue(
+        pull: Pull,
+        issue: RelatedIssue,
+        isOn: Boolean,
+    ) = changes.perform(
+        { shown ->
+            val others = shown.closingIssues.filterNot { it.id == issue.id }
+            shown.copy(closingIssues = others + listOfNotNull(issue.takeIf { isOn }))
+        },
+    ) { choices.relations.setClosingPull(issue.id, pull.id, isOn) }
 
     private companion object {
         val CHECK_INTERVAL = 2.seconds
@@ -138,6 +166,8 @@ data class PullUiState(
     val merging: Merging = Merging(),
     val reviewerChoices: Choices<Candidate> = Choices(),
     val attributeChoices: AttributeChoices = AttributeChoices(),
+    /** マージすると閉じる Issue の候補 */
+    val issueChoices: Choices<RelatedIssue> = Choices(),
     val progress: Progress = Progress(),
     /** 送り終えた変更の数。増えたらタイムラインを読み直す */
     val changeCount: Int = 0,

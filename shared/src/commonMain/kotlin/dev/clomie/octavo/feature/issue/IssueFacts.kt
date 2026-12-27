@@ -28,8 +28,6 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
-import dev.clomie.octavo.core.design.color
-import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.pick.AddFactLine
@@ -37,8 +35,9 @@ import dev.clomie.octavo.core.pick.PickFactLines
 import dev.clomie.octavo.core.pick.isNotBlank
 import dev.clomie.octavo.core.pick.rememberFactAdding
 import dev.clomie.octavo.core.reference.RelatedLine
+import dev.clomie.octavo.core.relation.IssueStatusIcon
 
-/** 元の Issue・担当者やラベルなどの属性・親の Issue・つながっている PR。あるものだけを並べる */
+/** 元の Issue・担当者やラベルなどの属性・ほかの Issue や PR との関係。あるものだけを並べる */
 @Composable
 internal fun IssueFacts(
     issue: Issue,
@@ -47,31 +46,20 @@ internal fun IssueFacts(
     onOpen: (ItemRef) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = OctavoTheme.colors
-    val facts =
+    val attributes =
         attributeFacts(issue.attributes, state.attributeChoices, onPerform = { onPerform(IssueAction.Attribute(it)) })
-    val hasRelated = listOfNotNull(issue.duplicateOf, issue.parent).isNotEmpty() || issue.pulls.isNotEmpty()
-    if (!hasRelated && !facts.isNotBlank()) return
+    val facts = attributes + relationFacts(issue, state, onPerform)
+    if (!issue.hasRelated && !facts.isNotBlank()) return
     val adding = rememberFactAdding()
     FactPanel(modifier) {
         issue.duplicateOf?.let { original ->
             RelatedLine(original.title, original.ref, issue.ref, onClick = { onOpen(original.ref) }) {
-                GlyphIcon(Glyph.Forward, "Original issue", tint = colors.subtle)
+                GlyphIcon(Glyph.Forward, "Original issue", tint = OctavoTheme.colors.subtle)
                 IssueStatusIcon(original.status)
             }
         }
         PickFactLines(facts, adding)
-        issue.parent?.let { parent ->
-            RelatedLine(parent.title, parent.ref, issue.ref, onClick = { onOpen(parent.ref) }) {
-                GlyphIcon(Glyph.ArrowUp, "Parent issue", tint = colors.subtle)
-            }
-        }
-        issue.pulls.forEach { pull ->
-            RelatedLine(pull.title, pull.ref, issue.ref, onClick = { onOpen(pull.ref) }) {
-                val description = "Linked pull request (${pull.state.name})"
-                GlyphIcon(pull.state.glyph, description, tint = pull.state.color(colors), strokeWidth = 2.2f)
-            }
-        }
+        RelationLines(issue, onOpen)
         AddFactLine(facts, adding)
     }
 }
