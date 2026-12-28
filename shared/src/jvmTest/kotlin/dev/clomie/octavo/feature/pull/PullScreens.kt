@@ -440,12 +440,12 @@ class PullScreens {
     private fun render(
         name: String,
         pull: Pull,
-        isLoaded: Boolean = true,
         darkTheme: Boolean = true,
         merging: Merging = Merging(),
         opened: OpenedSource? = null,
         timeline: TimelineUiState = TimelineUiState(emptyList()),
         tab: PullTab = PullTab.Overview,
+        isLoaded: Boolean = true,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
