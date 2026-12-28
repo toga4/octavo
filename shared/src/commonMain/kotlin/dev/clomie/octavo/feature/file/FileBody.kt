@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
@@ -35,6 +34,7 @@ import dev.clomie.octavo.core.design.LoadedImage
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ZoomBox
+import dev.clomie.octavo.core.design.showInUpperThird
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.find.Highlight
@@ -47,7 +47,6 @@ import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.markdown.rememberImageRequest
 import dev.clomie.octavo.core.settings.LineDisplay
-import kotlinx.coroutines.flow.first
 import kotlin.time.Instant
 
 /** ファイルの中身 */
@@ -207,9 +206,7 @@ private fun ShowTarget(
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(target) {
         if (target == null) return@LaunchedEffect
-        // 画面を作り直した直後は、まだ高さが決まっていない
-        val height = snapshotFlow { lines.layoutInfo.viewportSize.height }.first { it > 0 }
-        lines.scrollToItem(target - 1, -height / 3)
+        lines.showInUpperThird(target - 1)
         currentOnShow()
     }
 }

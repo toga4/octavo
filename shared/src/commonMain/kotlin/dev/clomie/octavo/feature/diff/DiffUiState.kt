@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.find.Finding
 import dev.clomie.octavo.core.mention.Person
@@ -33,6 +35,8 @@ data class DiffUiState(
     val progress: Progress = Progress(),
     /** 表示する位置を移す先。移し終えたら null に戻す */
     val target: DiffPosition? = null,
+    /** リンクが指していた行 */
+    val linked: LineSelection? = null,
     val selection: LineSelection? = null,
     /** 差分の中で探している言葉と、見つけた行 */
     val found: Finding<RowPlace> = Finding(),
@@ -86,6 +90,17 @@ data class DiffUiState(
         path: String,
         transform: (DiffFileState) -> DiffFileState,
     ) = copy(files = files.map { if (it.file.path == path) transform(it) else it })
+
+    /** 差分の画面が [target] の場所へ移れるように、折りたたみを開く。ファイルが無ければ、そのままにする */
+    fun show(target: DiffPosition): DiffUiState =
+        if (find(target.path) == null) this else open(target.path).copy(target = target)
+
+    /** [anchor] の場所へ移り、行に印を付ける */
+    fun show(anchor: DiffAnchor): DiffUiState {
+        val file = files.find { anchor.isOf(it.file.path) } ?: return this
+        val side = anchor.first?.side ?: DiffSide.After
+        return show(DiffPosition(file.file.path, side, anchor.first?.number)).copy(linked = file.linesOf(anchor))
+    }
 
     /** [path] のファイルと、それを分けて置いたまとまりを開く */
     fun open(path: String): DiffUiState {

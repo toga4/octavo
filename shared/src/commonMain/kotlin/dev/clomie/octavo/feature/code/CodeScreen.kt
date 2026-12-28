@@ -48,6 +48,7 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.SearchBar
 import dev.clomie.octavo.core.design.Spinner
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.showInUpperThird
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.listing.Notice
 
@@ -169,7 +170,7 @@ private fun ShowTarget(
         if (target == null) return@LaunchedEffect
         // 1 行にまとめたフォルダーでは、行のパスが [target] より短い
         val index = rows.indexOfLast { target == it.entry.path || target.startsWith("${it.entry.path}/") }
-        if (index >= 0) tree.requestScrollToItem(index, -tree.layoutInfo.viewportSize.height / 3)
+        if (index >= 0) tree.showInUpperThird(index)
         currentOnShow()
     }
 }

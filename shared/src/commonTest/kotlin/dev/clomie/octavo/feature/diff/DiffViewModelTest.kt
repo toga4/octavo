@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
@@ -564,6 +565,37 @@ class DiffViewModelTest : ViewModelTest() {
             assertEquals(target, viewModel.loaded().target)
         }
 
+    /** リンクが指すファイルを開いて移り、続く行に印を付ける。追加した行と削除した行をまたいでもよい */
+    @Test
+    fun showsLinkedLines() =
+        runTest {
+            viewedPaths = setOf("README.md")
+            val viewModel = viewModel(listOf("src/Line.kt", "README.md"))
+            val before = DiffAnchor.Line(DiffSide.Before, 51)
+
+            viewModel.perform(DiffAction.ShowLinked(DiffAnchor(README, before, DiffAnchor.Line(DiffSide.After, 52))))
+
+            val state = viewModel.loaded()
+            assertEquals(DiffPosition("README.md", DiffSide.Before, 51), state.target)
+            assertEquals(LineSelection("README.md", "51-null", "52-52"), state.linked)
+            assertEquals(listOf(true, true), state.files.map { it.isOpen })
+
+            // 省いた所にある行なら、ファイルの見出しへ移る
+            viewModel.perform(DiffAction.ShowLinked(DiffAnchor(README, DiffAnchor.Line(DiffSide.After, 1))))
+            assertNull(viewModel.state.value.linked)
+        }
+
+    /** 差分に無いファイルを指していれば、先頭から見せる */
+    @Test
+    fun ignoresLinkToMissingFile() =
+        runTest {
+            val viewModel = viewModel(listOf("src/Line.kt"))
+
+            viewModel.perform(DiffAction.ShowLinked(DiffAnchor(README)))
+
+            assertNull(viewModel.loaded().target)
+        }
+
     /** 読み終わるまで待つ */
     @IgnorableReturnValue
     private suspend fun DiffViewModel.loaded() = state.first { !it.progress.isLoading && it.files.isNotEmpty() }
@@ -645,7 +677,7 @@ class DiffViewModelTest : ViewModelTest() {
                 ChecksApi(gitHub, CauseApi(gitHub, UnconfinedTestDispatcher(testScheduler))),
                 PeopleApi(gitHub),
             ),
-            initialTarget = initialTarget,
+            initialAction = initialTarget?.let { DiffAction.Show(it) },
             computation = UnconfinedTestDispatcher(testScheduler),
         )
     }
@@ -695,4 +727,9 @@ class DiffViewModelTest : ViewModelTest() {
     private fun patch(path: String) =
         """{"filename": "$path", "status": "modified", "additions": 1, "deletions": 1,
             "patch": "@@ -50,5 +50,5 @@\n line 50\n-old\n+line 51\n line 52\n line 53\n line 54"}"""
+
+    private companion object {
+        /** `README.md` の SHA-256 */
+        const val README = "b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5"
+    }
 }

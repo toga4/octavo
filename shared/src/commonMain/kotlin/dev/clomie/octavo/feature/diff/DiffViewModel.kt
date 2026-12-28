@@ -2,7 +2,6 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.find.Finder
 import dev.clomie.octavo.core.github.GitHubException
@@ -26,8 +25,8 @@ class DiffViewModel(
     private val settings: JsonFile<DisplaySettings>,
     /** PR の差分でだけ使う */
     noteTools: NoteTools,
-    /** 差分を初めて読んだときに移る場所 */
-    initialTarget: DiffPosition? = null,
+    /** 差分を初めて読んだ後にする操作 */
+    initialAction: DiffAction? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val mutableState =
@@ -38,8 +37,8 @@ class DiffViewModel(
 
     private var loaded: LoadedDiff? = null
 
-    /** 差分を読む前に頼まれた、移る場所 */
-    private var awaitedTarget = initialTarget
+    /** 差分を読む前に頼まれた、読み終えてからする操作 */
+    private var awaitedAction = initialAction
 
     /** 画面の一番上に見えている場所 */
     private var top: RowPlace? = null
@@ -88,8 +87,8 @@ class DiffViewModel(
                 toggleViewed(action.path)
             }
 
-            is DiffAction.Show -> {
-                show(action.target)
+            is DiffAction.Show, is DiffAction.ShowLinked -> {
+                show(action)
             }
 
             DiffAction.TargetShown -> {
@@ -157,18 +156,22 @@ class DiffViewModel(
                 }
                 finder.refresh()
             }
-            awaitedTarget?.let(::show)
-            awaitedTarget = null
+            awaitedAction?.let(::perform)
+            awaitedAction = null
         }
 
-    /** 差分の画面が [target] の場所へ移れるように、折りたたみを開く */
-    private fun show(target: DiffPosition) {
+    private fun show(action: DiffAction) {
         if (loaded == null) {
-            awaitedTarget = target
+            awaitedAction = action
             return
         }
-        if (mutableState.value.find(target.path) == null) return
-        mutableState.update { it.open(target.path).copy(target = target) }
+        mutableState.update { state ->
+            when (action) {
+                is DiffAction.Show -> state.show(action.target)
+                is DiffAction.ShowLinked -> state.show(action.anchor)
+                else -> state
+            }
+        }
     }
 
     /** 確認済みの印を付け外しする。結果を待たずに見た目を変え、GitHub が受け付けなければ、GitHub の状態に戻す */

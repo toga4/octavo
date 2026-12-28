@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.core.diff.DiffAnchor
+
 /** [url] の開き先。アプリに対応する画面が無ければ null */
 internal fun parseGitHubLink(url: String): GitHubLink? =
     parsePull(url) ?: parseIssue(url) ?: parseDiscussion(url) ?: parseCommit(url) ?: parseComparison(url)
@@ -12,17 +14,30 @@ private fun parsePull(url: String): GitHubLink? {
     // Int に収まらない番号の PR・Issue・Discussion は無い
     val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
     val anchor = ItemAnchor.of(url)
+    val place = DiffAnchor.of(url)
     return when (page) {
-        "" -> GitHubLink.Pull(ref, anchor)
+        "" -> {
+            GitHubLink.Pull(ref, anchor)
+        }
 
-        "/checks" -> GitHubLink.Checks(ref)
+        "/checks" -> {
+            GitHubLink.Checks(ref)
+        }
 
-        "/commits" -> GitHubLink.Commits(ref)
+        "/commits" -> {
+            GitHubLink.Commits(ref)
+        }
 
         // 差分の URL が会話を指していれば、会話を並べる画面で見せる
-        "/files", "/changes" -> if (anchor == null) GitHubLink.Diff(ref) else GitHubLink.Pull(ref, anchor)
+        "/files", "/changes" -> {
+            if (anchor == null) GitHubLink.Diff(ref, place) else GitHubLink.Pull(ref, anchor)
+        }
 
-        else -> GitHubLink.Commit(ref, page.removePrefix("/commits/"))
+        else -> {
+            val commits = page.substringAfterLast('/').split("..")
+            if (commits.size == 1) return GitHubLink.Commit(ref, commits.single(), place)
+            GitHubLink.Push(ref, commits.first(), commits.last(), place)
+        }
     }
 }
 
@@ -42,7 +57,7 @@ private fun parseCommit(url: String): GitHubLink? {
     val (owner, repo, sha, page) = CommitUrl.matchEntire(url)?.destructured ?: return null
     val repository = RepositoryRef(owner, repo)
     if (page.isNotEmpty()) return GitHubLink.CommitChecks(repository, sha)
-    return GitHubLink.RepositoryCommit(repository, sha)
+    return GitHubLink.RepositoryCommit(repository, sha, DiffAnchor.of(url))
 }
 
 private fun parseComparison(url: String): GitHubLink? {
@@ -53,6 +68,7 @@ private fun parseComparison(url: String): GitHubLink? {
         before.decodeUrl() ?: return null,
         after.decodeUrl() ?: return null,
         isDirect = dots == "..",
+        DiffAnchor.of(url),
     )
 }
 
@@ -79,7 +95,8 @@ private fun parseRelease(url: String): GitHubLink? {
 private val PullUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)""" +
-            """(/files|/changes|/checks|/commits(?:/[0-9a-f]{7,40})?)?/?(?:[?#].*)?""",
+            """(/(?:files|changes)(?:/[0-9a-f]{7,40}\.\.[0-9a-f]{7,40})?|/checks|/commits(?:/[0-9a-f]{7,40})?)?""" +
+            """/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 private val IssueUrl =

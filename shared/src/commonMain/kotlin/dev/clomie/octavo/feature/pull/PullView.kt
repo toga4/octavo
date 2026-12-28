@@ -122,7 +122,7 @@ internal class PullViewState(
             place,
             onShowPlace = {
                 // 指で送ったときと同じ形にして、見せる場所を広く取る
-                if (place?.position != null) header.foldHeading()
+                if (place?.position != null || place?.anchor != null) header.foldHeading()
                 placeShown()
             },
             writing,

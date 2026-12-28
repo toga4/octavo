@@ -135,6 +135,20 @@ class DiffScreenTest : DiffScreenFixture() {
             onNodeWithText("Feature100.kt", substring = true).assertExists()
         }
 
+    /** 読み終えた差分を作り直した画面では、一覧の高さがまだ決まっていない */
+    @Test
+    fun opensAtLine() =
+        runComposeUiTest {
+            val file = state.files[99]
+            val line = file.content.rows[5] as DiffRow.Line
+            state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber))
+
+            showDiff()
+
+            waitForIdle()
+            assertTrue(top(line.code.text.trim()) > HEADER_TOP * 2, "行がファイルの見出しに隠れている")
+        }
+
     @Test
     fun keepsPositionWhenFileIsFolded() =
         runComposeUiTest {

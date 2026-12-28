@@ -3,9 +3,13 @@ package dev.clomie.octavo.core.github
 import dev.clomie.octavo.core.actions.RunEvent
 import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
+import dev.clomie.octavo.core.diff.DiffAnchor
+import dev.clomie.octavo.core.diff.DiffSide
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GitHubLinkTest {
     private val pull = GitHubLink.Pull(PullRequestRef("toga4", "octavo.app", 42))
@@ -75,6 +79,42 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo.app/pull/42/changes#diff-0123abc",
             "https://github.com/toga4/octavo.app/pull/42/files/?w=1",
         ).forEach { assertEquals(GitHubLink.Diff(pull.ref), GitHubLink.find(it), it) }
+    }
+
+    /** 差分の中のファイルは、パスの SHA-256 で指す */
+    @Test
+    fun findsAnchorInDiff() {
+        val file = DiffAnchor("b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5")
+        val line = DiffAnchor.Line(DiffSide.After, 12)
+        val name = "#diff-${file.pathHash}"
+        mapOf(
+            "/pull/42/files$name" to GitHubLink.Diff(pull.ref, file),
+            "/pull/42/changes?w=1${name}R12" to GitHubLink.Diff(pull.ref, file.copy(first = line, last = line)),
+            "/pull/42/commits/abc1234${name}L8-R12" to
+                GitHubLink.Commit(
+                    pull.ref,
+                    "abc1234",
+                    file.copy(first = DiffAnchor.Line(DiffSide.Before, 8), last = line),
+                ),
+            "/commit/abc1234$name" to GitHubLink.RepositoryCommit(pull.ref.repository, "abc1234", file),
+            "/compare/v1...v2$name" to GitHubLink.Comparison(pull.ref.repository, "v1", "v2", anchor = file),
+        ).forEach { (path, link) ->
+            assertEquals(link, GitHubLink.find("https://github.com/toga4/octavo.app$path"), path)
+        }
+        assertTrue(file.isOf("README.md"))
+        assertFalse(file.isOf("docs/README.md"))
+    }
+
+    /** push を知らせるメールのリンク */
+    @Test
+    fun findsPush() {
+        listOf("files", "changes").forEach {
+            assertEquals(
+                GitHubLink.Push(pull.ref, "0123abc", "abc1234"),
+                GitHubLink.find("https://github.com/toga4/octavo.app/pull/42/$it/0123abc..abc1234?email_token=A"),
+                it,
+            )
+        }
     }
 
     @Test
@@ -313,7 +353,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/commit/main",
             "https://github.com/toga4/octavo/commits/main?author=toga4",
             "https://github.com/toga4/octavo/commit/abc1234.patch",
-            "https://github.com/toga4/octavo/pull/42/files/abc1234..def5678",
+            "https://github.com/toga4/octavo/pull/42/files/abc1234",
             "https://github.com/toga4/octavo/pull/99999999999",
             "https://github.com/toga4/octavo/milestones",
             "https://github.com/toga4/octavo/actions/runs/51814407204/workflow",

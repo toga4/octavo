@@ -5,8 +5,10 @@ import dev.clomie.octavo.core.actions.RunEvent
 import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.code.CodeHit
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
@@ -64,6 +66,13 @@ class RouteTest {
             Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.CommitChecks(run.repository, "abc1234"),
             Route.Comparison(run.repository, "v1", "v2"),
+            Route.Comparison(run.repository, "v1", "v2", anchor = DiffAnchor("0123abc")),
+            Route.RepositoryCommit(
+                run.repository,
+                "abc1234",
+                anchor = DiffAnchor("0123abc", DiffAnchor.Line(DiffSide.Before, 3)),
+            ),
+            Route.Pull(pull, DiffPlace(anchor = DiffAnchor("0123abc"))),
             Route.Comparison(run.repository, "0123abc", "abc1234", isDirect = true, pull),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Issue(IssueRef("toga4", "octavo", 7), ItemAnchor("event-1")),
@@ -175,6 +184,8 @@ class RouteTest {
                     Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
                 """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
                 """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
+                """"RepositoryCommit","repository":$repository,"sha":"abc1234","target":{"path":"a.kt","line":3}""" to
+                    Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
                 """"Repository","ref":$repository,"tab":"Actions"""" to
                     Route.Repository(run.repository, tab = RepositoryTab.Actions),
                 """"Repository","ref":$repository,"target":{"repository":$repository,"path":"src"}""" to

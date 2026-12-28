@@ -1,11 +1,12 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
 import dev.clomie.octavo.core.notes.NoteAnchor
 
 /**
- * コメントを付けるために選んだ、1 つのファイルの中で続く行。
+ * コメントを付けるために選んだか、リンクが指していた、1 つのファイルの中で続く行。
  *
  * 前後の行を開くと行の位置が変わるため、[DiffRow.Line] の名前で覚える。
  */
@@ -25,13 +26,27 @@ internal fun DiffRowList.indicesOf(selection: LineSelection): IntRange? {
     return if (first < 0 || last < 0) null else first..last
 }
 
+/** [anchor] が指す行。ファイルだけを指しているか、省いた所にあって並んでいなければ null */
+internal fun DiffFileState.linesOf(anchor: DiffAnchor): LineSelection? {
+    val (first, last) =
+        listOf(anchor.first, anchor.last).map { line ->
+            content.rows.find { it is DiffRow.Line && line != null && it.line.numberIn(line.side) == line.number }
+        }
+    if (first == null) return null
+    return LineSelection(file.path, first.key, (last ?: first).key)
+}
+
+/** [selection] が指す行の位置。ほかのファイルの行なら null */
+internal fun DiffFileState.indicesOf(selection: LineSelection?): IntRange? =
+    selection?.takeIf { it.path == file.path }?.let(content::indicesOf)
+
 /** 行を押したときの選び方。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
 internal fun DiffFileState.select(
     row: DiffRow.Line,
     current: LineSelection?,
 ): LineSelection {
     val tapped = content.rows.indexOf(row)
-    val selected = current?.takeIf { it.path == file.path }?.let(content::indicesOf)
+    val selected = indicesOf(current)
     if (selected == null || selected.first !in content.rows.linesAround(tapped)) {
         return LineSelection(file.path, row.key, row.key)
     }

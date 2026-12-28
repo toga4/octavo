@@ -955,6 +955,14 @@
    "title": "返信へのリンクから開いた PR",
    "is_interactive": true
   },
+  "DiffLinked.dc.html": {
+   "x": 6888,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "行へのリンクから開いた差分",
+   "is_interactive": true
+  },
   "TopBar.dc.html": {
    "x": 0,
    "y": 0,
@@ -1345,6 +1353,7 @@
   "Talk.dc.html",
   "TalkFolded.dc.html",
   "TalkLinked.dc.html",
+  "DiffLinked.dc.html",
   "MainQuiet.dc.html",
   "MainStale.dc.html",
   "Body.dc.html",
