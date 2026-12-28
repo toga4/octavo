@@ -14,6 +14,9 @@ data class RepositoryRef(
 /** REST API で、リポジトリの中の [rest] を指すパス */
 internal fun RepositoryRef.path(vararg rest: String) = listOf("repos", owner, name) + rest
 
+/** リポジトリの 1 つのコミットを見る場所 */
+internal fun RepositoryRef.commitUrl(sha: String) = "https://github.com/$this/commit/$sha"
+
 /** PR・Issue・Discussion の場所 */
 sealed interface ItemRef {
     val owner: String

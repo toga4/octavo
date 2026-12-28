@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.Titled
 import kotlin.time.Instant
 
 /** 完了にしていない通知。新しいものから順に並ぶ */
@@ -27,12 +28,12 @@ data class InboxItem(
 data class InboxSubject(
     val repository: RepositoryRef,
     val kind: SubjectKind,
-    val title: String,
+    override val title: String,
     /** GitHub の API での番号。PR と Issue では、画面に見せる番号と同じである。番号の無い種類では null */
     val number: Long?,
     /** 開く場所 */
-    val url: String,
-)
+    override val url: String,
+) : Titled
 
 enum class SubjectKind(
     internal val label: String,

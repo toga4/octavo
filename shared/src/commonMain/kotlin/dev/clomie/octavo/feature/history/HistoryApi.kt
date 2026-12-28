@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.commitUrl
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.listing.PagedReader
 import kotlinx.serialization.SerialName
@@ -53,11 +54,15 @@ class HistoryApi(
             val found = read(candidate, after)
             val branch = found.defaultBranchRef?.name
             if (found.commit != null) {
+                val items = found.commit.history.map { HistoryItem(it.id, it.toCommit()) }
+                items.firstPage().forEach {
+                    gitHub.titles.remember(place.repository.commitUrl(it.commit.sha), it.commit.title)
+                }
                 return HistoryPage(
                     candidate.copy(revision = candidate.revision ?: branch),
                     isTag = found.tag != null,
                     defaultBranch = branch,
-                    found.commit.history.map { HistoryItem(it.id, it.toCommit()) },
+                    items,
                 )
             }
             // コミットがまだ無い

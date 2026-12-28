@@ -23,15 +23,19 @@ import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.design.TabItem
 import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
+import dev.clomie.octavo.core.design.reservingSpace
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.item.ItemMarks
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Instant
@@ -73,7 +77,7 @@ internal fun PullHeader(
             val canRecheck = tab == PullTab.Diff && pull?.isMine == true
             TitleBar(
                 state.ref,
-                pull?.title,
+                state.title,
                 onBack,
                 pull?.editableBody?.takeIf { tab != PullTab.Diff }?.let { { onEdit(it) } },
                 onOpenRepository,
@@ -85,12 +89,14 @@ internal fun PullHeader(
                 finder?.let { FindButton(it) }
             }
         },
-        heading = { if (pull != null) Heading(pull, state, onCopy, onPerform, now) },
+        heading = { Heading(state, onCopy, onPerform, now) },
         tabs = {
             Column {
                 val colors = OctavoTheme.colors
                 TabStrip(
-                    PullTab.entries.map { it.toItem(unresolved, pull?.changedFiles, colors) },
+                    PullTab.entries.map {
+                        it.toItem(unresolved ?: pull?.unresolvedThreads?.value, pull?.changedFiles, colors)
+                    },
                     state = tabs,
                     modifier = Modifier.padding(horizontal = ScreenEdge),
                 )
@@ -98,6 +104,7 @@ internal fun PullHeader(
             }
         },
         shape = shape,
+        isHeadingKnown = state.isHeadingKnown,
         content = content,
     )
 }
@@ -113,7 +120,7 @@ private fun PullTab.toItem(
         }
 
         PullTab.Diff -> {
-            TabItem(this, label, changedFiles)
+            TabItem(this, label, changedFiles, reservesCount = true)
         }
 
         PullTab.Activity -> {
@@ -124,16 +131,25 @@ private fun PullTab.toItem(
 
 @Composable
 private fun Heading(
-    pull: Pull,
     state: PullUiState,
     onCopy: (String) -> Unit,
     onPerform: (PullAction) -> Unit,
     now: Instant,
 ) = Column(Modifier.padding(horizontal = ScreenEdge)) {
-    Text(pull.title, style = OctavoTheme.type.title)
+    ScreenTitle(state.title ?: return@Column)
+    val pull = state.pull
+    if (pull == null) {
+        // 状態とブランチは、読み終えてから見せる。タブが動かないように、行の高さは初めから空ける
+        IdentityLine(Actor.Ghost, now, now, Modifier.reservingSpace()) {
+            PullStateBadge(PullState.Open, changes = emptyList(), isChanging = false, onChange = {})
+        }
+        BranchRow(Modifier.reservingSpace()) { BranchName("main", OctavoTheme.colors.subtle) }
+        return@Column
+    }
     IdentityLine(pull.author, pull.createdAt, now, marks = { ItemMarks(pull.controls) }) {
         PullStateBadge(
-            pull,
+            pull.state,
+            if (pull.canUpdate) pull.state.changes else emptyList(),
             state.progress.isChanging,
             onChange = { onPerform(PullAction.ChangeState(it)) },
         )

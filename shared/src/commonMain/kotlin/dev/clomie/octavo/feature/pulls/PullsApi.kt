@@ -37,7 +37,7 @@ data class PullItem(
     override val id: String,
     override val ref: PullRequestRef,
     override val owner: Actor,
-    val title: String,
+    override val title: String,
     val state: PullState,
     val author: Actor,
     val reviewers: List<Reviewer>,
@@ -71,7 +71,7 @@ class PullsApi(
                 mine = mine.await().items.map(ItemNode::toItem),
                 requested = requested.await().items.map(ItemNode::toItem),
                 error = mine.await().error ?: requested.await().error,
-            )
+            ).also { gitHub.titles.remember(it.mine + it.requested) }
         }
 
     /** [condition] に合う、開いている PR をすべて読む */
@@ -81,7 +81,11 @@ class PullsApi(
     suspend fun page(
         query: String,
         after: String?,
-    ): FoundPage<PullItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after).map(ItemNode::toItem)
+    ): FoundPage<PullItem> =
+        gitHub
+            .searchPage<ItemNode>(query, FIELDS, after)
+            .map(ItemNode::toItem)
+            .also { gitHub.titles.remember(it.nodes.firstPage()) }
 
     /** [ids] の PR の状態。読めない PR は、結果に含めない */
     suspend fun statuses(ids: List<String>): Map<String, PullStatus> {

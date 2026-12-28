@@ -28,6 +28,10 @@ class ProjectApi(
             }.complete()
             .repositoryOwner.projectV2
             .toProject()
+            .also { gitHub.titles.remember(ref.url, it.title) }
+
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: ProjectRef): String? = gitHub.titles[ref.url]
 
     /**
      * Project [id] の項目のうち、[filter] に合うものの、[after] の次のページ。Project で並べた順に返す。
@@ -47,6 +51,7 @@ class ProjectApi(
             }.complete()
             .node.items
             .map { it.toItem() }
+            .also { page -> gitHub.titles.remember(page.firstPage().mapNotNull { it.content.opened }) }
 
     /** Project [id] の最後に、下書きを足す */
     suspend fun createDraft(

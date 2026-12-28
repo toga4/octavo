@@ -90,6 +90,7 @@ class RepositoryFilterTest {
     ) = object : ListedItem {
         override val id = "$owner/$repo"
         override val ref = PullRequestRef(owner, repo, 1)
+        override val title = "title"
         override val owner = Actor(owner, avatarUrl = null, isPerson = true)
     }
 }

@@ -109,6 +109,14 @@ class CommitScreens {
             )
         }
 
+    /** 履歴から開いて、まだ読み終えていない */
+    @Test
+    fun opening() =
+        render(
+            "commit-opening",
+            DiffUiState(state.subject, title = state.title, progress = Progress(isLoading = true)),
+        )
+
     private fun render(
         name: String,
         state: DiffUiState,

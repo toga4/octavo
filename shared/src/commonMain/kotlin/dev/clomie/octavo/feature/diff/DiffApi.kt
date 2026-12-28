@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.commitUrl
 import dev.clomie.octavo.core.github.fileLines
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -121,8 +122,11 @@ class DiffApi(
                 commit = detail.await(),
                 files = patches.map { it.toFile(isGenerated = it.filename in generated) },
                 viewedPaths = emptySet(),
-            )
+            ).also { gitHub.titles.remember(repository.commitUrl(commit), it.title) }
         }
+
+    /** 一覧などで読んだ、[subject] の題名 */
+    fun knownTitle(subject: DiffSubject): String? = gitHub.titles[subject.url]
 
     /** 2 つの版を比べた変更 */
     suspend fun load(subject: DiffSubject.Comparison): Diff = comparisons.load(subject)

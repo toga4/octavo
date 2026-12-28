@@ -25,7 +25,7 @@ data class DiscussionItem(
     override val id: String,
     override val ref: DiscussionRef,
     override val owner: Actor,
-    val title: String,
+    override val title: String,
     val author: Actor,
     val category: DiscussionCategory,
     val status: DiscussionStatus,
@@ -44,7 +44,10 @@ class DiscussionsApi(
         query: String,
         after: String?,
     ): FoundPage<DiscussionItem> =
-        gitHub.searchPage<ItemNode>(query, FIELDS, after, SearchTarget.Discussions).map(ItemNode::toItem)
+        gitHub
+            .searchPage<ItemNode>(query, FIELDS, after, SearchTarget.Discussions)
+            .map(ItemNode::toItem)
+            .also { gitHub.titles.remember(it.nodes.firstPage()) }
 
     private companion object {
         const val FIELDS = "... on Discussion { ${ItemNode.FIELDS} }"

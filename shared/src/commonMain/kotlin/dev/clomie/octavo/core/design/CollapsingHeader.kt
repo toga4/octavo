@@ -21,6 +21,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 
@@ -163,6 +164,8 @@ fun CollapsingHeader(
     modifier: Modifier = Modifier,
     /** 今の形。[HeaderShape.Whole] に戻すと、畳む前の位置に戻る */
     shape: () -> HeaderShape = { HeaderShape.Whole },
+    /** [heading] の高さが決まった。決まるまでは、後から下へ動かないように、[tabs] と中身を組み立てるだけで見せない */
+    isHeadingKnown: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     // 見出しの上から指を動かしても、畳める
@@ -170,13 +173,17 @@ fun CollapsingHeader(
     val opaque = Modifier.background(OctavoTheme.colors.background)
     // 隠している間は、見えない見出しが指の動きを受け取らないようにする
     val folding = if (shape() == HeaderShape.Whole) Modifier.nestedScroll(state) else Modifier
+    // 題名を隠していれば、その高さが後から決まっても、下のものは動かない
+    val showsRest = isHeadingKnown || state.isHeadingHidden || shape() != HeaderShape.Whole
+    // 置かないだけでは、読み上げの対象に残る
+    val rest = if (showsRest) Modifier else Modifier.clearAndSetSemantics {}
     Layout(
         contents =
             listOf(
                 { Box(opaque.then(drag)) { heading() } },
                 { Box(opaque.then(drag)) { bar() } },
-                { Box(opaque.then(drag)) { tabs() } },
-                { Box { content() } },
+                { Box(rest.then(opaque).then(drag)) { tabs() } },
+                { Box(rest) { content() } },
             ),
         modifier = modifier.clipToBounds().then(folding),
     ) { (headings, bars, tabRows, contents), constraints ->
@@ -197,13 +204,13 @@ fun CollapsingHeader(
         val height = (constraints.maxHeight - contentTop).coerceAtLeast(0)
         val contentPlaced = contents.single().measure(constraints.copy(minHeight = height, maxHeight = height))
         layout(constraints.maxWidth, constraints.maxHeight) {
-            contentPlaced.place(0, contentTop)
+            if (showsRest) contentPlaced.place(0, contentTop)
             if (current == HeaderShape.Whole) {
                 headingPlaced.place(0, state.headingTop)
                 barPlaced.place(0, state.barTop)
             }
             if (current == HeaderShape.Bar) barPlaced.place(0, 0)
-            if (current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
+            if (showsRest && current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
         }
     }
 }

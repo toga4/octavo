@@ -52,6 +52,8 @@ class IssueApi(
             val repository = response.readable.repository
             val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
             // GitHub は、つながる PR・ロック・固定・場所を変えられるかを返さない
+            gitHub.titles.remember(ref.url, issue.title)
+            gitHub.titles.remember(issue.relatedItems)
             issue.copy(
                 fields = shownFields.await(),
                 projects = shownProjects.await(),
@@ -60,6 +62,9 @@ class IssueApi(
                 controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),
             )
         }
+
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: IssueRef): String? = gitHub.titles[ref.url]
 
     /** 細かい状態。public preview の API なので、読めなければ null を返し、開いているか閉じているかだけで見せる */
     private suspend fun loadStatuses(ref: IssueRef): StatusRepositoryNode? =

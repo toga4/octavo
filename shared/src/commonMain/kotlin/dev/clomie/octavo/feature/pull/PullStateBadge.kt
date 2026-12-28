@@ -14,16 +14,17 @@ import dev.clomie.octavo.core.github.PullState
 /** GitHub と同じ表記の状態。押すと、変えられる先を選べる */
 @Composable
 internal fun PullStateBadge(
-    pull: Pull,
+    state: PullState,
+    /** 変えられる先。変えられなければ空 */
+    changes: List<PullChange>,
     isChanging: Boolean,
     onChange: (PullChange) -> Unit,
 ) {
     val colors = OctavoTheme.colors
-    val changes = if (pull.canUpdate) pull.state.changes else emptyList()
     StateBadge(
-        look = StateLook(pull.state.name, pull.state.glyph, pull.state.color(colors)),
-        background = pull.state.badgeColor(colors),
-        contentColor = if (pull.state == PullState.Draft) colors.text else colors.background,
+        look = StateLook(state.name, state.glyph, state.color(colors)),
+        background = state.badgeColor(colors),
+        contentColor = if (state == PullState.Draft) colors.text else colors.background,
         // 変更のアイコンと色は、変えた後の状態と同じにする
         choices = changes.map { StateChoice(it, StateLook(it.label, it.glyph, it.resultState.color(colors))) },
         isChanging = isChanging,

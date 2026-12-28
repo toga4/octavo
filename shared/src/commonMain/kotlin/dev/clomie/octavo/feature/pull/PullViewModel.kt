@@ -49,7 +49,7 @@ class PullViewModel(
     private val api: PullApi,
     private val choices: PullChoiceApis,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PullUiState(ref))
+    private val mutableState = MutableStateFlow(PullUiState(ref, knownTitle = api.knownTitle(ref)))
     val state: StateFlow<PullUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
@@ -216,7 +216,18 @@ data class PullUiState(
     val progress: Progress = Progress(),
     /** 送り終えた変更の数。増えたらタイムラインを読み直す */
     val changeCount: Int = 0,
+    /** 一覧などで読んだ題名。読んでいなければ null */
+    private val knownTitle: String? = null,
 ) {
+    /** まだ分からなければ null */
+    val title: String? get() = pull?.title ?: knownTitle
+
+    /** 見出しの高さが決まった。読めなかったときは、見出しの代わりに理由を見せる */
+    internal val isHeadingKnown: Boolean get() = title != null || error != null
+
+    /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
+    internal val showsOnlyTitle: Boolean get() = pull == null && knownTitle != null
+
     val error: String? get() = progress.error ?: pull?.error
 
     internal val isCheckingMerge: Boolean get() = pull?.merge?.isChecking == true

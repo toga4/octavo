@@ -24,7 +24,7 @@ class ReleaseViewModel(
     private val changesApi: ReleaseChangesApi,
     private val downloader: FileDownloader,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ReleaseUiState(ref))
+    private val mutableState = MutableStateFlow(ReleaseUiState(ref, knownTitle = api.knownTitle(ref)))
     val state: StateFlow<ReleaseUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -93,4 +93,12 @@ data class ReleaseUiState(
     /** 端末に保存しているファイルの状態。[RemoteFile.key] ごとに持つ */
     val downloads: Map<String, DownloadState> = emptyMap(),
     val progress: Progress = Progress(),
-)
+    /** 一覧などで読んだ題名。読んでいなければ null */
+    private val knownTitle: String? = null,
+) {
+    /** まだ分からなければ null */
+    val title: String? get() = release?.title ?: knownTitle
+
+    /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
+    internal val showsOnlyTitle: Boolean get() = release == null && knownTitle != null
+}

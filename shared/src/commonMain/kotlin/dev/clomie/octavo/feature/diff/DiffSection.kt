@@ -83,7 +83,7 @@ internal fun DiffUiState.sections(talks: List<Talk>?): List<DiffSection> =
         val shownNotes = if (isMine == false && talks != null) notes.unhanded() else notes
         val notesByPath = shownNotes.groupBy { it.path }
         val talksByPath = talks.orEmpty().groupBy { it.place?.position?.path }
-        if (headCommit.isNotEmpty()) add(DiffSection.Heading)
+        if (headCommit.isNotEmpty() || showsOnlyTitle) add(DiffSection.Heading)
         for (kind in FileKind.entries) {
             val found = files.filter { it.file.kind == kind }
             if (found.isEmpty()) continue

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.Titled
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.post.Post
@@ -39,4 +40,8 @@ data class Issue(
     val canDelete: Boolean = false,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
-)
+) {
+    /** つながる Issue と PR のすべて */
+    internal val relatedItems: List<Titled>
+        get() = listOfNotNull(duplicateOf, parent) + blockedBy + blocking + pulls + subIssues
+}

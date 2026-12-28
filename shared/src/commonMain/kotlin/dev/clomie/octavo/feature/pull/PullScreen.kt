@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.HeaderShape
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.rememberCollapsingHeaderState
@@ -169,8 +170,8 @@ fun PullScreen(
             if (editorSize?.isExpanded == true) {
                 PullError(state, talks, onRefresh)
             } else {
-                val progress = listOf(state.progress, talks.progress, timeline.progress)
-                PullRefreshBox(view.tabs.target, progress, onRefresh, Modifier.weight(1f)) {
+                val progress = refreshing(state, talks, timeline)
+                PullRefreshBox(view.tabs.target, state.isHeadingKnown, progress, onRefresh, Modifier.weight(1f)) {
                     PullHeader(
                         header,
                         state,
@@ -213,17 +214,35 @@ fun PullScreen(
     }
 }
 
-/** 差分のタブでは読み直さない。読み直すと、読んでいる位置と開いた行が消える */
+/** 上に印を見せる進行。初めて読んでいる間の印は、題名に重ならないように、中身の所に出すため除く */
+private fun refreshing(
+    state: PullUiState,
+    talks: TalkUiState,
+    timeline: TimelineUiState,
+): List<Progress> =
+    listOfNotNull(
+        state.progress.takeUnless { state.showsOnlyTitle },
+        talks.progress.takeIf { talks.talks != null },
+        timeline.progress.takeIf { timeline.activities != null },
+    )
+
+/**
+ * 差分のタブでは読み直さない。読み直すと、読んでいる位置と開いた行が消える。
+ *
+ * 差分を読んでいる間の印は、差分の中に出る。[isHeadingKnown] が false の間は差分を見せないため、ここで見せる。
+ */
 @Composable
 private fun PullRefreshBox(
     tab: PullTab,
+    isHeadingKnown: Boolean,
     progress: List<Progress>,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val isEnabled = tab != PullTab.Diff
-    RefreshBox(isEnabled && progress.any { it.isLoading }, onRefresh, modifier, isEnabled) { content() }
+    val showsProgress = isEnabled || !isHeadingKnown
+    RefreshBox(showsProgress && progress.any { it.isLoading }, onRefresh, modifier, isEnabled) { content() }
 }
 
 /** タブの中身。左右のスライドでも切り替わる */
@@ -253,6 +272,7 @@ private fun PullPages(
             PullTab.Overview -> {
                 Column {
                     PullError(state, talks, onRefresh)
+                    if (state.showsOnlyTitle && state.progress.isLoading) LoadingRow()
                     PullOverview(
                         state,
                         isWriting = writing.to != null,
@@ -274,6 +294,7 @@ private fun PullPages(
             PullTab.Activity -> {
                 Column {
                     PullError(state, talks, onRefresh)
+                    if (state.showsOnlyTitle && state.progress.isLoading) LoadingRow()
                     if (state.pull != null) {
                         PullActivity(
                             activity,

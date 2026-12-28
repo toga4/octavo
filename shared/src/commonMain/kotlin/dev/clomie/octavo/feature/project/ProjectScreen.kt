@@ -86,7 +86,7 @@ fun ProjectScreen(
     now: Instant = Clock.System.now(),
 ) = Column(modifier.fillMaxSize().safeDrawingPadding()) {
     val project = state.project
-    val title = project?.title.orEmpty()
+    val title = state.title.orEmpty()
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(ProjectAction.DraftCleared) })
     val editorSize = writing.rememberSize()
     // 下書きを書き換えている間は一覧を隠し、閉じたら、見ていた列の同じ所に戻す

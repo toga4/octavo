@@ -18,6 +18,7 @@ import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -106,6 +107,19 @@ class DiscussionScreens {
             tap("Find in discussion")
             type("桁の数")
         }
+
+    /** 一覧から開いて、まだ読み終えていない */
+    @Test
+    fun opening() =
+        render(
+            "discussion-opening",
+            DiscussionUiState(
+                answered.ref,
+                comments = ArrangedList(ActivityOrder.OldestFirst),
+                progress = Progress(isLoading = true),
+                knownTitle = answered.title,
+            ),
+        )
 
     private fun render(
         name: String,

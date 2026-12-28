@@ -31,7 +31,11 @@ class DiscussionApi(
         val response = gitHub.graphql<DiscussionData<DiscussionNode>>(DISCUSSION_QUERY) { put(ref) }
         return response.readable.repository.discussion
             .toDiscussion(ref, response.error)
+            .also { gitHub.titles.remember(ref.url, it.title) }
     }
+
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: DiscussionRef): String? = gitHub.titles[ref.url]
 
     /** コメントを [order] の順に、[after] の続きから 1 ページ読む。返事は、すべて読む */
     suspend fun comments(

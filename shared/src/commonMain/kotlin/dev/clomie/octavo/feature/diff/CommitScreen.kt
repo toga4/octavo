@@ -32,9 +32,11 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.LoadingBox
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
@@ -134,7 +136,7 @@ fun CommitScreen(
             Column {
                 picker?.let { CommitRangeBar(it) }
                 state.progress.error?.let { ErrorRow(it, onRetry = { onPerform(DiffAction.Load) }) }
-                LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
+                LoadingBox(state.progress.isLoading && !state.showsOnlyTitle, Modifier.weight(1f)) {
                     FileList(
                         state,
                         talks = null,
@@ -261,7 +263,8 @@ private fun CommitHeading(
     // PR の中では、上に見るコミットを選ぶ行があるため、間を空ける
     Column(Modifier.padding(top = if (isInPull) 8.dp else 0.dp, bottom = 8.dp)) {
         Column(Modifier.padding(horizontal = ScreenEdge)) {
-            if (!isInPull) Text(state.title, style = OctavoTheme.type.title)
+            if (!isInPull) ScreenTitle(state.title)
+            if (state.showsOnlyTitle && state.progress.isLoading) LoadingRow()
             if (commit == null) return@Column
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IdentityLine(commit.author, commit.committedAt, now, Modifier.weight(1f)) {}

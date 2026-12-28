@@ -11,6 +11,8 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.Titled
+import dev.clomie.octavo.core.github.commitUrl
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.optional
 import dev.clomie.octavo.core.markdown.MarkdownBlock
@@ -34,9 +36,11 @@ data class CommitDetail(
 
 data class CommitPull(
     val ref: PullRequestRef,
-    val title: String,
+    override val title: String,
     val state: PullState,
-)
+) : Titled {
+    override val url get() = ref.url
+}
 
 data class ParentCommit(
     val sha: String,
@@ -61,7 +65,10 @@ internal class CommitApi(
                     }.readable
                     .repository
                     ?.commit
-            node?.toDetail(CheckSummary.of(node.allChecks()))
+            node?.toDetail(CheckSummary.of(node.allChecks()))?.also { detail ->
+                gitHub.titles.remember(detail.pulls)
+                detail.parents.forEach { gitHub.titles.remember(repository.commitUrl(it.sha), it.title) }
+            }
         }
 
     private suspend fun DetailNode.allChecks() =

@@ -22,12 +22,13 @@ import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.IdentityLine
+import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
 import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.design.ShareButton
-import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
@@ -116,8 +117,14 @@ fun ReleaseScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Bar(state, search, onBack, onOpenRepository, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
-        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
-            if (release != null) {
+        RefreshBox(
+            state.progress.isLoading && !state.showsOnlyTitle,
+            onRefresh,
+            Modifier.weight(1f),
+        ) {
+            if (release == null) {
+                KnownTitle(state.title, state.progress.isLoading)
+            } else {
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     list,
@@ -192,7 +199,7 @@ private fun Heading(
     val colors = OctavoTheme.colors
     Column {
         Column(Modifier.padding(horizontal = ScreenEdge)) {
-            Text(release.title, style = OctavoTheme.type.title)
+            ScreenTitle(release.title)
             IdentityLine(release.author, release.publishedAt, now) { ReleaseMark(release.kind, isFilled = true) }
         }
         FactPanel {

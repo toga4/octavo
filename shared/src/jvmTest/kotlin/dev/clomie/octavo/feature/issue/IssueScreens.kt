@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.core.timeline.TimelineSamples
@@ -262,19 +263,26 @@ class IssueScreens {
             timeline = IssueTimeline(list = PagedList(emptyList(), nextPage = null)),
         )
 
+    /** 一覧から開いて、まだ読み終えていない */
+    @Test
+    fun opening() = render("issue-opening", null, title = "長い行が読みにくい")
+
     private fun render(
         name: String,
-        issue: Issue,
+        issue: Issue?,
         darkTheme: Boolean = true,
+        title: String? = null,
         timeline: IssueTimeline = shownTimeline,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
             state =
                 IssueUiState(
-                    issue.ref,
+                    issue?.ref ?: IssueRef("toga4", "octavo", 38),
                     issue,
                     timeline,
+                    progress = Progress(isLoading = issue == null),
+                    knownTitle = title,
                     attributeChoices =
                         AttributeChoices(
                             labels = Choices(labels, isSearching = false),

@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryNameNode
+import dev.clomie.octavo.core.github.Titled
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.pick.Choice
 import kotlinx.serialization.Serializable
@@ -14,12 +15,14 @@ import kotlinx.serialization.Serializable
 data class RelatedIssue(
     val id: String,
     val ref: IssueRef,
-    val title: String,
+    override val title: String,
     val status: IssueStatus,
     /** PR の本文に書いた `Closes #番号` などでつながっている。GitHub は、本文を直すまで、つながりを外さない */
     val isLinkedByText: Boolean = false,
-) : Choice {
+) : Choice,
+    Titled {
     override val key get() = id
+    override val url get() = ref.url
 
     override fun matches(word: String) = matchesItem(ref, title, word)
 }
@@ -28,12 +31,14 @@ data class RelatedIssue(
 data class RelatedPull(
     val id: String,
     val ref: PullRequestRef,
-    val title: String,
+    override val title: String,
     val state: PullState,
     /** [RelatedIssue.isLinkedByText] と同じ */
     val isLinkedByText: Boolean = false,
-) : Choice {
+) : Choice,
+    Titled {
     override val key get() = id
+    override val url get() = ref.url
 
     override fun matches(word: String) = matchesItem(ref, title, word)
 }

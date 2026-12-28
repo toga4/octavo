@@ -63,7 +63,7 @@ internal fun IssueBar(
     } else {
         TitleBar(
             state.ref,
-            state.issue?.title,
+            state.title,
             onBack,
             onEdit,
             onOpenRepository,

@@ -41,7 +41,14 @@ class RunViewModel(
 ) : ViewModel(),
     Refreshable {
     private val mutableState =
-        MutableStateFlow(RunUiState(ref, initialAttempt, showsGraph = settings.state.value.showsJobGraph))
+        MutableStateFlow(
+            RunUiState(
+                ref,
+                initialAttempt,
+                knownTitle = api.knownTitle(ref),
+                showsGraph = settings.state.value.showsJobGraph,
+            ),
+        )
     val state: StateFlow<RunUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -233,7 +240,15 @@ data class RunUiState(
     /** コピーすると印を付けた、失敗したジョブの番号 */
     val selected: Set<Long> = emptySet(),
     val progress: Progress = Progress(),
+    /** 一覧などで読んだ題名。読んでいなければ null */
+    private val knownTitle: String? = null,
 ) {
+    /** まだ分からなければ null */
+    val title: String? get() = run?.title ?: knownTitle
+
+    /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
+    internal val showsOnlyTitle: Boolean get() = run == null && knownTitle != null
+
     fun causeOf(job: Job): CauseState? = causes[job.toCheck().id]
 
     /** コピーする、印を付けた失敗 */

@@ -5,6 +5,9 @@ import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.issueStatuses
@@ -32,18 +35,28 @@ class ReferenceApi(
     private suspend fun toItems(nodes: Map<MarkdownReference, ItemNode>): Map<MarkdownReference, ReferencedItem> {
         val issues = nodes.values.filter { it.issueState != null }.map { it.id }
         val statuses = if (issues.isEmpty()) emptyMap() else gitHub.issueStatuses(issues)
+        nodes.forEach { (reference, node) -> gitHub.titles.remember(node.refAt(reference).url, node.title) }
         return nodes.mapValues { (_, node) -> node.toItem(statuses[node.id]) }
     }
 
     @Serializable
     private class ItemNode(
         val id: String,
-        private val title: String,
+        val title: String,
         val issueState: String? = null,
         private val stateReason: String? = null,
         private val pullState: String? = null,
         private val isDraft: Boolean = false,
     ) {
+        fun refAt(reference: MarkdownReference): ItemRef {
+            val (owner, repo) = reference.repository
+            return if (pullState != null) {
+                PullRequestRef(owner, repo, reference.number)
+            } else {
+                IssueRef(owner, repo, reference.number)
+            }
+        }
+
         /** [status] は、Issue の細かい状態。読めなければ、開いているか閉じているかだけで見せる */
         fun toItem(status: IssueStatus?): ReferencedItem {
             if (pullState != null) {

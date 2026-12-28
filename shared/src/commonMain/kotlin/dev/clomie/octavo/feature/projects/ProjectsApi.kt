@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.ProjectOwnerNode
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.Titled
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -16,13 +17,15 @@ import kotlin.time.Instant
 data class ProjectSummary(
     val id: String,
     val ref: ProjectRef,
-    val title: String,
+    override val title: String,
     val description: String?,
     val isClosed: Boolean,
     val isPublic: Boolean,
     val itemCount: Int,
     val updatedAt: Instant,
-)
+) : Titled {
+    override val url get() = ref.url
+}
 
 /** Project の一覧を持つもの */
 sealed interface ProjectPlace {
@@ -84,6 +87,7 @@ class ProjectsApi(
             .complete()
             .place.projectsV2
             .map { it.toSummary() }
+            .also { gitHub.titles.remember(it.firstPage()) }
     }
 
     private companion object {
