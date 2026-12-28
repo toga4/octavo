@@ -32,13 +32,20 @@ object DiagramPage {
     }
 }
 
-/** ページに 1 回だけ送る、図の文と配色 */
-@Serializable
+/** 描く図の文と配色 */
 data class DiagramRequest(
     val source: String,
     val theme: Map<String, String>,
 ) {
-    fun toMessage(): String = Json.encodeToString(this)
+    /** ページに 1 回だけ送る文。[isZoomable] なら、図と縦横の比が違う画面にも、全体が収まる大きさで描く */
+    fun toMessage(isZoomable: Boolean): String = Json.encodeToString(Message(source, theme, isZoomable))
+
+    @Serializable
+    private class Message(
+        val source: String,
+        val theme: Map<String, String>,
+        val isZoomable: Boolean,
+    )
 }
 
 /** ページが返す結果 */

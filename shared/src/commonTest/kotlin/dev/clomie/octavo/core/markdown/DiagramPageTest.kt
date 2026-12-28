@@ -19,6 +19,14 @@ class DiagramPageTest {
         assertNull(DiagramPage.fileOf("file:///data/token"))
     }
 
+    /** ページのスクリプトは、この名前で読む */
+    @Test
+    fun sendsRequest() =
+        assertEquals(
+            """{"source":"graph TD","theme":{"background":"#ffffff"},"isZoomable":true}""",
+            DiagramRequest("graph TD", mapOf("background" to "#ffffff")).toMessage(isZoomable = true),
+        )
+
     @Test
     fun acceptsOnlySize() {
         assertEquals(DiagramResult.Drawn(377, 726), DiagramResult.of("377 726"))

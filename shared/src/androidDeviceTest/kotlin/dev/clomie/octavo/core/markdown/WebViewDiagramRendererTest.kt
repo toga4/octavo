@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.clomie.octavo.awaitDrawing
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.findWebView
 import dev.clomie.octavo.saveAs
@@ -45,7 +46,11 @@ class WebViewDiagramRendererTest {
         assertEquals(DiagramResult.Failed, resultOf("graph TD\n  A -->"))
     }
 
-    /** 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す */
+    /**
+     * 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す。
+     *
+     * 大きさが分かるまでの仮の枠に縮んだ図を見せると、枠を直したときに動く。初めに見えた図が、その後も変わらないことを確かめる。
+     */
     @Test
     fun showsDiagramInBody() =
         runComposeUiTest {
@@ -67,6 +72,11 @@ class WebViewDiagramRendererTest {
             } finally {
                 screen.saveAs("diagram.png")
             }
+            awaitDrawing()
+            val first = screen.body()
+            val last = takeScreen().body()
+            val changed = first.indices.count { first[it] != last[it] }
+            assertTrue(changed < first.size / DRAWN_PART, "$changed / ${first.size}")
         }
 
     /** 2 回目の指を離さずに下へ動かすと、押した所を中心に拡大する。上へ動かすと、全体が収まる大きさに戻る */
@@ -161,11 +171,17 @@ class WebViewDiagramRendererTest {
             }
         }
 
-    /** 時刻や操作の帯がある上下の端を除いて、背景と違う色が、図の箱や文字と言えるだけあるか */
-    private fun Bitmap.hasDrawing(): Boolean {
+    /** 時刻や操作の帯がある上下の端を除いた画素 */
+    private fun Bitmap.body(): IntArray {
         val edge = height / EDGE_PART
         val pixels = IntArray(width * (height - 2 * edge))
         getPixels(pixels, 0, width, 0, edge, width, height - 2 * edge)
+        return pixels
+    }
+
+    /** 背景と違う色が、図の箱や文字と言えるだけあるか */
+    private fun Bitmap.hasDrawing(): Boolean {
+        val pixels = body()
         // 図は画面の上に寄せて置き、下の端までは届かない
         val background = pixels.last()
         return pixels.count { it != background } > pixels.size / DRAWN_PART
