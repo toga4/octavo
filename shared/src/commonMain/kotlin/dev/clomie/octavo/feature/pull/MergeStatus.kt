@@ -72,7 +72,7 @@ sealed interface MergeBlocker {
         val rules: List<String>,
     ) : MergeBlocker
 
-    /** 個別の見せ方が無いルール */
+    /** 個別の見せ方が無いルール。満たしているかが GitHub から分からないため、ほかの理由があるときは見せない */
     data class OtherRules(
         val rules: List<String>,
     ) : MergeBlocker

@@ -20,6 +20,7 @@ data class Talk(
     /** コードへのコメントが指す場所。PR 全体へのコメントでは null */
     val place: TalkPlace? = null,
     val isResolved: Boolean = false,
+    /** PR 全体へのコメントでは false。GitHub には、そのコメントに返信する方法が無い */
     val canReply: Boolean = false,
     /** 解決済みにしたり、未解決に戻したりできる */
     val canResolve: Boolean = false,

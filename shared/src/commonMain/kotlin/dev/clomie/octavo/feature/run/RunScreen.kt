@@ -245,7 +245,11 @@ private fun JobsHeading(
     }
 }
 
-/** 失敗の場所を開く先。実行したコードと行が合う差分が無ければ、そのコミットのファイルを開く */
+/**
+ * 失敗の場所を開く先。実行したコードと行が合う差分が無ければ、そのコミットのファイルを開く。
+ *
+ * 実行した後に push があると、今の差分とは行がずれる。
+ */
 internal fun RunUiState.pageOf(place: CausePlace): RunPage? {
     val run = run ?: return null
     if (place.position != null && pull?.isLatest == true) return RunPage.Diff(pull.ref, place.position)

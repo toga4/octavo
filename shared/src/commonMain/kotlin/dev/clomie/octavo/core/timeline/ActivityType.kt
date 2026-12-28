@@ -49,7 +49,12 @@ internal class ActivityType(
                 "... on IssueFieldDate { name } ... on IssueFieldNumber { name } ... on IssueFieldText { name } " +
                 "... on IssueFieldSingleSelect { name } ... on IssueFieldMultiSelect { name } }"
 
-        /** PR と Issue の両方に起きる出来事 */
+        /**
+         * PR と Issue の両方に起きる出来事。
+         *
+         * 購読とメンションは、GitHub の Web も見せないため含めない。
+         * Projects の出来事は、許可の無い項目が 1 つでもあると、GitHub が問い合わせ全体を断るため含めない。
+         */
         val Shared =
             listOf(
                 ActivityType("LabeledEvent", LABEL) { it.toLabels(ActivityKind.Labeled) },

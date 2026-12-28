@@ -17,7 +17,12 @@ class NewDiscussionApi(
     /** 自分が Discussion を作れるカテゴリ。お知らせのカテゴリは、管理する人にだけ返る */
     suspend fun categories(repository: RepositoryRef): List<DiscussionCategory> = categoryApi.assignable(repository)
 
-    /** Discussion を作り、その場所を返す */
+    /**
+     * Discussion を作り、その場所を返す。
+     *
+     * GitHub の API は、投票の選択肢を受け取らない。投票のカテゴリに作ると、選択肢の無い Discussion になる。
+     * カテゴリごとの、質問に答える形の雛形も返さない。
+     */
     suspend fun create(
         repository: RepositoryRef,
         category: DiscussionCategory,
