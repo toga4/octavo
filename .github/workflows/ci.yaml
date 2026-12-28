@@ -79,7 +79,7 @@ jobs:
           restore-keys: gradle-${{ steps.month.outputs.month }}-
       - uses: astral-sh/setup-uv@v10.4.2
       - run: ./gradlew compileAndroid
-      - run: ./gradlew -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
+      - run: .github/scripts/watch-memory.sh ./gradlew --console=plain -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
       # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
       - uses: actions/cache/save@v6.1.0
         if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
