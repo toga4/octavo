@@ -1291,6 +1291,14 @@
    "title": "Issue に添えた artifact",
    "is_interactive": true
   },
+  "ArtifactPage.dc.html": {
+   "x": 6396,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "アプリの中で動かす HTML の artifact",
+   "is_interactive": true
+  },
   "ProjectItem.dc.html": {
    "x": 1968,
    "y": 18200,
@@ -1396,6 +1404,7 @@
   "IssueMore.dc.html",
   "IssueProject.dc.html",
   "Artifact.dc.html",
+  "ArtifactPage.dc.html",
   "IssueLight.dc.html",
   "HomeIssues.dc.html",
   "IssueNew.dc.html",

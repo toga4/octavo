@@ -97,7 +97,7 @@ class ItemArtifactApiTest {
             val loaded = api { respond(artifactDetail(node)) }.load(ItemArtifactRef(issue, 1))
 
             assertEquals("設計", loaded.artifact.name)
-            assertEquals(2, loaded.blocks.size)
+            assertEquals(2, assertIs<LoadedArtifact.Content.Document>(loaded.content).blocks.size)
             assertEquals(listOf("/repos/toga4/octavo/issues/7/artifacts/1"), asked)
         }
 
@@ -118,7 +118,8 @@ class ItemArtifactApiTest {
 
             val loaded = api.load(ItemArtifactRef(pull, 2))
 
-            assertEquals("graph TD; A-->B", assertIs<MarkdownBlock.Diagram>(loaded.blocks.single()).code.source.trim())
+            val blocks = assertIs<LoadedArtifact.Content.Document>(loaded.content).blocks
+            assertEquals("graph TD; A-->B", assertIs<MarkdownBlock.Diagram>(blocks.single()).code.source.trim())
             assertEquals(listOf("/repos/toga4/octavo/pulls/42/artifacts/2", "/markdown"), asked)
         }
 
@@ -126,9 +127,29 @@ class ItemArtifactApiTest {
     @Test
     fun keepsPageOutOfMarkdown() =
         runTest {
-            val node = artifactNode(4, "embedded_html", "報告", "<p>1</p>", html = "<p>1</p>")
+            val node = artifactNode(4, "embedded_html", "報告", "<script>run()</script>", html = "<p>run()</p>")
+            val loaded = api { respond(artifactDetail(node)) }.load(ItemArtifactRef(issue, 4))
 
-            assertEquals(emptyList(), api { respond(artifactDetail(node)) }.load(ItemArtifactRef(issue, 4)).blocks)
+            assertEquals("<script>run()</script>", assertIs<LoadedArtifact.Content.Page>(loaded.content).html)
+        }
+
+    /** 見られないものは、リンクなら先を、ほかは GitHub の画面をブラウザで開く */
+    @Test
+    fun sendsOthersOutside() =
+        runTest {
+            val link = artifactNode(3, "link", "資料", "https://example.com/doc")
+            val unknown = artifactNode(5, "hologram", "知らない種類", "?")
+
+            val urls =
+                listOf(link, unknown).map { node ->
+                    val loaded = api { respond(artifactDetail(node)) }.load(ItemArtifactRef(issue, 5))
+                    assertIs<LoadedArtifact.Content.Outside>(loaded.content).url
+                }
+
+            assertEquals(
+                listOf("https://example.com/doc", "https://github.com/toga4/octavo/issues/7/artifacts/5"),
+                urls,
+            )
         }
 
     private suspend fun api(answer: suspend MockRequestHandleScope.(body: String) -> HttpResponseData) =

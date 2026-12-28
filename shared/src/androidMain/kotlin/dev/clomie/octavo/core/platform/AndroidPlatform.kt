@@ -13,6 +13,7 @@ import androidx.core.net.toUri
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import dev.clomie.octavo.core.artifact.WebViewPageRenderer
 import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.core.github.EncryptedTokenStore
 import dev.clomie.octavo.core.github.TokenStore
@@ -36,6 +37,7 @@ class AndroidPlatform(
     override val fileSystem = FileSystem.SYSTEM
     override val downloadService = AndroidDownloadService(context)
     override val diagramRenderer = WebViewDiagramRenderer
+    override val pageRenderer get() = WebViewPageRenderer.takeIf { it.isSupported }
     override val dataDirectory = context.filesDir.toOkioPath()
     private val apps = OtherApps(context)
 

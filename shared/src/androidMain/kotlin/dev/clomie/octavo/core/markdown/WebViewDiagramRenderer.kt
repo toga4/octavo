@@ -25,6 +25,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import dev.clomie.octavo.core.design.Zoomable
 import dev.clomie.octavo.core.design.tapZoom
+import dev.clomie.octavo.core.web.isolate
+import dev.clomie.octavo.core.web.refusal
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayInputStream
 import kotlin.math.roundToInt
@@ -92,9 +94,7 @@ private class DiagramWebView(
         isHorizontalScrollBarEnabled = isZoomable
         settings.run {
             enableMermaid()
-            blockNetworkLoads = true
-            allowFileAccess = false
-            allowContentAccess = false
+            isolate()
             // 端末の文字の大きさの設定で、図の箱から文字があふれないようにする
             textZoom = NORMAL_ZOOM
             setSupportZoom(isZoomable)
@@ -193,16 +193,6 @@ internal class DiagramClient(
         return WebResourceResponse(file.contentType, Charsets.UTF_8.name(), ByteArrayInputStream(body))
     }
 
-    private fun refusal() =
-        WebResourceResponse(
-            "text/plain",
-            Charsets.UTF_8.name(),
-            FORBIDDEN,
-            "Forbidden",
-            emptyMap(),
-            ByteArrayInputStream(ByteArray(0)),
-        )
-
     override fun shouldOverrideUrlLoading(
         view: WebView,
         request: WebResourceRequest,
@@ -224,9 +214,5 @@ internal class DiagramClient(
     ): Boolean {
         onCrash()
         return true
-    }
-
-    private companion object {
-        const val FORBIDDEN = 403
     }
 }

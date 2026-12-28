@@ -164,6 +164,7 @@ private fun ItemArtifactEntry(
     onShare = container.platform::share,
     onCopy = container.platform::copyText,
     markdownRenderers = container.markdownRenderers,
+    pageRenderer = container.platform.pageRenderer,
 )
 
 @Composable

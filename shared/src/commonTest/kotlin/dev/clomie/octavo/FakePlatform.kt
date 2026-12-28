@@ -26,6 +26,7 @@ class FakePlatform(
     override val fileSystem = FakeFileSystem()
     override val downloadService = FakeDownloadService()
     override val diagramRenderer = null
+    override val pageRenderer = null
     override val dataDirectory = "/data".toPath()
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
