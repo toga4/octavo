@@ -344,7 +344,12 @@ fun stage(
             }
         }
     }.use { Stage(it, scheduler, size).block() }
+    // 描画に使ったヒープの外のメモリは、GC が動くまで残る。ヒープは空いていて GC が動かないため、CI のマシンのメモリを使い切る
+    if (++stageCount % STAGES_PER_GC == 0) System.gc()
 }
+
+/** 描いた画面の数。[stage] は、いつも同じスレッドで数える */
+private var stageCount = 0
 
 private fun onMainThread(block: () -> Unit) {
     try {
@@ -355,6 +360,7 @@ private fun onMainThread(block: () -> Unit) {
 }
 
 private const val WIDTH = 412
+private const val STAGES_PER_GC = 8
 
 /** 押せる広さを取った、アイコンだけのボタンの幅 (dp) */
 private const val BUTTON = 40
