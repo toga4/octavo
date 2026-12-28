@@ -4,6 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -109,6 +110,8 @@ abstract class DiscussionAppTest {
             waitForOne(hasText("💡 Ideas"))
             onNodeWithText("💡 Ideas").performClick()
             onNodeWithContentDescription("Title").performTextInput("配色を足したい")
+            onNodeWithContentDescription("Description").performTextInput("暗い配色がほしい")
+            waitForOne(hasContentDescription("Create discussion") and isEnabled())
             onNodeWithContentDescription("Create discussion").performClick()
 
             waitForCondition {

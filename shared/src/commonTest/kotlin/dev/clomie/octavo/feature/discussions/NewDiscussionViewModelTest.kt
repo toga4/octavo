@@ -49,6 +49,7 @@ class NewDiscussionViewModelTest : ViewModelTest() {
     fun asksForCategory() =
         runTest {
             val viewModel = opened()
+            viewModel.perform(NewDiscussionAction.Write("題名", "本文"))
             assertFalse(viewModel.state.value.canCreate)
 
             viewModel.perform(NewDiscussionAction.Create("題名", "本文"))
@@ -56,6 +57,19 @@ class NewDiscussionViewModelTest : ViewModelTest() {
             assertEquals(emptyList(), sent.filter { "createDiscussion" in it })
 
             pick(viewModel, "ideas")
+            assertTrue(viewModel.state.value.canCreate)
+        }
+
+    /** GitHub は、本文の無い Discussion を断る */
+    @Test
+    fun asksForBody() =
+        runTest {
+            val viewModel = opened()
+            pick(viewModel, "ideas")
+            viewModel.perform(NewDiscussionAction.Write("題名", " "))
+            assertFalse(viewModel.state.value.canCreate)
+
+            viewModel.perform(NewDiscussionAction.Write("題名", "本文"))
             assertTrue(viewModel.state.value.canCreate)
         }
 

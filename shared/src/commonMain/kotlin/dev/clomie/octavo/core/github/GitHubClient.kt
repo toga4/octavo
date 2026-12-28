@@ -292,10 +292,14 @@ class GitHubClient(
                 status == HttpStatusCode.TooManyRequests ||
                     (status == HttpStatusCode.Forbidden && headers["X-RateLimit-Remaining"] == "0")
 
-        /** GitHub が要求を断り、トークンの持つ許可に [scope] が無い。GitHub は、トークンの許可を応答のヘッダーで返す */
+        /**
+         * トークンの持つ許可に [scope] が無い。GitHub は、トークンの許可を応答のヘッダーで返す。
+         *
+         * 成功の応答でも確かめる。見せられないものを除いた一覧が返ると、足りないことに気付けないためである。
+         */
         fun lacks(scope: String): Boolean {
             val granted = headers["X-OAuth-Scopes"]?.split(',')?.map { it.trim() } ?: return false
-            return status.value in CLIENT_ERRORS && scope !in granted
+            return scope !in granted
         }
     }
 
@@ -370,7 +374,6 @@ class GitHubClient(
         private const val CONNECT_TIMEOUT_MILLIS = 10_000L
         private const val REQUEST_TIMEOUT_MILLIS = 30_000L
         private const val MAX_CONCURRENT_REQUESTS = 5
-        private val CLIENT_ERRORS = 400..499
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
         private const val MAX_API_REDIRECTS = 3
         private const val API_HOST = "api.github.com"
