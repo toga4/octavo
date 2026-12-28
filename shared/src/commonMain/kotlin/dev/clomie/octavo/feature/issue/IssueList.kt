@@ -22,6 +22,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.listing.moreRow
@@ -51,6 +52,7 @@ internal fun IssueList(
     timelineActions: TimelineActions,
     onEdit: (EditableBody) -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onPerform: (IssueAction) -> Unit,
     actions: MarkdownActions,
     now: Instant,
@@ -63,7 +65,7 @@ internal fun IssueList(
             if (issue == null) {
                 KnownTitle(state.title, listing.isSeeking || state.progress.isLoading)
             } else {
-                Heading(issue, state, onPerform, onOpen, timelineActions.onOpenLabel, actions, now)
+                Heading(issue, state, onPerform, onOpen, onOpenArtifact, timelineActions.onOpenLabel, actions, now)
             }
         }
         if (issue == null) return@LazyColumn
@@ -139,6 +141,7 @@ private fun Heading(
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
     actions: MarkdownActions,
     now: Instant,
@@ -149,7 +152,7 @@ private fun Heading(
             ScreenTitle(issue.title)
             StatusLine(issue, state, now, onPerform)
         }
-        IssueFacts(issue, state, onPerform, onOpen, onOpenLabel)
+        IssueFacts(issue, state, onPerform, onOpen, onOpenArtifact, onOpenLabel)
         MarkdownView(
             body.body,
             actions,

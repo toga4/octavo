@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.TabPager
 import dev.clomie.octavo.core.design.rememberCollapsingHeaderState
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -60,6 +61,7 @@ fun PullRoute(
     onOpenRepository: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenRecheck: () -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenItem: (ItemRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
     onOpenCode: (RelatedCode) -> Unit,
@@ -121,6 +123,7 @@ fun PullRoute(
         onOpenRepository = onOpenRepository,
         onOpenChecks = onOpenChecks,
         onOpenRecheck = onOpenRecheck,
+        onOpenArtifact = onOpenArtifact,
         onOpenInBrowser = onOpenInBrowser,
         onShare = onShare,
         onCopy = onCopy,
@@ -149,6 +152,7 @@ fun PullScreen(
     onOpenRepository: () -> Unit,
     onOpenChecks: () -> Unit,
     onOpenRecheck: () -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
@@ -206,6 +210,7 @@ fun PullScreen(
                             onPerform,
                             onPerformTalk,
                             onOpenChecks,
+                            onOpenArtifact,
                             onOpenInBrowser,
                             actions,
                             now,
@@ -265,6 +270,7 @@ private fun PullPages(
     onPerform: (PullAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
     onOpenChecks: () -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
     now: Instant,
@@ -288,6 +294,7 @@ private fun PullPages(
                             view.moveTo(PullView(PullTab.Activity))
                         },
                         timelineActions.onOpenItem,
+                        onOpenArtifact,
                         timelineActions.onOpenLabel,
                         onOpenInBrowser,
                         holdFind = { view.finds.Hold(PullTab.Overview, it) },

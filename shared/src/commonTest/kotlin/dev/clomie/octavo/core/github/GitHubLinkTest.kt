@@ -218,6 +218,14 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsIssueArtifact() {
+        assertEquals(
+            GitHubLink.IssueArtifact(IssueRef("toga4", "octavo.app", 7), number = 2),
+            GitHubLink.find("https://github.com/toga4/octavo.app/issues/7/artifacts/2"),
+        )
+    }
+
+    @Test
     fun findsRunAndJob() {
         val run = RunRef(RepositoryRef("toga4", "octavo.app"), 51814407204)
         listOf(

@@ -1275,6 +1275,14 @@
    "title": "Issue の画面で、Project の値を変える",
    "is_interactive": true
   },
+  "Artifact.dc.html": {
+   "x": 5904,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Issue に添えた artifact",
+   "is_interactive": true
+  },
   "ProjectItem.dc.html": {
    "x": 1968,
    "y": 18200,
@@ -1379,6 +1387,7 @@
   "IssueAdding.dc.html",
   "IssueMore.dc.html",
   "IssueProject.dc.html",
+  "Artifact.dc.html",
   "IssueLight.dc.html",
   "HomeIssues.dc.html",
   "IssueNew.dc.html",
@@ -1521,7 +1530,7 @@
    "y": 9540,
    "text": "Issue",
    "kind": "title1",
-   "maxW": 5824
+   "maxW": 6316
   },
   "row9": {
    "x": 0,

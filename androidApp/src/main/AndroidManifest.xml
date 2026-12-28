@@ -65,6 +65,7 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commits/.+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/artifacts/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues" />
         <!-- 利用者の `/users/名前/projects` と organization の `/orgs/名前/projects` も、一覧を開く -->
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/projects" />

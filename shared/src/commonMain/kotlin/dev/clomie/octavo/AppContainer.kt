@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import coil3.ImageLoader
 import dev.clomie.octavo.core.actions.ActionsApi
+import dev.clomie.octavo.core.artifact.ItemArtifactApi
 import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.checks.CauseApi
 import dev.clomie.octavo.core.checks.ChecksApi
@@ -118,6 +119,7 @@ class AppContainer(
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val issueApi = IssueApi(gitHub)
+    val itemArtifactApi = ItemArtifactApi(gitHub)
     private val attributeApis = AttributeApis(gitHub)
     val peopleApi = PeopleApi(gitHub)
     val discussionApis = DiscussionApis(gitHub)

@@ -24,6 +24,7 @@ class ReceivedLinkTest {
             "compare/v1.0...v1.1",
             "compare/v0.1.335...v0.1.337",
             "issues/7",
+            "issues/7/artifacts/1",
             "issues",
             "discussions",
             "projects",

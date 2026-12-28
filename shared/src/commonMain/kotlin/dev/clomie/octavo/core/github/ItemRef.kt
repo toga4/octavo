@@ -31,7 +31,8 @@ sealed interface ItemRef {
             repo.equals(other.repo, ignoreCase = true)
 }
 
-/** PR か Issue の場所。担当者と Milestone は、この 2 つにだけ付けられる */
+/** PR か Issue の場所。担当者・Milestone・artifact は、この 2 つにだけ付けられる */
+@Serializable
 sealed interface TrackedRef : ItemRef
 
 /** PR の場所 */

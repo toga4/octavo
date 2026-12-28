@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.feature.profile.ProfileTab
@@ -135,6 +136,7 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.Pull -> listOf(Route.Pull(ref, view))
             is GitHubLink.InPull -> routes
             is GitHubLink.Issue -> listOf(Route.Issue(ref, anchor))
+            is GitHubLink.IssueArtifact -> routes
             is GitHubLink.Discussion -> listOf(Route.Discussion(ref, anchor))
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
@@ -143,6 +145,9 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.People -> listOf(Route.People(login, group))
             is GitHubLink.Unsupported -> emptyList()
         }
+
+private val GitHubLink.IssueArtifact.routes: List<Route>
+    get() = listOf(Route.Issue(issue), Route.ItemArtifact(ItemArtifactRef(issue, number)))
 
 /** 文と出来事は、アクティビティのタブに並んでいる */
 private val GitHubLink.Pull.view: PullView

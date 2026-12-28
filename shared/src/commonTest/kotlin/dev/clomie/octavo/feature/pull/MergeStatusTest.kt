@@ -377,6 +377,8 @@ class MergeStatusTest {
                 val path = request.url.encodedPath
                 if (path == "/graphql") {
                     respond(pullResponse(state, isDraft, reviewDecision, checks, merge = answer))
+                } else if (path.endsWith("/artifacts")) {
+                    respond("[]")
                 } else {
                     val id = path.removePrefix("/repos/toga4/octavo/rulesets/").toInt()
                     readRulesets += id

@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PackageRef
@@ -75,6 +76,8 @@ class RouteTest {
             Route.Pull(pull, DiffPlace(anchor = DiffAnchor("0123abc"))),
             Route.Comparison(run.repository, "0123abc", "abc1234", isDirect = true, pull),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
+            Route.ItemArtifact(ItemArtifactRef(IssueRef("toga4", "octavo", 7), 1)),
+            Route.ItemArtifact(ItemArtifactRef(PullRequestRef("toga4", "octavo", 42), 1)),
             Route.Issue(IssueRef("toga4", "octavo", 7), ItemAnchor("event-1")),
             Route.Pull(pull, PullView(PullTab.Activity, anchor = ItemAnchor("issuecomment-1"))),
             Route.Discussion(DiscussionRef("toga4", "octavo", 7), ItemAnchor("discussioncomment-1")),
@@ -150,6 +153,7 @@ class RouteTest {
                     "CommitChecks",
                     "Comparison",
                     "Issue",
+                    "ItemArtifact",
                     "Discussion",
                     "Project",
                     "Package",

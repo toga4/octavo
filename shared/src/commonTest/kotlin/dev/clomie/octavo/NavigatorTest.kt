@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
@@ -152,6 +153,14 @@ class NavigatorTest {
         navigator.openOrReturn(checks)
 
         assertEquals(listOf<NavKey>(commit, checks), backStack)
+    }
+
+    /** URL から artifact を開いても、戻ると Issue が出る */
+    @Test
+    fun opensArtifactOverIssue() {
+        navigator.open(GitHubLink.IssueArtifact(issue.ref, number = 2))
+
+        assertEquals(listOf<NavKey>(issue, Route.ItemArtifact(ItemArtifactRef(issue.ref, 2))), backStack)
     }
 
     /** URL から CI の結果を開いても、戻るとコミットの差分が出る */

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.artifact.ItemArtifact
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Titled
@@ -23,6 +24,7 @@ data class Issue(
     val attributes: Attributes,
     val fields: IssueFields = IssueFields(),
     val projects: ItemProjects = ItemProjects(),
+    val artifacts: List<ItemArtifact> = emptyList(),
     val parent: RelatedIssue?,
     /** この Issue より先に閉じる Issue */
     val blockedBy: List<RelatedIssue> = emptyList(),

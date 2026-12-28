@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.artifact.sampleArtifacts
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.code.RefChoice
@@ -50,6 +51,9 @@ class PullScreens {
 
     @Test
     fun projects() = render("pull-projects", draft.copy(projects = sampleProjects))
+
+    @Test
+    fun artifacts() = render("pull-artifacts", draft.copy(artifacts = sampleArtifacts(draft.ref)), darkTheme = false)
 
     /** 本文の中を探している間は、下のボタンを隠す */
     @Test
@@ -493,6 +497,7 @@ class PullScreens {
             onOpenRepository = {},
             onOpenChecks = {},
             onOpenRecheck = {},
+            onOpenArtifact = {},
             onOpenInBrowser = {},
             onShare = {},
             onCopy = {},

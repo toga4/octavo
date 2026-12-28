@@ -42,8 +42,10 @@ private fun parsePull(url: String): GitHubLink? {
 }
 
 private fun parseIssue(url: String): GitHubLink? {
-    val (owner, repo, number) = IssueUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null), ItemAnchor.of(url))
+    val (owner, repo, number, artifact) = IssueUrl.matchEntire(url)?.destructured ?: return null
+    val ref = IssueRef(owner, repo, number.toIntOrNull() ?: return null)
+    if (artifact.isEmpty()) return GitHubLink.Issue(ref, ItemAnchor.of(url))
+    return GitHubLink.IssueArtifact(ref, artifact.toIntOrNull() ?: return null)
 }
 
 private fun parseDiscussion(url: String): GitHubLink? {
@@ -101,7 +103,7 @@ private val PullUrl =
     )
 private val IssueUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)(?:/artifacts/(\d+))?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

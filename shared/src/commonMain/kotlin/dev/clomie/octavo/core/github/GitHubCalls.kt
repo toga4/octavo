@@ -1,6 +1,6 @@
 package dev.clomie.octavo.core.github
 
-import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
@@ -35,7 +35,17 @@ suspend fun GitHubClient.post(
     vararg path: String,
     body: JsonObject = JsonObject(emptyMap()),
 ) {
-    val _ = post(path.asList(), body, JsonElement.serializer())
+    val _ = post(path.asList(), body)
+}
+
+/** REST API の POST で、GitHub の状態を変え、応答を [deserializer] で読む。GitHub が何も返さなければ、null を返す */
+suspend fun <T : Any> GitHubClient.post(
+    path: List<String>,
+    body: JsonObject,
+    deserializer: DeserializationStrategy<T>,
+): T? {
+    val response = post(path, body)
+    return if (response.isEmpty()) null else readingResponse { GitHubJson.decodeFromString(deserializer, response) }
 }
 
 suspend inline fun <reified T : Any> GitHubClient.post(

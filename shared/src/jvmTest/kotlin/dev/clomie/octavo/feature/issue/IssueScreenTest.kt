@@ -358,6 +358,7 @@ class IssueScreenTest {
                     onBack = {},
                     onOpenRepository = {},
                     onOpen = { opened += it },
+                    onOpenArtifact = {},
                     onShare = {},
                     actions =
                         markdownActions(),
