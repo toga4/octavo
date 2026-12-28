@@ -57,23 +57,25 @@ class WebViewDiagramRendererTest {
         runComposeUiTest {
             val actions = MarkdownActions(onCopy = {}, onReload = {}, MarkdownRenderers(WebViewDiagramRenderer))
             val code = MarkdownBlock.Code(DIAGRAM.lines().map { MarkdownBlock.CodeLine(emptyList()) }, DIAGRAM)
-            showOnBackground { MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions) }
+            lateinit var root: View
+            showOnBackground {
+                root = LocalView.current
+                MarkdownView(listOf(MarkdownBlock.Diagram(code)), actions)
+            }
 
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { actions.diagrams[DIAGRAM] != null }
             // 図を描けないと、元の文を見せる。その文を、図と取り違えない
-            assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
+            val drawn = assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
             val _ = onNodeWithContentDescription("Diagram").assertIsDisplayed()
 
             var screen = takeScreen()
-            val start = System.currentTimeMillis()
             try {
                 waitUntil(timeoutMillis = DRAWING_MILLIS) {
                     screen = takeScreen()
                     screen.hasDrawing()
                 }
-                // 枠が合うのを待つのをやめて見せたのではない
-                assertTrue(System.currentTimeMillis() - start < GIVE_UP_MILLIS)
                 val first = screen.body()
+                assertFrameFits(runOnIdle { checkNotNull(root.rootView.findWebView()) }, drawn)
                 awaitDrawing()
                 screen = takeScreen()
                 assertUnmoved(first, screen.body())
@@ -81,6 +83,18 @@ class WebViewDiagramRendererTest {
                 screen.saveAs("diagram.png")
             }
         }
+
+    /** ページの枠が、図と同じ縦横の比になっている。違うなら、ページは、枠が合うのを待つのをやめて図を見せている */
+    private fun ComposeUiTest.assertFrameFits(
+        web: WebView,
+        drawn: DiagramResult.Drawn,
+    ) {
+        var frame: String? = null
+        runOnUiThread { web.evaluateJavascript("[innerWidth, innerHeight].join()") { frame = it } }
+        waitUntil(timeoutMillis = DRAWING_MILLIS) { frame != null }
+        val (width, height) = checkNotNull(frame).trim('"').split(',').map(String::toFloat)
+        assertEquals(drawn.width.toFloat() / drawn.height, width / height, 0.02f, "$frame $drawn")
+    }
 
     /** [first] に見えた所が、[last] でも変わらない */
     private fun assertUnmoved(
@@ -204,9 +218,6 @@ class WebViewDiagramRendererTest {
         const val DIAGRAM = "graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"
         const val TIMEOUT_MILLIS = 30_000L
         const val DRAWING_MILLIS = 15_000L
-
-        /** ページが、枠が図の比になるのを待つ時間 */
-        const val GIVE_UP_MILLIS = 3_000L
         const val EDGE_PART = 10
 
         /** 押す所。中央では、押した所を中心に拡大したかを確かめられない */
