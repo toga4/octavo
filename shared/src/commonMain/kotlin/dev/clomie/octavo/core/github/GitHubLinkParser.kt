@@ -5,7 +5,7 @@ internal fun parseGitHubLink(url: String): GitHubLink? =
     parsePull(url) ?: parseIssue(url) ?: parseDiscussion(url) ?: parseCommit(url) ?: parseComparison(url)
         ?: parseRun(url)
         ?: parseRuns(url) ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url)
-        ?: parseProject(url) ?: parseProfile(url)
+        ?: parseProject(url) ?: parsePackage(url) ?: parseProfile(url)
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -68,39 +68,6 @@ private fun parseRelease(url: String): GitHubLink? {
     return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeUrl() ?: return null))
 }
 
-private fun parseProject(url: String): GitHubLink? {
-    val (kind, owner, number, view) = ProjectUrl.matchEntire(url)?.destructured ?: return null
-    val ref = ProjectRef(owner, isOrganization = kind.lowercase() == "orgs", number.toIntOrNull() ?: return null)
-    return GitHubLink.Project(ref, view.toIntOrNull())
-}
-
-private fun parseProfile(url: String): GitHubLink? {
-    val match = OrganizationUrl.matchEntire(url) ?: ProfileUrl.matchEntire(url) ?: return null
-    val (login, path) = match.destructured
-    if (login.lowercase() in ReservedNames) return null
-    val group = PeopleGroup.entries.firstOrNull { it.path == path.lowercase() }
-    if (group != null) return GitHubLink.People(login, group)
-    return GitHubLink.Profile(
-        login,
-        GitHubLink.Profile.Page.entries
-            .first { it.path == path.lowercase() },
-    )
-}
-
-/**
- * 利用者と organization の名前に使えない、GitHub の画面の名前。
- *
- * GitHub は一覧を公開していないため、足りないことがある。利用者の画面は、見つからない名前をブラウザで開けるようにする。
- */
-internal val ReservedNames =
-    setOf("about", "account", "advisories", "apps", "codespaces", "collections", "contact", "copilot") +
-        setOf("customer-stories", "dashboard", "discussions", "edu", "enterprise", "enterprises", "events") +
-        setOf("explore", "features", "gist", "home", "issues", "join", "login", "logout", "marketplace") +
-        setOf("mobile", "models", "new", "newsroom", "notifications", "open-source", "organizations", "orgs") +
-        setOf("premium-support", "pricing", "projects", "pulls", "readme", "repos", "resources", "search") +
-        setOf("security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars") +
-        setOf("team", "topics", "trending", "trust-center", "users", "watching", "why-github")
-
 private val PullUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)""" +
@@ -142,26 +109,6 @@ private val ListingUrl =
     Regex(
         """https?://(?:www\.)?github\.com/(?!(?:orgs|users)/)([\w-]+)/([\w.-]+)/""" +
             """(issues|pulls|releases|discussions|projects)/?(?:#.*)?""",
-        RegexOption.IGNORE_CASE,
-    )
-
-/** 絞る条件の付いた一覧と、アプリに無いタブは、含めない */
-private val ProfileUrl =
-    Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|projects|stars|followers|following))?(?:#.*)?""",
-        RegexOption.IGNORE_CASE,
-    )
-private val OrganizationUrl =
-    Regex(
-        """https?://(?:www\.)?github\.com/(?:orgs|users(?=/[\w-]+/projects))/([\w-]+)/""" +
-            """(repositories|people|projects)/?(?:#.*)?""",
-        RegexOption.IGNORE_CASE,
-    )
-
-/** 項目を選んだ URL も、Project を開く */
-private val ProjectUrl =
-    Regex(
-        """https?://(?:www\.)?github\.com/(orgs|users)/([\w-]+)/projects/(\d+)(?:/views/(\d+))?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

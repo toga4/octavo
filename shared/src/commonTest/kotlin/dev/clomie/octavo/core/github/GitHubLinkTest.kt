@@ -262,7 +262,7 @@ class GitHubLinkTest {
         listOf(
             // 利用者のページと URL の形が同じ、案内のページ
             "https://github.com/pricing",
-            "https://github.com/toga4?tab=packages",
+            "https://github.com/toga4?tab=sponsoring",
             "https://github.com/toga4?tab=repositories&q=octavo",
             "https://github.com/orgs/nagi/teams",
             "https://github.com/dependabot%5Bbot%5D",
@@ -310,6 +310,25 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsPackage() {
+        val container = PackageRef("nagi", isOrganization = true, PackageType.Container, "octavo/ci")
+        mapOf(
+            "orgs/nagi/packages/container/package/octavo%2Fci" to container,
+            "users/nagi/packages/container/package/octavo%2Fci?tag=v1" to container.copy(isOrganization = false),
+            // リポジトリの中の URL からは、持ち主が organization かが分からない
+            "nagi/octavo/pkgs/container/octavo%2Fci" to container.copy(isOrganization = null),
+            "orgs/nagi/packages/npm/package/wrap" to container.copy(type = PackageType.Npm, name = "wrap"),
+        ).forEach { (path, ref) ->
+            assertEquals(GitHubLink.Package(ref), GitHubLink.of("https://github.com/$path"), path)
+        }
+        // 番号だけの URL からは、API で読む名前が分からない
+        listOf("nagi/octavo/packages/1425164", "orgs/nagi/packages/unknown/package/wrap").forEach {
+            val url = "https://github.com/$it"
+            assertEquals(GitHubLink.Unsupported(url), GitHubLink.of(url), it)
+        }
+    }
+
+    @Test
     fun findsProfile() {
         listOf("https://github.com/hana-k", "https://www.github.com/hana-k/", "https://github.com/hana-k#top").forEach {
             assertEquals(GitHubLink.Profile("hana-k"), GitHubLink.of(it), it)
@@ -319,6 +338,8 @@ class GitHubLinkTest {
             "https://github.com/hana-k/?tab=stars" to GitHubLink.Profile.Page.Stars,
             "https://github.com/orgs/hana-k/repositories" to GitHubLink.Profile.Page.Repositories,
             "https://github.com/hana-k?tab=projects" to GitHubLink.Profile.Page.Projects,
+            "https://github.com/hana-k?tab=packages" to GitHubLink.Profile.Page.Packages,
+            "https://github.com/orgs/hana-k/packages" to GitHubLink.Profile.Page.Packages,
             "https://github.com/orgs/hana-k/projects" to GitHubLink.Profile.Page.Projects,
             "https://github.com/users/hana-k/projects" to GitHubLink.Profile.Page.Projects,
         ).forEach { (link, page) -> assertEquals(GitHubLink.Profile("hana-k", page), GitHubLink.of(link), link) }

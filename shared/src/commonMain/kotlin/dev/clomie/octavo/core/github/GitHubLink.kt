@@ -140,6 +140,7 @@ sealed interface GitHubLink {
             Overview(""),
             Repositories("repositories"),
             Projects("projects"),
+            Packages("packages"),
             Stars("stars"),
         }
     }
@@ -149,6 +150,11 @@ sealed interface GitHubLink {
         val ref: ProjectRef,
         /** URL が指す view の番号 */
         val view: Int? = null,
+    ) : GitHubLink
+
+    /** 利用者か organization の Package */
+    data class Package(
+        val ref: PackageRef,
     ) : GitHubLink
 
     /** フォロワーなど、利用者か organization につながる人の一覧 */

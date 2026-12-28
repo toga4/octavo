@@ -73,6 +73,11 @@
         <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/" />
         <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+" />
         <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+/" />
+        <!-- Android は、`%2F` を `/` に直してから比べる。container の名前は `/` を含むことがある -->
+        <data android:pathAdvancedPattern="/orgs/[^/]+/packages" />
+        <data android:pathAdvancedPattern="/orgs/[^/]+/packages/[a-z]+/package/.+" />
+        <data android:pathAdvancedPattern="/users/[^/]+/packages/[a-z]+/package/.+" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pkgs/[a-z]+/.+" />
         <!-- organization の画面の `/orgs/名前/discussions` を除く。この書式は否定を 1 文字ずつしか書けないため、長さと文字で分ける -->
         <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+/" />

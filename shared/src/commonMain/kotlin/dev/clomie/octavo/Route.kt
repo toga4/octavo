@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.github.PackageRef
 import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -247,20 +248,29 @@ sealed interface Route : NavKey {
         override val repository get() = ref.run.repository
     }
 
+    /** 利用者か organization と、それが持つもの */
+    @Serializable
+    sealed interface OfOwner : Route
+
     /** 利用者か organization のページ */
     @Serializable
     data class Profile(
         val login: String,
         /** 初めに見せるタブ */
         val tab: ProfileTab = ProfileTab.Overview,
-    ) : Route
+    ) : OfOwner
 
     @Serializable
     data class Project(
         val ref: ProjectRef,
         /** 初めに見せる view の番号。null なら、先頭の view を見せる */
         val view: Int? = null,
-    ) : Route
+    ) : OfOwner
+
+    @Serializable
+    data class Package(
+        val ref: PackageRef,
+    ) : OfOwner
 
     /** 利用者か organization につながる人の一覧 */
     @Serializable
@@ -268,7 +278,7 @@ sealed interface Route : NavKey {
         val login: String,
         /** 初めに見せる集まり */
         val group: PeopleGroup,
-    ) : Route
+    ) : OfOwner
 
     /** GitHub の全体か、1 つのリポジトリの中の検索 */
     @Serializable

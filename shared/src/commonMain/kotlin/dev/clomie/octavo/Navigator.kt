@@ -119,6 +119,7 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
             is GitHubLink.Project -> listOf(Route.Project(ref, view))
+            is GitHubLink.Package -> listOf(Route.Package(ref))
             is GitHubLink.People -> listOf(Route.People(login, group))
             is GitHubLink.Unsupported -> emptyList()
         }
@@ -209,5 +210,6 @@ private val GitHubLink.Profile.Page.tab
             GitHubLink.Profile.Page.Overview -> ProfileTab.Overview
             GitHubLink.Profile.Page.Repositories -> ProfileTab.Repositories
             GitHubLink.Profile.Page.Projects -> ProfileTab.Projects
+            GitHubLink.Profile.Page.Packages -> ProfileTab.Packages
             GitHubLink.Profile.Page.Stars -> ProfileTab.Stars
         }

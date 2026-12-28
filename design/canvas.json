@@ -1258,6 +1258,30 @@
    "h": 915,
    "title": "Project に下書きを足す",
    "is_interactive": true
+  },
+  "Package.dc.html": {
+   "x": 0,
+   "y": 19600,
+   "w": 412,
+   "h": 915,
+   "title": "Package を見る",
+   "is_interactive": true
+  },
+  "ProfilePackages.dc.html": {
+   "x": 492,
+   "y": 19600,
+   "w": 412,
+   "h": 915,
+   "title": "利用者の Packages",
+   "is_interactive": true
+  },
+  "PackageList.dc.html": {
+   "x": 532,
+   "y": 760,
+   "w": 412,
+   "h": 150,
+   "title": "Package の一覧 (PackageList)",
+   "page": "parts"
   }
  },
  "order": [
@@ -1408,7 +1432,10 @@
   "ProfileProjects.dc.html",
   "ProjectItem.dc.html",
   "ProjectDraft.dc.html",
-  "ProjectList.dc.html"
+  "Package.dc.html",
+  "ProfilePackages.dc.html",
+  "ProjectList.dc.html",
+  "PackageList.dc.html"
  ],
  "notes": {
   "row1": {
@@ -1501,6 +1528,13 @@
    "text": "Projects",
    "kind": "title1",
    "maxW": 2872
+  },
+  "row15": {
+   "x": 0,
+   "y": 19340,
+   "text": "Packages",
+   "kind": "title1",
+   "maxW": 904
   }
  },
  "designSystems": []

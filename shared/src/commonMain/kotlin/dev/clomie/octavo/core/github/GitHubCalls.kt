@@ -21,7 +21,8 @@ suspend inline fun <reified T> GitHubClient.get(
 suspend inline fun <reified T> GitHubClient.get(
     path: List<String>,
     query: Map<String, String> = emptyMap(),
-): T = get(path, query, serializer<T>())
+    scope: String? = null,
+): T = get(path, query, serializer<T>(), scope = scope)
 
 suspend inline fun <reified T> GitHubClient.put(
     vararg path: String,

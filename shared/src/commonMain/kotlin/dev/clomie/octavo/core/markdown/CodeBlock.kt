@@ -32,8 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.code.CodeSelectionArea
-import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.CopyButton
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
@@ -159,29 +158,6 @@ private fun MarkdownBlock.Code.numbers(): List<String>? {
     val numbers = lines.map { it.number?.toString().orEmpty() }
     val length = numbers.maxOf { it.length }
     return if (length == 0) null else numbers.map { it.padStart(length) }
-}
-
-/** コピーした後は、済んだことを印で示す */
-@Composable
-private fun CopyButton(
-    source: String,
-    onCopy: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = OctavoTheme.colors
-    var isCopied by remember(source) { mutableStateOf(false) }
-    GlyphButton(
-        if (isCopied) Glyph.Check else Glyph.Copy,
-        if (isCopied) "Copied" else "Copy code",
-        onClick = {
-            onCopy(source)
-            isCopied = true
-        },
-        modifier = modifier,
-        size = 34.dp,
-        glyphSize = 14.dp,
-        tint = if (isCopied) colors.text else colors.subtle,
-    )
 }
 
 /** [marks] は、行ごとの、探している言葉の色 */

@@ -105,8 +105,9 @@ private fun PlaceLabel(
     SubtleText(label)
 }
 
+/** 行の題名の下に並べる、短い文 */
 @Composable
-private fun SubtleText(
+fun SubtleText(
     text: String,
     modifier: Modifier = Modifier,
 ) = Text(
@@ -121,7 +122,8 @@ private fun SubtleText(
 /** 左端の [icon] と、[title]、その下の [details]・時刻、一番下の [footer] を並べる、一覧の行の枠 */
 @Composable
 fun ListRow(
-    time: Instant,
+    /** 分からないものでは null */
+    time: Instant?,
     now: Instant,
     /** 開くものが無い行では null */
     onClick: (() -> Unit)?,
@@ -157,12 +159,14 @@ fun ListRow(
                 modifier = Modifier.weight(1f).padding(end = 9.dp),
                 content = details,
             )
-            Text(
-                (now - time).toShortText(),
-                style = OctavoTheme.type.meta,
-                color = OctavoTheme.colors.subtle,
-                maxLines = 1,
-            )
+            if (time != null) {
+                Text(
+                    (now - time).toShortText(),
+                    style = OctavoTheme.type.meta,
+                    color = OctavoTheme.colors.subtle,
+                    maxLines = 1,
+                )
+            }
         }
         footer()
     }

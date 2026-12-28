@@ -12,6 +12,8 @@ import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
+import dev.clomie.octavo.core.github.PackageRef
+import dev.clomie.octavo.core.github.PackageType
 import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -65,6 +67,7 @@ class RouteTest {
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Discussion(DiscussionRef("toga4", "octavo", 7)),
             Route.Project(ProjectRef("toga4", isOrganization = false, 1), view = 2),
+            Route.Package(PackageRef("toga4", isOrganization = null, PackageType.Container, "octavo/ci")),
             Route.Settings,
             Route.Licenses,
             Route.Repository(run.repository),
@@ -117,7 +120,10 @@ class RouteTest {
     fun knowsRepository() {
         val outside = routes.filter { it.repository == null }.map { storedName(it).substringAfterLast('.') }
 
-        assertEquals(setOf("Pulls", "Settings", "Licenses", "Profile", "People", "Project", "Search"), outside.toSet())
+        assertEquals(
+            setOf("Pulls", "Settings", "Licenses", "Profile", "People", "Project", "Package", "Search"),
+            outside.toSet(),
+        )
         assertEquals(setOf(run.repository), routes.mapNotNull { it.repository }.toSet())
     }
 
@@ -134,6 +140,7 @@ class RouteTest {
                     "Issue",
                     "Discussion",
                     "Project",
+                    "Package",
                     "Settings",
                     "Licenses",
                     "Repository",

@@ -68,6 +68,10 @@ private fun ProfileTabContent(
             ProjectsEntry(ProjectPlace.Owner(login), container, navigator)
         }
 
+        ProfileTab.Packages -> {
+            PackagesEntry(login, profile.isOrganization, container, navigator)
+        }
+
         ProfileTab.Stars -> {
             SummariesRoute(
                 viewModel(key = "starred") { SummariesViewModel(container.starredRepositories(login)) },
