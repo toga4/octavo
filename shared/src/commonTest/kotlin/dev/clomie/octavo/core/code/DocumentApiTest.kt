@@ -57,6 +57,23 @@ class DocumentApiTest {
             )
         }
 
+    /** 脚注の番号には文書の URL を付けず、同じ文書の脚注を指したままにする */
+    @Test
+    fun keepsLinksToFootnotes() =
+        runTest {
+            val (gitHub, _) = fakeRestGitHub { _, _ -> respond(PAGE) }
+
+            val blocks =
+                DocumentApi(gitHub, testDispatcher())
+                    .read(CodePlace(repository, "main", "samples/README.md"), "c0ffee")
+                    .blocks
+
+            val notes = blocks.filterIsInstance<MarkdownBlock.Footnotes>().single().notes
+            assertEquals(listOf("user-content-fn-1-0123abcd"), notes.map { it.id })
+            val links = blocks.filterIsInstance<MarkdownBlock.Paragraph>().flatMap { it.text.links().entries }
+            assertEquals(listOf("#user-content-fn-1-0123abcd"), links.filter { it.key == "1" }.map { it.value })
+        }
+
     /** 同じ題名が続くと、GitHub は後の見出しの名前に番号を付ける。題名からは作り直せない */
     @Test
     fun readsNamesOfHeadings() =
