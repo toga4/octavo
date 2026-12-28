@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.artifact.ItemArtifactLines
 import dev.clomie.octavo.core.attribute.attributeFacts
 import dev.clomie.octavo.core.checks.ChecksLine
 import dev.clomie.octavo.core.design.FactPanel
@@ -19,6 +20,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.label.Label
@@ -47,6 +49,7 @@ internal fun PullFacts(
     onPerform: (PullAction) -> Unit,
     onOpenChecks: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
 ) = FactPanel {
     val reviewers = reviewersFact(pull, reviewerPick(pull, state.reviewerChoices, onPerform))
@@ -68,6 +71,7 @@ internal fun PullFacts(
             IssueStatusIcon(issue.status)
         }
     }
+    ItemArtifactLines(pull.artifacts, onOpenArtifact)
     AddFactLine(facts, editing)
 }
 

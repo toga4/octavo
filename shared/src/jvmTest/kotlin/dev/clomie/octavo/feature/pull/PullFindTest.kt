@@ -149,6 +149,7 @@ class PullFindTest {
                 onOpenRepository = {},
                 onOpenChecks = {},
                 onOpenRecheck = {},
+                onOpenArtifact = {},
                 onOpenInBrowser = {},
                 onShare = {},
                 onCopy = {},

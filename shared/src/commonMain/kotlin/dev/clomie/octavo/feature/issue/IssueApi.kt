@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.artifact.ItemArtifactApi
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.attribute.IssueTypeNode
 import dev.clomie.octavo.core.attribute.MilestoneNode
@@ -42,12 +43,14 @@ class IssueApi(
     val sources = SourceApi(gitHub)
     val fields = IssueFieldApi(gitHub)
     private val projects = ProjectItemApi(gitHub)
+    private val artifacts = ItemArtifactApi(gitHub)
 
     suspend fun load(ref: IssueRef): Issue =
         coroutineScope {
             val statuses = async { loadStatuses(ref) }
             val shownFields = async { fields.load(ref) }
             val shownProjects = async { projects.load(ref) }
+            val shownArtifacts = async { artifacts.list(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val repository = response.readable.repository
             val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
@@ -57,6 +60,7 @@ class IssueApi(
             issue.copy(
                 fields = shownFields.await(),
                 projects = shownProjects.await(),
+                artifacts = shownArtifacts.await(),
                 canSetPulls = repository.canWrite,
                 canTransfer = repository.canWrite,
                 controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),

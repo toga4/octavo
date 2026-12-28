@@ -17,6 +17,8 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.timeline.LinkedEventViewModel
 import dev.clomie.octavo.core.timeline.ResolveEvent
+import dev.clomie.octavo.feature.artifact.ItemArtifactRoute
+import dev.clomie.octavo.feature.artifact.ItemArtifactViewModel
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.licenses.LicensesRoute
@@ -60,6 +62,7 @@ private fun RouteEntry(
     is Route.Former -> PullEntry(route.current, container, navigator)
     is Route.InPull -> InPullEntry(route, container, navigator)
     is Route.Issue -> IssueEntry(route, container, navigator)
+    is Route.ItemArtifact -> ItemArtifactEntry(route, container, navigator)
     is Route.Discussion -> DiscussionEntry(route, container, navigator)
     is Route.InRepository -> InRepositoryEntry(route, container, navigator)
     is Route.OfOwner -> OwnerEntry(route, container, navigator)
@@ -135,6 +138,7 @@ private fun IssueEntry(
             navigator.openOrReturn(Route.Repository(route.ref.repository, tab = RepositoryTab.Issues))
         },
         onOpen = navigator::open,
+        onOpenArtifact = { navigator.open(Route.ItemArtifact(it)) },
         onLeave = navigator::leave,
         onOpenLabel = { label ->
             val pressed = Route.PressedLabel(label, route.ref.number)
@@ -147,6 +151,20 @@ private fun IssueEntry(
         anchor = anchor,
     )
 }
+
+@Composable
+private fun ItemArtifactEntry(
+    route: Route.ItemArtifact,
+    container: AppContainer,
+    navigator: Navigator,
+) = ItemArtifactRoute(
+    viewModel = viewModel { ItemArtifactViewModel(route.ref, container.itemArtifactApi) },
+    onBack = navigator::back,
+    onOpenInBrowser = container.platform::openInBrowser,
+    onShare = container.platform::share,
+    onCopy = container.platform::copyText,
+    markdownRenderers = container.markdownRenderers,
+)
 
 @Composable
 private fun SettingsEntry(

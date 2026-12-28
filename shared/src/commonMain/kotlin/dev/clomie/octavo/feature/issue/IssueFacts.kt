@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.artifact.ItemArtifactLines
 import dev.clomie.octavo.core.attribute.attributeFacts
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FoldMark
@@ -30,6 +31,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReorderColumn
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.field.fieldFact
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.label.Label
@@ -50,6 +52,7 @@ internal fun IssueFacts(
     state: IssueUiState,
     onPerform: (IssueAction) -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -74,6 +77,7 @@ internal fun IssueFacts(
         }
         EditableFactLines(facts, editing)
         RelationLines(issue, onOpen)
+        ItemArtifactLines(issue.artifacts, onOpenArtifact)
         AddFactLine(facts, editing)
     }
 }

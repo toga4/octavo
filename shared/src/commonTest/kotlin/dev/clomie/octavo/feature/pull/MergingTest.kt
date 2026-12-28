@@ -372,6 +372,10 @@ class MergingTest : ViewModelTest() {
                         respond("""{"data": {}$errors}""")
                     }
 
+                    request.url.encodedPath.endsWith("/artifacts") -> {
+                        respond("[]")
+                    }
+
                     "projectItems" in body -> {
                         respond("""{"data": {"repository": {"issueOrPullRequest": {}}}}""")
                     }

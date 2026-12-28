@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.artifact.ItemArtifact
+import dev.clomie.octavo.core.artifact.ItemArtifactApi
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.attribute.MilestoneNode
 import dev.clomie.octavo.core.attribute.toAssignees
@@ -72,6 +74,7 @@ data class Pull(
     val projects: ItemProjects = ItemProjects(),
     /** マージすると閉じる Issue */
     val closingIssues: List<RelatedIssue> = emptyList(),
+    val artifacts: List<ItemArtifact> = emptyList(),
     val canSetClosingIssues: Boolean = false,
     val controls: ItemControls = ItemControls(),
     /** 変更を取り消す PR を作れる */
@@ -119,11 +122,15 @@ class PullApi(
     private val gitHub: GitHubClient,
 ) {
     private val projects = ProjectItemApi(gitHub)
+    private val artifacts = ItemArtifactApi(gitHub)
 
     suspend fun load(ref: PullRequestRef): Pull =
         coroutineScope {
             val shownProjects = async { projects.load(ref) }
-            loadPull(ref).copy(projects = shownProjects.await()).also { gitHub.titles.remember(ref.url, it.title) }
+            val shownArtifacts = async { artifacts.list(ref) }
+            loadPull(ref)
+                .copy(projects = shownProjects.await(), artifacts = shownArtifacts.await())
+                .also { gitHub.titles.remember(ref.url, it.title) }
         }
 
     /** 一覧などで読んだ、[ref] の題名 */

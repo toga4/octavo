@@ -10,6 +10,12 @@ sealed interface GitHubLink {
         val anchor: ItemAnchor? = null,
     ) : GitHubLink
 
+    /** Issue に添えた artifact */
+    data class IssueArtifact(
+        val issue: IssueRef,
+        val number: Int,
+    ) : GitHubLink
+
     /** PR の概要から開く、同じ PR の画面 */
     sealed interface InPull : GitHubLink
 

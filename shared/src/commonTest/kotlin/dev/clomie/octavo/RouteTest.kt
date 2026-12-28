@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PackageRef
@@ -75,6 +76,8 @@ class RouteTest {
             Route.Pull(pull, DiffPlace(anchor = DiffAnchor("0123abc"))),
             Route.Comparison(run.repository, "0123abc", "abc1234", isDirect = true, pull),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
+            Route.ItemArtifact(ItemArtifactRef(IssueRef("toga4", "octavo", 7), 1)),
+            Route.ItemArtifact(ItemArtifactRef(PullRequestRef("toga4", "octavo", 42), 1)),
             Route.Issue(IssueRef("toga4", "octavo", 7), ItemAnchor("event-1")),
             Route.Pull(pull, PullView(PullTab.Activity, anchor = ItemAnchor("issuecomment-1"))),
             Route.Discussion(DiscussionRef("toga4", "octavo", 7), ItemAnchor("discussioncomment-1")),
@@ -150,6 +153,7 @@ class RouteTest {
                     "CommitChecks",
                     "Comparison",
                     "Issue",
+                    "ItemArtifact",
                     "Discussion",
                     "Project",
                     "Package",
@@ -176,6 +180,7 @@ class RouteTest {
     fun readsPlacesOfFormerVersions() {
         val ref = """{"owner":"toga4","repo":"octavo","number":42}"""
         val repository = """{"owner":"toga4","name":"octavo"}"""
+        val item = """"owner":"toga4","repo":"octavo""""
         val stored =
             mapOf(
                 """"Pull","ref":$ref""" to Route.Pull(pull),
@@ -184,6 +189,10 @@ class RouteTest {
                     Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
                 """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
                 """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
+                """"ItemArtifact","ref":{"item":{"type":"issue",$item,"number":7},"number":1}""" to
+                    Route.ItemArtifact(ItemArtifactRef(IssueRef("toga4", "octavo", 7), 1)),
+                """"ItemArtifact","ref":{"item":{"type":"pull",$item,"number":42},"number":1}""" to
+                    Route.ItemArtifact(ItemArtifactRef(pull, 1)),
                 """"RepositoryCommit","repository":$repository,"sha":"abc1234","target":{"path":"a.kt","line":3}""" to
                     Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
                 """"Repository","ref":$repository,"tab":"Actions"""" to

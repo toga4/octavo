@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.anchor.rememberAnchorState
+import dev.clomie.octavo.core.artifact.sampleArtifacts
 import dev.clomie.octavo.core.attribute.Assignee
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
@@ -109,6 +110,9 @@ class IssueScreens {
         render("issue-adding", empty) {
             tap("Add")
         }
+
+    @Test
+    fun artifacts() = render("issue-artifacts", issue.copy(artifacts = sampleArtifacts(issue.ref)))
 
     /** 閉じるのを待っている Issue は赤くする。同じ関係が多ければ、初めの数件だけを並べる */
     @Test
@@ -320,6 +324,7 @@ class IssueScreens {
             onBack = {},
             onOpenRepository = {},
             onOpen = {},
+            onOpenArtifact = {},
             onShare = {},
             actions =
                 markdownActions(),

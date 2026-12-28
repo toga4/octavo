@@ -50,6 +50,7 @@ internal fun PullEntry(
         },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
+        onOpenArtifact = { navigator.open(Route.ItemArtifact(it)) },
         onOpenItem = navigator::open,
         onOpenLabel = { label ->
             val pressed = Route.PressedLabel(label, route.ref.number)

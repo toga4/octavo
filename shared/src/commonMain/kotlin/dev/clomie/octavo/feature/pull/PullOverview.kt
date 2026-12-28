@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.find.FindControl
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.label.Label
@@ -49,6 +50,7 @@ internal fun PullOverview(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     /** 本文の中を探す操作を、上のバーに渡す */
@@ -78,6 +80,7 @@ internal fun PullOverview(
         onOpenChecks,
         onOpenTalk,
         onOpenItem,
+        onOpenArtifact,
         onOpenLabel,
         onOpenInBrowser,
         search.actions,
@@ -99,6 +102,7 @@ private fun Description(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onOpenItem: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onOpenLabel: (Label) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     actions: MarkdownActions,
@@ -114,7 +118,7 @@ private fun Description(
                 .windowInsetsPadding(bottom)
                 .padding(top = 6.dp, bottom = if (find == null) 12.dp else FindMoverSpace),
         ) {
-            PullFacts(pull, state, onPerform, onOpenChecks, onOpenItem, onOpenLabel)
+            PullFacts(pull, state, onPerform, onOpenChecks, onOpenItem, onOpenArtifact, onOpenLabel)
             Column(Modifier.padding(horizontal = ScreenEdge)) {
                 MarkdownView(
                     pull.body,

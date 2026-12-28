@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.github
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /** リポジトリの場所 */
@@ -31,11 +32,17 @@ sealed interface ItemRef {
             repo.equals(other.repo, ignoreCase = true)
 }
 
-/** PR か Issue の場所。担当者と Milestone は、この 2 つにだけ付けられる */
+/**
+ * PR か Issue の場所。担当者・Milestone・artifact は、この 2 つにだけ付けられる。
+ *
+ * どちらであるかを、画面の場所と一緒に端末に保存する。クラスを移しても前の版が保存した場所を読めるように、保存する名前を決めておく。
+ */
+@Serializable
 sealed interface TrackedRef : ItemRef
 
 /** PR の場所 */
 @Serializable
+@SerialName("pull")
 data class PullRequestRef(
     override val owner: String,
     override val repo: String,
@@ -46,6 +53,7 @@ data class PullRequestRef(
 
 /** Issue の場所 */
 @Serializable
+@SerialName("issue")
 data class IssueRef(
     override val owner: String,
     override val repo: String,

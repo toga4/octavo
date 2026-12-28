@@ -17,9 +17,9 @@ import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedLines
 import dev.clomie.octavo.core.relation.relationPick
 
-/** 題名の下に行を並べる関係がある。sub-issue は、本文の下に並べる */
+/** 題名の下に行を並べる関係か、artifact がある。sub-issue は、本文の下に並べる */
 internal val Issue.hasRelated: Boolean
-    get() = duplicateOf != null || parent != null || (blockedBy + blocking).isNotEmpty() || pulls.isNotEmpty()
+    get() = duplicateOf != null || parent != null || (blockedBy + blocking + pulls + artifacts).isNotEmpty()
 
 /** 親の Issue・ブロックの関係・つながっている PR。押すと開く */
 @Composable

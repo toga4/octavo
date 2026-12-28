@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PackageRef
@@ -127,6 +128,14 @@ sealed interface Route : NavKey {
         val anchor: ItemAnchor? = null,
     ) : Route {
         override val repository get() = ref.repository
+    }
+
+    /** Issue か PR に添えた artifact */
+    @Serializable
+    data class ItemArtifact(
+        val ref: ItemArtifactRef,
+    ) : Route {
+        override val repository get() = ref.item.repository
     }
 
     @Serializable

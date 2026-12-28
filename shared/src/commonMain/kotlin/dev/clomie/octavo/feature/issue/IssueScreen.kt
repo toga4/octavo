@@ -26,6 +26,7 @@ import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -51,6 +52,7 @@ fun IssueRoute(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     /** Issue が今の場所から無くなった。移した先があれば、代わりに開く */
     onLeave: (destination: IssueRef?) -> Unit,
     onOpenLabel: (Label) -> Unit,
@@ -87,6 +89,7 @@ fun IssueRoute(
         onBack = onBack,
         onOpenRepository = onOpenRepository,
         onOpen = onOpen,
+        onOpenArtifact = onOpenArtifact,
         onShare = onShare,
         actions = actions,
         modifier = modifier,
@@ -103,6 +106,7 @@ fun IssueScreen(
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     onOpen: (ItemRef) -> Unit,
+    onOpenArtifact: (ItemArtifactRef) -> Unit,
     onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
@@ -150,6 +154,7 @@ fun IssueScreen(
                     timelineActions,
                     onEdit,
                     onOpen,
+                    onOpenArtifact,
                     onPerform,
                     search.actions,
                     now,
