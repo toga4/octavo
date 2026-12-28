@@ -23,7 +23,7 @@ import dev.clomie.octavo.core.checks.CauseState
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.FailureDetail
-import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.checks.look
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
@@ -31,7 +31,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.time.toClockText
 
-/** 失敗したチェック。名前の行を押すと、ログを開く */
+/** 失敗したか、取り消したチェック。名前の行を押すと、ログを開く */
 @Composable
 internal fun FailedItem(
     check: Check,
@@ -44,10 +44,11 @@ internal fun FailedItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
+    val look = check.result.look(colors)
     // 画面に出たチェックだけ、原因を読む
     val currentPerform by rememberUpdatedState(onPerform)
     LaunchedEffect(check.id) { currentPerform(ChecksAction.Show(check)) }
-    Column(modifier.fillMaxWidth().requiredRule(check.isRequired, colors.removed)) {
+    Column(modifier.fillMaxWidth().requiredRule(check.isRequired, look.color)) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -58,7 +59,7 @@ internal fun FailedItem(
                     .heightIn(min = 34.dp)
                     .padding(horizontal = ScreenEdge),
         ) {
-            GlyphIcon(Glyph.Close, "Failure", size = 14.dp, tint = colors.removed, strokeWidth = 3f)
+            GlyphIcon(look.glyph, look.label, size = 14.dp, tint = look.color, strokeWidth = 3f)
             Text(
                 check.name,
                 style = OctavoTheme.type.item.copy(fontWeight = FontWeight.SemiBold),

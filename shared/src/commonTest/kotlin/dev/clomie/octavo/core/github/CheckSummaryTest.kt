@@ -41,10 +41,20 @@ class CheckSummaryTest {
     }
 
     @Test
-    fun treatsCancelledAndTimedOutAsFailed() {
-        val summary = summaryOf(run("CI", "a", "CANCELLED"), run("CI", "b", "TIMED_OUT"), run("CI", "c", "NEUTRAL"))
+    fun treatsTimedOutAsFailed() {
+        val summary = summaryOf(run("CI", "a", "TIMED_OUT"), run("CI", "b", "NEUTRAL"))
 
-        assertEquals(CheckSummary(failed = listOf("a", "b"), running = 0, passed = 1), summary)
+        assertEquals(CheckSummary(failed = listOf("a"), running = 0, passed = 1), summary)
+    }
+
+    /** 取り消したものは、失敗とも、すべて成功とも見せない */
+    @Test
+    fun separatesCancelled() {
+        val summary = summaryOf(run("CI", "a", "CANCELLED"), run("CI", "b", "SUCCESS"))
+
+        assertEquals(CheckSummary(failed = emptyList(), running = 0, passed = 1, cancelled = 1), summary)
+        assertEquals(false, summary.isPassed)
+        assertEquals(false, summaryOf(run("CI", "a", "CANCELLED")).isEmpty)
     }
 
     @Test

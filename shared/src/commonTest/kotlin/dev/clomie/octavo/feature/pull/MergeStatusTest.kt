@@ -70,12 +70,13 @@ class MergeStatusTest {
                             checkRun("lint", "FAILURE", isRequired = true),
                             checkRun("test", null, isRequired = true),
                             checkRun("screens", "FAILURE"),
+                            checkRun("scan", "CANCELLED", isRequired = true),
                         ),
                 )
 
             assertEquals(
                 listOf(
-                    MergeBlocker.FailedChecks(listOf("lint")),
+                    MergeBlocker.FailedChecks(listOf("lint", "scan")),
                     // build は、まだ始まっていない
                     MergeBlocker.WaitingChecks(listOf("test", "build")),
                     MergeBlocker.Approvals(given = 1, required = 2),

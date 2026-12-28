@@ -77,22 +77,26 @@ data class Checks(
     val running: List<Check>,
     val passed: List<Check>,
     val skipped: List<Check>,
+    val cancelled: List<Check>,
     /** やり直す前の結果 */
     val superseded: List<Check>,
 ) {
     /** ジョブを動かしている途中のワークフローの実行は、ジョブを再実行できない */
     private val runningRuns: Set<Long> = running.runs().toSet()
 
+    /** 成功せずに終わったもの。実行するマシンが止まったジョブも、GitHub は取り消しと数えるため、どちらも原因を探す */
+    val unsuccessful: List<Check> get() = failed + cancelled
+
     fun canRerun(check: Check): Boolean {
         val source = check.source as? CheckSource.ActionsJob ?: return false
         return source.runId !in runningRuns
     }
 
-    /** 失敗した中で、再実行できるもの */
-    val rerunnableFailures: List<Check> get() = failed.filter(::canRerun)
+    /** 失敗か取り消しで終わった中で、再実行できるもの。GitHub は、失敗したジョブの再実行で、取り消したジョブも動かす */
+    val rerunnableFailures: List<Check> get() = unsuccessful.filter(::canRerun)
 
     /** 最新の結果の中で、再実行できるもの */
-    val rerunnable: List<Check> get() = (failed + passed + skipped).filter(::canRerun)
+    val rerunnable: List<Check> get() = (unsuccessful + passed + skipped).filter(::canRerun)
 
     /** 失敗したジョブを再実行できる、ワークフローの実行 */
     val rerunnableFailedRuns: List<Long> get() = rerunnableFailures.runs()
@@ -117,6 +121,7 @@ data class Checks(
                 running = latest(CheckNode.Result.Running).sortedBy { it.name },
                 passed = latest(CheckNode.Result.Passed).sortedBy { it.name },
                 skipped = latest(CheckNode.Result.Skipped).sortedBy { it.name },
+                cancelled = latest(CheckNode.Result.Cancelled).sortedBy { it.name },
                 superseded =
                     results.superseded
                         .map { it.toCheck() }

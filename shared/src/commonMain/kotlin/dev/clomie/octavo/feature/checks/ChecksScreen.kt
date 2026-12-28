@@ -90,7 +90,7 @@ fun ChecksScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Header(state, now, onPerform, onBack)
         if (checks != null && !checks.isEmpty) {
-            StatusBand(checks.failed.size, checks.running.size, checks.passed.size)
+            StatusBand(checks.failed.size, checks.cancelled.size, checks.running.size, checks.passed.size)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
@@ -99,7 +99,7 @@ fun ChecksScreen(
                 CheckList(state, checks, now, initialOpen, onPerform, onOpenDiff, onOpenLog)
             }
         }
-        if (checks?.failed?.isNotEmpty() == true) {
+        if (checks?.unsuccessful?.isNotEmpty() == true) {
             HorizontalDivider(color = OctavoTheme.colors.line)
             HandBar(
                 state.handoff,
@@ -123,7 +123,7 @@ private fun Header(
     val checks = state.checks
     val startedAt =
         checks?.let { all ->
-            (all.failed + all.running + all.passed).mapNotNull { it.startedAt }.minOrNull()
+            (all.failed + all.running + all.cancelled + all.passed).mapNotNull { it.startedAt }.minOrNull()
         }
     val note =
         listOfNotNull(
@@ -161,7 +161,7 @@ private fun CheckList(
                 WorkflowHeader(workflow, key in open, onToggle = { toggle(key) })
                 HorizontalDivider(color = OctavoTheme.colors.line)
             }
-            items(workflow.failed, key = { "failed:${it.id}" }) { check ->
+            items(workflow.unsuccessful, key = { "unsuccessful:${it.id}" }) { check ->
                 FailedItem(
                     check = check,
                     cause = state.causes[check.id],
@@ -203,7 +203,7 @@ private fun LazyListScope.finished(
 }
 
 private val Checks.isEmpty: Boolean
-    get() = failed.isEmpty() && running.isEmpty() && passed.isEmpty() && skipped.isEmpty() && superseded.isEmpty()
+    get() = listOf(failed, running, passed, skipped, cancelled, superseded).all { it.isEmpty() }
 
 private const val SHA_LENGTH = 7
 

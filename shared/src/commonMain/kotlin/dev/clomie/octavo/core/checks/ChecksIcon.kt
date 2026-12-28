@@ -21,6 +21,7 @@ fun ChecksIcon(
         when {
             checks.failed.isNotEmpty() -> RunState.Failed
             checks.running > 0 -> RunState.Running
+            checks.cancelled > 0 -> RunState.Cancelled
             checks.passed > 0 -> RunState.Passed
             else -> null
         }

@@ -100,9 +100,9 @@ class ChecksViewModel(
 
     private suspend fun reload() {
         val (isMine, checks) = api.load(subject)
-        val failed = checks.failed.map { it.id }
+        val unsuccessful = checks.unsuccessful.map { it.id }
         mutableState.update {
-            it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(failed.toSet()))
+            it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(unsuccessful.toSet()))
         }
         if (checks.running.isNotEmpty()) readDurations()
     }
@@ -229,7 +229,7 @@ data class ChecksUiState(
                         emptyList()
                     },
                 failures =
-                    checks?.failed.orEmpty().filter { it.id in selected }.map { check ->
+                    checks?.unsuccessful.orEmpty().filter { it.id in selected }.map { check ->
                         check.toFailedCheck((causes[check.id] as? CauseState.Found)?.cause)
                     },
             )
