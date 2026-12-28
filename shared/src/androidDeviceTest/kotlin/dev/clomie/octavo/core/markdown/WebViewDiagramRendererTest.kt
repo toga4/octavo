@@ -49,7 +49,8 @@ class WebViewDiagramRendererTest {
     /**
      * 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す。
      *
-     * 大きさが分かるまでの仮の枠に縮んだ図を見せると、枠を直したときに動く。初めに見えた図が、その後も変わらないことを確かめる。
+     * 大きさが分かるまでの仮の枠に縮んだ図を見せると、枠を直したときに動く。初めに見えた所が、その後も変わらないことを確かめる。
+     * WebView は図を上から順に塗るため、初めに見えた図は、下の方が欠けていてよい。
      */
     @Test
     fun showsDiagramInBody() =
@@ -75,8 +76,9 @@ class WebViewDiagramRendererTest {
             awaitDrawing()
             val first = screen.body()
             val last = takeScreen().body()
-            val changed = first.indices.count { first[it] != last[it] }
-            assertTrue(changed < first.size / DRAWN_PART, "$changed / ${first.size}")
+            val seen = first.indices.filter { first[it] != first.last() }
+            val changed = seen.count { first[it] != last[it] }
+            assertTrue(changed < seen.size / DRAWN_PART, "$changed / ${seen.size}")
         }
 
     /** 2 回目の指を離さずに下へ動かすと、押した所を中心に拡大する。上へ動かすと、全体が収まる大きさに戻る */
@@ -200,7 +202,7 @@ class WebViewDiagramRendererTest {
         const val DRAG_STEPS = 12
         const val SETTLE_MILLIS = 300L
 
-        /** 図の枠の線だけでは、この割合に届かない */
+        /** 100 分の 1。図の枠の線だけでは、画面のこの割合に届かない */
         const val DRAWN_PART = 100
     }
 }
