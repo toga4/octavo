@@ -14,6 +14,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -22,6 +24,31 @@ import kotlin.test.assertIs
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PackagesViewModelTest : ViewModelTest() {
+    /** 選ぶメニューは、見せている種類が並んでいないと描けない */
+    @Test
+    fun movesToRemainingTypeAtOnce() =
+        runTest {
+            var left = "container"
+            val (gitHub, _) =
+                fakeRestGitHub { request, _ ->
+                    val isLeft = request.url.parameters["package_type"] == left
+                    respond(if (isLeft) "[${packageResponse(1, "octavo/ci")}]" else "[]")
+                }
+            val viewModel = PackagesViewModel("nagi", isOrganization = true, PackagesApi(gitHub))
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(PackageType.Container, viewModel.state.value.type)
+
+            val states = mutableListOf<PackagesUiState>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect(states::add) }
+            left = "npm"
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+
+            assertEquals(PackageType.Npm, viewModel.state.value.type)
+            assertEquals(emptyList(), states.filter { it.type !in it.types })
+        }
+
     /** GitHub は種類ごとにしか返さない。中身のある種類だけを選べるようにする */
     @Test
     fun listsTypesWithPackages() =

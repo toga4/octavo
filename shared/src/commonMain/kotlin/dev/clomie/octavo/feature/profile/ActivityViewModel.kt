@@ -56,7 +56,10 @@ class ActivityViewModel(
     private suspend fun read() {
         val found = api.calendar(login, state.value.year)
         val known = state.value.months
-        mutableState.update { it.copy(calendar = found.calendar, years = found.years) }
+        mutableState.update { state ->
+            val years = (found.years + listOfNotNull(state.year)).distinct().sortedDescending()
+            state.copy(calendar = found.calendar, years = years)
+        }
         // 見せている月に新しい活動が増えていたら、消さずに読み直す
         for (month in found.calendar.months) {
             val shown = known[month.key] ?: continue
@@ -112,7 +115,7 @@ sealed interface ActivityAction {
 data class ActivityUiState(
     /** 見せている年。null なら、今日までの 1 年 */
     val year: Int? = null,
-    /** 選べる年 */
+    /** 選べる年。見せている年は、GitHub が返さなくても残す */
     val years: List<Int> = emptyList(),
     /** まだ読んでいないか、年を変えて読み直していれば null */
     val calendar: ContributionCalendar? = null,

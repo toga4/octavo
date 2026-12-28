@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.inbox
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.listing.FilterOwner
+import dev.clomie.octavo.core.listing.OwnedRepository
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.listing.RepositoryFilter
@@ -322,6 +323,10 @@ data class InboxUiState(
     /** 絞り込みに並べる理由。選んだまま 1 件も無くなったものも、外せるように並べる */
     internal val reasons: List<String>
         get() = (shown.map { it.reason } + listOfNotNull(filter.reason)).distinct().inReasonOrder()
+
+    /** リポジトリで絞る前の一覧。リポジトリを選んだときに残る件数を数える */
+    internal val places: List<OwnedRepository>
+        get() = shown.filter(filter.copy(repositories = RepositoryFilter())::shows).map { it.place }
 
     internal val owners: List<FilterOwner> get() = shown.map { it.place }.owners(filter.repositories)
 }

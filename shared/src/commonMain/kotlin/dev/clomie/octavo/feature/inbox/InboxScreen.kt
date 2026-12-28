@@ -191,7 +191,7 @@ private fun ListBarScope.InboxFilters(
     FilterButton(
         state.owners,
         filter.repositories,
-        state.shown.map { it.place },
+        state.places,
         onChange = { change -> onChange(filter.copy(repositories = change(filter.repositories))) },
     )
 }

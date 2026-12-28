@@ -127,6 +127,17 @@ class ActivityViewModelTest : ViewModelTest() {
             assertEquals(listOf(2026, 2025), viewModel.state.value.years)
         }
 
+    /** 選ぶメニューは、見せている年が並んでいないと描けない */
+    @Test
+    fun keepsShownYearAmongChoices() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(ActivityAction.SelectYear(2024))
+            advanceUntilIdle()
+
+            assertEquals(listOf(2026, 2025, 2024), viewModel.state.value.years)
+        }
+
     /** 続きを読めなければ、理由を見せ、もう一度読める */
     @Test
     fun retriesMonth() =

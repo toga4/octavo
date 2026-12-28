@@ -10,7 +10,13 @@ class UserNode(
     @SerialName("avatar_url") private val avatarUrl: String? = null,
     private val type: String? = null,
 ) {
-    fun toActor() = Actor(login, avatarUrl?.let(::smallAvatar), isPerson = type == null || type == "User")
+    fun toActor() =
+        Actor(
+            login,
+            avatarUrl?.let(::smallAvatar),
+            isPerson = type != "Bot" && type != "Organization",
+            hasPage = type != "Bot",
+        )
 }
 
 /** GraphQL の `avatarUrl(size: 64)` と同じ大きさにする。REST API は、元の大きさの画像の URL を返す */

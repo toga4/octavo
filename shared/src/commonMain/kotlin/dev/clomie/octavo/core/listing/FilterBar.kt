@@ -62,7 +62,7 @@ fun RowScope.ChoiceLabel(
     modifier = modifier.weight(1f),
 )
 
-/** 何を並べるかを、メニューから選ぶ。[FilterBar] の左端に置く */
+/** 何を並べるかを、メニューから選ぶ。[value] は、必ず [choices] のどれかにする。[FilterBar] の左端に置く */
 @Composable
 fun <T> ViewMenu(
     value: T,
@@ -78,7 +78,11 @@ fun <T> ViewMenu(
     }
 }
 
-/** 数が決まっている条件を、メニューから選ぶ。null は、絞らないときの値である */
+/**
+ * 数が決まっている条件を、メニューから選ぶ。null は、絞らないときの値である。
+ *
+ * 並び順のように、いつも 1 つを選んでいるものは null にできないため、[ViewMenu] か [SortMenu] を使う。
+ */
 @Composable
 fun <T : Any> MenuFilter(
     value: T?,

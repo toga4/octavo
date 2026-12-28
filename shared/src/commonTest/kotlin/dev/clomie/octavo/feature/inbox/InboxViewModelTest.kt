@@ -302,6 +302,7 @@ class InboxViewModelTest : ViewModelTest() {
             }
             assertEquals(listOf("1", "3"), shownBy(InboxFilter(InboxBox.Unread)))
             assertEquals(listOf("2", "3"), shownBy(InboxFilter(reason = "mention")))
+            assertEquals(2, viewModel.state.value.places.size)
             assertEquals(
                 listOf("1", "2"),
                 shownBy(InboxFilter(repositories = RepositoryFilter(listOf(RepositoryScope("nagi", "web"))))),
