@@ -16,7 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.clomie.octavo.findWebView
@@ -67,26 +67,33 @@ class WebViewPageRendererTest {
         assertEquals(emptyList(), opened)
     }
 
+    /** 利用者が押したものだけを開き、スクリプトがひとりでに開こうとしたものは開かない */
     @Test
     fun opensPressedLink() {
-        for (target in listOf("_self", "_blank")) {
+        val style = """style="position:fixed;inset:0;font-size:40px""""
+        val links =
+            listOf(
+                """<a href="https://example.com/a" $style>開く</a>""",
+                """<a href="https://example.com/a" target="_blank" $style>開く</a>""",
+                """<button onclick="location='https://example.com/a'" $style>開く</button>""",
+            )
+        for (link in links) {
             opened.clear()
             runComposeUiTest {
-                val link = "position:fixed;inset:0;font-size:40px"
-                setContent {
-                    IsolatedPage(
-                        """<a href="https://example.com/a" target="$target" style="$link">開く</a>""" +
-                            """<script>open('https://example.com/b');location='https://example.com/c'</script>$READY""",
-                    )
-                }
+                val unasked = "<script>open('https://example.com/b'); location = 'https://example.com/c'</script>"
+                setContent { IsolatedPage(DOCTYPE + link + unasked + READY) }
                 waitForTitle(this, "ready")
                 Thread.sleep(SETTLE_MILLIS)
 
                 val _ = onNodeWithTag(PAGE).performTouchInput { click() }
 
-                waitUntil(timeoutMillis = TIMEOUT_MILLIS) { opened.isNotEmpty() }
+                try {
+                    waitUntil(timeoutMillis = TIMEOUT_MILLIS) { opened.isNotEmpty() }
+                } catch (e: ComposeTimeoutException) {
+                    throw AssertionError("押しても開かない: $link", e)
+                }
             }
-            assertEquals(listOf("https://example.com/a"), opened, target)
+            assertEquals(listOf("https://example.com/a"), opened, link)
         }
     }
 
@@ -181,7 +188,7 @@ class WebViewPageRendererTest {
 
     private companion object {
         const val PAGE = "Page"
-        const val TIMEOUT_MILLIS = 60_000L
+        const val TIMEOUT_MILLIS = 30_000L
         const val SETTLE_MILLIS = 1_000L
 
         /** 制限の無い WebView で、届くのを待つ時間 */

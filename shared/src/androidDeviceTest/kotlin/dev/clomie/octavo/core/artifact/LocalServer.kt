@@ -27,15 +27,17 @@ internal class LocalServer : Closeable {
     }
 
     /** [close] で閉じると、待っている処理が例外で終わる */
-    private fun await(receive: () -> Unit) =
-        thread(isDaemon = true) {
-            try {
-                receive()
-                isReached = true
-            } catch (_: IOException) {
-                // 何も届かないまま閉じた
+    private fun await(receive: () -> Unit) {
+        val _ =
+            thread(isDaemon = true) {
+                try {
+                    receive()
+                    isReached = true
+                } catch (_: IOException) {
+                    // 何も届かないまま閉じた
+                }
             }
-        }
+    }
 
     override fun close() {
         tcp.close()
