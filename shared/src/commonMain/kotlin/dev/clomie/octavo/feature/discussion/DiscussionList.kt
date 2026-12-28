@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.markAnchor
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.KnownTitle
@@ -42,6 +44,9 @@ import kotlin.time.Instant
 internal fun DiscussionList(
     state: DiscussionUiState,
     list: LazyListState,
+    anchor: AnchorState,
+    /** リンクが指すものを探している。見つけるまで、題名だけを見せる */
+    isSeeking: Boolean,
     /** 下の端に空ける高さ */
     bottom: Dp,
     onPerform: (DiscussionAction) -> Unit,
@@ -53,10 +58,10 @@ internal fun DiscussionList(
     plainActions: MarkdownActions,
     now: Instant,
 ) = LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
-    val discussion = state.discussion
+    val discussion = state.discussion.takeUnless { isSeeking }
     item(key = DISCUSSION) {
         if (discussion == null) {
-            KnownTitle(state.title, state.progress.isLoading)
+            KnownTitle(state.title, isSeeking || state.progress.isLoading)
         } else {
             Heading(discussion, state, onPerform, onOpenLabel, actions, plainActions, now)
         }
@@ -71,7 +76,7 @@ internal fun DiscussionList(
         }
     }
     items(state.rows, key = { it.comment.id }) {
-        Comment(it, state.progress.isChanging, onPerform, onReply, actions, now)
+        Comment(it, state.progress.isChanging, onPerform, onReply, actions, anchor, now)
     }
     val comments = state.comments.list
     if (comments != null) {
@@ -144,6 +149,7 @@ private fun Comment(
     onPerform: (DiscussionAction) -> Unit,
     onReply: (String) -> Unit,
     actions: MarkdownActions,
+    anchor: AnchorState,
     now: Instant,
 ) = Column {
     // 返事は、元のコメントの文と左端をそろえる
@@ -162,6 +168,7 @@ private fun Comment(
                 onDelete = { onPerform(DiscussionAction.DeleteComment(it)) },
                 actions,
                 now,
+                Modifier.markAnchor(anchor, post.id),
                 more = moreItems(row.comment, onPerform),
                 isChanging = isChanging,
                 leading = {

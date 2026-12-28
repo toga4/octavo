@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,6 +19,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.AnchorTarget
+import dev.clomie.octavo.core.anchor.rememberAnchorState
+import dev.clomie.octavo.core.anchor.rememberSeekingIn
 import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
@@ -30,6 +35,7 @@ import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.findMoverSpaceAtEdge
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.markdown.FindableItem
 import dev.clomie.octavo.core.markdown.MarkdownActions
@@ -60,6 +66,7 @@ fun DiscussionRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    anchor: AnchorState = rememberAnchorState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
@@ -82,6 +89,7 @@ fun DiscussionRoute(
         onShare,
         actions,
         modifier,
+        anchor,
     )
 }
 
@@ -97,6 +105,7 @@ fun DiscussionScreen(
     onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    anchor: AnchorState = rememberAnchorState(),
     now: Instant = Clock.System.now(),
 ) {
     val list = rememberLazyListState()
@@ -107,6 +116,9 @@ fun DiscussionScreen(
             val isTop = state.comments.order == ActivityOrder.NewestFirst
             list.animateScrollToItem(if (isTop) COMMENTS_HEADER else list.layoutInfo.totalItemsCount - 1)
         }
+    val isSeeking = anchor.rememberSeekingIn(state, list, onPerform)
+    // 続きを読む印も、題名に重ならないように下に置く
+    val showsOnlyTitle = state.showsOnlyTitle || (state.discussion != null && isSeeking)
     val search = rememberDiscussionSearch(state, SearchedList(list, state::indexOf), actions)
     // コメントを書いている間は検索欄と右下のボタンを隠し、書き終えたら同じ所から探し続ける
     val isFinding = search.isOpen && writing.to == null
@@ -121,13 +133,15 @@ fun DiscussionScreen(
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsDiscussion) {
             RefreshBox(
-                state.progress.isLoading && !state.showsOnlyTitle,
+                state.progress.isLoading && !showsOnlyTitle,
                 onRefresh,
                 Modifier.weight(1f),
             ) {
                 DiscussionList(
                     state,
                     list,
+                    anchor,
+                    isSeeking,
                     bottom = if (isFinding) findMoverSpaceAtEdge() else 12.dp,
                     onPerform,
                     onOpenLabel,
@@ -146,6 +160,22 @@ fun DiscussionScreen(
         }
     }
 }
+
+/** リンクが指す文を、コメントを最後まで読みながら探して見せる。探している間は true を返す */
+@Composable
+private fun AnchorState.rememberSeekingIn(
+    state: DiscussionUiState,
+    list: LazyListState,
+    onPerform: (DiscussionAction) -> Unit,
+): Boolean =
+    rememberSeekingIn(
+        state.comments.list,
+        list,
+        target = sought?.takeIf { state.discussion != null }?.let(state::targetOf),
+        hasFailed = state.progress.error != null,
+        onReadMore = { onPerform(DiscussionAction.ReadMore) },
+        isResolving = state.discussion == null,
+    )
 
 /** 開いている入力欄。新しいコメントを送るときに [onSend] も呼ぶ */
 @Composable
@@ -196,6 +226,12 @@ private fun DiscussionUiState.indexOf(key: Any): Int {
     if (key == DISCUSSION) return 0
     val index = rows.indexOfFirst { it.comment.id == key }
     return if (index < 0) -1 else COMMENTS_HEADER + 1 + index
+}
+
+/** 一覧の中での、[anchor] が指すコメントか返事。無ければ null */
+private fun DiscussionUiState.targetOf(anchor: ItemAnchor): AnchorTarget? {
+    val id = rows.find { it.comment.post?.anchor == anchor.name }?.comment?.id ?: return null
+    return AnchorTarget(indexOf(id), id)
 }
 
 /** 場所と、Discussion の全体でできる操作。本文の中を探している間は、検索欄に替える */

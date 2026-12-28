@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.Reviewer
@@ -121,6 +122,17 @@ class PullScreens {
             swipe(fromY = 560f, toY = 640f)
         }
 
+    /** リンクが指す返信の位置で開く。解決して畳んだ会話でも開く */
+    @Test
+    fun linked() = renderTimeline("pull-linked", anchor = ItemAnchor("discussion_r2"))
+
+    @Test
+    fun linkedLight() = renderTimeline("pull-linked-light", darkTheme = false, anchor = ItemAnchor("discussion_r2"))
+
+    /** 本文の無い承認は、出来事の行を指す */
+    @Test
+    fun linkedToApproval() = renderTimeline("pull-linked-event", anchor = ItemAnchor("pullrequestreview-1"))
+
     /** 出来事の間に会話を挟む */
     @Test
     fun timeline() = renderTimeline("pull-timeline")
@@ -131,10 +143,12 @@ class PullScreens {
     private fun renderTimeline(
         name: String,
         darkTheme: Boolean = true,
+        anchor: ItemAnchor? = null,
     ) = render(
         name,
         draft,
         darkTheme,
+        anchor = anchor,
         timeline = TimelineUiState(TimelineSamples.inPull),
         tab = PullTab.Activity,
     )
@@ -446,6 +460,7 @@ class PullScreens {
         timeline: TimelineUiState = TimelineUiState(emptyList()),
         tab: PullTab = PullTab.Overview,
         isLoaded: Boolean = true,
+        anchor: ItemAnchor? = null,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
@@ -483,7 +498,7 @@ class PullScreens {
             onCopy = {},
             actions =
                 markdownActions(),
-            initialView = PullView(tab),
+            initialView = PullView(tab, anchor = anchor),
             now = now,
             diff = {},
         )

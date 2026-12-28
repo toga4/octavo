@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.actions.RunQuery
 sealed interface GitHubLink {
     data class Pull(
         val ref: PullRequestRef,
+        val anchor: ItemAnchor? = null,
     ) : GitHubLink
 
     /** PR の概要から開く、同じ PR の画面 */
@@ -64,10 +65,12 @@ sealed interface GitHubLink {
 
     data class Issue(
         val ref: IssueRef,
+        val anchor: ItemAnchor? = null,
     ) : GitHubLink
 
     data class Discussion(
         val ref: DiscussionRef,
+        val anchor: ItemAnchor? = null,
     ) : GitHubLink
 
     /** リポジトリの中の一覧 */

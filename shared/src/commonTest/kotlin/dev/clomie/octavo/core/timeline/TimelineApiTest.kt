@@ -78,6 +78,28 @@ class TimelineApiTest {
             assertEquals("Ren" to Instant.parse("2026-01-01T00:00:00Z"), list[0].actor?.name to list[0].at)
         }
 
+    /** GitHub が出来事を指すときの名前を、すべて持つ。マージと同時に閉じた出来事は見せないため、マージで代える */
+    @Test
+    fun readsNames() =
+        runTest {
+            val list =
+                api(
+                    happenedNode(
+                        "PullRequestReview",
+                        "approved",
+                        """"reviewState": "APPROVED", "url": "https://github.com/toga4/octavo/pull/42#pullrequestreview-5"""",
+                    ),
+                    happenedNode("ReferencedEvent", "r", """"relatedCommit": {"oid": "d00dfee", $REPOSITORY}"""),
+                    happenedNode("MergedEvent", "merged"),
+                    happenedNode("ClosedEvent", "closed"),
+                ).load(pull).activities
+
+            assertEquals(
+                listOf(setOf("approved", "pullrequestreview-5"), setOf("r", "d00dfee"), setOf("merged", "closed")),
+                list.map { it.names },
+            )
+        }
+
     /** GitHub は、マージせずに閉じた PR にも、Issue と同じ「完了」の理由を付ける */
     @Test
     fun showsClosedPullAsClosed() =

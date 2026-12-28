@@ -19,6 +19,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.SoughtList
+import dev.clomie.octavo.core.anchor.rememberSeeking
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.KeepItemVisible
 import dev.clomie.octavo.core.design.LoadingRow
@@ -46,6 +49,7 @@ import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkItem
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.talk.isTargetOf
+import dev.clomie.octavo.core.timeline.ActivityRow
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import kotlin.time.Instant
@@ -68,6 +72,11 @@ internal class PullActivityState(
     fun show(filter: TalkFilter?) {
         this.filter = filter
         keepTop()
+    }
+
+    /** リンクが指すものを見せるため、見せている位置を変えずに、絞り込みをやめる */
+    fun clearFilter() {
+        filter = null
     }
 
     /** 並べるものか順を変えたときは、先頭から見せる */
@@ -118,6 +127,9 @@ internal fun PullActivity(
     talks: TalkUiState,
     timeline: TimelineUiState,
     timelineActions: TimelineActions,
+    anchor: AnchorState,
+    /** リンクが指すものを見せた */
+    onFindAnchor: () -> Unit,
     writing: Writing,
     onOpenDiff: (DiffPlace) -> Unit,
     onPerform: (TalkAction) -> Unit,
@@ -126,7 +138,16 @@ internal fun PullActivity(
     actions: MarkdownActions,
     now: Instant,
 ) {
-    val listing = rememberTalkListing(activity.filter, talks, timeline)
+    // リンクが指すものを探す間は、絞り込みで隠れているものも並べる
+    val listing = rememberTalkListing(activity.filter.takeIf { anchor.sought == null }, talks, timeline)
+    val progress = progressOf(talks, timeline)
+    // 片方だけを読んだ一覧では、後から項目が挟まって位置がずれる
+    val target = anchor.sought?.takeIf { progress == SoughtList.Complete }?.let(listing::targetOf)
+    val isSeeking =
+        anchor.rememberSeeking(activity.lazy, target, progress) {
+            activity.clearFilter()
+            onFindAnchor()
+        }
     KeepItemVisible(activity.lazy, listing.indexOf { it.isTargetOf(writing.to) })
     val search =
         rememberMarkdownSearch(
@@ -154,11 +175,15 @@ internal fun PullActivity(
                     ) { TalkFilters(talks, activity.filter, activity::toggle) }
                 }
                 val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
-                talkItems(listing, ref, now, rowActions) { talk ->
-                    TalkRow(talk, onOpenDiff, writing, onPerform, search.actions, now)
+                if (!isSeeking) {
+                    talkItems(
+                        listing,
+                        timelineActions.onRetry,
+                        activity = { ActivityRow(it, ref, now, rowActions, anchor) },
+                        talk = { TalkRow(it, onOpenDiff, writing, onPerform, search.actions, anchor, now) },
+                    )
                 }
-                val isReading = timeline.activities == null || talks.talks == null
-                if (isReading && timeline.error == null && talks.progress.error == null) {
+                if (isSeeking || progress == SoughtList.Reading) {
                     item(key = "loading") { LoadingRow() }
                 }
             }
@@ -168,6 +193,17 @@ internal fun PullActivity(
     }
 }
 
+/** 会話と出来事の、読み込みの進み具合 */
+private fun progressOf(
+    talks: TalkUiState,
+    timeline: TimelineUiState,
+): SoughtList =
+    when {
+        timeline.activities != null && talks.talks != null -> SoughtList.Complete
+        timeline.error != null || talks.progress.error != null -> SoughtList.Failed
+        else -> SoughtList.Reading
+    }
+
 /** 1 つの会話と、次の項目との境 */
 @Composable
 private fun TalkRow(
@@ -176,6 +212,7 @@ private fun TalkRow(
     writing: Writing,
     onPerform: (TalkAction) -> Unit,
     actions: MarkdownActions,
+    anchor: AnchorState,
     now: Instant,
 ) = Column {
     TalkItem(
@@ -184,6 +221,7 @@ private fun TalkRow(
         writing::start,
         onPerform,
         actions,
+        anchor,
         now,
         Modifier.padding(horizontal = ScreenEdge),
     )

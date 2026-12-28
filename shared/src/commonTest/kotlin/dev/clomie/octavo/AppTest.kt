@@ -1,6 +1,7 @@
 package dev.clomie.octavo
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isOn
@@ -24,6 +25,8 @@ import dev.clomie.octavo.core.commit.commitNode
 import dev.clomie.octavo.core.commit.commitsResponse
 import dev.clomie.octavo.core.github.Credentials
 import dev.clomie.octavo.core.settings.AppTheme
+import dev.clomie.octavo.core.timeline.ActivityKind
+import dev.clomie.octavo.core.timeline.happenedNode
 import dev.clomie.octavo.core.timeline.issueTimelineResponse
 import dev.clomie.octavo.core.timeline.timelineResponse
 import dev.clomie.octavo.feature.inbox.threadNode
@@ -613,6 +616,31 @@ abstract class AppTest {
 
             assertEquals(listOf("https://github.com/toga4/octavo/issues/7"), platform.shared.map { it.url })
             assertEquals(listOf("Parent issue #7"), platform.shared.map { it.title })
+        }
+
+    /** 出来事を指すリンクから開くと、その番号の出来事を引いて見せる */
+    @Test
+    fun opensLinkedEvent() =
+        runComposeUiTest {
+            val platform =
+                FakePlatform(token = "token-1") { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    respond(
+                        when {
+                            request.url.encodedPath.endsWith("/issues/events/9") -> """{"node_id": "locked"}"""
+                            "timelineItems(" in body -> issueTimelineResponse(happenedNode("LockedEvent", "locked"))
+                            "planningStatuses" in body -> statusResponse()
+                            else -> issueResponse(bodyHtml = "<p>長い文</p>".repeat(100))
+                        },
+                    )
+                }
+            val container = AppContainer(platform)
+            showApp(container)
+
+            container.openLink("https://github.com/toga4/octavo/issues/12?email_source=notifications#event-9")
+
+            waitForOne(hasText(ActivityKind.Locked.text))
+            onNodeWithText(ActivityKind.Locked.text).assertIsDisplayed()
         }
 
     /** 一覧から Issue を作り、その画面を開く。書いている間は、下のタブを隠す */

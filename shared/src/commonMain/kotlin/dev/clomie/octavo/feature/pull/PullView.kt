@@ -15,6 +15,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.anchor.AnchorState
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.TabPagerState
@@ -23,6 +24,7 @@ import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.find.TabFinds
 import dev.clomie.octavo.core.find.rememberTabFinds
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.Writing
 import kotlinx.coroutines.flow.drop
@@ -44,6 +46,8 @@ data class PullView(
     val tab: PullTab = PullTab.Overview,
     /** 差分のタブで見せる場所 */
     val place: DiffPlace? = null,
+    /** アクティビティのタブで見せる文か出来事 */
+    val anchor: ItemAnchor? = null,
 )
 
 /** 会話やリンクから、[from] のタブを離れて [to] へ移ったこと */
@@ -59,6 +63,8 @@ internal class PullViewState(
     val tabs: TabPagerState<PullTab>,
     val finds: TabFinds<PullTab>,
     place: MutableState<DiffPlace?>,
+    /** アクティビティのタブで見せる文か出来事 */
+    val anchor: AnchorState,
     move: MutableState<PullMove?>,
 ) {
     /** 差分のタブで見せる場所。見せ終えたら null に戻す */
@@ -75,6 +81,7 @@ internal class PullViewState(
     fun moveTo(next: PullView) {
         if (next.tab != tabs.target) move = PullMove(tabs.target, next.tab)
         place = next.place
+        next.anchor?.let(anchor::seek)
         tabs.select(next.tab)
     }
 
@@ -138,6 +145,7 @@ internal class PullViewState(
 internal fun rememberPullViewState(
     initial: PullView,
     requested: PullView?,
+    anchor: AnchorState,
     onShow: () -> Unit,
 ): PullViewState {
     val tabs = rememberTabPagerState(PullTab.entries, initial.tab)
@@ -146,7 +154,7 @@ internal fun rememberPullViewState(
     val move =
         rememberSerializable(stateSerializer = PullMove.serializer().nullable) { mutableStateOf<PullMove?>(null) }
     val finds = rememberTabFinds(tabs)
-    val state = remember(tabs, finds, place, move) { PullViewState(tabs, finds, place, move) }
+    val state = remember(tabs, finds, place, anchor, move) { PullViewState(tabs, finds, place, anchor, move) }
     LaunchedEffect(state) { state.followUser() }
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(state, requested) {

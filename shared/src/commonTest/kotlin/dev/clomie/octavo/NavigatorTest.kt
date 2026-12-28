@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
@@ -175,6 +176,36 @@ class NavigatorTest {
         assertEquals(PullView(PullTab.Diff, DiffPlace(commit = "abc1234")), navigator.requestedView)
         navigator.viewShown()
         assertEquals(null, navigator.requestedView)
+    }
+
+    /** 見ている Issue のコメントへのリンクは、画面を重ねずに見せる。離れた後で同じリンクを押しても、もう一度見せる */
+    @Test
+    fun showsAnchorInShownIssue() {
+        val anchor = ItemAnchor("issuecomment-1")
+        val link = GitHubLink.Issue(issue.ref, anchor)
+        navigator.open(issue)
+        repeat(2) {
+            navigator.open(link)
+
+            assertEquals(listOf<NavKey>(issue), backStack)
+            assertEquals(anchor, navigator.requestedAnchor)
+            navigator.anchorShown()
+        }
+
+        navigator.back()
+        repeat(2) { navigator.open(link) }
+
+        assertEquals(listOf<NavKey>(issue.copy(anchor = anchor)), backStack)
+        assertEquals(anchor, navigator.requestedAnchor)
+    }
+
+    /** 会話と出来事は、アクティビティのタブに並んでいる */
+    @Test
+    fun opensAnchorInActivity() {
+        val view = PullView(PullTab.Activity, anchor = ItemAnchor("pullrequestreview-1"))
+        navigator.open(GitHubLink.Pull(pull, view.anchor))
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull, view)), backStack)
     }
 
     /** Checks から差分の行を開くと、Checks の上に重ね、戻ると Checks が出る */

@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.markAnchor
 import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -30,6 +32,7 @@ import dev.clomie.octavo.core.post.CommentsFilter
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.reaction.ReactionRow
+import dev.clomie.octavo.core.timeline.ActivityRow
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineRows
 import dev.clomie.octavo.core.timeline.arranged
@@ -41,13 +44,10 @@ import kotlin.time.Instant
 @Composable
 internal fun IssueList(
     state: IssueUiState,
-    list: LazyListState,
-    rows: TimelineRows<Post>,
+    listing: IssueListing,
+    anchor: AnchorState,
     /** 下の端に空ける高さ */
     bottom: Dp,
-    /** 出来事を隠し、コメントだけを並べる */
-    showsComments: Boolean,
-    onToggleComments: () -> Unit,
     timelineActions: TimelineActions,
     onEdit: (EditableBody) -> Unit,
     onOpen: (ItemRef) -> Unit,
@@ -56,11 +56,12 @@ internal fun IssueList(
     now: Instant,
 ) {
     val timeline = state.timeline
+    val list = listing.lazy
     LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
-        val issue = state.issue
+        val issue = state.issue.takeUnless { listing.isSeeking }
         item(key = ISSUE) {
             if (issue == null) {
-                KnownTitle(state.title, state.progress.isLoading)
+                KnownTitle(state.title, listing.isSeeking || state.progress.isLoading)
             } else {
                 Heading(issue, state, onPerform, onOpen, timelineActions.onOpenLabel, actions, now)
             }
@@ -86,18 +87,23 @@ internal fun IssueList(
                         list.keepTop(issue)
                     },
                 ) {
-                    CommentsFilter(timeline.commentCount, showsComments) {
-                        onToggleComments()
+                    CommentsFilter(timeline.commentCount, listing.showsComments) {
+                        listing.onToggleComments()
                         list.keepTop(issue)
                     }
                 }
             }
         }
-        val comment: @Composable (Post) -> Unit = { Comment(it, onPerform, onEdit, actions, now) }
-        if (showsComments) {
+        val comment: @Composable (Post) -> Unit = { Comment(it, onPerform, onEdit, actions, anchor, now) }
+        if (listing.showsComments) {
             items(timeline.comments, key = { it.id }) { comment(it) }
         } else {
-            timelineItems(rows, state.ref, now, timelineActions, comment)
+            timelineItems(
+                listing.rows,
+                timelineActions.onRetry,
+                activity = { ActivityRow(it, state.ref, now, timelineActions, anchor) },
+                comment,
+            )
         }
         if (timeline.list != null) {
             moreRow(timeline.list, onReadMore = { onPerform(IssueAction.ReadMore) })
@@ -165,6 +171,7 @@ private fun Comment(
     onPerform: (IssueAction) -> Unit,
     onEdit: (EditableBody) -> Unit,
     actions: MarkdownActions,
+    anchor: AnchorState,
     now: Instant,
 ) {
     Column {
@@ -178,7 +185,9 @@ private fun Comment(
             onDelete = { onPerform(IssueAction.DeleteComment(it)) },
             actions,
             now,
-            Modifier.padding(start = ScreenEdge, top = 7.dp, end = ScreenEdge, bottom = 4.dp),
+            Modifier
+                .padding(start = ScreenEdge, top = 7.dp, end = ScreenEdge, bottom = 4.dp)
+                .markAnchor(anchor, post.id),
         )
         HorizontalDivider(color = OctavoTheme.colors.line)
     }

@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.feature.discussion.DiscussionRoute
 import dev.clomie.octavo.feature.discussion.DiscussionViewModel
 import dev.clomie.octavo.feature.discussions.NewDiscussionViewModel
@@ -28,6 +29,7 @@ internal fun DiscussionEntry(
     onShare = container.platform::share,
     onCopy = container.platform::copyText,
     markdownRenderers = container.markdownRenderers,
+    anchor = rememberAnchorState(route.anchor, navigator.requestedAnchor, navigator::anchorShown),
 )
 
 /** リポジトリの画面の、Discussions のタブ */

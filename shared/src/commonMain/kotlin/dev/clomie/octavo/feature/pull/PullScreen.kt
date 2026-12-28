@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.HeaderShape
@@ -71,6 +73,7 @@ fun PullRoute(
     /** 開いた後に、リンクから移るタブ。移ったら [onShowView] を呼ぶ */
     requestedView: PullView? = null,
     onShowView: () -> Unit = {},
+    anchor: AnchorState = rememberAnchorState(initialView.anchor),
     layers: PullLayers = NoLayers,
     diff: @Composable (DiffTab) -> Unit,
 ) {
@@ -126,6 +129,7 @@ fun PullRoute(
         initialView = initialView,
         requestedView = requestedView,
         onShowView = onShowView,
+        anchor = anchor,
         layers = layers,
         diff = diff,
     )
@@ -153,11 +157,12 @@ fun PullScreen(
     initialView: PullView = PullView(),
     requestedView: PullView? = null,
     onShowView: () -> Unit = {},
+    anchor: AnchorState = rememberAnchorState(initialView.anchor),
     now: Instant = Clock.System.now(),
     layers: PullLayers = NoLayers,
     diff: @Composable (DiffTab) -> Unit,
 ) {
-    val view = rememberPullViewState(initialView, requestedView, onShowView)
+    val view = rememberPullViewState(initialView, requestedView, anchor, onShowView)
     val header = rememberCollapsingHeaderState()
     val activity = rememberPullActivityState()
     val writing = rememberWriting(talks.opened, talks.sentTo, onFinish = { onPerformTalk(TalkAction.DraftCleared) })
@@ -302,6 +307,9 @@ private fun PullPages(
                             talks,
                             timeline,
                             timelineActions,
+                            view.anchor,
+                            // 指で送ったときと同じ形にして、見せる場所を広く取る
+                            onFindAnchor = header::foldHeading,
                             writing,
                             onOpenDiff = { view.moveTo(PullView(PullTab.Diff, it)) },
                             onPerformTalk,

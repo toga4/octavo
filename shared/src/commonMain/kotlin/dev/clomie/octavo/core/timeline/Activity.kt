@@ -24,6 +24,8 @@ data class Activity(
     val actor: Actor?,
     /** 起きたこと。続けて行った同じ種類の操作は 1 つの出来事にまとめるため、複数になることがある */
     val changes: List<Change>,
+    /** リンクがこの出来事を指すときの名前。まとめた出来事では、まとめる前のものをすべて持つ */
+    val names: Set<String> = setOf(id),
 ) {
     /** 同じ人が続けて行った同じ種類の操作なら、[next] とまとめる。まとめられなければ null */
     internal fun joinedWith(next: Activity): Activity? {
@@ -33,7 +35,8 @@ data class Activity(
                 .first()
                 .kind.group == group && next.at - at < JoinedWithin
         if (!isSame) return null
-        return copy(at = next.at, changes = next.changes.fold(changes) { all, change -> all.add(change) })
+        val all = next.changes.fold(changes) { all, change -> all.add(change) }
+        return copy(at = next.at, changes = all, names = names + next.names)
     }
 
     private companion object {
