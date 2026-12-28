@@ -91,6 +91,10 @@ fun ReviewerAvatar(
             Avatar(reviewer.actor, modifier, size)
         }
 
+        Reviewer.State.Commented -> {
+            BadgedAvatar(reviewer.actor, size, Glyph.Talk, colors.subtle, "Commented by $name", background, modifier)
+        }
+
         Reviewer.State.Approved -> {
             BadgedAvatar(reviewer.actor, size, Glyph.Check, colors.added, "Approved by $name", background, modifier)
         }
