@@ -135,7 +135,9 @@ data class NewDiscussionUiState(
     /** 選んだカテゴリ。違うカテゴリに作らないように、選ぶまでは null にする */
     val category: DiscussionCategory? get() = categories?.find { it.id == draft.category }
 
-    val canCreate: Boolean get() = category != null && !progress.isChanging && created == null
+    /** GitHub は、本文の無い Discussion を断る */
+    val canCreate: Boolean
+        get() = category != null && draft.body.isNotBlank() && !progress.isChanging && created == null
 
     internal fun write(
         title: String,

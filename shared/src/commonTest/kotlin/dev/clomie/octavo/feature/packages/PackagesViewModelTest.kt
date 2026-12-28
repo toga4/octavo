@@ -96,6 +96,21 @@ class PackagesViewModelTest : ViewModelTest() {
             )
         }
 
+    /** 公開していないものを除いた一覧が、成功として返っても、許可が足りないことを見せる */
+    @Test
+    fun noticesMissingScopeInSuccess() =
+        runTest {
+            val (gitHub, _) =
+                fakeRestGitHub { _, _ ->
+                    respond("[]", HttpStatusCode.OK, headersOf("X-OAuth-Scopes", "repo, read:org"))
+                }
+            val viewModel = PackagesViewModel("nagi", isOrganization = true, PackagesApi(gitHub))
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+
+            assertEquals("More access is needed on GitHub", viewModel.state.value.progress.error)
+        }
+
     /** 許可の無い古いログインでは、利用者が読み直したときだけ頼む。許可があるのに断られたら、頼まない */
     @Test
     fun asksScopesOnlyByUser() =
