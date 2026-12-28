@@ -184,6 +184,7 @@ class PullScreens {
                     listOf(
                         Reviewer(hana, Reviewer.State.Approved),
                         Reviewer(bot, lastReview = null),
+                        Reviewer(ren, Reviewer.State.Commented),
                         Reviewer(hana.copy(name = "a-reviewer-with-a-long-name"), Reviewer.State.ChangesRequested),
                     ),
                 isReviewSatisfied = true,

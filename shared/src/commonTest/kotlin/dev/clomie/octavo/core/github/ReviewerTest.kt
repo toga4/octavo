@@ -9,11 +9,13 @@ class ReviewerTest {
         val reviewers =
             Reviewer.of(
                 requests = nodes("""{"requestedReviewer":{"__typename":"User","login":"hana-k"}}"""),
-                latestReviews =
+                opinionated =
                     nodes(
-                        """{"state":"APPROVED","author":{"__typename":"User","login":"hana-k"}}""",
-                        """{"state":"CHANGES_REQUESTED","author":{"__typename":"User","login":"ren-m"}}""",
+                        review("APPROVED", "hana-k"),
+                        review("CHANGES_REQUESTED", "ren-m"),
                     ),
+                latest = null,
+                author,
             )
 
         assertEquals(
@@ -31,10 +33,41 @@ class ReviewerTest {
                         """{"requestedReviewer":{"__typename":"Team","combinedSlug":"nagi/core","teamAvatarUrl":"team.png"}}""",
                         """{"requestedReviewer":null}""",
                     ),
-                latestReviews = null,
+                opinionated = null,
+                latest = null,
+                author,
             )
 
         assertEquals(listOf(Actor("nagi/core", avatarUrl = "team.png", isPerson = false)), reviewers.map { it.actor })
+    }
+
+    /** 承認した後のコメントで、承認を隠さない。作者が会話に返事をしただけのものは並べない */
+    @Test
+    fun showsCommentWithoutHidingApproval() {
+        val reviewers =
+            Reviewer.of(
+                requests = nodes("""{"requestedReviewer":{"__typename":"User","login":"sora"}}"""),
+                opinionated = nodes(review("APPROVED", "hana-k"), review("DISMISSED", "aoi-s")),
+                latest =
+                    nodes(
+                        review("COMMENTED", "ren-m"),
+                        review("COMMENTED", "hana-k"),
+                        review("COMMENTED", "aoi-s"),
+                        review("COMMENTED", "sora"),
+                        review("COMMENTED", "toga4"),
+                    ),
+                author,
+            )
+
+        assertEquals(
+            listOf(
+                "sora" to Reviewer.State.Pending,
+                "hana-k" to Reviewer.State.Approved,
+                "ren-m" to Reviewer.State.Commented,
+                "aoi-s" to Reviewer.State.Commented,
+            ),
+            reviewers.map { it.actor.name to it.state },
+        )
     }
 
     /** 頼み直したことを取り消すと、前のレビューの結果に戻る */
@@ -58,11 +91,20 @@ class ReviewerTest {
             Reviewer
                 .of(
                     requests = null,
-                    latestReviews = nodes("""{"state":"DISMISSED","author":{"__typename":"User","login":"hana-k"}}"""),
+                    opinionated = nodes(review("DISMISSED", "hana-k")),
+                    latest = null,
+                    author,
                 ).single()
 
         assertEquals(Reviewer.State.Pending to false, reviewer.state to reviewer.isRequested)
     }
+
+    private val author = Actor("toga4", avatarUrl = null, isPerson = true)
+
+    private fun review(
+        state: String,
+        login: String,
+    ) = """{"state":"$state","author":{"__typename":"User","login":"$login"}}"""
 
     private inline fun <reified T> nodes(vararg nodes: String): Nodes<T> =
         GitHubJson.decodeFromString("""{"pageInfo":{"hasNextPage":false},"nodes":[${nodes.joinToString()}]}""")

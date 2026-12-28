@@ -360,6 +360,7 @@ private class PullNode(
     val author: ActorNode? = null,
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
+    val latestReviews: Nodes<ReviewNode>? = null,
     val reviewThreads: Nodes<ReviewThreadNode>,
     val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
@@ -402,7 +403,13 @@ private class PullNode(
         deletions = deletions,
         changedFiles = changedFiles,
         checks = checks,
-        reviewers = Reviewer.of(reviewRequests, latestOpinionatedReviews),
+        reviewers =
+            Reviewer.of(
+                reviewRequests,
+                latestOpinionatedReviews,
+                latestReviews,
+                author?.toActor() ?: Actor.Ghost,
+            ),
         isReviewSatisfied = reviewDecision?.let { it == "APPROVED" },
         unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
         commits = commits.totalCount,
