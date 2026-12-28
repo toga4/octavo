@@ -209,6 +209,28 @@ class ArchitectureTest {
         assertTrue(!OwnMark.containsMatchIn("GlyphButton(\n    Glyph.Up,"))
     }
 
+    /** 印が無いと、中身を隠していることが分からない。ログの行は、文と一緒に選べるように、印を文字で書く */
+    @Test
+    fun marksEveryFoldingRow() {
+        val unmarked =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" }
+                .flatMap { file -> file.readText().split("\n}\n").map { file.name to it } }
+                .filter { (_, function) -> isUnmarkedFold(function) }
+                .map { (name, function) -> "$name: ${function.lines().first { FoldLabel.containsMatchIn(it) }.trim()}" }
+                .toList()
+
+        assertEquals(emptyList(), unmarked)
+        assertTrue(isUnmarkedFold("""clickable(onClickLabel = if (isOpen) "Collapse" else "Expand")"""))
+        assertTrue(
+            !isUnmarkedFold("""clickable(onClickLabel = if (isOpen) "Collapse" else "Expand") { FoldMark(isOpen) }"""),
+        )
+    }
+
+    private fun isUnmarkedFold(function: String): Boolean =
+        FoldLabel.containsMatchIn(function) && "FoldMark(" !in function && "toText(" !in function
+
     /** Material の行は、アイコンと文の間が広い。メニューごとに行を作ると、間と印の濃さがずれる。`MenuPanel` と `MenuRow` を使う */
     @Test
     fun opensMenusInOnePlace() {
@@ -447,6 +469,9 @@ class ArchitectureTest {
 
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
+
+/** 開閉できる行の説明。コードのツリーは、説明を選ぶ関数と、印を描く関数が分かれているため除く */
+        val FoldLabel = Regex(""""Collapsed?"(?! else "Expand"\) to)""")
 
         val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
 
