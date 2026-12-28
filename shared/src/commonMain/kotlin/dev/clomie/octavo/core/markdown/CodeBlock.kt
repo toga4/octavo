@@ -169,7 +169,11 @@ private fun List<CodeLine>.toAnnotatedString(
         this@toAnnotatedString.forEachIndexed { index, line ->
             if (index > 0) append('\n')
             val start = length
-            appendFound(buildAnnotatedString { append(line.text, colors, code = null) }, marks[index], colors)
+            appendFound(
+                buildAnnotatedString { append(ShownSpans(line.text), colors, code = null) },
+                marks[index],
+                colors,
+            )
             // 行頭の `+` と `-` だけに色を付ける
             line.change?.let { addStyle(SpanStyle(color = it.color(colors)), start, start + 1) }
         }

@@ -208,6 +208,8 @@ data class MarkdownStyle(
     val script: Script? = null,
     val syntax: SyntaxSpan.Kind? = null,
     val url: String? = null,
+    /** メンションした利用者の名前。`@` を含まない */
+    val mention: String? = null,
 ) {
     /** 上付きと下付き */
     enum class Script { Superscript, Subscript }

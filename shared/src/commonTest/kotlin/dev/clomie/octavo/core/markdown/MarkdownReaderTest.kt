@@ -41,6 +41,30 @@ class MarkdownReaderTest {
             readMarkdown("<p>\n 1 行目 <br>\n2 行目\n  の続き\n</p>\n\n<p> 次<br></p><p> </p>"),
         )
 
+    /** 利用者へのメンションだけを、ただのリンクと見分ける。中に書いた書式も、そのまま残す */
+    @Test
+    fun readsMentions() {
+        fun mentions(html: String) =
+            readMarkdown("<p>$html</p>")
+                .filterIsInstance<Paragraph>()
+                .single()
+                .text
+                .map { it.text to it.style.mention }
+
+        assertEquals(
+            listOf("@toga4" to "toga4", " と " to null, "@octavo/app" to null, " と " to null, "@toga4" to null),
+            mentions(
+                """<a class="user-mention notranslate" href="https://github.com/toga4">@toga4</a> と """ +
+                    """<a class="team-mention notranslate" href="https://github.com/orgs/octavo/teams/app">""" +
+                    """@octavo/app</a> と <a href="https://github.com/toga4">@toga4</a>""",
+            ),
+        )
+        assertEquals(
+            listOf("@to" to "toga4", "ga4" to "toga4"),
+            mentions("""<a class="user-mention" href="https://github.com/toga4">@to<strong>ga4</strong></a>"""),
+        )
+    }
+
     @Test
     fun opensOnlyWebLinks() {
         fun url(href: String) =

@@ -47,7 +47,7 @@ internal fun Spans(
     val code = OctavoTheme.type.metaCode.fontFamily
     val formulas = remember(spans) { spans.mapNotNull { it.formula }.distinct() }
     DrawFormulas(formulas, actions.formulas)
-    val shown = spans.shownWith(actions, colors)
+    val shown = spans.shownWith(actions, colors, viewerLoginFor(spans, actions.viewer))
     val marks = actions.find?.marksOf(spans)
     val text =
         remember(shown, colors, code, marks) {
@@ -55,16 +55,21 @@ internal fun Spans(
         }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val images = remember(spans, actions) { spans.inlineImages(actions.images) }
-    val codeBoxes = rememberInlineCodeBoxes()
+    val codeBoxes = remember { TextBoxes(TextLayoutResult::inlineCodeBoxes) }
+    val mentionBoxes = remember { TextBoxes(TextLayoutResult::mentionBoxes) }
     Text(
         text,
         modifier.followFound(actions.find, listOf(spans), text) { layout },
         // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
-        textModifier = with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) },
+        textModifier =
+            Modifier
+                .then(with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) })
+                .then(with(mentionBoxes) { Modifier.drawBoxes(colors.accent.copy(alpha = 0.35f)) }),
         inlineContent =
             images + rememberInlineFormulas(shown.formulas, style) + referenceIcons(shown.references, style),
         onTextLayout = {
             codeBoxes.update(it)
+            mentionBoxes.update(it)
             layout = it
         },
         style = style,
@@ -78,12 +83,21 @@ internal data class ShownSpans(
     val formulas: Map<Formula, FormulaResult?> = emptyMap(),
     /** 参照した Issue と PR */
     val references: Map<MarkdownReference, ReferencedItem> = emptyMap(),
-)
+    /** ログイン中の利用者の名前。null なら、どのメンションも強調しない */
+    val login: String? = null,
+) {
+    fun isOwnMention(span: MarkdownSpan): Boolean = login != null && span.style.mention.equals(login, ignoreCase = true)
+}
 
-/** 今までに読んだ結果を当てはめる。読めなかった画像は、場所を空けたままにせず、説明の文を見せる */
+/**
+ * 今までに読んだ結果を当てはめる。読めなかった画像は、場所を空けたままにせず、説明の文を見せる。
+ *
+ * [login] は、ログイン中の利用者の名前。
+ */
 internal fun List<MarkdownSpan>.shownWith(
     actions: MarkdownActions,
     colors: OctavoColors,
+    login: String? = null,
 ): ShownSpans {
     val shown =
         map { span ->
@@ -94,15 +108,9 @@ internal fun List<MarkdownSpan>.shownWith(
         shown,
         mapNotNull { it.formula }.distinct().associateWith { actions.formulas[it] },
         mapNotNull { span -> span.reference?.let { at -> actions.references[at]?.let { at to it } } }.toMap(),
+        login,
     )
 }
-
-/** [code] は、文の中のコードの書体である */
-internal fun AnnotatedString.Builder.append(
-    shown: ShownSpans,
-    colors: OctavoColors,
-    code: FontFamily?,
-) = append(shown.spans, colors, code, shown.formulas, shown.references)
 
 /** 文字の代わりに絵を置く。[description] は、絵の説明 */
 internal fun AnnotatedString.Builder.appendPicture(
@@ -114,25 +122,23 @@ internal fun AnnotatedString.Builder.appendPicture(
     addPicture(start)
 }
 
-/** [code] は、文の中のコードの書体で、[formulas] は、数式を描いた結果である */
+/** [code] は、文の中のコードの書体である */
 internal fun AnnotatedString.Builder.append(
-    spans: List<MarkdownSpan>,
+    shown: ShownSpans,
     colors: OctavoColors,
     code: FontFamily?,
-    formulas: Map<Formula, FormulaResult?> = emptyMap(),
-    references: Map<MarkdownReference, ReferencedItem> = emptyMap(),
 ) {
     // 描けなかった数式は、元の文をコードとして見せる
-    val shown = spans.map { if (formulas[it.formula] == FormulaResult.Failed) it.toCode() else it }
+    val spans = shown.spans.map { if (shown.formulas[it.formula] == FormulaResult.Failed) it.toCode() else it }
     var index = 0
-    while (index < shown.size) {
-        val codes = shown.drop(index).takeWhile { it.style.isCode }
+    while (index < spans.size) {
+        val codes = spans.drop(index).takeWhile { it.style.isCode }
         if (codes.isEmpty()) {
-            append(shown[index], colors, code, formulas, references)
+            append(spans[index], shown, colors, code)
             index++
         } else {
-            inlineCode(shown.getOrNull(index - 1)?.text?.lastOrNull(), code) {
-                for (span in codes) append(span, colors, code, formulas, references)
+            inlineCode(spans.getOrNull(index - 1)?.text?.lastOrNull(), code) {
+                for (span in codes) append(span, shown, colors, code)
             }
             index += codes.size
         }
@@ -143,21 +149,20 @@ private fun MarkdownSpan.toCode() = copy(style = style.copy(isCode = true), form
 
 private fun AnnotatedString.Builder.append(
     span: MarkdownSpan,
+    shown: ShownSpans,
     colors: OctavoColors,
     code: FontFamily?,
-    formulas: Map<Formula, FormulaResult?>,
-    references: Map<MarkdownReference, ReferencedItem>,
 ) {
     val style = span.style.toSpanStyle(colors, code)
     val url = span.style.url
-    val item = span.reference?.let(references::get)
+    val item = span.reference?.let(shown.references::get)
     val content: AnnotatedString.Builder.() -> Unit = {
         when {
             span.image?.isInline == true -> {
                 appendPicture(span.image.url, span.text)
             }
 
-            span.formula != null && formulas[span.formula] != null -> {
+            span.formula != null && shown.formulas[span.formula] != null -> {
                 appendPicture(span.formula.inlineId, span.text)
             }
 
@@ -170,6 +175,10 @@ private fun AnnotatedString.Builder.append(
 
             item != null -> {
                 appendReference(span, item, style, colors)
+            }
+
+            shown.isOwnMention(span) -> {
+                ownMention { withStyle(style.copy(color = colors.text)) { append(span.text) } }
             }
 
             else -> {
