@@ -66,6 +66,7 @@ class WebViewPageRendererTest {
         val leaking = Routes.filter { (_, page) -> leaks(page) }.map { it.first }
 
         assertEquals(emptyList<String>() to emptyList(), unproven to leaking, "(届かない経路, 漏れる経路)")
+        assertEquals(0, failures, "ページが途中で止まり、接続しないことを確かめていない")
         assertEquals(emptyList(), opened)
     }
 
