@@ -41,9 +41,9 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.ListRow
-import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.listing.StateMark
 import dev.clomie.octavo.core.listing.SubtleText
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.text.takeWhole
@@ -169,13 +169,11 @@ private fun TagBar(
     onChange: (Boolean) -> Unit,
 ) = ListBar {
     FilterBar {
-        MenuFilter(
+        ViewMenu(
             showsUntagged,
-            default = false,
             listOf(MenuChoice(false, "Tagged"), MenuChoice(true, "All versions")),
-            name = "Versions",
+            "Filter by versions",
             onChange = onChange,
-            defaultLabel = "Tagged",
         )
     }
 }

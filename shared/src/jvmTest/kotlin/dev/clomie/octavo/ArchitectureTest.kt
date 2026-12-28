@@ -225,6 +225,28 @@ class ArchitectureTest {
         assertTrue(!OwnWindow.containsMatchIn("FullScreenDialog(onClose = {})"))
     }
 
+    /**
+     * 画面ごとに選ぶと、並べ替えが絞り込みのボタンに混ざり、じょうごが言葉のほかの意味も持つ。
+     *
+     * 並べ替えは `SortMenu`、言葉は `WordsButton`、リポジトリは `FilterButton` を使う。
+     */
+    @Test
+    fun filtersAndSortsInOneForm() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "FilterBar.kt" }
+                // PR の Activity は、並び順のほかに絞るものが無く、今の順を文字でも見せる
+                .filter { it.name != "ActivityBar.kt" && OwnFilter.containsMatchIn(it.readText()) }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnFilter.containsMatchIn("""MenuFilter(order, orders, name = "Sort", onChange)"""))
+        assertTrue(OwnFilter.containsMatchIn("""MenuFilter(ref, refs, name = "Repository", onChange)"""))
+        assertTrue(OwnFilter.containsMatchIn("GlyphButton(\n    Glyph.Filter,\n    \"Filter by organization\","))
+        assertFalse(OwnFilter.containsMatchIn("""GlyphButton(Glyph.Filter, "Go to file", onSearch)"""))
+    }
+
     /** 印が無いと、中身を隠していることが分からない。ログの行は、文と一緒に選べるように、印を文字で書く */
     @Test
     fun marksEveryFoldingRow() {
@@ -490,6 +512,10 @@ class ArchitectureTest {
 
         /** 開閉できる行の説明。コードのツリーは、説明を選ぶ関数と、印を描く関数が分かれているため除く */
         val FoldLabel = Regex(""""Collapsed?"(?! else "Expand"\) to)""")
+
+        /** ファイルを名前で絞るボタンは、欄を開くと木の代わりに一覧を見せるため、名前が違う */
+        val OwnFilter =
+            Regex("""Glyph\.NewestFirst|Glyph\.Filter,\s*"(?!Go to file")|name = "(?:Sort|Repository)"""")
 
         val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
 

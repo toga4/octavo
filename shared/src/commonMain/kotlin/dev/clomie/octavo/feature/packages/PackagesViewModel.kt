@@ -37,9 +37,9 @@ class PackagesViewModel(
         tasks.load(isShown = byUser || state.value.list == null) {
             firstPages = api.firstPages(owner, isOrganization, asksScopes = byUser)
             val types = firstPages.filterValues { it.items.isNotEmpty() }.keys.toList()
-            val type = state.value.type
-            mutableState.update { it.copy(types = types) }
-            if (type !in types) select(types.firstOrNull())
+            val before = state.value.type
+            mutableState.update { it.copy(types = types, type = before.takeIf(types::contains) ?: types.firstOrNull()) }
+            if (state.value.type != before) reader.clear()
             reader.reload()
         }
     }
@@ -48,13 +48,9 @@ class PackagesViewModel(
 
     fun showType(type: PackageType) {
         if (type == state.value.type) return
-        select(type)
-        tasks.reload(reader::reload)
-    }
-
-    private fun select(type: PackageType?) {
         mutableState.update { it.copy(type = type) }
         reader.clear()
+        tasks.reload(reader::reload)
     }
 
     private suspend fun read(page: Int): ListPage<PackageItem> {
@@ -68,7 +64,7 @@ class PackagesViewModel(
 data class PackagesUiState(
     /** Package のある種類 */
     val types: List<PackageType> = emptyList(),
-    /** 見せている種類。まだ読んでいないか、1 つも無ければ null */
+    /** 見せている種類で、[types] のどれか。まだ読んでいないか、1 つも無ければ null */
     val type: PackageType? = null,
     /** まだ読んでいなければ null */
     val list: PagedList<PackageItem>? = null,

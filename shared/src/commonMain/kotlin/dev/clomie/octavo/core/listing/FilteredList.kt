@@ -17,12 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChoice
@@ -71,13 +69,15 @@ fun <T : ListedItem> FilteredList(
     Column(modifier.fillMaxSize()) {
         ListBar {
             ItemFilterBar(listing, states, hasAssignee, onPerform)
-            GlyphButton(
-                Glyph.Filter,
-                "Filter by words",
-                onClick = { isSearching = true },
-                glyphSize = 17.dp,
-                tint = OctavoTheme.colors.subtle,
+            SortMenu(
+                filter.order,
+                default = ItemOrder.Updated,
+                ItemOrder.entries
+                    .filter { it != ItemOrder.Upvotes || listing.scope.target == QueryTarget.Discussions }
+                    .map { MenuChoice(it, it.label) },
+                onChange = { onPerform(ListingAction.Filter(filter.copy(order = it))) },
             )
+            WordsButton(onClick = { isSearching = true })
             action()
         }
         if (isSearching) {
@@ -147,19 +147,11 @@ private fun ListBarScope.ItemFilterBar(
     onPerform: (ListingAction) -> Unit,
 ) {
     val filter = listing.filter
-    val isDiscussion = listing.scope.target == QueryTarget.Discussions
 
     fun change(next: ItemFilter) = onPerform(ListingAction.Filter(next))
     FilterBar {
-        MenuFilter(
-            filter.state,
-            default = ItemState.Open,
-            states,
-            name = "State",
-            onChange = { change(filter.copy(state = it)) },
-            defaultLabel = states.first { it.value == ItemState.Open }.label,
-        )
-        if (isDiscussion) {
+        ViewMenu(filter.state, states, "Filter by state", onChange = { change(filter.copy(state = it)) })
+        if (listing.scope.target == QueryTarget.Discussions) {
             PickFilter(
                 filter.category,
                 listing.categories,
@@ -178,15 +170,6 @@ private fun ListBarScope.ItemFilterBar(
             listing.labels,
             onFind = { onPerform(ListingAction.FindLabels(it)) },
             onToggle = { change(filter.toggle(it)) },
-        )
-        MenuFilter(
-            filter.order,
-            default = ItemOrder.Updated,
-            ItemOrder.entries.filter { it != ItemOrder.Upvotes || isDiscussion }.map { MenuChoice(it, it.label) },
-            name = "Sort",
-            description = "Sort",
-            onChange = { change(filter.copy(order = it)) },
-            defaultLabel = ItemOrder.Updated.label,
         )
     }
 }

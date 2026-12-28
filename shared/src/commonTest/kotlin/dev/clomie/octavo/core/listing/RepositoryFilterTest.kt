@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,7 +17,7 @@ class RepositoryFilterTest {
 
     @Test
     fun showsEverythingWhenNothingIsPicked() {
-        assertTrue(RepositoryFilter().shows(PullRequestRef("nagi", "api", 1)))
+        assertTrue(RepositoryFilter().shows(RepositoryRef("nagi", "api")))
     }
 
     /** organization を選ぶと、選んだ後に増えたリポジトリも見せる */
@@ -24,9 +25,9 @@ class RepositoryFilterTest {
     fun showsEveryRepositoryOfOwner() {
         val filter = RepositoryFilter(listOf(octavo)).toggle(nagi, repos)
 
-        assertTrue(filter.shows(PullRequestRef("nagi", "new", 1)))
-        assertTrue(filter.shows(PullRequestRef("toga4", "octavo", 1)))
-        assertFalse(filter.shows(PullRequestRef("toga4", "other", 1)))
+        assertTrue(filter.shows(RepositoryRef("nagi", "new")))
+        assertTrue(filter.shows(RepositoryRef("toga4", "octavo")))
+        assertFalse(filter.shows(RepositoryRef("toga4", "other")))
     }
 
     @Test
@@ -53,7 +54,10 @@ class RepositoryFilterTest {
     fun listsOwnersOfPullsAndPickedScopes() {
         val items = listOf(item("toga4", "octavo"), item("nagi", "web"), item("nagi", "api"))
 
-        val owners = items.owners(RepositoryFilter(listOf(RepositoryScope("nagi", "old"), RepositoryScope("gone"))))
+        val owners =
+            items
+                .map { it.place }
+                .owners(RepositoryFilter(listOf(RepositoryScope("nagi", "old"), RepositoryScope("gone"))))
 
         assertEquals(
             listOf("gone" to emptyList(), "nagi" to listOf("api", "old", "web"), "toga4" to listOf("octavo")),
@@ -70,7 +74,14 @@ class RepositoryFilterTest {
         val filter = RepositoryFilter(listOf(octavo)).withOwners(listOf(toga4, web))
 
         assertEquals(listOf("toga4"), filter.owners.map { it.name })
-        assertEquals(toga4, emptyList<ListedItem>().owners(filter).single().actor)
+        assertEquals(
+            toga4,
+            emptyList<ListedItem>()
+                .map { it.place }
+                .owners(filter)
+                .single()
+                .actor,
+        )
         assertEquals(filter, filter.withOwners(emptyList()))
         assertEquals(emptyList(), filter.remove(octavo).withOwners(emptyList()).owners)
     }

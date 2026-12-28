@@ -42,11 +42,13 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
-import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.FilterBar
+import dev.clomie.octavo.core.listing.FilterButton
+import dev.clomie.octavo.core.listing.FilterChips
 import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.ShownEffect
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.listing.moreRow
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -93,6 +95,7 @@ fun InboxScreen(
             SelectionHeader(selected.size, onPerform, insets)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
+        RepositoryChips(state, onChange = { onPerform(InboxAction.Filter(it)) })
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), rows) {
@@ -172,29 +175,41 @@ private fun ListBarScope.InboxFilters(
 ) {
     val filter = state.filter
     FilterBar {
-        MenuFilter(
+        ViewMenu(
             filter.box,
-            default = InboxBox.Inbox,
             InboxBox.entries.map { MenuChoice(it, it.label) },
-            name = "Status",
+            "Filter by status",
             onChange = { onChange(filter.copy(box = it)) },
-            defaultLabel = InboxBox.Inbox.label,
         )
         MenuFilter(
             filter.reason,
-            default = null,
-            listOf(MenuChoice<String?>(null, "All")) + state.reasons.map { MenuChoice(it, reasonLabel(it)) },
+            state.reasons.map { MenuChoice(it, reasonLabel(it)) },
             name = "Reason",
             onChange = { onChange(filter.copy(reason = it)) },
         )
-        MenuFilter(
-            filter.repository,
-            default = null,
-            listOf(MenuChoice<RepositoryRef?>(null, "All")) + state.repositories.map { MenuChoice(it, "$it") },
-            name = "Repository",
-            onChange = { onChange(filter.copy(repository = it)) },
-        )
     }
+    FilterButton(
+        state.owners,
+        filter.repositories,
+        state.places,
+        onChange = { change -> onChange(filter.copy(repositories = change(filter.repositories))) },
+    )
+}
+
+/** 選んだ organization とリポジトリの行 */
+@Composable
+private fun RepositoryChips(
+    state: InboxUiState,
+    onChange: (InboxFilter) -> Unit,
+) {
+    val filter = state.filter
+    if (filter.repositories.scopes.isEmpty()) return
+    FilterChips(
+        state.owners,
+        filter.repositories,
+        onRemove = { onChange(filter.copy(repositories = filter.repositories.remove(it))) },
+    )
+    HorizontalDivider(color = OctavoTheme.colors.line)
 }
 
 /** 消した通知を戻すボタン。少しの間だけ出す */

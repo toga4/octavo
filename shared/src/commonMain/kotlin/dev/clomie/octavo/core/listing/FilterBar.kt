@@ -13,16 +13,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ChoiceMenu
+import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChip
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.ViewButton
 import dev.clomie.octavo.core.pick.Choice
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.Pick
@@ -58,40 +62,116 @@ fun RowScope.ChoiceLabel(
     modifier = modifier.weight(1f),
 )
 
-/** 数が決まっている条件を、メニューから選ぶ。[default] は、絞らないときの値である */
+/** 何を並べるかを、メニューから選ぶ。[value] は、必ず [choices] のどれかにする。[FilterBar] の左端に置く */
 @Composable
-fun <T> MenuFilter(
+fun <T> ViewMenu(
     value: T,
-    default: T,
     choices: List<MenuChoice<T>>,
-    name: String,
+    description: String,
     onChange: (T) -> Unit,
     modifier: Modifier = Modifier,
-    /** [default] のときに見せる文 */
-    defaultLabel: String = name,
-    description: String = "Filter by ${name.lowercase()}",
 ) {
     var isOpen by remember { mutableStateOf(false) }
-    val chosen = choices.firstOrNull { it.value == value }
-    val label = if (value == default) defaultLabel else chosen?.label ?: name
     Box(modifier) {
-        MenuChip(label, description, onClick = { isOpen = true }, isChosen = value != default)
-        ChoiceMenu(
-            isOpen,
-            choices.map { choice ->
-                MenuChoice(
-                    choice.value,
-                    choice.label,
-                    isCurrent = choice.value == value,
-                    startsGroup = choice.startsGroup,
-                    icon = choice.icon,
-                )
-            },
-            onClose = { isOpen = false },
-            onSelect = onChange,
-        )
+        ViewButton(choices.first { it.value == value }.label, description, onClick = { isOpen = true })
+        CurrentMenu(isOpen, value, choices, onClose = { isOpen = false }, onChange)
     }
 }
+
+/**
+ * 数が決まっている条件を、メニューから選ぶ。null は、絞らないときの値である。
+ *
+ * 並び順のように、いつも 1 つを選んでいるものは null にできないため、[ViewMenu] か [SortMenu] を使う。
+ */
+@Composable
+fun <T : Any> MenuFilter(
+    value: T?,
+    choices: List<MenuChoice<T>>,
+    name: String,
+    onChange: (T?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    val label = choices.firstOrNull { it.value == value }?.label ?: name
+    Box(modifier) {
+        MenuChip(label, "Filter by ${name.lowercase()}", onClick = { isOpen = true }, isChosen = value != null)
+        val all = MenuChoice<T?>(null, "All")
+        val rest =
+            choices.mapIndexed { index, choice ->
+                MenuChoice<T?>(choice.value, choice.label, startsGroup = index == 0, icon = choice.icon)
+            }
+        CurrentMenu(isOpen, value, listOf(all) + rest, onClose = { isOpen = false }, onChange)
+    }
+}
+
+/**
+ * 並べ替えるボタン。絞り込みと見分けられるように、値の代わりにアイコンを見せる。
+ *
+ * 絞り込みのボタンと一緒に横に送られて隠れないように、[FilterBar] の外に置く。
+ */
+@Composable
+fun <T> ListBarScope.SortMenu(
+    value: T,
+    /** 初めの並び順。別の順に変えると、ボタンを塗る */
+    default: T,
+    choices: List<MenuChoice<T>>,
+    onChange: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(modifier) {
+        BarButton(Glyph.NewestFirst, "Sort", isChosen = value != default, onClick = { isOpen = true })
+        CurrentMenu(isOpen, value, choices, onClose = { isOpen = false }, onChange)
+    }
+}
+
+/** 言葉で絞る欄を開くボタン */
+@Composable
+fun ListBarScope.WordsButton(onClick: () -> Unit) =
+    BarButton(Glyph.Filter, "Filter by words", isChosen = false, onClick)
+
+/** 一覧の上のバーの右端に並べるボタン。[isChosen] なら、[MenuChip] と同じ色で塗る */
+@Composable
+internal fun BarButton(
+    glyph: Glyph,
+    description: String,
+    isChosen: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = OctavoTheme.colors
+    GlyphButton(
+        glyph,
+        description,
+        onClick,
+        modifier.drawBehind { if (isChosen) drawCircle(colors.raised, radius = 15.dp.toPx()) },
+        glyphSize = 17.dp,
+        tint = if (isChosen) colors.text else colors.subtle,
+    )
+}
+
+/** [value] に印を付けた [ChoiceMenu] */
+@Composable
+private fun <T> CurrentMenu(
+    isOpen: Boolean,
+    value: T,
+    choices: List<MenuChoice<T>>,
+    onClose: () -> Unit,
+    onChange: (T) -> Unit,
+) = ChoiceMenu(
+    isOpen,
+    choices.map { choice ->
+        MenuChoice(
+            choice.value,
+            choice.label,
+            isCurrent = choice.value == value,
+            startsGroup = choice.startsGroup,
+            icon = choice.icon,
+        )
+    },
+    onClose,
+    onSelect = onChange,
+)
 
 /** リポジトリによって数が増える条件を、検索欄のある一覧から選ぶ。選んでいるものをもう一度押すと、絞るのをやめる */
 @Composable

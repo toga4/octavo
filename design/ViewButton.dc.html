@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 何を見ているかを示し、メニューを開く見出し</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#007D40;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+
+<button aria-label="{{says}}" onClick="{{press}}" style="max-width: 100%; min-height: 30px; padding: 0 5px 0 0; display: flex; align-items: center; gap: 5px; color: var(--tx); font: 600 13px/1.45 Roboto, 'Noto Sans JP', sans-serif; white-space: nowrap">
+<span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">{{label}}</span>
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Open"},"$preview":{"width":120,"height":40}}'>
+// アプリの core/design/ViewButton.kt と同じ部品。値は、読み込む画面が渡す。
+// label: 今見ているもの。says: 何を選ぶか。press: 押したときの動き
+class Component extends DCLogic {
+  renderVals() {
+    const { label = 'Open', says, press } = this.props;
+    return { label, says, press };
+  }
+}
+</script>
+</body>
+</html>

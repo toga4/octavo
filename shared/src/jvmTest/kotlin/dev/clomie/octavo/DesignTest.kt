@@ -111,6 +111,7 @@ class DesignTest {
                 // 高さ 30px の丸いボタンに、メニューが開くことを示す下向きの印が付いたもの
                 setOf("MenuChip", "StateBadge") to
                     Regex("""min-height: 30px;[^>]*border-radius: 15px(?:(?!</button>|</a>)[\s\S])*M6 9l6 6 6-6"""),
+                setOf("ViewButton") to Regex("""font: 600 13px(?:(?!</button>|</a>)[\s\S])*M6 9l6 6 6-6"""),
                 setOf("PostCorner") to Regex("""aria-label="(?:Edit|Comment actions)""""),
                 setOf("ToggleChip") to
                     Regex(

@@ -31,7 +31,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.listing.FilterBar
-import dev.clomie.octavo.core.listing.MenuFilter
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.post.NewItemLayout
 import dev.clomie.octavo.core.post.rememberSize
@@ -141,16 +141,13 @@ private fun ViewBar(
     onAdd: (() -> Unit)?,
 ) = ListBar {
     FilterBar {
-        MenuFilter(
+        ViewMenu(
             view.number,
-            default = views.first().number,
             views.map { choice ->
                 MenuChoice(choice.number, choice.name) { GlyphIcon(choice.layout.glyph, null, size = 15.dp) }
             },
-            name = "View",
+            "Switch view",
             onChange = { number -> onShow(views.first { it.number == number }) },
-            defaultLabel = views.first().name,
-            description = "Switch view",
         )
         if (view.filter.isNotEmpty()) {
             Text(

@@ -25,9 +25,9 @@ import dev.clomie.octavo.core.github.PackageType
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.ListRow
-import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.listing.StateMark
 import dev.clomie.octavo.core.listing.SubtleText
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.listing.moreRow
 import kotlin.time.Clock
 
@@ -63,13 +63,11 @@ fun PackagesScreen(
     if (state.type != null) {
         ListBar {
             FilterBar {
-                MenuFilter(
+                ViewMenu(
                     state.type,
-                    default = state.types.first(),
                     state.types.map { MenuChoice(it, it.label) },
-                    name = "Type",
+                    "Filter by type",
                     onChange = onChangeType,
-                    defaultLabel = state.types.first().label,
                 )
             }
         }

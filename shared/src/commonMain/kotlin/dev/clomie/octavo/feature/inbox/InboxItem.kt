@@ -3,8 +3,10 @@ package dev.clomie.octavo.feature.inbox
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Titled
+import dev.clomie.octavo.core.listing.OwnedRepository
 import kotlin.time.Instant
 
 /** 完了にしていない通知。新しいものから順に並ぶ */
@@ -18,11 +20,15 @@ data class Inbox(
 data class InboxItem(
     val id: String,
     val subject: InboxSubject,
+    /** リポジトリの持ち主 */
+    val owner: Actor,
     /** 届いた理由。GitHub の API の値のまま持つ */
     val reason: String,
     val isUnread: Boolean,
     val updatedAt: Instant,
-)
+) {
+    internal val place get() = OwnedRepository(subject.repository, owner)
+}
 
 /** 通知が指すもの */
 data class InboxSubject(

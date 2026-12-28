@@ -1,7 +1,8 @@
 package dev.clomie.octavo.feature.inbox
 
 import dev.clomie.octavo.ViewModelTest
-import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
@@ -189,7 +190,11 @@ class InboxViewModelTest : ViewModelTest() {
     fun marksAllShownRead() =
         runTest {
             val viewModel = shown()
-            viewModel.perform(InboxAction.Filter(InboxFilter(repository = RepositoryRef("nagi", "web"))))
+            viewModel
+                .perform(
+                    InboxAction
+                        .Filter(InboxFilter(repositories = RepositoryFilter(listOf(RepositoryScope("nagi", "web"))))),
+                )
             viewModel.perform(InboxAction.SelectAll)
             assertEquals(listOf("1", "2"), viewModel.selected())
 
@@ -286,7 +291,10 @@ class InboxViewModelTest : ViewModelTest() {
             val viewModel = shown()
             val state = viewModel.state.value
             assertEquals(listOf("review_requested", "mention"), state.reasons)
-            assertEquals(listOf("hana-k/wrap", "nagi/web"), state.repositories.map { "$it" })
+            assertEquals(
+                listOf("hana-k" to listOf("wrap"), "nagi" to listOf("web")),
+                state.owners.map { it.actor.name to it.repos },
+            )
 
             fun shownBy(filter: InboxFilter): List<String> {
                 viewModel.perform(InboxAction.Filter(filter))
@@ -294,7 +302,11 @@ class InboxViewModelTest : ViewModelTest() {
             }
             assertEquals(listOf("1", "3"), shownBy(InboxFilter(InboxBox.Unread)))
             assertEquals(listOf("2", "3"), shownBy(InboxFilter(reason = "mention")))
-            assertEquals(listOf("1", "2"), shownBy(InboxFilter(repository = RepositoryRef("nagi", "web"))))
+            assertEquals(2, viewModel.state.value.places.size)
+            assertEquals(
+                listOf("1", "2"),
+                shownBy(InboxFilter(repositories = RepositoryFilter(listOf(RepositoryScope("nagi", "web"))))),
+            )
         }
 
     /** 50 件ごとに続きを読み、多すぎれば途中でやめる */

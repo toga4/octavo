@@ -963,6 +963,14 @@
    "title": "メニューを開くボタン (MenuChip)",
    "page": "parts"
   },
+  "ViewButton.dc.html": {
+   "x": 692,
+   "y": 0,
+   "w": 120,
+   "h": 40,
+   "title": "何を見ているかを示し、メニューを開く見出し (ViewButton)",
+   "page": "parts"
+  },
   "TabStrip.dc.html": {
    "x": 0,
    "y": 160,
@@ -1418,6 +1426,7 @@
   "DiscussionNew.dc.html",
   "TopBar.dc.html",
   "MenuChip.dc.html",
+  "ViewButton.dc.html",
   "TabStrip.dc.html",
   "SectionBar.dc.html",
   "ChoiceMenu.dc.html",
