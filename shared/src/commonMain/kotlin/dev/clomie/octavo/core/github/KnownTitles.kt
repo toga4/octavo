@@ -13,7 +13,7 @@ interface Titled {
 /**
  * 一覧や通知などで読んだ、PR・Issue・コミットなどの題名。
  *
- * 開いた画面で、読み終える前から題名を見せるために、アプリが動いている間だけ覚えておく。
+ * 開いた画面で、読み終える前から題名を見せるために、ログインしていて、アプリが動いている間だけ覚えておく。
  */
 class KnownTitles {
     private val titles = MutableStateFlow(emptyMap<String, String>())
@@ -28,6 +28,8 @@ class KnownTitles {
         url: String,
         title: String,
     ) = add(mapOf(url.lowercase() to title))
+
+    fun clear() = titles.update { emptyMap() }
 
     private fun add(found: Map<String, String>) =
         titles.update { old ->

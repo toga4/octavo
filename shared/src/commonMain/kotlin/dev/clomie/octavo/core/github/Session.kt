@@ -39,6 +39,9 @@ class Session(
     /** 更新用のトークンを、新しい組に替える。GitHub が受け付けなければ null を返す */
     private val refresh: suspend (refreshToken: String) -> Credentials?,
 ) {
+    /** このログインで読んだものの題名。別の利用者に見せないように、ログアウトすると忘れる */
+    val titles = KnownTitles()
+
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<State>(State.Restoring)
     val state: StateFlow<State> = mutableState.asStateFlow()
@@ -122,7 +125,11 @@ class Session(
     /** 途中で取り消されても最後まで進め、保存した値と [state] をそろえる */
     private suspend fun change(block: suspend (State) -> State) =
         withContext(NonCancellable) {
-            mutex.withLock { mutableState.value = block(mutableState.value) }
+            mutex.withLock {
+                val next = block(mutableState.value)
+                if (next is State.SignedOut) titles.clear()
+                mutableState.value = next
+            }
         }
 
     sealed interface State {

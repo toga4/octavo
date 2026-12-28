@@ -34,6 +34,18 @@ class SessionTest {
             assertIs<Session.State.SignedOut>(session.state.value)
         }
 
+    /** 前の利用者だけが見られる題名を、次の利用者に見せない */
+    @Test
+    fun forgetsTitlesWhenSignedOut() =
+        runTest {
+            val session = fakeSession(FakeTokenStore("token-1")).apply { restore() }
+            session.titles.remember("https://github.com/toga4/octavo/pull/42", "題名")
+
+            session.signOut()
+
+            assertNull(session.titles["https://github.com/toga4/octavo/pull/42"])
+        }
+
     @Test
     fun readsAgainWhenStoreIsTemporarilyUnavailable() =
         runTest {

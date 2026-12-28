@@ -222,6 +222,9 @@ data class PullUiState(
     /** まだ分からなければ null */
     val title: String? get() = pull?.title ?: knownTitle
 
+    /** 見出しの高さが決まった。読めなかったときは、見出しの代わりに理由を見せる */
+    internal val isHeadingKnown: Boolean get() = title != null || error != null
+
     /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
     internal val showsOnlyTitle: Boolean get() = pull == null && knownTitle != null
 

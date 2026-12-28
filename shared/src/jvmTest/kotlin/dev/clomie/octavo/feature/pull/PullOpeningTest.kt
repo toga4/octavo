@@ -7,10 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,19 @@ class PullOpeningTest {
             onNodeWithText("Overview").assertIsDisplayed()
         }
 
+    /** 差分のリンクから開いたときも、題名が分かるまで、読み込みの印を見せる */
+    @Test
+    fun showsProgressOnEveryTab() {
+        for (tab in PullTab.entries) {
+            runComposeUiTest {
+                state = PullUiState(ref, progress = Progress(isLoading = true))
+                showPull(PullView(tab))
+
+                onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+            }
+        }
+    }
+
     /** 読めなければ、理由を見せる */
     @Test
     fun showsErrorWithoutTitle() =
@@ -91,7 +106,7 @@ class PullOpeningTest {
             bounds.left to bounds.top
         }
 
-    private fun ComposeUiTest.showPull() =
+    private fun ComposeUiTest.showPull(view: PullView = PullView()) =
         setContent {
             OctavoTheme {
                 PullScreen(
@@ -118,6 +133,7 @@ class PullOpeningTest {
                     onCopy = {},
                     actions = remember { markdownActions() },
                     modifier = Modifier.size(412.dp, 915.dp).background(OctavoTheme.colors.background),
+                    initialView = view,
                     now = pull.createdAt,
                 ) { tab -> tab.frame(HeaderShape.Whole, null) {} }
             }

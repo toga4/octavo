@@ -104,8 +104,7 @@ internal fun PullHeader(
             }
         },
         shape = shape,
-        // 読めなかったときは、理由とやり直すボタンを、中身の所に見せる
-        isHeadingKnown = state.title != null || state.error != null,
+        isHeadingKnown = state.isHeadingKnown,
         content = content,
     )
 }

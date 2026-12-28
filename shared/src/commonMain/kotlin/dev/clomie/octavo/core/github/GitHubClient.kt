@@ -42,7 +42,7 @@ class GitHubClient(
     private val session: Session,
 ) {
     /** 読んだものの題名 */
-    val titles = KnownTitles()
+    val titles: KnownTitles get() = session.titles
 
     private val http =
         HttpClient(engine) {

@@ -53,6 +53,18 @@ class ReleaseScreens {
             ReleaseUiState(TestRelease.ref, progress = Progress(error = "v0.1.202 の Release が無い")),
         )
 
+    /** 一覧などから開いて、まだ読み終えていない */
+    @Test
+    fun opening() =
+        render(
+            "release-opening",
+            ReleaseUiState(
+                TestRelease.ref,
+                progress = Progress(isLoading = true),
+                knownTitle = "差分の行を折り返す",
+            ),
+        )
+
     private fun render(
         name: String,
         state: ReleaseUiState,

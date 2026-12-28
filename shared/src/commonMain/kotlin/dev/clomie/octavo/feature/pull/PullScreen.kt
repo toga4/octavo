@@ -171,7 +171,7 @@ fun PullScreen(
                 PullError(state, talks, onRefresh)
             } else {
                 val progress = refreshing(state, talks, timeline)
-                PullRefreshBox(view.tabs.target, progress, onRefresh, Modifier.weight(1f)) {
+                PullRefreshBox(view.tabs.target, state.isHeadingKnown, progress, onRefresh, Modifier.weight(1f)) {
                     PullHeader(
                         header,
                         state,
@@ -226,17 +226,23 @@ private fun refreshing(
         timeline.progress.takeIf { timeline.activities != null },
     )
 
-/** 差分のタブでは読み直さない。読み直すと、読んでいる位置と開いた行が消える */
+/**
+ * 差分のタブでは読み直さない。読み直すと、読んでいる位置と開いた行が消える。
+ *
+ * 差分を読んでいる間の印は、差分の中に出る。[isHeadingKnown] が false の間は差分を見せないため、ここで見せる。
+ */
 @Composable
 private fun PullRefreshBox(
     tab: PullTab,
+    isHeadingKnown: Boolean,
     progress: List<Progress>,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val isEnabled = tab != PullTab.Diff
-    RefreshBox(isEnabled && progress.any { it.isLoading }, onRefresh, modifier, isEnabled) { content() }
+    val showsProgress = isEnabled || !isHeadingKnown
+    RefreshBox(showsProgress && progress.any { it.isLoading }, onRefresh, modifier, isEnabled) { content() }
 }
 
 /** タブの中身。左右のスライドでも切り替わる */
