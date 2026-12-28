@@ -63,6 +63,7 @@ fun ItemRow(
     now: Instant,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 行を押す操作と重なるため、ラベルは押せないようにする */
     labels: List<Label> = emptyList(),
     /** [label] の前に書く場所。長ければ、ほかの項目に場所を空けて省く */
     place: String? = null,

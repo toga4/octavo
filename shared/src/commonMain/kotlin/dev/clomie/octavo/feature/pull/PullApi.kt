@@ -305,6 +305,7 @@ private class RepositoryNode(
                     AutoMerge(true, pullRequest.viewerCanDisableAutoMerge, MergeMethod.of(request.mergeMethod))
                 }
 
+                // すぐにマージできる PR には、GitHub が予約を受け付けない
                 autoMergeAllowed && pullRequest.viewerCanEnableAutoMerge -> {
                     AutoMerge(false)
                 }

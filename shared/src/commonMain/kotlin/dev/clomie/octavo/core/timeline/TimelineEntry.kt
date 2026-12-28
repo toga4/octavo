@@ -19,6 +19,7 @@ sealed interface TimelineEntry<out T> {
  *
  * [activities] は GitHub が返した順を保つ。
  * コミットの日時は、PR に加わった日時より前のことがあり、日時で並べ直すと、force push などとの前後が入れ替わる。
+ * 会話を最後の返信の日時に置くと、返信のたびに、出来事との前後が変わる。
  * 文を添えたレビューは、出来事と会話の両方に同じ ID で入っているため、会話だけを見せる。
  */
 fun <T> timelineOf(

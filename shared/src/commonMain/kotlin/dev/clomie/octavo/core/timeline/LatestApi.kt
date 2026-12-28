@@ -30,7 +30,11 @@ data class LatestEvent(
 class LatestApi(
     private val gitHub: GitHubClient,
 ) {
-    /** [notified] の PR と Issue ごとに、通知が届いた日時までに起きた、最後のことを読む。見つからなければ、結果に含めない */
+    /**
+     * [notified] の PR と Issue ごとに、通知が届いた日時までに起きた、最後のことを読む。見つからなければ、結果に含めない。
+     *
+     * GitHub は、何が起きて通知が届いたかを返さない。そのため、日時から推し量る。
+     */
     suspend fun read(notified: Map<MarkdownReference, Instant>): Map<MarkdownReference, LatestEvent> =
         buildMap {
             for ((reference, item) in gitHub.readItems<ItemNode>(notified.keys, FIELDS)) {

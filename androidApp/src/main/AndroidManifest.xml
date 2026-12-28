@@ -36,6 +36,7 @@
       </intent-filter>
       <!--
         対応する画面のある URL だけを受け取り、ほかはブラウザに任せる。
+        `/名前` は、GitHub の案内のページ (`/pricing` など) と見分けられないため、受け取らない。
         github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する。
       -->
       <intent-filter tools:ignore="AppLinkWarning">

@@ -64,7 +64,11 @@ private val ProjectUrl =
         RegexOption.IGNORE_CASE,
     )
 
-/** container の名前の `/` は、`%2F` と書いてある */
+/**
+ * container の名前の `/` は、`%2F` と書いてある。
+ *
+ * `/packages/番号` の URL は、API で読むための名前が分からないため、含めない。
+ */
 private val PackageUrl =
     Regex(
         """https?://(?:www\.)?github\.com/(orgs|users)/([\w-]+)/packages/([a-z]+)/package/([^/?#]+)/?(?:[?#].*)?""",

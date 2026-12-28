@@ -53,7 +53,7 @@ data class DiscussionComment(
     /** 返事だけが残っていて、文を見せられないときは null */
     val post: Post?,
     val isAnswer: Boolean = false,
-    /** 答えに選ぶか、答えに選ばれていれば外せる */
+    /** 答えに選ぶか、答えに選ばれていれば外せる。GitHub は、答えがある間、別のコメントを選ばせない */
     val canSetAnswer: Boolean = false,
     val upvotes: Upvotes = Upvotes(),
     /** 書いた順。返事への返事は無い */

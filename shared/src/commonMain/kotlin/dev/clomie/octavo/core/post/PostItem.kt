@@ -126,7 +126,11 @@ private fun deleteItem(
     )
 }
 
-/** まだ送っていないレビューに入っていることを示す */
+/**
+ * まだ送っていないレビューに入っていることを示す。
+ *
+ * Web などで書き始めたレビューが残っていると、GitHub は返信もそのレビューに入れ、送るまでほかの人に見せない。
+ */
 @Composable
 private fun PendingMark(modifier: Modifier = Modifier) {
     Text("Pending", style = OctavoTheme.type.meta, color = OctavoTheme.colors.warning, modifier = modifier)
