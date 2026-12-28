@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.settings.DisplaySize
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
@@ -44,6 +45,17 @@ class SettingsViewModelTest : ViewModelTest() {
 
             viewModel.state.first { it.display.theme == AppTheme.Light }
             assertEquals(AppTheme.Light, displaySettings.state.value.theme)
+        }
+
+    @Test
+    fun savesSize() =
+        runTest {
+            val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
+
+            viewModel.selectSize(DisplaySize.Large)
+
+            viewModel.state.first { it.display.size == DisplaySize.Large }
+            assertEquals(DisplaySize.Large, displaySettings.state.value.size)
         }
 
     @Test

@@ -43,10 +43,10 @@ class IssuesScreens {
         renderNew(
             "issues-new-list",
             newIssue.copy(progress = Progress(error = "Resource not accessible by integration")),
-        ) { press(SHRINK_X, HEADER_Y + ERROR_HEIGHT) }
+        ) { tap("Collapse editor") }
 
     @Test
-    fun choosingRepository() = renderNew("issues-new-repositories", newIssue) { press(REPOSITORY_X, HEADER_Y) }
+    fun choosingRepository() = renderNew("issues-new-repositories", newIssue) { tap("toga4/octavo") }
 
     /** 初めて作るときは、リポジトリを選んでいない */
     @Test
@@ -115,16 +115,6 @@ class IssuesScreens {
         initialTab,
         now,
     )
-
-    private companion object {
-        /** 入力欄の見出しの、リポジトリのボタンと、欄を元の大きさに戻すボタンの位置 */
-        const val REPOSITORY_X = 60f
-        const val SHRINK_X = 354f
-        const val HEADER_Y = 19f
-
-        /** 失敗の理由を見せる行の高さ */
-        const val ERROR_HEIGHT = 37f
-    }
 
     private val now = Instant.parse("2026-01-10T00:00:00Z")
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)

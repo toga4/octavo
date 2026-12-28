@@ -209,6 +209,22 @@ class ArchitectureTest {
         assertTrue(!OwnMark.containsMatchIn("GlyphButton(\n    Glyph.Up,"))
     }
 
+    /** 別の窓の中では、画面全体の大きさの設定が端末の値に戻る。`MenuPanel`・`BottomSheet`・`FullScreenDialog` が、元の大きさを引き継ぐ */
+    @Test
+    fun opensWindowsInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" }
+                .filter { file ->
+                    OwnWindow.containsMatchIn(file.readText()) && "rememberWindowScale()" !in file.readText()
+                }.toList()
+
+        assertEquals(emptyList(), outside)
+        assertTrue(OwnWindow.containsMatchIn("Dialog(onDismissRequest = onClose) {"))
+        assertTrue(!OwnWindow.containsMatchIn("FullScreenDialog(onClose = {})"))
+    }
+
     /** 印が無いと、中身を隠していることが分からない。ログの行は、文と一緒に選べるように、印を文字で書く */
     @Test
     fun marksEveryFoldingRow() {
@@ -470,7 +486,9 @@ class ArchitectureTest {
         /** 句読点と括弧は除く。行を折り返す位置を決めるために、コードでも使う */
         val Japanese = Regex("""[\u3041-\u3096\u30A1-\u30FA\u4E00-\u9FFF]""")
 
-/** 開閉できる行の説明。コードのツリーは、説明を選ぶ関数と、印を描く関数が分かれているため除く */
+        val OwnWindow = Regex("""\b(?:Dialog|AlertDialog|DatePickerDialog|Popup|DropdownMenu|ModalBottomSheet)\(""")
+
+        /** 開閉できる行の説明。コードのツリーは、説明を選ぶ関数と、印を描く関数が分かれているため除く */
         val FoldLabel = Regex(""""Collapsed?"(?! else "Expand"\) to)""")
 
         val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")

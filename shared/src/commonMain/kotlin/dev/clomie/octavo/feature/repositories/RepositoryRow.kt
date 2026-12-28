@@ -39,13 +39,13 @@ internal fun RepositoryRow(
     title = { Title(item, isPinned) },
 ) {
     if (status != null) {
-        if (status.branch != null) Branch(status.branch, status.checks, Modifier.weight(1f, fill = false))
+        if (status.branch != null) Branch(status.branch, status.checks, Modifier.shrinkable())
         if (status.version != null) {
             CountMark(
                 Glyph.Tag,
                 "Latest version ${status.version}",
                 status.version,
-                Modifier.weight(1f, fill = false),
+                Modifier.shrinkable(),
             )
         }
         CountMark(Glyph.Open, "Open pull requests: ${status.pulls}", "${status.pulls}")

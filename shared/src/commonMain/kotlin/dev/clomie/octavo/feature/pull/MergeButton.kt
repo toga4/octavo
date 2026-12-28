@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -222,15 +223,10 @@ private fun ConfirmButton(
             } else {
                 GlyphIcon(Glyph.Merge, null, size = 17.dp, strokeWidth = 2.2f)
             }
-            // base の名前が長くても、マージの方法は残す
-            Row {
-                Text("${method.label} into ", maxLines = 1)
-                Text(
-                    pull.base,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+            // 1 行に収まらなければ、base の名前を次の行に送り、マージの方法と行き先の両方を見せる
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                Text(method.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("into ${pull.base}", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (look == MergeLook.Allowed) {

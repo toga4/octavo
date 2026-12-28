@@ -33,7 +33,7 @@ fun FormatBar(
     button: @Composable () -> Unit,
 ) {
     Row(modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+        Row(Modifier.weight(1f).padding(end = 6.dp).horizontalScroll(rememberScrollState())) {
             MarkdownFormat.entries.forEach { FormatButton(it, draft) }
         }
         button()

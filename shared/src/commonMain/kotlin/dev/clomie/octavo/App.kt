@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.design.FullScreenDialog
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.design.Scaled
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.feature.login.LoginRoute
@@ -42,26 +43,28 @@ fun App(
         LaunchedEffect(container, display.theme) { container.platform.useTheme(display.theme) }
     }
     OctavoTheme(display.theme.isDark(), display.codeThemes) {
-        Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
-            when (val current = session) {
-                Session.State.Restoring -> {}
+        Scaled(display.size.scale) {
+            Box(modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
+                when (val current = session) {
+                    Session.State.Restoring -> {}
 
-                is Session.State.SignedOut -> {
-                    ScreenScope {
-                        LoginRoute(
-                            viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
-                            cause = current.cause,
-                            onCopy = container.platform::copyText,
-                            onOpen = container.platform::openInBrowser,
-                        )
+                    is Session.State.SignedOut -> {
+                        ScreenScope {
+                            LoginRoute(
+                                viewModel = viewModel { LoginViewModel(container.deviceFlow, container.session) },
+                                cause = current.cause,
+                                onCopy = container.platform::copyText,
+                                onOpen = container.platform::openInBrowser,
+                            )
+                        }
                     }
-                }
 
-                is Session.State.SignedIn -> {
-                    ScreenScope {
-                        CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
+                    is Session.State.SignedIn -> {
+                        ScreenScope {
+                            CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
+                        }
+                        if (current.needsScopes) AddScopesDialog(container)
                     }
-                    if (current.needsScopes) AddScopesDialog(container)
                 }
             }
         }

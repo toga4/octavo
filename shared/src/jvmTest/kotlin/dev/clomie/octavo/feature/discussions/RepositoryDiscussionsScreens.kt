@@ -35,7 +35,7 @@ class RepositoryDiscussionsScreens {
     fun all() = render("repository-discussions-all", items + closed, ItemFilter(ItemState.All))
 
     @Test
-    fun choosingState() = render("repository-discussions-states", items) { press(x = 40f, y = 21f) }
+    fun choosingState() = render("repository-discussions-states", items) { tap("Open", isFirst = true) }
 
     @Test
     fun choosingCategory() = render("repository-discussions-categories", items) { tap("Category") }

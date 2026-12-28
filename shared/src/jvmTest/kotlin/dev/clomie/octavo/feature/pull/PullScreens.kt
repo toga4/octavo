@@ -94,7 +94,7 @@ class PullScreens {
 
     /** 会話だけに絞り込む */
     @Test
-    fun talks() = render("pull-talks", draft, tab = PullTab.Activity, interact = { press(COMMENTS_X, FILTERS_Y) })
+    fun talks() = render("pull-talks", draft, tab = PullTab.Activity, interact = { tap("Comments 6") })
 
     @Test
     fun talksLight() =
@@ -103,7 +103,7 @@ class PullScreens {
             draft,
             darkTheme = false,
             tab = PullTab.Activity,
-            interact = { press(COMMENTS_X, FILTERS_Y) },
+            interact = { tap("Comments 6") },
         )
 
     /** 下へ送ると、タブだけを残して畳む */
@@ -171,7 +171,7 @@ class PullScreens {
             "pull-talks-reaction-menu",
             draft,
             tab = PullTab.Activity,
-            interact = { press(REACTION_X, REACTION_Y) },
+            interact = { tap("Add reaction", isFirst = true) },
         )
 
     @Test
@@ -375,7 +375,7 @@ class PullScreens {
             "pull-merge-methods",
             green.copy(merge = green.merge?.copy(methods = MergeMethod.entries)),
             merging = Merging(Merging.Step.Confirming, chosenMethod = MergeMethod.Squash),
-            interact = { press(METHODS_X, METHODS_Y) },
+            interact = { tap("Choose a merge method") },
         )
 
     private fun blockedBy(vararg blockers: MergeBlocker) =
@@ -427,11 +427,11 @@ class PullScreens {
         render(
             "pull-pick-reviewers",
             green.copy(reviewers = listOf(Reviewer(hana, Reviewer.State.Approved), Reviewer(ren, lastReview = null))),
-            interact = { press(REVIEWERS_X, REVIEWERS_Y) },
+            interact = { tap("Choose reviewers") },
         )
 
     @Test
-    fun pickingLabels() = render("pull-pick-labels", green, darkTheme = false, interact = { press(LABELS_X, LABELS_Y) })
+    fun pickingLabels() = render("pull-pick-labels", green, darkTheme = false, interact = { tap("Choose labels") })
 
     /** 一覧から開いて、まだ読み終えていない */
     @Test
@@ -490,22 +490,6 @@ class PullScreens {
     }
 
     private companion object {
-        /** レビュアーとラベルを選ぶボタンの位置 */
-        const val REVIEWERS_X = 216f
-        const val REVIEWERS_Y = 243f
-        const val LABELS_X = 380f
-        const val LABELS_Y = 305f
-
-        /** 会話だけに絞り込むボタンと、初めの会話の、リアクションのボタンの位置 */
-        const val COMMENTS_X = 60f
-        const val FILTERS_Y = 210f
-        const val REACTION_X = 48f
-        const val REACTION_Y = 281f
-
-        /** マージの方法を選ぶボタンの位置 */
-        const val METHODS_X = 380f
-        const val METHODS_Y = 880f
-
         /** 書き換える前の本文 */
         const val SOURCE =
             "スマートフォンの縦画面では、長い行が画面に収まらない。\n" +

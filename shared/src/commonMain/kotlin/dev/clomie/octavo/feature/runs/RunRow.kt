@@ -52,8 +52,7 @@ internal fun RunRow(
             )
         }
         RunEvent.wordOf(run.event)?.let { Text(it, style = strong, color = colors.subtle, maxLines = 1) }
-        // 長い名前は、後ろの項目に場所を空けて省く
-        run.branch?.let { CountMark(Glyph.Branch, "Branch $it", it, Modifier.weight(1f, fill = false)) }
+        run.branch?.let { CountMark(Glyph.Branch, "Branch $it", it, Modifier.shrinkable()) }
         Avatar(run.actor, size = 14.dp)
         run.elapsed(now)?.let { Text(it.toClockText(), style = type.meta, color = colors.subtle, maxLines = 1) }
     }

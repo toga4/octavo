@@ -35,13 +35,13 @@ class RepositoryPullsScreens {
     fun light() = render("repository-pulls-light", state, darkTheme = false)
 
     @Test
-    fun choosingState() = render("repository-pulls-states", state) { press(x = 40f, y = 21f) }
+    fun choosingState() = render("repository-pulls-states", state) { tap("Open", isFirst = true) }
 
     @Test
-    fun choosingOrder() = render("repository-pulls-orders", state) { press(x = 300f, y = 21f) }
+    fun choosingOrder() = render("repository-pulls-orders", state) { tap("Recently updated") }
 
     @Test
-    fun choosingLabels() = render("repository-pulls-labels", filtered) { press(x = 240f, y = 21f) }
+    fun choosingLabels() = render("repository-pulls-labels", filtered) { tap("不具合 +1") }
 
     /** マージした PR と、閉じただけの PR */
     @Test

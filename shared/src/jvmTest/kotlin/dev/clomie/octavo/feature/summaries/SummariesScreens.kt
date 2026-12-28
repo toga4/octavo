@@ -34,14 +34,14 @@ class SummariesScreens {
         )
 
     @Test
-    fun choosingKind() = render("summaries-kinds", owned) { press(x = 40f, y = 21f) }
+    fun choosingKind() = render("summaries-kinds", owned) { tap("Type") }
 
     @Test
     fun choosingLanguage() =
         render(
             "summaries-languages",
             owned.copy(languages = Choices(listOf("Kotlin", "Go", "Shell").map(::NameChoice), isSearching = false)),
-        ) { press(x = 110f, y = 21f) }
+        ) { tap("Language") }
 
     @Test
     fun empty() =

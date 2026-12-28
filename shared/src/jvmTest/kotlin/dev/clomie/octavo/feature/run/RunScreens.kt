@@ -35,7 +35,7 @@ class RunScreens {
 
     /** 何回目の実行かの札と、並んだボタンの位置は、再実行のメニューを開いても変わらない */
     @Test
-    fun rerunMenu() = renderScreen("run-rerun", interact = { press(x = 306f, y = 20f) }) { Screen(failedState) }
+    fun rerunMenu() = renderScreen("run-rerun", interact = { tap("Re-run jobs") }) { Screen(failedState) }
 
     @Test
     fun running() = render("run-running", runningState)
@@ -77,7 +77,7 @@ class RunScreens {
 
     @Test
     fun graphFullScreen() =
-        renderScreen("run-graph-full", interact = { press(x = 354f, y = 199f) }) { Screen(manyState.copy(pull = PULL)) }
+        renderScreen("run-graph-full", interact = { tap("Full screen") }) { Screen(manyState.copy(pull = PULL)) }
 
     /** ジョブと依存が多くても、線をたどれる */
     @Test
@@ -86,7 +86,7 @@ class RunScreens {
     @Test
     fun graphPicked() =
         renderScreen("run-graph-picked", interact = {
-            press(x = 354f, y = 163f)
+            tap("Full screen")
             down(x = 160f, y = 440f)
             advance(1000)
         }) { Screen(tangledState) }

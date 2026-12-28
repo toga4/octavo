@@ -26,6 +26,8 @@ data class DisplaySettings(
     val codeThemes: CodeThemes = CodeThemes(),
     /** アプリの配色 */
     val theme: AppTheme = AppTheme.System,
+    /** 画面全体の大きさ */
+    val size: DisplaySize = DisplaySize.Small,
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 
@@ -40,6 +42,15 @@ enum class AppTheme {
     System,
     Light,
     Dark,
+}
+
+/** 画面全体の大きさ。文字・余白・アイコンを、同じ割合で変える */
+enum class DisplaySize(
+    val scale: Float,
+) {
+    Small(1f),
+    Medium(1.125f),
+    Large(1.25f),
 }
 
 /** PR と Issue のコメントと出来事の並び順 */

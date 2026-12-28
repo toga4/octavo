@@ -46,7 +46,7 @@ fun RepositorySummaryRow(
     },
     modifier = modifier,
 ) {
-    repository.language?.let { LanguageMark(it, Modifier.weight(1f, fill = false)) }
+    repository.language?.let { LanguageMark(it, Modifier.shrinkable()) }
     PopularityMarks(repository.popularity)
 }
 

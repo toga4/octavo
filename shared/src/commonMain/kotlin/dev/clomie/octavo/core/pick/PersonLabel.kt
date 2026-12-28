@@ -1,7 +1,7 @@
 package dev.clomie.octavo.core.pick
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,9 +18,10 @@ fun PersonLabel(
     name: String?,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    // 長いログイン名の隣に収まらない名前は、次の行に送る
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
         modifier = modifier,
     ) {
         Text(actor.name, style = OctavoTheme.type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)

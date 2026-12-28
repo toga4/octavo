@@ -78,7 +78,12 @@ internal fun GatePanel(
                 )
                 val isEnabled = canSend && chosen.isNotEmpty()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedPillButton({ review(isApproved = false) }, Modifier.weight(1f), isEnabled) {
+                    OutlinedPillButton(
+                        { review(isApproved = false) },
+                        Modifier.weight(1f),
+                        isEnabled,
+                        contentPadding = 8.dp,
+                    ) {
                         GlyphIcon(Glyph.Close, null, size = 14.dp, strokeWidth = 3f)
                         Text("Reject")
                     }

@@ -39,7 +39,7 @@ class ProjectScreens {
     fun board() = render("project-board", 2)
 
     @Test
-    fun boardNext() = render("project-board-next", 2) { press(x = 106f, y = 104f) }
+    fun boardNext() = render("project-board-next", 2) { tap("In progress 2") }
 
     @Test
     fun roadmap() = render("project-roadmap", 3)
@@ -62,7 +62,7 @@ class ProjectScreens {
     @Test
     fun deletingDraft() =
         render("project-item-delete", 1) {
-            press(x = 390f, y = 150f)
+            tap("Item actions", isFirst = true)
             tap("Delete draft")
         }
 

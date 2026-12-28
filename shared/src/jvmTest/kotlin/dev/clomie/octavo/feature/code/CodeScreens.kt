@@ -34,7 +34,7 @@ class CodeScreens {
                         isSearching = false,
                     ),
             ),
-        ) { press(x = 40f, y = 21f) }
+        ) { tap("main") }
 
     /** 長い名前でも、右のボタンを押し出さない */
     @Test

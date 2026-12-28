@@ -18,15 +18,18 @@ internal fun FullScreenDialog(
     content: @Composable () -> Unit,
 ) {
     val colors = OctavoTheme.colors
+    val scale = rememberWindowScale()
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(colors.background)) {
-            content()
-            GlyphButton(
-                Glyph.Close,
-                "Close",
-                onClose,
-                Modifier.align(Alignment.TopEnd).safeDrawingPadding().background(colors.raised, CircleShape),
-            )
+        scale.Content {
+            Box(Modifier.fillMaxSize().background(colors.background)) {
+                content()
+                GlyphButton(
+                    Glyph.Close,
+                    "Close",
+                    onClose,
+                    Modifier.align(Alignment.TopEnd).safeDrawingPadding().background(colors.raised, CircleShape),
+                )
+            }
         }
     }
 }

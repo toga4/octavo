@@ -49,8 +49,7 @@ internal fun PullRow(
     ) {
         // CI は、対応が要る失敗だけを示す。成功の印は、レビューの承認と見間違える
         val failed = status?.checks?.failed.orEmpty()
-        // 長い名前は、後ろの項目に場所を空けて省く
-        if (failed.isNotEmpty()) FailedChecks(failed, Modifier.weight(1f, fill = false))
+        if (failed.isNotEmpty()) FailedChecks(failed, Modifier.shrinkable())
         if (showAuthor) {
             AuthorMark(item.author)
         } else if (item.reviewers.isNotEmpty()) {

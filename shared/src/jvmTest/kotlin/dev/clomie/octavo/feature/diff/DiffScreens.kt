@@ -91,7 +91,7 @@ class DiffScreens {
     @Test
     fun notesPanelWithoutFailures() =
         renderNotesPanelWithFailures("diff-notes-panel-failures-off") {
-            press(FAILURES_X, HAND_BAR_Y)
+            tap("Include failed checks")
         }
 
     private fun renderNotesPanelWithFailures(
@@ -135,7 +135,7 @@ class DiffScreens {
     /** 会話への返信を書いている間は、会話を入力欄の上に見せ、右下の操作を隠す */
     @Test
     fun replying() =
-        render("diff-talks-reply", state, talks = TalkSamples.inDiff, interact = { press(REPLY_X, REPLY_Y) })
+        render("diff-talks-reply", state, talks = TalkSamples.inDiff, interact = { tap("Reply", isFirst = true) })
 
     /** 差分を読んだ後に push があった。前に読んだ会話は元の行に残し、新しい会話はファイルの見出しの下に置く */
     @Test
@@ -279,14 +279,6 @@ class DiffScreens {
 
         /** 「private fun rowColor(...」の行の、「rowColor」の語の位置 (dp) */
         const val ROW_COLOR_Y = 547f
-
-        /** 初めの会話の「返信」の位置 (dp) */
-        const val REPLY_X = 306f
-        const val REPLY_Y = 249f
-
-        /** CI の失敗も含めるかを選ぶ印の位置 (dp) */
-        const val FAILURES_X = 40f
-        const val HAND_BAR_Y = 880f
     }
 
     private fun render(

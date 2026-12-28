@@ -28,13 +28,13 @@ class RunsScreens {
     fun light() = render("runs-light", state, darkTheme = false)
 
     @Test
-    fun choosingWorkflow() = render("runs-workflows", state) { press(x = 60f, y = 21f) }
+    fun choosingWorkflow() = render("runs-workflows", state) { tap("Workflow") }
 
     @Test
-    fun choosingState() = render("runs-states", state) { press(x = 150f, y = 21f) }
+    fun choosingState() = render("runs-states", state) { tap("Status") }
 
     @Test
-    fun choosingBranch() = render("runs-branches", state) { press(x = 220f, y = 21f) }
+    fun choosingBranch() = render("runs-branches", state) { tap("Branch", isFirst = true) }
 
     @Test
     fun filtered() =
