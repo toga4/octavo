@@ -371,11 +371,9 @@ private fun freeMemory() {
             .first { it.startsWith("VmRSS:") }
             .filter { it.isDigit() }
             .toLong() / KILO
+    println("[memory] VmRSS $used MB")
     assertTrue(used < MAX_MEGABYTES, "画面を描くテストが、メモリを $used MB 使っている")
 }
-
-/** 描いた画面の数。[stage] は、いつも同じスレッドで数える */
-private var stageCount = 0
 
 private fun onMainThread(block: () -> Unit) {
     try {
