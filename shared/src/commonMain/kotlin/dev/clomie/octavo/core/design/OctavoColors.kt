@@ -9,6 +9,8 @@ import androidx.compose.ui.graphics.Color
  *
  * [mark] は利用者が付けた印 (選んだ行・書いたコメント・それをコピーするボタン) だけに使う。
  * [added] と [removed] は差分の色と、成功・失敗の色を兼ねる。
+ * [added]・[removed]・[accent]・[done] は、OKLCH の明度を近づけ、並べても 1 つだけが浮かないようにする。
+ * 彩度はそろえない。明るい配色で文字を読める明度では、緑の彩度の上限がほかの色より低く、そろえるとほかの色がくすむ。
  * [faint] は、終わったものの題名のように、読めればよい文字に使う。[subtle] では [text] と見分けにくい所で使い、背景とのコントラスト比は 4.5 を保つ。
  * [warning] は本文の警告の囲みに使う。黄色は [mark] だけに使うため、橙にする。
  * [accent] はリンクと、知らせたいものの印に使う。
@@ -89,7 +91,7 @@ internal val LightOctavoColors =
         mark = Color(0xFFF5C84B),
         onMark = Color(0xFF1B1605),
         markBackground = Color(0xFFFFEFB0),
-        added = Color(0xFF0F6B47),
+        added = Color(0xFF007D40),
         addedBackground = Color(0xFFDDF5E9),
         addedEmphasis = Color(0xFFA6E3C6),
         removed = Color(0xFFA3202F),
