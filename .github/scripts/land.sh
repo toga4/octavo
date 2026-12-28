@@ -164,10 +164,12 @@ land() {
     sleep 5
     merged=$(gh pr view "$pr" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)
   done
-  # この PR のコミットを含む別の PR をマージすると、GitHub はこの PR もマージ済みにし、mergeCommit をブランチの先頭にする。
-  # そのコミットの CI は PR のもので、版を作らないため、main の CI を待つ
-  [[ $merged != "$head" ]] || merged=main
   run=$(find_run "$merged")
+  # この PR のコミットを含む別の PR をマージすると、GitHub はこの PR もマージ済みにし、mergeCommit をどちらかの PR の先頭にする。
+  # そのコミットの CI は PR のもので、版を作らないため、main の CI を待つ
+  if [[ $(gh run view "$run" --json event --jq .event) != push ]]; then
+    run=$(find_run main)
+  fi
   wait_for "$run"
   # マージが続くと、GitHub は組み立てている途中の古い CI を取り消し、最新のコミットの CI で、まとめて版を作る
   follow_cancelled main
