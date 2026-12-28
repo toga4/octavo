@@ -9,6 +9,8 @@ sealed interface MarkdownBlock {
     data class Heading(
         val level: Int,
         val text: List<MarkdownSpan>,
+        /** URL の `#` の後ろで、この見出しを指す名前。GitHub が名前を付けない本文では null */
+        val id: String? = null,
     ) : MarkdownBlock
 
     data class Paragraph(

@@ -99,6 +99,10 @@ data class OverviewUiState(
     private val fillingError: String? = null,
     private val creditingError: String? = null,
 ) {
+    /** README を指す URL。リポジトリの URL でも、README の見出しを指せる */
+    val readmeUrls: List<String>
+        get() = listOfNotNull(readme?.url, overview?.latest?.let { "https://github.com/${it.root.repository}" })
+
     val error: String? get() = progress.error ?: fillingError ?: creditingError
 
     /** 並べる貢献した人とライセンス。遅ければ、README が読めたところで待つのをやめる。待っていれば null */

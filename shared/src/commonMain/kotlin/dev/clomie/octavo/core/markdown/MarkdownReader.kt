@@ -68,6 +68,7 @@ private fun readGitHubBlock(element: HtmlNode.Element): List<MarkdownBlock>? {
     return when {
         alert != null -> listOf(readAlert(element, alert))
         element.isEquation() -> listOf(MarkdownBlock.Equation(readFormula(element)))
+        element.hasClass("markdown-heading") -> readNamedHeading(element)
         element.hasClass("highlight") -> readHighlight(element)
         element.hasClass("js-suggested-changes-blob") -> listOf(readSuggestion(element))
         element.hasClass("Box") -> readEmbeddedCode(element)
@@ -75,11 +76,6 @@ private fun readGitHubBlock(element: HtmlNode.Element): List<MarkdownBlock>? {
         element.tag == "section" && "data-type" in element.attributes -> readFigure(element)
         else -> null
     }
-}
-
-private fun readHeading(element: HtmlNode.Element): MarkdownBlock? {
-    val text = readSpans(element.children)
-    return if (text.isEmpty()) null else MarkdownBlock.Heading(element.tag.last().digitToInt(), text)
 }
 
 private fun readDetails(element: HtmlNode.Element): MarkdownBlock {

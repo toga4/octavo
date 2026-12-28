@@ -1,10 +1,14 @@
 package dev.clomie.octavo.feature.file
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -12,17 +16,22 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import dev.clomie.octavo.core.code.Document
@@ -51,6 +60,13 @@ class FileScreenTest {
     private val copied = mutableListOf<String>()
     private val shared = mutableListOf<SharedLink>()
     private val commits = mutableListOf<String>()
+    private val links = mutableListOf<String>()
+    private val uriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                links += uri
+            }
+        }
 
     /** 行を指す URL から開いたら、その行を選んで見せる */
     @Test
@@ -203,7 +219,12 @@ class FileScreenTest {
     @Test
     fun findsInPreview() =
         runComposeUiTest {
-            val document = Document("a.md", readMarkdown("<p>前の文</p>".repeat(60) + "<p>終わりの文</p>"))
+            val document =
+                Document(
+                    "a.md",
+                    url = "https://github.com/toga4/octavo/blob/main/a.md",
+                    readMarkdown("<p>前の文</p>".repeat(60) + "<p>終わりの文</p>"),
+                )
             state = opened(listOf("# 終わりの文")).copy(view = FileView.Preview, document = document)
             show()
             onNodeWithContentDescription("Find in file").performClick()
@@ -218,6 +239,83 @@ class FileScreenTest {
             onNodeWithContentDescription("Close search").assertDoesNotExist()
             assertTrue(performed.none { it is FileAction.Find })
         }
+
+    /** 一覧で選んだ見出しは、下にあっても上にあっても、画面の上に見せる。折りたたみの中なら開く */
+    @Test
+    fun movesByOutline() =
+        runComposeUiTest {
+            state = preview(GUIDE)
+            show()
+            for (title in listOf("終わり", "始まり", "隠れた見出し", "途中")) {
+                onNodeWithContentDescription("Outline").performClick()
+                waitForIdle()
+                onNode(hasText(title) and hasAnyAncestor(isPopup())).performScrollTo().performClick()
+                waitForIdle()
+
+                assertHeadingAtTop(title)
+            }
+        }
+
+    /** 文書の中のリンクは、画面を開かずに移る。ほかの文書へのリンクは開く */
+    @Test
+    fun followsLinksInDocument() =
+        runComposeUiTest {
+            state =
+                preview(
+                    """<p><a href="$GUIDE_URL#%E9%80%94%E4%B8%AD">途中へ</a></p><p><a href="$OTHER_URL">外へ</a></p>$GUIDE""",
+                )
+            show()
+
+            onNodeWithText("外へ").performFirstLinkClick()
+            onNodeWithText("途中へ").performFirstLinkClick()
+            waitForIdle()
+
+            assertHeadingAtTop("途中")
+            assertEquals(listOf(OTHER_URL), links)
+        }
+
+    /** URL が指す見出しを、文書を読み終えてから見せる。その後に送った位置は変えない */
+    @Test
+    fun opensAtHeading() =
+        runComposeUiTest {
+            state = preview(GUIDE).copy(document = null)
+            show(initialHeading = "途中")
+            waitForIdle()
+
+            state = preview(GUIDE)
+            waitForIdle()
+            assertHeadingAtTop("途中")
+
+            onNode(hasScrollToIndexAction()).performTouchInput { swipeDown() }
+            waitForIdle()
+            val moved = headingTop("途中")
+            state = preview(GUIDE)
+            waitForIdle()
+            assertEquals(moved, headingTop("途中"))
+        }
+
+    @Test
+    fun hidesOutlineWithoutHeadings() =
+        runComposeUiTest {
+            state = preview("<p>見出しの無い文書</p>")
+            show()
+
+            onNodeWithContentDescription("Outline").assertDoesNotExist()
+        }
+
+    private fun preview(html: String) =
+        opened(listOf("#")).copy(view = FileView.Preview, document = Document("a.md", GUIDE_URL, readMarkdown(html)))
+
+    /** 上のバーのすぐ下から、画面の上の 4 分の 1 までに見えている */
+    private fun ComposeUiTest.assertHeadingAtTop(title: String) {
+        onNode(hasText(title) and !hasAnyAncestor(isPopup())).assertIsDisplayed()
+        val bar = onNodeWithContentDescription("Outline").fetchSemanticsNode().boundsInRoot.bottom
+        val height = onRoot().fetchSemanticsNode().size.height
+        assertTrue(headingTop(title) in bar..height / 4f, "$title: ${headingTop(title)}")
+    }
+
+    private fun ComposeUiTest.headingTop(title: String): Float =
+        onNode(hasText(title) and !hasAnyAncestor(isPopup())).fetchSemanticsNode().boundsInRoot.top
 
     private fun opened(lines: List<String>) =
         FileUiState(place).show(
@@ -241,26 +339,41 @@ class FileScreenTest {
         return Rect(first.left, first.top, last.right, last.bottom).translate(node.positionInRoot)
     }
 
-    private fun ComposeUiTest.show() =
+    private fun ComposeUiTest.show(initialHeading: String? = null) =
         setContent {
-            OctavoTheme(darkTheme = true) {
-                FileScreen(
-                    state,
-                    // 見えている行は、送るのが止まってから少し後に届く。ここでは確かめない
-                    onPerform = { if (it !is FileAction.ShowLines) performed += it },
-                    onReload = {},
-                    onBack = {},
-                    onOpenRepository = {},
-                    onOpenHistory = {},
-                    onOpenCommit = { commits += it },
-                    onOpenInBrowser = {},
-                    onShare = { shared += it },
-                    onCopy = { copied += it },
-                    markdownActions(),
-                )
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                OctavoTheme(darkTheme = true) {
+                    FileScreen(
+                        state,
+                        // 見えている行は、送るのが止まってから少し後に届く。ここでは確かめない
+                        onPerform = { if (it !is FileAction.ShowLines) performed += it },
+                        onReload = {},
+                        onBack = {},
+                        onOpenRepository = {},
+                        onOpenHistory = {},
+                        onOpenCommit = { commits += it },
+                        onOpenInBrowser = {},
+                        onShare = { shared += it },
+                        onCopy = { copied += it },
+                        remember { markdownActions() },
+                        initialHeading = initialHeading,
+                    )
+                }
             }
         }
 }
+
+private const val GUIDE_URL = "https://github.com/toga4/octavo/blob/main/a.md"
+private const val OTHER_URL = "https://github.com/toga4/octavo/blob/main/b.md#x"
+private val FILLER = "<p>説明の文。</p>".repeat(60)
+
+private fun heading(title: String) =
+    """<div class="markdown-heading"><h2>$title</h2><a class="anchor" href="#$title"></a></div>"""
+
+private val GUIDE =
+    heading("始まり") + FILLER + heading("途中") + FILLER +
+        "<details><summary>詳細</summary>$FILLER${heading("隠れた見出し")}$FILLER</details>" +
+        heading("終わり") + FILLER
 
 private const val NEEDLE = "needle"
 

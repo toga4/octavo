@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -51,6 +53,8 @@ class MarkdownActions private constructor(
     internal val onToggleTask: ((Int) -> Unit)?,
     /** 本文の中の検索。探せない所では null */
     internal val find: MarkdownFind? = null,
+    /** 本文の見出しへの移動。見出しへ移れない所では null */
+    internal val jump: HeadingJump? = null,
 ) {
     constructor(
         onCopy: (String) -> Unit,
@@ -72,11 +76,15 @@ class MarkdownActions private constructor(
 
     /** 1 つの本文を変える操作を足す */
     internal fun withTasks(onToggle: ((Int) -> Unit)?) =
-        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggle, find)
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggle, find, jump)
 
     /** 本文の中を探せるようにする */
     internal fun with(find: MarkdownFind) =
-        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find)
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find, jump)
+
+    /** 本文の見出しへ移れるようにする */
+    fun with(jump: HeadingJump) =
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find, jump)
 
     /** 図を描けず、元の文をコードとして見せる */
     internal fun showsSource(diagram: MarkdownBlock.Diagram): Boolean =
@@ -121,7 +129,9 @@ fun MarkdownView(
 ) {
     val bodyActions = remember(actions, onToggleTask) { actions.withTasks(onToggleTask) }
     LoadReferences(blocks, actions.references)
-    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
+    CompositionLocalProvider(LocalUriHandler provides rememberJumpingUriHandler(actions.jump)) {
+        Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
+    }
 }
 
 @Composable
@@ -166,13 +176,14 @@ private fun Heading(
     actions: MarkdownActions,
 ) {
     val type = OctavoTheme.type
+    val modifier = Modifier.showSought(actions.jump, heading)
     if (heading.level <= 2) {
-        Column(Modifier.padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(modifier.padding(top = 7.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Spans(heading.text, type.heading.copy(fontSize = 15.5.sp, lineHeight = 22.sp), actions)
             HorizontalDivider(color = OctavoTheme.colors.line)
         }
     } else {
-        Spans(heading.text, type.heading.copy(fontSize = 13.5.sp), actions, Modifier.padding(top = 4.dp))
+        Spans(heading.text, type.heading.copy(fontSize = 13.5.sp), actions, modifier.padding(top = 4.dp))
     }
 }
 
@@ -225,6 +236,7 @@ private fun DetailsBlock(
 ) {
     var isOpen by rememberSaveable { mutableStateOf(details.isOpen) }
     OpenForFound(actions.find, isInside = { place -> place.folds.any { it === details } }, onOpen = { isOpen = true })
+    OpenForHeading(actions.jump, details.content, onOpen = { isOpen = true })
     Column {
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

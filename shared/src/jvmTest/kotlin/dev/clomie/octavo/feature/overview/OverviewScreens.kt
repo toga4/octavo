@@ -154,9 +154,12 @@ class OverviewScreens {
             credits,
             Document(
                 "README.md",
+                url = "https://github.com/toga4/octavo/blob/main/README.md",
                 readMarkdown(
-                    """<h1>Octavo</h1><p>GitHub を手元で読み書きするための、自分用の Android アプリ。</p>
-                    <h2>機能</h2><ul><li>PR の差分を読む</li><li><a href="https://example.com">コードを読む</a></li></ul>""",
+                    """<div class="markdown-heading"><h1>Octavo</h1><a class="anchor" href="#octavo"></a></div>
+                    <p>GitHub を手元で読み書きするための、自分用の Android アプリ。</p>
+                    <div class="markdown-heading"><h2>機能</h2><a class="anchor" href="#機能"></a></div>
+                    <ul><li>PR の差分を読む</li><li><a href="https://example.com">コードを読む</a></li></ul>""",
                 ),
             ),
         )
