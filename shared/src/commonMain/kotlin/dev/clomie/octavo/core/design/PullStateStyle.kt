@@ -10,7 +10,7 @@ val PullState.glyph: Glyph
             PullState.Draft -> Glyph.Draft
             PullState.Open -> Glyph.Open
             PullState.Merged -> Glyph.Merge
-            PullState.Closed -> Glyph.Close
+            PullState.Closed -> Glyph.PullClosed
         }
 
 /** 画面の背景の上に、アイコンを描く色 */

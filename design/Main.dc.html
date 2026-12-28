@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
 <section style="border-bottom: 1px solid var(--ln)">
 <div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; background: var(--sf)">
-<button onClick="{{f.fold}}" aria-expanded="{{f.open}}" style="flex: 1; min-width: 0; min-height: 34px; padding: 0 0 0 12px; text-align: left; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 600; color: {{f.nameColor}}">{{f.name}}</span> <span style="font-size: 11.5px; color: var(--sub)">{{f.dir}}</span></button>
+<button onClick="{{f.fold}}" aria-expanded="{{f.open}}" style="flex: 1; min-width: 0; min-height: 34px; padding: 0 0 0 12px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 12.5px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{f.mark}}"></path></svg><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 600; color: {{f.nameColor}}">{{f.name}}</span> <span style="font-size: 11.5px; color: var(--sub)">{{f.dir}}</span></span></button>
 <span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; padding-left: 8px; white-space: nowrap"><span style="color: var(--adt)">+{{f.plus}}</span> <span style="color: var(--dlt)">−{{f.minus}}</span></span>
 <sc-if value="{{f.left}}" hint-placeholder-val="{{false}}"><span aria-label="Unresolved conversations: {{f.left}}" style="padding-left: 9px; display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>{{f.left}}</span></sc-if><button onClick="{{f.view}}" aria-pressed="{{f.viewed}}" aria-label="Mark as viewed" style="width: 42px; height: 34px; display: grid; place-items: center"><span style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 5px; border: 1.5px solid var(--sub); background: {{f.boxFill}}; color: {{f.tick}}; display: grid; place-items: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg></span></button>
 </div>
@@ -257,7 +257,7 @@ class Component extends DCLogic {
     const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
       return {
-        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, open: !!st.open[f.id] && f.rows.length > 0,
+        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, open: !!st.open[f.id] && f.rows.length > 0, mark: st.open[f.id] && f.rows.length > 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
         nameColor: viewed ? 'var(--sub)' : 'var(--tx)', boxLine: 'var(--sub)',
         boxFill: viewed ? 'var(--sub)' : 'transparent', tick: viewed ? 'var(--bg)' : 'transparent',
         fold: () => set({ open: { ...st.open, [f.id]: !st.open[f.id] } }),

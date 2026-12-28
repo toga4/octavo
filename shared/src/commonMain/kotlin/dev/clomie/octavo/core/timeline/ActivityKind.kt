@@ -29,6 +29,7 @@ enum class ActivityKind(
     Readied("marked as ready for review", Glyph.Open, Tone.Good),
     Merged("merged", Glyph.Merge, Tone.Done),
     Closed("closed", Glyph.Close, Tone.Bad),
+    PullClosed("closed", Glyph.PullClosed, Tone.Bad),
     Completed("closed as completed", Glyph.Passed, Tone.Done),
     NotPlanned("closed as not planned", Glyph.SlashedCircle),
     ClosedAsDuplicate("closed as duplicate", Glyph.IssueDuplicate),

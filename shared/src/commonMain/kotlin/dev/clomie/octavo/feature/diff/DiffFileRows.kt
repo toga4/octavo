@@ -103,6 +103,7 @@ internal fun FileHeader(
                         .heightIn(min = 34.dp)
                         .padding(start = ScreenEdge, end = if (onToggleView == null) ScreenEdge else 0.dp),
             ) {
+                FoldMark(state.isOpen)
                 FileName(state, Modifier.weight(1f))
                 ChangeCount(state.file.additions, state.file.deletions)
                 if (unresolvedCount > 0) UnresolvedCount(unresolvedCount)

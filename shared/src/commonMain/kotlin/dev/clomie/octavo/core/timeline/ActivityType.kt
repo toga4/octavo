@@ -159,7 +159,9 @@ internal class ActivityType(
                     Change(ActivityKind.BaseDeleted, value = it.base)
                 },
                 // GitHub は、マージせずに閉じた PR にも、Issue と同じ「完了」の理由を付ける
-                ActivityType("ClosedEvent", CLOSER) { Change(ActivityKind.Closed, commit = it.closer?.toCommit()) },
+                ActivityType("ClosedEvent", CLOSER) {
+                    Change(ActivityKind.PullClosed, commit = it.closer?.toCommit())
+                },
                 ActivityType("ConvertToDraftEvent", ActivityKind.Drafted),
                 ActivityType("ReadyForReviewEvent", ActivityKind.Readied),
                 ActivityType("MergedEvent", "value: mergeRefName relatedCommit: commit { ${CommitNode.FIELDS} }") {
