@@ -209,7 +209,8 @@ jobs:
           sudo rm -r /usr/share/dotnet
       - uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with:
-          api-level: "37.0"
+          # HTML の artifact を閉じ込める仕組みは、WebView 152 から使える。古い WebView の入ったエミュレータでは確かめられない
+          api-level: "37.2"
           target: google_apis
           arch: x86_64
           disk-size: 2048M

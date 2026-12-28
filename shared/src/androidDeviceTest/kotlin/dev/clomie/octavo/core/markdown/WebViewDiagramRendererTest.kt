@@ -2,7 +2,6 @@ package dev.clomie.octavo.core.markdown
 
 import android.graphics.Bitmap
 import android.view.View
-import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -19,11 +18,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
-import androidx.core.view.children
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.findWebView
 import dev.clomie.octavo.saveAs
+import dev.clomie.octavo.takeScreen
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
@@ -139,9 +138,6 @@ class WebViewDiagramRendererTest {
         return Viewport(scale, left, top, density)
     }
 
-    private fun View.findWebView(): WebView? =
-        this as? WebView ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.findWebView() }
-
     private fun resultOf(source: String): DiagramResult? {
         var result: DiagramResult? = null
         runComposeUiTest {
@@ -164,13 +160,6 @@ class WebViewDiagramRendererTest {
                 Box(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) { content() }
             }
         }
-
-    private fun takeScreen(): Bitmap =
-        InstrumentationRegistry
-            .getInstrumentation()
-            .uiAutomation
-            .takeScreenshot()
-            .copy(Bitmap.Config.ARGB_8888, false)
 
     /** 時刻や操作の帯がある上下の端を除いて、背景と違う色が、図の箱や文字と言えるだけあるか */
     private fun Bitmap.hasDrawing(): Boolean {

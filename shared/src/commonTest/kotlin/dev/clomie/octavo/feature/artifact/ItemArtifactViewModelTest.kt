@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.artifact
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.artifact.ItemArtifactApi
+import dev.clomie.octavo.core.artifact.LoadedArtifact
 import dev.clomie.octavo.core.artifact.artifactDetail
 import dev.clomie.octavo.core.artifact.artifactNode
 import dev.clomie.octavo.core.github.IssueRef
@@ -17,6 +18,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -46,11 +48,9 @@ class ItemArtifactViewModelTest : ViewModelTest() {
             viewModel.refresh(byUser = false)
             advanceUntilIdle()
 
-            assertEquals(
-                1,
+            assertIs<LoadedArtifact.Content.Document>(
                 viewModel.state.value.loaded
-                    ?.blocks
-                    ?.size,
+                    ?.content,
             )
             assertFalse(viewModel.state.value.showsOnlyName)
         }

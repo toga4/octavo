@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.platform
 
 import coil3.ImageLoader
 import coil3.PlatformContext
+import dev.clomie.octavo.core.artifact.PageRenderer
 import dev.clomie.octavo.core.formula.ScriptEngine
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.DiagramRenderer
@@ -26,6 +27,9 @@ interface Platform {
 
     /** 図を描く部品。無ければ、図の元の文を見せる */
     val diagramRenderer: DiagramRenderer?
+
+    /** 信用できない HTML のページを動かす部品。ページを閉じ込められない端末では null になる */
+    val pageRenderer: PageRenderer?
 
     /** 数式を描く JavaScript の環境を開く。開けなければ、[dev.clomie.octavo.core.formula.ScriptException] を投げる */
     suspend fun openScriptEngine(): ScriptEngine

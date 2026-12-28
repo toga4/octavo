@@ -11,7 +11,6 @@ import dev.clomie.octavo.core.github.TrackedRef
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.path
-import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -53,14 +52,26 @@ class ItemArtifactApi(
         // 応答には前の版の本文も並ぶ。使わないため、一番新しい版だけにする
         val node = gitHub.get<DetailNode>(ref.item.artifactsPath + "${ref.number}", mapOf("per_page" to "1")).artifact
         val artifact = node.toArtifact(ref.item)
-        val blocks =
-            if (artifact.kind == ItemArtifact.Kind.Document) {
-                val html = node.bodyHtml ?: render(node.body, ref.item)
-                withContext(computation) { readMarkdown(html) }
-            } else {
-                emptyList()
+        val content =
+            when (val kind = artifact.kind) {
+                ItemArtifact.Kind.Document -> {
+                    val html = node.bodyHtml ?: render(node.body, ref.item)
+                    LoadedArtifact.Content.Document(withContext(computation) { readMarkdown(html) })
+                }
+
+                ItemArtifact.Kind.Page -> {
+                    LoadedArtifact.Content.Page(node.body)
+                }
+
+                is ItemArtifact.Kind.Link -> {
+                    LoadedArtifact.Content.Outside(kind.url)
+                }
+
+                ItemArtifact.Kind.Other -> {
+                    LoadedArtifact.Content.Outside(ref.url)
+                }
             }
-        return LoadedArtifact(artifact, blocks)
+        return LoadedArtifact(artifact, content)
     }
 
     /** GitHub は、PR の artifact と、整えるのに時間がかかった文書では、HTML を返さない */
@@ -146,9 +157,3 @@ class ItemArtifactApi(
         val WebUrl = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
     }
 }
-
-/** 開いた artifact と、その文書。文書でなければ [blocks] は空 */
-class LoadedArtifact(
-    val artifact: ItemArtifact,
-    val blocks: List<MarkdownBlock>,
-)

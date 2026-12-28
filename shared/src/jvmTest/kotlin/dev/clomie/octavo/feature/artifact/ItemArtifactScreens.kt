@@ -1,8 +1,14 @@
 package dev.clomie.octavo.feature.artifact
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.artifact.ItemArtifact
 import dev.clomie.octavo.core.artifact.LoadedArtifact
+import dev.clomie.octavo.core.artifact.PageRenderer
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemArtifactRef
@@ -25,7 +31,13 @@ class ItemArtifactScreens {
             Actor("ren-m", avatarUrl = null, isPerson = true),
             updatedAt,
         )
-    private val state = ItemArtifactUiState(ref, LoadedArtifact(document, readMarkdown(BODY)))
+    private val page =
+        LoadedArtifact(
+            document.copy(name = "測った結果の報告", kind = ItemArtifact.Kind.Page),
+            LoadedArtifact.Content.Page("<p>1</p>"),
+        )
+    private val state =
+        ItemArtifactUiState(ref, LoadedArtifact(document, LoadedArtifact.Content.Document(readMarkdown(BODY))))
 
     @Test
     fun loaded() = render("artifact", state)
@@ -40,12 +52,13 @@ class ItemArtifactScreens {
             type("結果")
         }
 
-    /** アプリでは見られない種類 */
+    /** ページの代わりに、動かす部品の大きさだけを塗る */
     @Test
-    fun page() {
-        val page = document.copy(name = "測った結果の報告", kind = ItemArtifact.Kind.Page)
-        render("artifact-page", state.copy(loaded = LoadedArtifact(page, emptyList())))
-    }
+    fun page() = render("artifact-page", state.copy(loaded = page), pageRenderer = PaintedPage)
+
+    /** ページを閉じ込められない端末と、ページが固まったとき */
+    @Test
+    fun withoutRenderer() = render("artifact-outside", state.copy(loaded = page))
 
     @Test
     fun opening() =
@@ -58,6 +71,7 @@ class ItemArtifactScreens {
         name: String,
         state: ItemArtifactUiState,
         darkTheme: Boolean = true,
+        pageRenderer: PageRenderer? = null,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         ItemArtifactScreen(
@@ -67,8 +81,19 @@ class ItemArtifactScreens {
             onOpenInBrowser = {},
             onShare = {},
             markdownActions(),
+            pageRenderer,
             now = updatedAt + 2.hours,
         )
+    }
+
+    private object PaintedPage : PageRenderer {
+        @Composable
+        override fun Page(
+            html: String,
+            onOpenLink: (String) -> Unit,
+            onFail: () -> Unit,
+            modifier: Modifier,
+        ) = Box(modifier.background(Color.White))
     }
 
     private companion object {
