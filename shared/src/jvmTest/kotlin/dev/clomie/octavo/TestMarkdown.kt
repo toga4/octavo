@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.formula.FormulaRenderer
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.ReferenceStore
+import dev.clomie.octavo.core.markdown.ViewerName
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -11,9 +12,10 @@ import kotlinx.coroutines.Dispatchers
 fun markdownActions(
     formula: FormulaRenderer? = null,
     references: ReferenceStore? = null,
+    viewer: ViewerName? = null,
     computation: CoroutineDispatcher = Dispatchers.Unconfined,
 ) = MarkdownActions(
     onCopy = {},
     onReload = {},
-    MarkdownRenderers(formula = formula, references = references, computation = computation),
+    MarkdownRenderers(formula = formula, references = references, viewer = viewer, computation = computation),
 )

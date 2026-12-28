@@ -24,6 +24,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.io.IOException
@@ -43,6 +44,9 @@ class GitHubClient(
 ) {
     /** 読んだものの題名 */
     val titles: KnownTitles get() = session.titles
+
+    /** ログイン中の利用者の名前 */
+    val viewerLogin: MutableStateFlow<String?> get() = session.viewerLogin
 
     private val http =
         HttpClient(engine) {

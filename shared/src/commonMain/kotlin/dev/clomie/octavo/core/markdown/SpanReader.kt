@@ -110,7 +110,7 @@ internal fun HtmlNode.Element.isHidden() =
 /** この要素の中の文の見た目。外側の [style] に重ねる */
 internal fun HtmlNode.Element.styleOver(style: MarkdownStyle): MarkdownStyle =
     when (tag) {
-        "a" -> style.copy(url = link("href") ?: style.url)
+        "a" -> style.copy(url = link("href") ?: style.url, mention = readMention())
         "b", "strong", "th" -> style.copy(isBold = true)
         "i", "em" -> style.copy(isItalic = true)
         "del", "s", "strike" -> style.copy(isStruck = true)
@@ -120,6 +120,10 @@ internal fun HtmlNode.Element.styleOver(style: MarkdownStyle): MarkdownStyle =
         "span" -> readSyntax()?.let { style.copy(syntax = it) } ?: style
         else -> style
     }
+
+/** 利用者へのメンションなら、その名前。チームへのメンションは含めない */
+private fun HtmlNode.Element.readMention(): String? =
+    if (hasClass("user-mention")) text.trim().removePrefix("@") else null
 
 /** [attribute] が指す Web の URL。ページの中の場所や、ブラウザで開けない URL では null */
 internal fun HtmlNode.Element.link(attribute: String): String? {

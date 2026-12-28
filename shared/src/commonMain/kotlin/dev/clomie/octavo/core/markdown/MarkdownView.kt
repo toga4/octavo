@@ -68,6 +68,7 @@ class MarkdownActions private constructor(
     internal val diagrams get() = records.diagrams
     internal val formulas get() = records.formulas
     internal val references get() = records.references
+    internal val viewer get() = records.viewer
 
     /** 1 つの本文を変える操作を足す */
     internal fun withTasks(onToggle: ((Int) -> Unit)?) =
@@ -96,6 +97,7 @@ private class MarkdownRecords(
     val diagrams = mutableStateMapOf<String, DiagramResult>()
     val formulas = FormulaRecords(renderers.formula)
     val references = ReferenceRecords(renderers.references)
+    val viewer = renderers.viewer
 
     fun retry() {
         images.retry()

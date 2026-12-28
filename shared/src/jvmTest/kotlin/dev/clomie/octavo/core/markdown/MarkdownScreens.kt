@@ -27,6 +27,7 @@ import dev.clomie.octavo.installEmbeddedImages
 import dev.clomie.octavo.installImages
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.test.Test
@@ -208,6 +209,27 @@ class MarkdownScreens {
         // 見本の画像は、通信をしないので読めない
         installImages { false }
         renderScreen(name, darkTheme) { View(blocks, scroll) }
+    }
+
+    /** 自分へのメンションは、文の途中・コードの隣・折り返した行・一覧の項目・表のどこでも目立つ */
+    @Test
+    fun mentions() = renderMentions("markdown-mentions", darkTheme = true)
+
+    @Test
+    fun mentionsLight() = renderMentions("markdown-mentions-light", darkTheme = false)
+
+    private fun renderMentions(
+        name: String,
+        darkTheme: Boolean,
+    ) {
+        val viewer =
+            object : ViewerName {
+                override val login = MutableStateFlow<String?>("toga4")
+
+                override suspend fun load() = Unit
+            }
+        val blocks = readMarkdown(Samples.resolve("mentions.html").readText())
+        renderScreen(name, darkTheme) { View(blocks, actions = markdownActions(viewer = viewer)) }
     }
 
     private fun renderReferences(
