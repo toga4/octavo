@@ -243,6 +243,15 @@ class NavigatorTest {
         assertEquals(listOf<NavKey>(Route.Pull(pull), push), backStack)
     }
 
+    /** 見ている PR へのリンクを押しても、見ていたタブのままにする */
+    @Test
+    fun keepsTabOfShownPull() {
+        repeat(2) { navigator.open(GitHubLink.Pull(pull)) }
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull)), backStack)
+        assertEquals(null, navigator.requestedView)
+    }
+
     /** 差分の中を指すリンクを、離れた後でもう一度押しても、その場所を見せる */
     @Test
     fun showsAnchorInDiff() {

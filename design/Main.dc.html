@@ -117,7 +117,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
 // リンクが指していた行
-const LINKED = { f: 'a', a: 3, b: 7 };
+const LINKED = { f: 'a', a: 2, b: 6 };
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
 const KW = /^(internal|fun|val|enum|class|data|true|false|import|private|override|suspend|return|when|else|export|function|const|if)$/;
 const A = [

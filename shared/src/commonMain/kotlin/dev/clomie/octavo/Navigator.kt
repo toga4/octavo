@@ -69,12 +69,8 @@ internal class Navigator(
                 onOpenInBrowser(link.url)
             }
 
-            // 指すものから離れた後で、同じリンクをもう一度押すことがある。その画面の中で、もう一度見せる
-            backStack.lastOrNull() == routes.last() -> {
-                open(routes.last())
-            }
-
-            else -> {
+            // 指すものから離れた後で、同じリンクをもう一度押すことがある
+            backStack.lastOrNull() != routes.last() || routes.last().pointsInside -> {
                 // 戻ったときに出す画面をもう見ているなら、見ていたタブのまま、その上に重ねる
                 routes.dropLast(1).filterNot { backStack.lastOrNull()?.isSamePageAs(it) == true }.forEach(::open)
                 open(routes.last())
@@ -121,6 +117,16 @@ private fun NavKey.isSamePageAs(route: Route): Boolean =
         is Route.Search -> this is Route.Search && copy(depth = route.depth) == route
         else -> this == route
     }
+
+/** 画面の中の、文・出来事・差分の行を指している */
+private val Route.pointsInside: Boolean
+    get() =
+        when (this) {
+            is Route.Pull -> view.anchor != null || view.place?.anchor != null
+            is Route.Issue -> anchor != null
+            is Route.Discussion -> anchor != null
+            else -> false
+        }
 
 /** リンクから開く画面。2 つ以上なら順に重ね、戻ると前の画面が出るようにする。アプリに対応する画面が無ければ空になる */
 private val GitHubLink.routes: List<Route>
