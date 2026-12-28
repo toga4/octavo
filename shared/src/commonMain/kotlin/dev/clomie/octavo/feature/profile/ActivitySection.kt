@@ -29,7 +29,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.listing.ListHeading
-import dev.clomie.octavo.core.listing.MenuFilter
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.listing.moreRow
 
 /** 草のグラフと、月ごとの活動 */
@@ -65,14 +65,12 @@ internal fun LazyListScope.activity(
 private fun RowScope.YearFilter(
     state: ActivityUiState,
     onSelect: (Int?) -> Unit,
-) = MenuFilter(
+) = ViewMenu(
     state.year,
-    default = null,
     listOf(MenuChoice<Int?>(null, RECENT)) + state.years.map { MenuChoice<Int?>(it, "$it") },
-    name = "Year",
+    "Choose a year",
     onChange = onSelect,
     modifier = Modifier.padding(end = 8.dp).align(Alignment.CenterVertically),
-    defaultLabel = RECENT,
 )
 
 @Composable

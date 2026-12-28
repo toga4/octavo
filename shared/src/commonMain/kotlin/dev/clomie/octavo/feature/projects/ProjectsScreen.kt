@@ -25,7 +25,7 @@ import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.listing.CountMark
 import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.ItemRow
-import dev.clomie.octavo.core.listing.MenuFilter
+import dev.clomie.octavo.core.listing.ViewMenu
 import dev.clomie.octavo.core.listing.moreRow
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -62,13 +62,11 @@ fun ProjectsScreen(
     val list = state.list
     ListBar {
         FilterBar {
-            MenuFilter(
+            ViewMenu(
                 state.isClosed,
-                default = false,
                 listOf(MenuChoice(false, "Open"), MenuChoice(true, "Closed")),
-                name = "State",
+                "Filter by state",
                 onChange = onChangeState,
-                defaultLabel = "Open",
             )
         }
     }

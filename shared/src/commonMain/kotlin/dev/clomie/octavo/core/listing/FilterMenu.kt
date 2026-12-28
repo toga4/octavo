@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuPanel
 import dev.clomie.octavo.core.design.MenuRow
@@ -43,27 +42,27 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
-/** organization とリポジトリを選んで、一覧を絞るボタン。[items] は、見ているタブの絞る前の一覧で、件数に使う */
+/** organization とリポジトリを選んで、一覧を絞るボタン。[places] は、見ているタブの絞る前の一覧で、件数に使う */
 @Composable
 internal fun FilterButton(
     owners: List<FilterOwner>,
     filter: RepositoryFilter,
-    items: List<ListedItem>,
+    places: List<OwnedRepository>,
     onChange: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
 ) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
-        GlyphButton(
-            Glyph.Filter,
+        BarButton(
+            Glyph.Repository,
             "Filter by organization and repository",
+            isChosen = filter.scopes.isNotEmpty(),
             onClick = { isOpen = true },
-            isFilled = filter.scopes.isNotEmpty(),
         )
         MenuPanel(isOpen, onClose = { isOpen = false }) {
             Column(Modifier.width(264.dp)) {
                 owners.forEachIndexed { index, owner ->
                     if (index > 0) HorizontalDivider(color = OctavoTheme.colors.line)
-                    OwnerRows(owner, filter, items, onToggle = { scope -> onChange { it.toggle(scope, owner.repos) } })
+                    OwnerRows(owner, filter, places, onToggle = { scope -> onChange { it.toggle(scope, owner.repos) } })
                 }
             }
         }
@@ -74,7 +73,7 @@ internal fun FilterButton(
 private fun OwnerRows(
     owner: FilterOwner,
     filter: RepositoryFilter,
-    items: List<ListedItem>,
+    places: List<OwnedRepository>,
     onToggle: (RepositoryScope) -> Unit,
 ) {
     val type = OctavoTheme.type
@@ -87,7 +86,7 @@ private fun OwnerRows(
             else -> ToggleableState.Off
         }
 
-    fun count(scope: RepositoryScope) = items.count { scope.contains(it.ref) }
+    fun count(scope: RepositoryScope) = places.count { scope.contains(it.ref) }
 
     ScopeRow(name, type.label, count(whole), state, indent = 0.dp, { onToggle(whole) }) {
         Avatar(owner.actor)

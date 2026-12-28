@@ -16,6 +16,8 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.RepositoryScope
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.task.Progress
@@ -43,8 +45,12 @@ class InboxScreens {
     fun undoable() = render("inbox-undo", state.copy(leaving = listOf(Leaving("1"), Leaving("2"))))
 
     @Test
-    fun filtered() =
-        render("inbox-filtered", state.copy(filter = InboxFilter(InboxBox.Unread, reason = "review_requested")))
+    fun filtered() = render("inbox-filtered", state.copy(filter = filtered))
+
+    /** リポジトリを選ぶメニュー。PR と Issue の一覧と同じ場所から開く */
+    @Test
+    fun choosingRepositories() =
+        render("inbox-repositories", state.copy(filter = filtered)) { tap("Filter by organization and repository") }
 
     /** 完了にした通知。続きがあれば、下で読む */
     @Test
@@ -150,7 +156,21 @@ class InboxScreens {
             age: Duration,
             isUnread: Boolean = false,
             repository: RepositoryRef = RepositoryRef("nagi", "web"),
-        ) = InboxItem("$id", InboxSubject(repository, kind, title, id.toLong(), ""), reason, isUnread, NOW - age)
+        ) = InboxItem(
+            "$id",
+            InboxSubject(repository, kind, title, id.toLong(), ""),
+            Actor(repository.owner, avatarUrl = null, isPerson = repository.owner == "hana-k"),
+            reason,
+            isUnread,
+            NOW - age,
+        )
+
+        val filtered =
+            InboxFilter(
+                InboxBox.Unread,
+                reason = "review_requested",
+                RepositoryFilter(listOf(RepositoryScope("nagi", "web"))),
+            )
 
         val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
         val ren = Actor("ren-m", avatarUrl = null, isPerson = true)

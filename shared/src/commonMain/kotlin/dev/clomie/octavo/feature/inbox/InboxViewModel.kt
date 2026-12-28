@@ -2,10 +2,12 @@ package dev.clomie.octavo.feature.inbox
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.FilterOwner
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
+import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.listing.VisibleReader
+import dev.clomie.octavo.core.listing.owners
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.storage.JsonFile
@@ -121,7 +123,14 @@ class InboxViewModel(
     /** 完了にした通知の一覧は、開くたびに読み直す。取り消せる間のものも並ぶように、待たずに送る */
     private fun filter(filter: InboxFilter) {
         val opensDone = filter.box == InboxBox.Done && !state.value.isDone
-        mutableState.update { it.copy(filter = filter, selected = if (opensDone) emptySet() else it.selected) }
+        mutableState.update { state ->
+            // 選んだリポジトリの通知をすべて片付けても、持ち主のアイコンを見せる
+            val repositories = filter.repositories.withOwners(state.shown.map { it.owner })
+            state.copy(
+                filter = filter.copy(repositories = repositories),
+                selected = if (opensDone) emptySet() else state.selected,
+            )
+        }
         if (opensDone) {
             done.clear()
             sendLeaving()
@@ -252,12 +261,12 @@ enum class InboxBox(
 data class InboxFilter(
     val box: InboxBox = InboxBox.Inbox,
     val reason: String? = null,
-    val repository: RepositoryRef? = null,
+    val repositories: RepositoryFilter = RepositoryFilter(),
 ) {
     internal fun shows(item: InboxItem): Boolean =
         (box != InboxBox.Unread || item.isUnread) &&
             (reason == null || reason == item.reason) &&
-            (repository == null || repository == item.subject.repository)
+            repositories.shows(item.subject.repository)
 }
 
 /** まだ 1 ページも読んでいない一覧。続きを読むと、初めのページから読む */
@@ -314,9 +323,5 @@ data class InboxUiState(
     internal val reasons: List<String>
         get() = (shown.map { it.reason } + listOfNotNull(filter.reason)).distinct().inReasonOrder()
 
-    internal val repositories: List<RepositoryRef>
-        get() =
-            (shown.map { it.subject.repository } + listOfNotNull(filter.repository))
-                .distinct()
-                .sortedBy { "$it".lowercase() }
+    internal val owners: List<FilterOwner> get() = shown.map { it.place }.owners(filter.repositories)
 }

@@ -12,4 +12,5 @@ interface ListedItem : Titled {
 
     /** リポジトリを持つ organization か利用者 */
     val owner: Actor
+    val place get() = OwnedRepository(ref.repository, owner)
 }

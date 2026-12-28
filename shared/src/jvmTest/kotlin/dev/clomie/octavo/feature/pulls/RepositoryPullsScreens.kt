@@ -38,7 +38,7 @@ class RepositoryPullsScreens {
     fun choosingState() = render("repository-pulls-states", state) { tap("Open", isFirst = true) }
 
     @Test
-    fun choosingOrder() = render("repository-pulls-orders", state) { tap("Recently updated") }
+    fun choosingOrder() = render("repository-pulls-orders", state) { tap("Sort") }
 
     @Test
     fun choosingLabels() = render("repository-pulls-labels", filtered) { tap("不具合 +1") }

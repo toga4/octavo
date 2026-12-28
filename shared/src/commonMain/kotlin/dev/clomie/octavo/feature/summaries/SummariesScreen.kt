@@ -11,14 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
-import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.ListBarScope
 import dev.clomie.octavo.core.design.MenuChoice
@@ -31,6 +29,8 @@ import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.PickFilter
+import dev.clomie.octavo.core.listing.SortMenu
+import dev.clomie.octavo.core.listing.WordsButton
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.repository.RepositorySummaryRow
 import kotlin.time.Clock
@@ -79,13 +79,13 @@ fun SummariesScreen(
     Column(modifier.fillMaxSize()) {
         ListBar {
             SummaryFilterBar(state, hasPrivate, onPerform)
-            GlyphButton(
-                Glyph.Filter,
-                "Filter by words",
-                onClick = { isSearching = true },
-                glyphSize = 17.dp,
-                tint = OctavoTheme.colors.subtle,
+            SortMenu(
+                filter.order,
+                default = state.orders.first(),
+                state.orders.map { MenuChoice(it, it.label) },
+                onChange = { onPerform(SummariesAction.Filter(filter.copy(order = it))) },
             )
+            WordsButton(onClick = { isSearching = true })
         }
         if (isSearching) {
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -137,13 +137,12 @@ private fun ListBarScope.SummaryFilterBar(
     fun change(next: SummaryFilter) = onPerform(SummariesAction.Filter(next))
     FilterBar {
         MenuFilter(
-            filter.kind,
-            default = SummaryKind.All,
+            filter.kind.takeIf { it != SummaryKind.All },
             SummaryKind.entries
-                .filter { hasPrivate || it != SummaryKind.Private }
+                .filter { it != SummaryKind.All && (hasPrivate || it != SummaryKind.Private) }
                 .map { MenuChoice(it, it.label) },
             name = "Type",
-            onChange = { change(filter.copy(kind = it)) },
+            onChange = { change(filter.copy(kind = it ?: SummaryKind.All)) },
         )
         PickFilter(
             filter.language,
@@ -153,15 +152,5 @@ private fun ListBarScope.SummaryFilterBar(
             onFind = { onPerform(SummariesAction.FindLanguages(it)) },
             onChange = { change(filter.copy(language = it)) },
         ) { ChoiceLabel(it.name) }
-        val default = state.orders.first()
-        MenuFilter(
-            filter.order,
-            default = default,
-            state.orders.map { MenuChoice(it, it.label) },
-            name = "Sort",
-            description = "Sort",
-            onChange = { change(filter.copy(order = it)) },
-            defaultLabel = default.label,
-        )
     }
 }

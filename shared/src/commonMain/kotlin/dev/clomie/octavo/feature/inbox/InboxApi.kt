@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.inbox
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.UserNode
 import dev.clomie.octavo.core.github.delete
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -158,12 +159,14 @@ private class ThreadNode(
     private val subject: SubjectNode,
     private val repository: RepositoryNode,
 ) {
-    fun toItem() = InboxItem(id, subject.toSubject(repository.toRef()), reason, unread, updatedAt)
+    fun toItem() =
+        InboxItem(id, subject.toSubject(repository.toRef()), repository.owner.toActor(), reason, unread, updatedAt)
 }
 
 @Serializable
 private class RepositoryNode(
     @SerialName("full_name") private val fullName: String,
+    val owner: UserNode,
 ) {
     fun toRef() = RepositoryRef(fullName.substringBefore('/'), fullName.substringAfter('/'))
 }

@@ -62,8 +62,8 @@ fun <T, I : ListedItem> ItemList(
     val state = rememberTabPagerState(tabs.map { it.value }, initialTab)
     // 種類を切り替えて戻ったときに、見ていた位置を保つ
     val listStates = tabs.associate { it.value to rememberLazyListState() }
-    val shown = tabs.associate { tab -> tab.value to tab.items?.filter { filter.shows(it.ref) } }
-    val owners = tabs.flatMap { it.items.orEmpty() }.owners(filter)
+    val shown = tabs.associate { tab -> tab.value to tab.items?.filter { filter.shows(it.ref.repository) } }
+    val owners = tabs.flatMap { it.items.orEmpty() }.map { it.place }.owners(filter)
     Column(modifier.fillMaxSize()) {
         ListBar(
             Modifier
@@ -81,7 +81,7 @@ fun <T, I : ListedItem> ItemList(
             Row {
                 val items = tabs.first { it.value == state.selected }.items
                 action()
-                FilterButton(owners, filter, items.orEmpty(), onChangeFilter)
+                FilterButton(owners, filter, items.orEmpty().map { it.place }, onChangeFilter)
                 HomeButtons(home)
             }
         }

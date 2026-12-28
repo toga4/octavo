@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.settings.InboxSwipes
@@ -51,6 +52,7 @@ class InboxRowTest {
                     InboxItem(
                         "1",
                         InboxSubject(RepositoryRef("nagi", "web"), SubjectKind.Pull, TITLE, number = 1, ""),
+                        Actor("nagi", avatarUrl = null, isPerson = false),
                         reason = "mention",
                         isUnread = true,
                         NOW,

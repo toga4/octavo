@@ -23,6 +23,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.settings.InboxSwipes
@@ -192,6 +193,7 @@ class InboxScreenTest {
     ) = InboxItem(
         id,
         InboxSubject(RepositoryRef("nagi", "web"), SubjectKind.Pull, "題名 $id", id.toLong(), ""),
+        Actor("nagi", avatarUrl = null, isPerson = false),
         "mention",
         isUnread,
         now,

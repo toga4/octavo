@@ -1,7 +1,7 @@
 package dev.clomie.octavo.core.listing
 
 import dev.clomie.octavo.core.github.Actor
-import dev.clomie.octavo.core.github.ItemRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.storage.JsonFile
 import kotlinx.serialization.Serializable
 
@@ -12,7 +12,7 @@ data class RepositoryScope(
     /** null なら、[owner] のすべてのリポジトリ */
     val repo: String? = null,
 ) {
-    fun contains(ref: ItemRef): Boolean = owner == ref.owner && (repo == null || repo == ref.repo)
+    fun contains(ref: RepositoryRef): Boolean = owner == ref.owner && (repo == null || repo == ref.name)
 }
 
 /** 選んだ範囲の持ち主の見た目 */
@@ -32,7 +32,7 @@ data class RepositoryFilter(
     /** [scopes] の持ち主。一覧に 1 件も無いときも、アイコンを見せられるように覚えておく */
     val owners: List<ScopeOwner> = emptyList(),
 ) {
-    fun shows(ref: ItemRef): Boolean = scopes.isEmpty() || scopes.any { it.contains(ref) }
+    fun shows(ref: RepositoryRef): Boolean = scopes.isEmpty() || scopes.any { it.contains(ref) }
 
     /** [scope] を選んでいるか、[scope] のリポジトリを含む organization を選んでいる */
     fun includes(scope: RepositoryScope): Boolean = scope in scopes || RepositoryScope(scope.owner) in scopes
@@ -94,10 +94,16 @@ data class FilterOwner(
     val repos: List<String>,
 )
 
-/** 一覧にある PR か Issue のリポジトリ。[filter] で選んだまま 1 件も無くなったものも、外せるように並べる */
-fun List<ListedItem>.owners(filter: RepositoryFilter): List<FilterOwner> {
+/** 一覧の 1 件があるリポジトリと、その持ち主 */
+data class OwnedRepository(
+    val ref: RepositoryRef,
+    val owner: Actor,
+)
+
+/** 一覧にあるリポジトリ。[filter] で選んだまま 1 件も無くなったものも、外せるように並べる */
+fun List<OwnedRepository>.owners(filter: RepositoryFilter): List<FilterOwner> {
     val actors = filter.owners.associate { it.name to it.toActor() } + associate { it.ref.owner to it.owner }
-    val scopes = map { RepositoryScope(it.ref.owner, it.ref.repo) } + filter.scopes
+    val scopes = map { RepositoryScope(it.ref.owner, it.ref.name) } + filter.scopes
     return scopes
         .groupBy { it.owner }
         .map { (owner, scopesOfOwner) ->
