@@ -70,7 +70,9 @@ fun RepositoryPullsScreen(
 
 private val PullStates =
     listOf(
-        choice(ItemState.Open, PullState.Open),
+        // Open と All は、行の状態をいくつもまとめて見せるため、1 つの状態のアイコンを付けない
+        MenuChoice(ItemState.Open, "Open"),
+        choice(ItemState.Ready, PullState.Open, "Ready for review"),
         choice(ItemState.Draft, PullState.Draft),
         choice(ItemState.Merged, PullState.Merged),
         choice(ItemState.Closed, PullState.Closed),
@@ -80,6 +82,7 @@ private val PullStates =
 private fun choice(
     value: ItemState,
     state: PullState,
-) = MenuChoice(value, state.name) {
+    label: String = state.name,
+) = MenuChoice(value, label) {
     GlyphIcon(state.glyph, null, size = 15.dp, tint = state.color(OctavoTheme.colors), strokeWidth = 2.4f)
 }

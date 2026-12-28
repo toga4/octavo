@@ -4,7 +4,9 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.listing.CursorPages
+import dev.clomie.octavo.core.listing.Direction
 import dev.clomie.octavo.core.listing.ListPage
+import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.repository.RepositorySummary
 import dev.clomie.octavo.core.repository.RepositorySummaryNode
@@ -28,15 +30,15 @@ class StarredRepositories(
     private var known: Everything? = null
 
     override fun open(filter: SummaryFilter): SummaryPages {
-        if (filter.isPlain && filter.order == SummaryOrder.Starred) {
-            val pages = CursorPages { after -> read(after, PagedReader.PAGE_SIZE) }
+        val order = filter.order
+        if (filter.isPlain && order.basis == SummaryOrder.Starred) {
+            val pages = CursorPages { after -> read(after, PagedReader.PAGE_SIZE, order.direction) }
             return SummaryPages { number -> SummaryPage(pages.page(number).map { it.toSummary() }) }
         }
         return SummaryPages {
             val all = everything()
-            val found = all.items.filter(filter::matches)
-            val sorted = filter.order.comparator?.let(found::sortedWith) ?: found
-            SummaryPage(ListPage(sorted, hasMore = false), all.isCut)
+            val found = all.items.filter(filter::matches).sortedBy(order)
+            SummaryPage(ListPage(found, hasMore = false), all.isCut)
         }
     }
 
@@ -54,7 +56,7 @@ class StarredRepositories(
                 var after: String? = null
                 var pages = 0
                 do {
-                    val nodes = read(after, MAX_PAGE_SIZE)
+                    val nodes = read(after, MAX_PAGE_SIZE, Direction.Descending)
                     items += nodes.firstPage().map { it.toSummary() }
                     after = nodes.next
                     pages++
@@ -66,12 +68,14 @@ class StarredRepositories(
     private suspend fun read(
         after: String?,
         size: Int,
+        direction: Direction,
     ): Nodes<RepositorySummaryNode> =
         gitHub
             .graphql<StarsData>(STARS_QUERY) {
                 put("login", login)
                 put("after", after)
                 put("size", size)
+                put("direction", direction.key.uppercase())
             }.readable
             .user
             ?.starredRepositories ?: Nodes.none()
@@ -88,15 +92,21 @@ class StarredRepositories(
         /** 続きは前のページの後にしか読めず、多いと時間がかかる */
         const val MAX_PAGES = 20
         const val STARS_QUERY = """
-            query(${'$'}login: String!, ${'$'}after: String, ${'$'}size: Int!) {
+            query(${'$'}login: String!, ${'$'}after: String, ${'$'}size: Int!, ${'$'}direction: OrderDirection!) {
               user(login: ${'$'}login) {
                 starredRepositories(
-                  first: ${'$'}size, after: ${'$'}after, orderBy: {field: STARRED_AT, direction: DESC}
+                  first: ${'$'}size, after: ${'$'}after, orderBy: {field: STARRED_AT, direction: ${'$'}direction}
                 ) { ${Nodes.PAGE_INFO} nodes { ${RepositorySummaryNode.FIELDS} } }
               }
             }
         """
     }
+}
+
+/** star を付けたのが新しいものから並ぶ一覧を、[order] に並べ直す */
+private fun List<RepositorySummary>.sortedBy(order: Order<SummaryOrder>): List<RepositorySummary> {
+    val descending = order.basis.comparator?.let(::sortedWith) ?: this
+    return if (order.direction == Direction.Descending) descending else descending.asReversed()
 }
 
 @Serializable

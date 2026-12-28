@@ -81,8 +81,7 @@ fun SummariesScreen(
             SummaryFilterBar(state, hasPrivate, onPerform)
             SortMenu(
                 filter.order,
-                default = state.orders.first(),
-                state.orders.map { MenuChoice(it, it.label) },
+                state.orders,
                 onChange = { onPerform(SummariesAction.Filter(filter.copy(order = it))) },
             )
             WordsButton(onClick = { isSearching = true })

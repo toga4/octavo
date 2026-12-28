@@ -32,7 +32,7 @@ data class ItemFilter(
     val assignee: ActorChoice? = null,
     /** すべてが付いたものだけを見せる */
     val labels: List<Label> = emptyList(),
-    val order: ItemOrder = ItemOrder.Updated,
+    val order: Order<ItemOrder> = Order(ItemOrder.Updated),
     /** Discussion だけにある。条件に 2 つ書くと、GitHub はどちらかに入っているものを返す */
     val category: DiscussionCategory? = null,
 ) {
@@ -61,7 +61,9 @@ data class ItemFilter(
                 category?.let { "category:${it.name.quoted()}" },
             )
         val names = labels.map { "label:${it.name.quoted()}" }
-        val sort = "sort:${order.keyIn(kind)}".takeIf { written.none { term -> term.qualifier == Qualifier.Sort } }
+        val sort =
+            "sort:${order.basis.keyIn(kind)}-${order.direction.key}"
+                .takeIf { written.none { term -> term.qualifier == Qualifier.Sort } }
         return (conditions + names + own.toSearchGroup() + sort.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
     }
 
@@ -90,6 +92,9 @@ enum class ItemState(
 ) {
     /** Draft の PR を含む */
     Open("is:open"),
+
+    /** レビューできる、Draft ではない PR */
+    Ready("is:open draft:false"),
     Draft("is:open draft:true"),
     Merged("is:merged"),
 
@@ -104,22 +109,22 @@ enum class ItemState(
     All(""),
 }
 
-/** 並べる順 */
+/** PR・Issue・Discussion を並べる基準 */
 enum class ItemOrder(
-    internal val key: String,
-    internal val label: String,
-) {
-    Updated("updated-desc", "Recently updated"),
-    Newest("created-desc", "Newest"),
-    Oldest("created-asc", "Oldest"),
-    Comments("comments-desc", "Most commented"),
-    Reactions("reactions-desc", "Most reactions"),
+    private val key: String,
+    override val label: String,
+    override val isTime: Boolean = false,
+) : OrderBasis {
+    Updated("updated", "Updated", isTime = true),
+    Created("created", "Created", isTime = true),
+    Comments("comments", "Comments"),
+    Reactions("reactions", "Reactions"),
 
     /** 賛成の数。Discussion だけにある */
-    Upvotes("top", "Most upvoted"),
+    Upvotes("top", "Upvotes"),
     ;
 
     /** Discussion の検索は、`created` を受け付けず、代わりに `date_created` で並べる */
     internal fun keyIn(kind: ItemKind): String =
-        if (kind == ItemKind.Discussion) key.replace("created-", "date_created-") else key
+        if (kind == ItemKind.Discussion && this == Created) "date_created" else key
 }

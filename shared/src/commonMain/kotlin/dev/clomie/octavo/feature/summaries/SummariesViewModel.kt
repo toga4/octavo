@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.summaries
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.pick.ChoiceFinder
@@ -114,9 +115,9 @@ sealed interface SummariesAction {
 }
 
 data class SummariesUiState(
-    /** 選べる並べ方 */
+    /** 並べる順に選べる基準 */
     val orders: List<SummaryOrder>,
-    val filter: SummaryFilter = SummaryFilter(orders.first()),
+    val filter: SummaryFilter = SummaryFilter(Order(orders.first())),
     /** まだ読んでいないか、絞り込みを変えて読み直していれば null */
     val list: PagedList<RepositorySummary>? = null,
     /** 多すぎて、GitHub から読めないものがある */

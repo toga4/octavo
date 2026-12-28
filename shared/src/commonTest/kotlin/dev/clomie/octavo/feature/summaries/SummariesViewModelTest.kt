@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.summaries
 
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.listing.Direction
+import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.pick.NameChoice
 import dev.clomie.octavo.core.repository.repositorySummaryNode
 import dev.clomie.octavo.fakeGitHub
@@ -31,14 +33,16 @@ class SummariesViewModelTest : ViewModelTest() {
 
             viewModel.filter { it.copy(kind = SummaryKind.Fork, language = NameChoice("Jupyter Notebook")) }
             advanceUntilIdle()
-            viewModel.filter { it.copy(order = SummaryOrder.Stars, words = "wrap  user:tanuki") }
+            viewModel.filter {
+                it.copy(order = Order(SummaryOrder.Stars, Direction.Ascending), words = "wrap  user:tanuki")
+            }
             advanceUntilIdle()
 
             assertEquals(
                 listOf(
                     "user:hana-k fork:true sort:updated-desc",
                     "user:hana-k fork:only language:\"Jupyter Notebook\" sort:updated-desc",
-                    "user:hana-k fork:only language:\"Jupyter Notebook\" wrap sort:stars-desc",
+                    "user:hana-k fork:only language:\"Jupyter Notebook\" wrap sort:stars-asc",
                 ),
                 asked.map { it.variable("query") },
             )
@@ -90,6 +94,36 @@ class SummariesViewModelTest : ViewModelTest() {
             assertEquals(listOf("null", "2"), asked.map { it.variable("after") })
         }
 
+    /** star を付けた順だけなら、古い順でもすべては読まず、GitHub に並べてもらう */
+    @Test
+    fun readsOldestStarsByPage() =
+        runTest {
+            val viewModel = shown { StarredRepositories("hana-k", it) }
+
+            viewModel.filter { it.copy(order = Order(SummaryOrder.Starred, Direction.Ascending)) }
+            advanceUntilIdle()
+
+            assertEquals(listOf("DESC", "ASC"), asked.map { it.variable("direction") })
+            assertEquals(listOf("nagi/web", "tanuki/dotfiles"), viewModel.names())
+        }
+
+    /** 端末の中で並べるときは、GitHub から新しい順に読んだものを、向きに合わせて並べ直す */
+    @Test
+    fun sortsStarsOnDevice() =
+        runTest {
+            val viewModel = shown { StarredRepositories("hana-k", it) }
+            asked.clear()
+
+            viewModel.filter { it.copy(order = Order(SummaryOrder.Stars, Direction.Ascending)) }
+            advanceUntilIdle()
+            assertEquals(listOf("tanuki/dotfiles", "nagi/web", "tanuki/wrap"), viewModel.names())
+            viewModel.filter { it.copy(order = Order(SummaryOrder.Starred, Direction.Ascending), words = "tanuki") }
+            advanceUntilIdle()
+            assertEquals(listOf("tanuki/wrap", "tanuki/dotfiles"), viewModel.names())
+
+            assertEquals(listOf("DESC", "DESC"), asked.map { it.variable("direction") })
+        }
+
     /** GitHub は star の一覧を絞れないため、条件を付けたら、すべてを 1 回だけ読んで端末の中で絞る */
     @Test
     fun filtersStarsOnDevice() =
@@ -97,7 +131,7 @@ class SummariesViewModelTest : ViewModelTest() {
             val viewModel = shown { StarredRepositories("hana-k", it) }
             asked.clear()
 
-            viewModel.filter { it.copy(order = SummaryOrder.Stars) }
+            viewModel.filter { it.copy(order = Order(SummaryOrder.Stars)) }
             advanceUntilIdle()
             assertEquals(listOf("tanuki/wrap", "nagi/web", "tanuki/dotfiles"), viewModel.names())
             viewModel.filter { it.copy(kind = SummaryKind.Source, language = NameChoice("Kotlin")) }

@@ -105,22 +105,32 @@ fun <T : Any> MenuFilter(
 }
 
 /**
- * 並べ替えるボタン。絞り込みと見分けられるように、値の代わりにアイコンを見せる。
+ * 並べ替えるボタン。絞り込みと見分けられるように、値の代わりに、今の向きのアイコンを見せる。
  *
  * 絞り込みのボタンと一緒に横に送られて隠れないように、[FilterBar] の外に置く。
  */
 @Composable
-fun <T> ListBarScope.SortMenu(
-    value: T,
-    /** 初めの並び順。別の順に変えると、ボタンを塗る */
-    default: T,
-    choices: List<MenuChoice<T>>,
-    onChange: (T) -> Unit,
+fun <T : OrderBasis> ListBarScope.SortMenu(
+    value: Order<T>,
+    /** 選べる基準。先頭の基準の降順を初めの順とみなし、別の順に変えると、ボタンを塗る */
+    bases: List<T>,
+    onChange: (Order<T>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isOpen by remember { mutableStateOf(false) }
+    val glyph = if (value.direction == Direction.Descending) Glyph.NewestFirst else Glyph.OldestFirst
+    // 今の基準の項目と今の向きの項目は、どちらも value と同じ値になるため、両方に印が付く
+    val choices =
+        bases.map { MenuChoice(value.copy(basis = it), it.label) } +
+            Direction.entries.mapIndexed { index, direction ->
+                MenuChoice(
+                    value.copy(direction = direction),
+                    direction.labelFor(value.basis),
+                    startsGroup = index == 0,
+                )
+            }
     Box(modifier) {
-        BarButton(Glyph.NewestFirst, "Sort", isChosen = value != default, onClick = { isOpen = true })
+        BarButton(glyph, "Sort", isChosen = value != Order(bases.first()), onClick = { isOpen = true })
         CurrentMenu(isOpen, value, choices, onClose = { isOpen = false }, onChange)
     }
 }

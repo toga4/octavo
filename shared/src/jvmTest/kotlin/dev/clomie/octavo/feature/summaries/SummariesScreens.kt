@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.summaries
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.listing.Direction
+import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.NameChoice
@@ -27,7 +29,7 @@ class SummariesScreens {
             "summaries-stars",
             SummariesUiState(
                 listOf(SummaryOrder.Starred, SummaryOrder.Updated, SummaryOrder.Stars),
-                SummaryFilter(SummaryOrder.Stars, words = "折り返す", language = NameChoice("Kotlin")),
+                SummaryFilter(Order(SummaryOrder.Stars), words = "折り返す", language = NameChoice("Kotlin")),
                 PagedList(owned.list!!.items.take(1), nextPage = null),
             ),
             owner = null,
@@ -35,6 +37,14 @@ class SummariesScreens {
 
     @Test
     fun choosingKind() = render("summaries-kinds", owned) { tap("Type") }
+
+    /** 数の少ない順に並べたときの、向きの名前 */
+    @Test
+    fun choosingOrder() =
+        render(
+            "summaries-orders",
+            owned.copy(filter = owned.filter.copy(order = Order(SummaryOrder.Stars, Direction.Ascending))),
+        ) { tap("Sort") }
 
     @Test
     fun choosingLanguage() =
