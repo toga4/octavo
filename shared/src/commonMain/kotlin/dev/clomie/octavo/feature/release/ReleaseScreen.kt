@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
@@ -23,6 +24,7 @@ import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.KnownTitle
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.RepositoryName
@@ -43,6 +45,7 @@ import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.markdown.SearchedList
 import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
+import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.release.Release
@@ -131,36 +134,66 @@ fun ReleaseScreen(
                     contentPadding = PaddingValues(bottom = if (search.isOpen) FindMoverSpace else 0.dp),
                 ) {
                     item(key = "heading") {
-                        Heading(release, state.changes, onOpenCommit, onOpenChanges, onOpenInBrowser, now)
-                    }
-                    item(key = BODY) {
-                        Column(Modifier.padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 10.dp)) {
-                            if (body.isNotEmpty()) {
-                                MarkdownView(body, search.actions, Modifier.padding(bottom = 12.dp))
-                            }
-                            ReactionRow(
-                                release.reactions,
-                                onSet = { kind, isOn -> onPerform(ReleaseAction.SetReaction(kind, isOn)) },
-                            )
-                        }
-                    }
-                    val files = release.files + release.sources
-                    item(key = "files") { ListHeading("Files", files.size) }
-                    items(files, key = { it.file.key }) { file ->
-                        ReleaseFileRow(
-                            file,
-                            state.downloads[file.file.key],
-                            onDownload = { onPerform(ReleaseAction.Download(file.file)) },
-                            onCancel = { onPerform(ReleaseAction.CancelDownload(file.file)) },
-                            Modifier.padding(horizontal = ScreenEdge),
-                            isTall = true,
+                        Heading(
+                            release,
+                            state.changes,
+                            showsFacts = !state.awaitsRows,
+                            onOpenCommit,
+                            onOpenChanges,
+                            onOpenInBrowser,
+                            now,
                         )
-                        HorizontalDivider(color = OctavoTheme.colors.line)
                     }
+                    if (state.awaitsRows) {
+                        item(key = "loading") { LoadingRow() }
+                        return@LazyColumn
+                    }
+                    notes(release, search, onPerform)
+                    files(release, state.downloads, onPerform)
                 }
             }
             if (search.isOpen) FindMover(search.control)
         }
+    }
+}
+
+/** 変更点とリアクション */
+private fun LazyListScope.notes(
+    release: Release,
+    search: MarkdownSearch,
+    onPerform: (ReleaseAction) -> Unit,
+) {
+    item(key = BODY) {
+        Column(Modifier.padding(start = ScreenEdge, top = 10.dp, end = ScreenEdge, bottom = 10.dp)) {
+            if (release.body.isNotEmpty()) {
+                MarkdownView(release.body, search.actions, Modifier.padding(bottom = 12.dp))
+            }
+            ReactionRow(
+                release.reactions,
+                onSet = { kind, isOn -> onPerform(ReleaseAction.SetReaction(kind, isOn)) },
+            )
+        }
+    }
+}
+
+/** 添付したファイルと、ソースコードの書庫 */
+private fun LazyListScope.files(
+    release: Release,
+    downloads: Map<String, DownloadState>,
+    onPerform: (ReleaseAction) -> Unit,
+) {
+    val files = release.files + release.sources
+    item(key = "files") { ListHeading("Files", files.size) }
+    items(files, key = { it.file.key }) { file ->
+        ReleaseFileRow(
+            file,
+            downloads[file.file.key],
+            onDownload = { onPerform(ReleaseAction.Download(file.file)) },
+            onCancel = { onPerform(ReleaseAction.CancelDownload(file.file)) },
+            Modifier.padding(horizontal = ScreenEdge),
+            isTall = true,
+        )
+        HorizontalDivider(color = OctavoTheme.colors.line)
     }
 }
 
@@ -191,6 +224,8 @@ private fun Bar(
 private fun Heading(
     release: Release,
     changes: ReleaseChanges?,
+    /** false なら、並べる行がそろっていないため、題名と作った人だけを見せる */
+    showsFacts: Boolean,
     onOpenCommit: (sha: String) -> Unit,
     onOpenChanges: (previous: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
@@ -202,6 +237,7 @@ private fun Heading(
             ScreenTitle(release.title)
             IdentityLine(release.author, release.publishedAt, now) { ReleaseMark(release.kind, isFilled = true) }
         }
+        if (!showsFacts) return@Column
         FactPanel {
             FactRow(
                 Glyph.Tag,

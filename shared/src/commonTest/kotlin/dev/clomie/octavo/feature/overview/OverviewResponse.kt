@@ -8,7 +8,9 @@ internal fun overviewResponse(
     commit: String? = "c0ffee",
     stars: Int = 12,
     isStarred: Boolean = false,
+    release: String? = "v0.1.202",
 ): String {
+    val latest = release?.let { """{"tagName": "$it", "publishedAt": "2026-12-26T03:00:00Z"}""" }
     val branch =
         commit?.let {
             """{"name": "main", "target": {"id": "C_$it", "oid": "$it", "messageHeadline": "概要のタブを足す",
@@ -23,21 +25,16 @@ internal fun overviewResponse(
       "languages": {"totalSize": 3000000000, "edges": [
         {"size": 2400000000, "node": {"name": "Kotlin", "color": "#A97BFF"}},
         {"size": 600000000, "node": {"name": "Shell", "color": null}}]},
-      "defaultBranchRef": $branch}}}"""
+      "latestRelease": $latest, "defaultBranchRef": $branch}}}"""
 }
 
 /** 後から読むもの */
-internal fun overviewDetailsResponse(
-    commit: String = "c0ffee",
-    release: String? = "v0.1.202",
-): String {
-    val latest = release?.let { """{"tagName": "$it", "publishedAt": "2026-12-26T03:00:00Z"}""" }
-    return """{"data": {
-      "repository": {"releases": {"totalCount": 97}, "latestRelease": $latest},
+internal fun overviewDetailsResponse(commit: String = "c0ffee"): String =
+    """{"data": {
+      "repository": {"releases": {"totalCount": 97}},
       "commit": {"id": "C_$commit",
         "statusCheckRollup": {"contexts": ${nodes(job("lint"))}}},
       "counted": {"history": {"totalCount": 560}}}}"""
-}
 
 internal const val CONTRIBUTORS_RESPONSE =
     """[{"login": "hana-k", "avatar_url": "https://a/h?v=4", "type": "User"},

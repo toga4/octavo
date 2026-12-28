@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
@@ -30,6 +31,10 @@ class OverviewViewModel(
     private val filling =
         TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(fillingError = progress.error) } }
 
+    /** 貢献した人とライセンスの読み込み。最新のコミットを待たずに読める */
+    private val crediting =
+        TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(creditingError = progress.error) } }
+
     private val changes =
         InstantChanges(tasks, load = { api.load(repository) }) { loaded ->
             mutableState.update { it.copy(overview = loaded) }
@@ -39,13 +44,26 @@ class OverviewViewModel(
     private var documented: String? = null
 
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) =
+    fun refresh(byUser: Boolean) {
+        crediting.load(isShown = false) { readCredits() }
         tasks.load(isShown = byUser || state.value.overview == null) {
             changes.reload()
             state.value.overview
                 ?.latest
                 ?.let { commit -> filling.load(isShown = false) { fill(commit) } }
         }
+    }
+
+    private suspend fun readCredits() {
+        try {
+            val credits = api.credits(repository)
+            mutableState.update { it.copy(credits = credits) }
+        } catch (e: GitHubException) {
+            // 読めなければ、行を無いものとして、ほかの行を見せる
+            mutableState.update { it.copy(credits = it.credits ?: OverviewCredits()) }
+            throw e
+        }
+    }
 
     /** 遅いほうを待たずに、読めたものから見せる */
     private suspend fun fill(commit: LatestCommit) =
@@ -73,10 +91,16 @@ class OverviewViewModel(
 data class OverviewUiState(
     val overview: Overview? = null,
     val details: OverviewDetails = OverviewDetails(),
+    /** まだ読んでいなければ null */
+    val credits: OverviewCredits? = null,
     val readme: Document? = null,
     val progress: Progress = Progress(),
     /** 後から埋めるものを読めなかった理由 */
     private val fillingError: String? = null,
+    private val creditingError: String? = null,
 ) {
-    val error: String? get() = progress.error ?: fillingError
+    val error: String? get() = progress.error ?: fillingError ?: creditingError
+
+    /** 並べる貢献した人とライセンス。遅ければ、README が読めたところで待つのをやめる。待っていれば null */
+    internal val shownCredits: OverviewCredits? get() = credits ?: readme?.let { OverviewCredits() }
 }

@@ -34,6 +34,10 @@ class OverviewScreens {
     @Test
     fun filling() = render("overview-repository-filling", state.copy(details = OverviewDetails()))
 
+    /** 並べる行が、まだそろっていない */
+    @Test
+    fun opening() = render("overview-repository-opening", OverviewUiState(overview))
+
     /** 印と長い名前が多くても、行からはみ出さない */
     @Test
     fun crowded() =
@@ -42,6 +46,11 @@ class OverviewScreens {
             state.copy(
                 overview =
                     overview.copy(
+                        release =
+                            LatestRelease(
+                                ReleaseRef(REF, "@nagi/a-very-long-package-name-in-a-monorepo@1.202.0-beta.1"),
+                                Instant.parse("2026-12-26T08:00:00Z"),
+                            ),
                         about =
                             overview.about.copy(
                                 site = Site("a-very-long-host-name.example.com/with/a/long/path", ""),
@@ -64,12 +73,8 @@ class OverviewScreens {
                     details.copy(
                         checks = CheckSummary(listOf("lint"), 0, 3),
                         commits = 138_619,
-                        release =
-                            details.release?.copy(
-                                ref = ReleaseRef(REF, "@nagi/a-very-long-package-name-in-a-monorepo@1.202.0-beta.1"),
-                            ),
-                        contributors = List(8) { actor("${'a' + it}") },
                     ),
+                credits = credits.copy(contributors = List(8) { actor("${'a' + it}") }),
             ),
         )
 
@@ -129,21 +134,24 @@ class OverviewScreens {
                 actor("toga4"),
                 Instant.parse("2026-12-26T06:00:00Z"),
             ),
+            LatestRelease(ReleaseRef(REF, "v0.1.202"), Instant.parse("2026-12-26T08:00:00Z")),
         )
 
     private val details =
         OverviewDetails(
             CheckSummary(emptyList(), 0, 5),
             commits = 560,
-            release = LatestRelease(ReleaseRef(REF, "v0.1.202"), Instant.parse("2026-12-26T08:00:00Z"), 97),
-            contributors = listOf("toga4", "hana-k", "tanuki", "nagi").map(::actor),
-            license = License("MIT License", "LICENSE"),
+            releases = 97,
         )
+
+    private val credits =
+        OverviewCredits(listOf("toga4", "hana-k", "tanuki", "nagi").map(::actor), License("MIT License", "LICENSE"))
 
     private val state =
         OverviewUiState(
             overview,
             details,
+            credits,
             Document(
                 "README.md",
                 readMarkdown(

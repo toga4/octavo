@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Fact
 import dev.clomie.octavo.core.design.FactText
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ScreenEdge
@@ -129,10 +130,18 @@ fun OverviewScreen(
                 return@LazyColumn
             }
             val openFile = { path: String -> onOpenFile(latest.root.at(path), latest.sha) }
+            // 後から行が増えて下のものが動かないように、並べる行がそろうのを待つ
+            val credits = state.shownCredits
+            if (credits == null) {
+                item(key = "loading") { LoadingRow() }
+                return@LazyColumn
+            }
             item(key = "facts") {
                 OverviewFacts(
                     overview.languages,
                     latest,
+                    overview.release,
+                    credits,
                     state.details,
                     now,
                     onOpenHistory = { onOpenHistory(latest.root) },

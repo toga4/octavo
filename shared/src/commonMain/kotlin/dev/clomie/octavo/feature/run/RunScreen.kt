@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.KnownTitle
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -126,7 +128,11 @@ fun RunScreen(
                 KnownTitle(state.title, state.progress.isLoading)
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item(key = "heading") { RunHeading(run, state.pull, now, onOpen) }
+                    item(key = "heading") { RunHeading(run, state.pull, showsFacts = !state.awaitsRows, now, onOpen) }
+                    if (state.awaitsRows) {
+                        item(key = "loading") { LoadingRow() }
+                        return@LazyColumn
+                    }
                     if (graph != null) {
                         item(key = "jobs") { JobsHeading(graph, run, state.showsGraph, now, openLog, onPerform) }
                     }
@@ -140,19 +146,7 @@ fun RunScreen(
                         item(key = "notices") { ListHeading("Annotations", state.notices.size) }
                         items(state.notices, key = { "notice:${it.message}" }) { NoticeItem(it) }
                     }
-                    if (state.artifacts.isNotEmpty()) {
-                        item(key = "artifacts") { ListHeading("Artifacts", state.artifacts.size) }
-                        items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
-                            val file = artifact.toFile(state.ref.repository)
-                            ArtifactItem(
-                                artifact,
-                                state.downloads[file.key],
-                                now,
-                                onDownload = { onPerform(RunAction.Download(file)) },
-                                onCancel = { onPerform(RunAction.CancelDownload(file)) },
-                            )
-                        }
-                    }
+                    artifacts(state, now, onPerform)
                 }
             }
         }
@@ -166,6 +160,25 @@ fun RunScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             HandBar(state.handoff, optional = Handoff.Part.Notes, onHand = { onCopy(it.toMessage()) })
         }
+    }
+}
+
+private fun LazyListScope.artifacts(
+    state: RunUiState,
+    now: Instant,
+    onPerform: (RunAction) -> Unit,
+) {
+    if (state.artifacts.isEmpty()) return
+    item(key = "artifacts") { ListHeading("Artifacts", state.artifacts.size) }
+    items(state.artifacts, key = { "artifact:${it.id}" }) { artifact ->
+        val file = artifact.toFile(state.ref.repository)
+        ArtifactItem(
+            artifact,
+            state.downloads[file.key],
+            now,
+            onDownload = { onPerform(RunAction.Download(file)) },
+            onCancel = { onPerform(RunAction.CancelDownload(file)) },
+        )
     }
 }
 

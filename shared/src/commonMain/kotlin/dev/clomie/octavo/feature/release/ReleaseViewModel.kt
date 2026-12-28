@@ -24,7 +24,8 @@ class ReleaseViewModel(
     private val changesApi: ReleaseChangesApi,
     private val downloader: FileDownloader,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ReleaseUiState(ref, knownTitle = api.knownTitle(ref)))
+    private val mutableState =
+        MutableStateFlow(ReleaseUiState(ref, knownTitle = api.knownTitle(ref), awaitsRows = true))
     val state: StateFlow<ReleaseUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -43,9 +44,9 @@ class ReleaseViewModel(
         tasks.load(isShown = byUser || state.value.release == null) { changes.reload() }
         // 前の版との違いは変わらないため、読めるまで読む
         if (state.value.changes == null) {
-            tasks.readAlongside(onFailure = {}) {
+            tasks.readAlongside(onFailure = { _ -> mutableState.update { it.copy(awaitsRows = false) } }) {
                 val found = changesApi.load(ref)
-                mutableState.update { it.copy(changes = found) }
+                mutableState.update { it.copy(changes = found, awaitsRows = false) }
             }
         }
     }
@@ -90,6 +91,8 @@ data class ReleaseUiState(
     val release: Release? = null,
     /** 前の版からの変更。読むまでと、前の版が無いときに null になる */
     val changes: ReleaseChanges? = null,
+    /** [changes] を、まだ初めて読んでいる。上に入る行を後から足さないように、変更点を見せずに待つ */
+    val awaitsRows: Boolean = false,
     /** 端末に保存しているファイルの状態。[RemoteFile.key] ごとに持つ */
     val downloads: Map<String, DownloadState> = emptyMap(),
     val progress: Progress = Progress(),

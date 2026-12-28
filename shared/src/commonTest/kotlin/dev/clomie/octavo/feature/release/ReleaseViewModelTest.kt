@@ -46,8 +46,13 @@ class ReleaseViewModelTest : ViewModelTest() {
             assertNull(shown("v0.1.202").changes)
             val old = shown("v0.0.1")
             assertNull(old.changes)
+            assertEquals(false, old.awaitsRows)
             assertNull(old.progress.error)
         }
+
+    /** 変更点の上に入る行を、後から足さない */
+    @Test
+    fun awaitsChanges() = runTest { assertTrue(viewModel("v0.2.0").state.value.awaitsRows) }
 
     @Test
     fun reactsAtOnce() =

@@ -32,6 +32,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -41,9 +42,11 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -62,6 +65,34 @@ class RunViewModelTest : ViewModelTest() {
     private val settings = savedFile(serializer<DisplaySettings>(), DisplaySettings())
     private val sent = mutableListOf<Pair<String, String>>()
     private val requests = mutableListOf<String>()
+
+    /** 終わるまで、PR を読む問い合わせに答えない */
+    private var pullAnswer = CompletableDeferred(Unit)
+
+    /** ジョブの上に入る行を後から足さないように、PR を読み終えるまで待つ */
+    @Test
+    fun awaitsRowsAboveJobs() =
+        runTest {
+            pullAnswer = CompletableDeferred()
+            val viewModel = loaded { runCurrent() }
+            assertNotNull(viewModel.state.value.run)
+            assertTrue(viewModel.state.value.awaitsRows)
+
+            pullAnswer.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.state.value.awaitsRows)
+            assertNotNull(viewModel.state.value.pull)
+        }
+
+    /** PR とワークフローのファイルを読めなくても、ジョブを見せる */
+    @Test
+    fun showsJobsWithoutRows() =
+        runTest {
+            pullAnswer = CompletableDeferred<Unit>().apply { completeExceptionally(IOException("offline")) }
+
+            assertEquals(false, loaded().state.value.awaitsRows)
+        }
 
     /** 失敗の場所は、PR の差分から開く。PR に新しい push があれば、行がずれるため、実行したコミットのファイルを開く */
     @Test
@@ -353,7 +384,8 @@ class RunViewModelTest : ViewModelTest() {
             assertTrue(loaded().state.value.showsGraph)
         }
 
-    private suspend fun TestScope.loaded(): RunViewModel {
+    /** [wait] の中で時刻を進めると、答えない問い合わせは、時間切れで失敗する */
+    private suspend fun TestScope.loaded(wait: TestScope.() -> Unit = { advanceUntilIdle() }): RunViewModel {
         val gitHub =
             fakeRestGitHub { request, body ->
                 val path = request.url.encodedPath
@@ -379,11 +411,11 @@ class RunViewModelTest : ViewModelTest() {
                 settings,
             )
         viewModel.refresh(byUser = false)
-        advanceUntilIdle()
+        wait()
         return viewModel
     }
 
-    private fun MockRequestHandleScope.answer(
+    private suspend fun MockRequestHandleScope.answer(
         path: String,
         body: String,
     ): HttpResponseData {
@@ -400,6 +432,7 @@ class RunViewModelTest : ViewModelTest() {
         return respond(
             when (requests.last()) {
                 "pull" -> {
+                    pullAnswer.await()
                     PULL
                 }
 
