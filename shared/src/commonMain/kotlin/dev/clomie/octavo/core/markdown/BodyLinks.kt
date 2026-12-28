@@ -44,8 +44,11 @@ internal fun BodyLinks(
                 }
             }
         }
-    CompositionLocalProvider(LocalUriHandler provides handler, content)
-    shown?.let { note -> FootnoteSheet(note, actions, onClose = { shown = null }) }
+    CompositionLocalProvider(LocalUriHandler provides handler) {
+        content()
+        // 脚注の中に、別の脚注の番号があることもある
+        shown?.let { note -> FootnoteSheet(note, actions, onClose = { shown = null }) }
+    }
 }
 
 @Composable

@@ -40,6 +40,22 @@ class BodyLinksTest {
             assertEquals(listOf("https://example.com/2"), opened)
         }
 
+    /** 重ねて見せた脚注の中の番号を押すと、その番号の脚注に替わる */
+    @Test
+    fun followsNumberInFootnote() =
+        runComposeUiTest {
+            show("<p>文${number(1)}</p>${section(note(1, "詳しくは${number(2)}"), note(2, "別の脚注"))}")
+            onNodeWithText("文1").performFirstLinkClick()
+            waitForIdle()
+
+            onAllNodesWithText("詳しくは2")[1].performFirstLinkClick()
+            waitForIdle()
+
+            onAllNodesWithText("詳しくは2").assertCountEquals(1)
+            onAllNodesWithText("別の脚注").assertCountEquals(2)
+            assertEquals(emptyList(), opened)
+        }
+
     /** 指す脚注が本文に無い番号を押しても、ブラウザで開かない */
     @Test
     fun ignoresMissingFootnote() =
@@ -81,9 +97,12 @@ class BodyLinksTest {
         ) = """<li id="user-content-fn-$value-0a"><p>$text """ +
             """<a href="#user-content-fnref-$value-0a" data-footnote-backref="">↩</a></p></li>"""
 
+        fun section(vararg notes: String) =
+            """<section data-footnotes="" class="footnotes"><h2 class="sr-only">Footnotes</h2><ol>""" +
+                notes.joinToString("") + "</ol></section>"
+
         val NOTES =
             "<p>前の文${number(1)}</p><p>後の文${number(2)}</p>" +
-                """<section data-footnotes="" class="footnotes"><h2 class="sr-only">Footnotes</h2><ol>""" +
-                note(1, "1 つ目の脚注") + note(2, """<a href="https://example.com/2">2 つ目の脚注</a>""") + "</ol></section>"
+                section(note(1, "1 つ目の脚注"), note(2, """<a href="https://example.com/2">2 つ目の脚注</a>"""))
     }
 }
