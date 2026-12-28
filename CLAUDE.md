@@ -85,7 +85,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` で型を調べる規則には、Android SDK が要る | 一部で必要 |
 | `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き・GraphQL の問い合わせが GitHub のスキーマに合うこと | 不要 |
 | iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
-| actionlint・zizmor・ShellCheck・`bareConditions` | CI の設定とシェルスクリプト | 不要 |
+| actionlint・zizmor・ShellCheck・`bareConditions`・`toolchainRange` | CI の設定とシェルスクリプト | 不要 |
 | `checkLicenses` | APK に入る依存が、同じ版でライセンスの一覧に載っていること | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
@@ -103,7 +103,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 
 ## 依存の版
 
-- Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。Dependabot の PR が範囲を超えていたら、互換表が追いつくまで待つ
+- Kotlin・AGP・Gradle は、[Kotlin の互換表](https://kotlinlang.org/docs/gradle-configure-project.html)が正式に対応する範囲で上げる。上限は [.github/dependabot.yml](.github/dependabot.yml) の `ignore` に書き、Dependabot に範囲の中の PR だけを作らせる。同じマイナー版の修正版は、表の上限より新しくても上げる。Kotlin を上げる PR では `toolchainRange` が失敗するため、互換表を見て範囲を直す
 - Compose Multiplatform を上げるときは、リリースノートで `compileSdk` の下限を確かめる
 - Mermaid と MathJax の版は、[config/npm/package.json](config/npm/package.json) に書く。Maven には新しい版が無いため、Gradle が npm の配布物から取り出し、ライセンスと一緒にアプリに入れる
 - 依存を足して `bundleLicenses` が失敗したら、その依存のリポジトリか配布物からライセンスの文を写し、[licenses](licenses) に「グループの名前.txt」で置く。配ってよいライセンスかも確かめる
