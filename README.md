@@ -31,7 +31,7 @@ main に入れる前の変更は、PR の CI の成果物にある APK で試せ
 | 知りたいこと | 見る場所 |
 |---|---|
 | 今の挙動と仕様 | コードとテスト |
-| 決めたことと、その経緯 | Issue と PR。[GitHub の公式モバイルアプリから移行する](https://github.com/toga4/octavo/issues/26) の sub-issue に並べている |
+| 決めたことと、その経緯 | Issue と PR。[公式モバイルアプリから移行した後も、使いながら直す](https://github.com/toga4/octavo/issues/328) と、その前の [GitHub の公式モバイルアプリから移行する](https://github.com/toga4/octavo/issues/26) の sub-issue に並べている |
 | 進め方・設計の決まり・ビルドとテスト | [CLAUDE.md](CLAUDE.md) |
 | 画面のデザイン | [design](design) |
 | 同梱するソフトウェアと書体のライセンス | [licenses](licenses) |
