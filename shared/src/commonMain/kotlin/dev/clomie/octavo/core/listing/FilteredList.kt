@@ -58,7 +58,7 @@ fun <T : ListedItem> FilteredList(
     row: @Composable (T) -> Unit,
 ) {
     val filter = listing.filter
-    val list = listing.list
+    val list = listing.found.list
     val rows = rememberLazyListState()
     var isSearching by rememberSaveable { mutableStateOf(filter.words.isNotEmpty()) }
     val field = rememberTextFieldState(filter.words)
@@ -98,7 +98,7 @@ fun <T : ListedItem> FilteredList(
             )
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
-        (progress.error ?: listing.error)?.let { ErrorRow(it, onRefresh) }
+        (progress.error ?: listing.found.error)?.let { ErrorRow(it, onRefresh) }
         UnsupportedNotice(filter.words, listing.scope)
         RefreshBox(progress.isLoading || (list == null && progress.error == null), onRefresh, Modifier.weight(1f)) {
             FoundItems(listing, rows, noun, glyph, onReadMore = { onPerform(ListingAction.ReadMore) }, row)
@@ -124,7 +124,7 @@ private fun <T : ListedItem> FoundItems(
     onReadMore: () -> Unit,
     row: @Composable (T) -> Unit,
 ) = LazyColumn(Modifier.fillMaxSize(), rows) {
-    val list = listing.list ?: return@LazyColumn
+    val list = listing.found.list ?: return@LazyColumn
     items(list.items, key = { it.id }) {
         Column {
             row(it)
@@ -132,7 +132,7 @@ private fun <T : ListedItem> FoundItems(
         }
     }
     moreRow(list, onReadMore)
-    if (listing.isCut) {
+    if (listing.found.isCut) {
         item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add filters to see the rest") }
     } else if (list.items.isEmpty()) {
         item { EmptyNotice(glyph, if (listing.filter == ItemFilter()) "No open $noun" else "No matching $noun") }

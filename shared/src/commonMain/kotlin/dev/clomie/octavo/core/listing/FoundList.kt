@@ -44,7 +44,7 @@ fun <T : Any, D> FoundList(
     modifier: Modifier = Modifier,
     row: @Composable (T, D?) -> Unit,
 ) {
-    val list = state.list
+    val list = state.found.list
     val rows = rememberLazyListState()
     val onRefresh = { onPerform(FoundAction.Refresh) }
     ShownEffect(rows) { ids ->
@@ -52,7 +52,7 @@ fun <T : Any, D> FoundList(
         onPerform(FoundAction.Show(ids.filter { it in shown }))
     }
     Column(modifier.fillMaxSize()) {
-        (state.progress.error ?: state.error)?.let { ErrorRow(it, onRefresh) }
+        (state.progress.error ?: state.found.error)?.let { ErrorRow(it, onRefresh) }
         val isLoading = state.progress.isLoading || (list == null && state.progress.error == null)
         RefreshBox(isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), rows) {
@@ -64,7 +64,7 @@ fun <T : Any, D> FoundList(
                     }
                 }
                 moreRow(list, onReadMore = { onPerform(FoundAction.ReadMore) })
-                if (state.isCut) {
+                if (state.found.isCut) {
                     item { Notice("GitHub returns up to $SEARCH_LIMIT results. Add words to see the rest") }
                 } else if (list.items.isEmpty()) {
                     item { EmptyNotice(glyph, "No matching $noun") }

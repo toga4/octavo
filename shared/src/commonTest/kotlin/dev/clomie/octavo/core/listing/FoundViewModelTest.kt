@@ -31,7 +31,7 @@ class FoundViewModelTest : ViewModelTest() {
             }
             assertEquals(
                 listOf("a 1", "a 2"),
-                viewModel.state.value.list
+                viewModel.state.value.found.list
                     ?.items,
             )
 
@@ -40,7 +40,7 @@ class FoundViewModelTest : ViewModelTest() {
 
             assertEquals(
                 listOf("a 1", "a 2", "a 3"),
-                viewModel.state.value.list
+                viewModel.state.value.found.list
                     ?.items,
             )
             assertEquals(listOf("a", "a after 2"), asked)
@@ -59,10 +59,10 @@ class FoundViewModelTest : ViewModelTest() {
 
             assertEquals(
                 listOf("b 1", "b 2"),
-                viewModel.state.value.list
+                viewModel.state.value.found.list
                     ?.items,
             )
-            assertEquals("b".length, viewModel.state.value.total)
+            assertEquals("b".length, viewModel.state.value.found.total)
         }
 
     /** 失敗した後は、同じ言葉でもう一度探せる */
@@ -81,7 +81,7 @@ class FoundViewModelTest : ViewModelTest() {
             assertEquals(null, viewModel.state.value.progress.error)
             assertEquals(
                 listOf("a 1", "a 2"),
-                viewModel.state.value.list
+                viewModel.state.value.found.list
                     ?.items,
             )
         }

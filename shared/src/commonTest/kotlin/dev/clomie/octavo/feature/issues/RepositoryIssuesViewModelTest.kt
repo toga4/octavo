@@ -49,7 +49,7 @@ class RepositoryIssuesViewModelTest : ViewModelTest() {
 
             assertContains(queries.last(), "repo:toga4/octavo is:issue is:closed")
             val item =
-                viewModel.state.value.listing.list
+                viewModel.state.value.listing.found.list
                     ?.items
                     ?.single()
             assertEquals(IssueStatus.Stage.Completed, item?.status?.stage)

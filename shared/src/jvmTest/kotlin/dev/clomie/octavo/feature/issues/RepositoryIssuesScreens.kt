@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemListing
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.QueryResult
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Duration
@@ -78,14 +79,16 @@ class RepositoryIssuesScreens {
     private val state =
         RepositoryIssuesUiState(
             ItemListing(
-                list =
-                    PagedList(
-                        listOf(
-                            item(77, "検索の結果を、開いたファイルごとにまとめる", 3.hours, listOf(wish), listOf(me), 2),
-                            item(60, "横送りで、選んだ行の色が遅れる", 1.days, listOf(bug), comments = 6),
-                            item(51, "差分の行番号を、押しやすい大きさにする", 7.days),
+                found =
+                    QueryResult(
+                        PagedList(
+                            listOf(
+                                item(77, "検索の結果を、開いたファイルごとにまとめる", 3.hours, listOf(wish), listOf(me), 2),
+                                item(60, "横送りで、選んだ行の色が遅れる", 1.days, listOf(bug), comments = 6),
+                                item(51, "差分の行番号を、押しやすい大きさにする", 7.days),
+                            ),
+                            nextPage = null,
                         ),
-                        nextPage = null,
                     ),
             ),
             statuses = mapOf("77" to IssueStatus("4", "In progress", IssueStatus.Stage.Started)),
@@ -95,13 +98,15 @@ class RepositoryIssuesScreens {
         RepositoryIssuesUiState(
             ItemListing(
                 ItemFilter(ItemState.Closed),
-                PagedList(
-                    listOf(
-                        item(50, "ログの行を折り返す", 8.days, listOf(wish), reason = "COMPLETED"),
-                        item(48, "通知を足す", 9.days, listOf(wish), reason = "NOT_PLANNED"),
-                        item(47, "選んだ行の色が 1 行遅れる", 9.days, listOf(bug), reason = "DUPLICATE"),
+                QueryResult(
+                    PagedList(
+                        listOf(
+                            item(50, "ログの行を折り返す", 8.days, listOf(wish), reason = "COMPLETED"),
+                            item(48, "通知を足す", 9.days, listOf(wish), reason = "NOT_PLANNED"),
+                            item(47, "選んだ行の色が 1 行遅れる", 9.days, listOf(bug), reason = "DUPLICATE"),
+                        ),
+                        nextPage = null,
                     ),
-                    nextPage = null,
                 ),
             ),
         )

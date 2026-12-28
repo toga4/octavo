@@ -19,13 +19,14 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemListing
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.QueryResult
 import dev.clomie.octavo.isVerticalList
 import kotlin.test.Test
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
 class RepositoryPullsScreenTest {
-    private var listing by mutableStateOf(ItemListing(list = pulls(50)))
+    private var listing by mutableStateOf(ItemListing(found = QueryResult(pulls(50))))
     private var isShown by mutableStateOf(true)
 
     /** PR を開いて戻ったときに、見ていた位置を保つ */
@@ -51,9 +52,9 @@ class RepositoryPullsScreenTest {
             show()
             onNode(isVerticalList()).performScrollToIndex(40)
 
-            listing = ItemListing(ItemFilter(ItemState.All), list = null)
+            listing = ItemListing(ItemFilter(ItemState.All))
             waitForIdle()
-            listing = listing.copy(list = pulls(60))
+            listing = listing.copy(found = QueryResult(pulls(60)))
             waitForIdle()
 
             onNodeWithText("PR 1").assertIsDisplayed()
@@ -63,7 +64,7 @@ class RepositoryPullsScreenTest {
     @Test
     fun tellsThatListIsCut() =
         runComposeUiTest {
-            listing = listing.copy(total = 6877)
+            listing = listing.copy(found = listing.found.copy(total = 6877))
             show()
 
             onNode(isVerticalList()).performScrollToIndex(50)

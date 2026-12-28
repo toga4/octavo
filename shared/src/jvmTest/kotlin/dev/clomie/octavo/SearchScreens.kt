@@ -18,6 +18,7 @@ import dev.clomie.octavo.core.listing.FoundList
 import dev.clomie.octavo.core.listing.FoundUiState
 import dev.clomie.octavo.core.listing.ItemScope
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.QueryResult
 import dev.clomie.octavo.core.query.RemoteValues
 import dev.clomie.octavo.core.query.Suggestion
 import dev.clomie.octavo.feature.history.FoundCommit
@@ -45,18 +46,20 @@ class SearchScreens {
     private val recent = listOf("is:open label:bug", "行番号", "長い行を折り返すか横に送るかを、画面ごとに選べるようにする author:hana-k")
     private val pulls =
         FoundUiState<PullItem, PullStatus>(
-            PagedList(
-                listOf(
-                    item(repository, 42, "長い行の見せ方を選べるようにする", 3.hours, listOf(label("enhancement", "a2eeef"))),
-                    item(
-                        RepositoryRef("a-very-long-organization", "a-very-long-repository-name"),
-                        1234,
-                        "行番号の幅をそろえる",
-                        2.days,
+            QueryResult(
+                PagedList(
+                    listOf(
+                        item(repository, 42, "長い行の見せ方を選べるようにする", 3.hours, listOf(label("enhancement", "a2eeef"))),
+                        item(
+                            RepositoryRef("a-very-long-organization", "a-very-long-repository-name"),
+                            1234,
+                            "行番号の幅をそろえる",
+                            2.days,
+                        ),
+                        item(RepositoryRef("nagi", "web"), 80, "行番号を押すと、行を選ぶ", 9.days, state = PullState.Merged),
                     ),
-                    item(RepositoryRef("nagi", "web"), 80, "行番号を押すと、行を選ぶ", 9.days, state = PullState.Merged),
+                    nextPage = null,
                 ),
-                nextPage = null,
             ),
             details = mapOf("42" to PullStatus(866, 88, CheckSummary(listOf("lint"), running = 0, passed = 9))),
         )
@@ -102,11 +105,11 @@ class SearchScreens {
     fun pullsInRepository() =
         render("search-pulls-repository", SearchUiState(repository, words = "行番号"), darkTheme = false) {
             val own =
-                pulls.list
+                pulls.found.list
                     ?.items
                     .orEmpty()
                     .take(1)
-            Pulls(pulls.copy(list = PagedList(own, nextPage = null)), ItemScope.Repository)
+            Pulls(pulls.copy(found = QueryResult(PagedList(own, nextPage = null))), ItemScope.Repository)
         }
 
     @Test
@@ -123,7 +126,7 @@ class SearchScreens {
                     ),
                 )
             FoundList(
-                FoundUiState<PersonItem, Nothing>(PagedList(items, nextPage = null)),
+                FoundUiState<PersonItem, Nothing>(QueryResult(PagedList(items, nextPage = null))),
                 idOf = { it.actor.name },
                 noun = "people",
                 Glyph.People,
@@ -150,12 +153,14 @@ class SearchScreens {
             val long = RepositoryRef("a-very-long-organization", "a-very-long-repository-name")
             FoundList(
                 FoundUiState(
-                    PagedList(
-                        listOf(
-                            commit(repository, "行番号の幅を、桁の数に合わせて決める", 3.hours, "hana-k", size = 24),
-                            commit(long, "行番号を押すと、行を選べるようにする", 2.days, "a-very-long-login-name", size = 1204),
+                    QueryResult(
+                        PagedList(
+                            listOf(
+                                commit(repository, "行番号の幅を、桁の数に合わせて決める", 3.hours, "hana-k", size = 24),
+                                commit(long, "行番号を押すと、行を選べるようにする", 2.days, "a-very-long-login-name", size = 1204),
+                            ),
+                            nextPage = null,
                         ),
-                        nextPage = null,
                     ),
                     details = mapOf("24" to CheckSummary(listOf("lint"), running = 0, passed = 9)),
                 ),
@@ -183,7 +188,7 @@ class SearchScreens {
         files: List<FoundFile>,
         isOwn: Boolean,
     ) = FoundList(
-        FoundUiState<FoundFile, Nothing>(PagedList(files, nextPage = null)),
+        FoundUiState<FoundFile, Nothing>(QueryResult(PagedList(files, nextPage = null))),
         idOf = { "${it.repository}/${it.path}" },
         noun = "files",
         Glyph.File,
@@ -244,7 +249,7 @@ class SearchScreens {
     @Test
     fun nothing() =
         render("search-nothing", SearchUiState(words = "行番号")) {
-            Pulls(FoundUiState(PagedList(emptyList(), nextPage = null)), ItemScope.GitHub)
+            Pulls(FoundUiState(QueryResult(PagedList(emptyList(), nextPage = null))), ItemScope.GitHub)
         }
 
     @Composable

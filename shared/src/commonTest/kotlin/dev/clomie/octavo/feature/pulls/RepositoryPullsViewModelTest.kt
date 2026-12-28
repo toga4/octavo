@@ -44,14 +44,14 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
         runTest {
             val viewModel = loadedViewModel()
             assertEquals(listOf(1), viewModel.numbers)
-            assertEquals(1, viewModel.state.value.listing.total)
+            assertEquals(1, viewModel.state.value.listing.found.total)
 
             viewModel.perform(ListingAction.ReadMore)
             advanceUntilIdle()
 
             assertEquals(listOf(1, 2), viewModel.numbers)
             assertNull(
-                viewModel.state.value.listing.list
+                viewModel.state.value.listing.found.list
                     ?.nextPage,
             )
         }
@@ -65,7 +65,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
 
             assertEquals(
                 listOf(PullState.Draft, PullState.Merged),
-                viewModel.state.value.listing.list
+                viewModel.state.value.listing.found.list
                     ?.items
                     ?.map { it.state },
             )
@@ -98,7 +98,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             viewModel.perform(ListingAction.Filter(ItemFilter(ItemState.Merged, order = ItemOrder.Newest)))
-            assertNull(viewModel.state.value.listing.list)
+            assertNull(viewModel.state.value.listing.found.list)
             advanceUntilIdle()
 
             assertContains(queries.last(), "repo:toga4/octavo is:pr is:merged sort:created-desc")
@@ -122,7 +122,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
             advanceUntilIdle()
 
             assertEquals(listOf(1), viewModel.numbers)
-            assertEquals(1, viewModel.state.value.listing.total)
+            assertEquals(1, viewModel.state.value.listing.found.total)
         }
 
     /** 言葉は、入力が止まってから 1 回だけ探す。待っている間は、前の一覧を残す */
@@ -197,7 +197,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
 
     private val RepositoryPullsViewModel.numbers
         get() =
-            state.value.listing.list
+            state.value.listing.found.list
                 ?.items
                 ?.map { it.ref.number }
 
