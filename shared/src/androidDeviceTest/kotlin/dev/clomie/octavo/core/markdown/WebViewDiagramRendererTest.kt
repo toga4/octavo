@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.clomie.octavo.awaitDrawing
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.findWebView
 import dev.clomie.octavo.saveAs
@@ -45,7 +46,12 @@ class WebViewDiagramRendererTest {
         assertEquals(DiagramResult.Failed, resultOf("graph TD\n  A -->"))
     }
 
-    /** 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す */
+    /**
+     * 本文の中の図が、画面に見える。大きさが返っただけでは、見えているとは限らない。見えた画面を `diagram.png` に残す。
+     *
+     * 大きさが分かるまでの仮の枠に縮んだ図を見せると、枠を直したときに動く。初めに見えた所が、その後も変わらないことを確かめる。
+     * WebView は図を上から順に塗るため、初めに見えた図は、下の方が欠けていてよい。
+     */
     @Test
     fun showsDiagramInBody() =
         runComposeUiTest {
@@ -58,16 +64,33 @@ class WebViewDiagramRendererTest {
             assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
             val _ = onNodeWithContentDescription("Diagram").assertIsDisplayed()
 
-            lateinit var screen: Bitmap
+            var screen = takeScreen()
+            val start = System.currentTimeMillis()
             try {
                 waitUntil(timeoutMillis = DRAWING_MILLIS) {
                     screen = takeScreen()
                     screen.hasDrawing()
                 }
+                // 枠が合うのを待つのをやめて見せたのではない
+                assertTrue(System.currentTimeMillis() - start < GIVE_UP_MILLIS)
+                val first = screen.body()
+                awaitDrawing()
+                screen = takeScreen()
+                assertUnmoved(first, screen.body())
             } finally {
                 screen.saveAs("diagram.png")
             }
         }
+
+    /** [first] に見えた所が、[last] でも変わらない */
+    private fun assertUnmoved(
+        first: IntArray,
+        last: IntArray,
+    ) {
+        val seen = first.indices.filter { first[it] != first.last() }
+        val changed = seen.count { first[it] != last[it] }
+        assertTrue(changed < seen.size / DRAWN_PART, "$changed / ${seen.size}")
+    }
 
     /** 2 回目の指を離さずに下へ動かすと、押した所を中心に拡大する。上へ動かすと、全体が収まる大きさに戻る */
     @Test
@@ -161,11 +184,17 @@ class WebViewDiagramRendererTest {
             }
         }
 
-    /** 時刻や操作の帯がある上下の端を除いて、背景と違う色が、図の箱や文字と言えるだけあるか */
-    private fun Bitmap.hasDrawing(): Boolean {
+    /** 時刻や操作の帯がある上下の端を除いた画素 */
+    private fun Bitmap.body(): IntArray {
         val edge = height / EDGE_PART
         val pixels = IntArray(width * (height - 2 * edge))
         getPixels(pixels, 0, width, 0, edge, width, height - 2 * edge)
+        return pixels
+    }
+
+    /** 背景と違う色が、図の箱や文字と言えるだけあるか */
+    private fun Bitmap.hasDrawing(): Boolean {
+        val pixels = body()
         // 図は画面の上に寄せて置き、下の端までは届かない
         val background = pixels.last()
         return pixels.count { it != background } > pixels.size / DRAWN_PART
@@ -175,6 +204,9 @@ class WebViewDiagramRendererTest {
         const val DIAGRAM = "graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"
         const val TIMEOUT_MILLIS = 30_000L
         const val DRAWING_MILLIS = 15_000L
+
+        /** ページが、枠が図の比になるのを待つ時間 */
+        const val GIVE_UP_MILLIS = 3_000L
         const val EDGE_PART = 10
 
         /** 押す所。中央では、押した所を中心に拡大したかを確かめられない */
@@ -184,7 +216,7 @@ class WebViewDiagramRendererTest {
         const val DRAG_STEPS = 12
         const val SETTLE_MILLIS = 300L
 
-        /** 図の枠の線だけでは、この割合に届かない */
+        /** 100 分の 1。図の枠の線だけでは、画面のこの割合に届かない */
         const val DRAWN_PART = 100
     }
 }

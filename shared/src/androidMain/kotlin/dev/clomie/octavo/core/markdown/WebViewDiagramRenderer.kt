@@ -103,7 +103,7 @@ private class DiagramWebView(
         }
         webViewClient =
             DiagramClient(
-                onLoad = { send(request.toMessage()) },
+                onLoad = { send(request.toMessage(isZoomable)) },
                 onCrash = { finish(DiagramResult.Failed) },
             )
         val _ = postDelayed(giveUp, TIMEOUT_MILLIS)
