@@ -438,6 +438,21 @@ class GitHubLinkTest {
         assertNull(GitHubLink.find("toga4/octavo#42"))
     }
 
+    /** 文書の中の見出しを指す URL。README の見出しは、リポジトリの URL でも指せる */
+    @Test
+    fun findsHeading() {
+        val repository = RepositoryRef("toga4", "octavo.app")
+        val file = CodePlace(repository, "main", "docs/guide.md")
+        for (heading in listOf("使い方", "%E4%BD%BF%E3%81%84%E6%96%B9")) {
+            val document = "${file.url()}#$heading"
+            assertEquals(GitHubLink.File(file, heading = "使い方"), GitHubLink.of(document), document)
+            val readme = "https://github.com/toga4/octavo.app?tab=readme-ov-file#$heading"
+            assertEquals(GitHubLink.Repository(repository, "使い方"), GitHubLink.of(readme), readme)
+        }
+        assertEquals(GitHubLink.File(file, heading = "使い方"), GitHubLink.of(file.headingUrl("使い方")))
+        assertEquals(GitHubLink.Repository(repository), GitHubLink.of("https://github.com/toga4/octavo.app#"))
+    }
+
     @Test
     fun findsFile() {
         val file = CodePlace(RepositoryRef("toga4", "octavo.app"), "main", "src/日本語 a.kt")
@@ -447,7 +462,6 @@ class GitHubLinkTest {
             "$url?plain=1#L10" to LineRange(10),
             "$url#L10-L20" to LineRange(10, 20),
             "$url#L20C3-L10C5" to LineRange(10, 20),
-            "$url#top" to null,
         ).forEach { (link, lines) -> assertEquals(GitHubLink.File(file, lines), GitHubLink.of(link), link) }
         assertEquals(url, file.url())
         assertEquals("$url#L10-L20", file.url(LineRange(10, 20)))
@@ -457,12 +471,16 @@ class GitHubLinkTest {
 
     @Test
     fun findsRepository() =
-        listOf(
-            "https://github.com/toga4/octavo.app",
-            "https://github.com/toga4/octavo.app/#readme",
-            "https://github.com/toga4/octavo.app.git",
-        ).forEach { link ->
-            assertEquals(GitHubLink.Repository(RepositoryRef("toga4", "octavo.app")), GitHubLink.of(link), link)
+        mapOf(
+            "https://github.com/toga4/octavo.app" to null,
+            "https://github.com/toga4/octavo.app/#readme" to "readme",
+            "https://github.com/toga4/octavo.app.git" to null,
+        ).forEach { (link, heading) ->
+            assertEquals(
+                GitHubLink.Repository(RepositoryRef("toga4", "octavo.app"), heading),
+                GitHubLink.of(link),
+                link,
+            )
         }
 
     /** `HEAD` は、既定のブランチを指す */

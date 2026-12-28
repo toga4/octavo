@@ -33,6 +33,8 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.OutlineButton
+import dev.clomie.octavo.core.markdown.rememberHeadingJump
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.repository.RepositorySummaryRow
 import kotlin.time.Clock
@@ -155,6 +157,9 @@ private fun Overview(
     rest: LazyListScope.() -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val document = state.readme?.document
+    val jump = rememberHeadingJump(listOfNotNull(document?.url), document?.blocks)
+    val readmeActions = remember(actions, jump) { actions.with(jump) }
     Column(Modifier.fillMaxSize()) {
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
@@ -182,8 +187,8 @@ private fun Overview(
                                 readme.document,
                                 readme.label,
                                 onOpen = { uriHandler.openUri(readme.url) },
-                                actions,
-                            )
+                                readmeActions,
+                            ) { OutlineButton(jump) }
                         }
                     }
                     showcase(profile, onOpenRepository, onOpenInBrowser, now)

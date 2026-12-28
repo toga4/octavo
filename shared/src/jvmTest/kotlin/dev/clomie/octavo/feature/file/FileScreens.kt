@@ -82,10 +82,36 @@ class FileScreens {
                 document =
                     Document(
                         "docs/guide.md",
+                        url = "https://github.com/toga4/octavo/blob/main/docs/guide.md",
                         readMarkdown("<h1>使い方</h1><p>リポジトリを開き、<strong>コード</strong>のタブを押す。</p>"),
                     ),
             ),
         )
+
+    /** 見出しの一覧。深さを字下げで示す */
+    @Test
+    fun outline() {
+        fun heading(
+            level: Int,
+            title: String,
+        ) =
+            """<div class="markdown-heading"><h$level>$title</h$level><a class="anchor" href="#$title"></a></div><p>説明</p>"""
+        val body =
+            heading(1, "使い方") + heading(2, "リポジトリを開く") + heading(3, "コードを読む") +
+                heading(3, "とても長い見出しは、メニューの幅に収まらないため、終わりを省いて見せる") + heading(2, "設定")
+        render(
+            "file-document-outline",
+            shown("docs/guide.md", "# 使い方").copy(
+                view = FileView.Preview,
+                document =
+                    Document(
+                        "docs/guide.md",
+                        url = "https://github.com/toga4/octavo/blob/main/docs/guide.md",
+                        readMarkdown(body),
+                    ),
+            ),
+        ) { tap("Outline") }
+    }
 
     /** 整えた文書の中も、コードと同じように探す */
     @Test
@@ -98,7 +124,12 @@ class FileScreens {
             "file-document-find",
             shown("docs/guide.md", "# 使い方").copy(
                 view = FileView.Preview,
-                document = Document("docs/guide.md", readMarkdown(document)),
+                document =
+                    Document(
+                        "docs/guide.md",
+                        url = "https://github.com/toga4/octavo/blob/main/docs/guide.md",
+                        readMarkdown(document),
+                    ),
             ),
         ) {
             tap("Find in file")

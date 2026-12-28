@@ -28,7 +28,8 @@ fun List<MarkdownBlock>.firstLine(): String =
         text?.firstOrNull().plainText().ifBlank { null }
     }?.replace('\n', ' ').orEmpty()
 
-private fun MarkdownBlock?.plainText(): String =
+/** 見た目を除いた文。文を持たないまとまりでは空 */
+internal fun MarkdownBlock?.plainText(): String =
     when (this) {
         is MarkdownBlock.Paragraph -> text.joinToString("") { it.text }
         is MarkdownBlock.Heading -> text.joinToString("") { it.text }
