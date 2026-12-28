@@ -26,7 +26,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <div style="flex-shrink: 0"><dc-import name="SectionBar" now="inbox" hint-size="100%,61px"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["list","swipe","select"],"default":"list"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["list","swipe","select","done"],"default":"list"},"$preview":{"width":412,"height":915}}'>
 const PULL = 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75V9a3 3 0 0 0-3-3h-3.5M13.5 3.5L11 6l2.5 2.5';
 const DONE = 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.5 12.3l2.5 2.5 4.5-5';
 const AV = {"hana-k": {"d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 2h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM5 5h1v1h-1z", "c": "#C4561F"}, "ren-m": {"d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM3 4h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z", "c": "#2F6FDB"}, "toga4": {"d": "M1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1z", "c": "#0F8A6B"}};
@@ -38,8 +38,8 @@ class Component extends DCLogic {
     // 選んでいる行と、滑らせている行
     const picks = view === 'select' ? [0, 2] : [], signs = view === 'swipe' ? { 0: { side: 'flex-start', icon: 'M4 9.6l8-6 8 6v9.5H4zM4 9.6l8 5.5 8-5.5', label: 'Mark as read', bg: 'var(--kw)', by: 138 }, 2: { side: 'flex-end', icon: 'M5 12l4.5 4.5L19 7', label: 'Done', bg: 'var(--adt)', by: -138 } } : {};
     const looks = (i) => { const on = picks.includes(i), sign = signs[i]; return { sign, shift: sign ? `translateX(${sign.by}px)` : 'none', bg: on ? 'var(--mkb)' : 'var(--bg)', plain: !picks.length, mark: picks.length ? { on, line: on ? 'var(--mk)' : 'var(--sub)', bg: on ? 'var(--mk)' : 'transparent' } : null }; };
-    return { theme: this.props.theme === 'light' ? 'lt' : '', picked: picks.length, browsing: !picks.length, chips: ['All', 'Reason', 'Repository'], gone: gone.length, undo: () => this.setState({ gone: [] }),
-      rows: ROWS.map(([state, icon, tint, title, place, ask, who, event, time, unread, to], i) => ({ state, icon, tint, title, place, ask, who: who && { ...AV[who], name: who }, event, time, unread, to, i, weight: unread ? 600 : 500, fg: unread ? 'var(--tx)' : 'var(--sub)', ...looks(i) })).filter((r) => !gone.includes(r.i)) };
+    return { theme: this.props.theme === 'light' ? 'lt' : '', picked: picks.length, browsing: !picks.length, chips: [view === 'done' ? 'Done' : 'Inbox', 'Reason', 'Repository'], gone: gone.length, undo: () => this.setState({ gone: [] }),
+      rows: ROWS.map(([state, icon, tint, title, place, ask, who, event, time, isNew, to], i) => { const unread = isNew && view !== 'done'; return ({ state, icon, tint, title, place, ask, who: who && { ...AV[who], name: who }, event, time, unread, to, i, weight: unread ? 600 : 500, fg: unread ? 'var(--tx)' : 'var(--sub)', ...looks(i) }); }).filter((r) => !gone.includes(r.i)) };
   }
 }
 </script>

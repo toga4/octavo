@@ -891,6 +891,14 @@
    "title": "通知をまとめて選ぶ",
    "is_interactive": true
   },
+  "InboxDone.dc.html": {
+   "x": 4428,
+   "y": 12600,
+   "w": 412,
+   "h": 915,
+   "title": "完了にした通知",
+   "is_interactive": true
+  },
   "RunTangled.dc.html": {
    "x": 14268,
    "y": 11200,
@@ -1389,6 +1397,7 @@
   "Inbox.dc.html",
   "InboxSwipe.dc.html",
   "InboxSelect.dc.html",
+  "InboxDone.dc.html",
   "Settings.dc.html",
   "Licenses.dc.html",
   "LoginScopes.dc.html",

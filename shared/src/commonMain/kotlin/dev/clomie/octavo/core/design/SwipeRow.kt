@@ -48,6 +48,7 @@ class SwipeAction(
 
 /**
  * 横に滑らせて操作する行。[toRight] と [toLeft] は、その向きで起きること。null の向きには滑らない。
+ * どちらも null でも横の動きは受け取り、滑らせたつもりの指で行を押したことにしない。
  *
  * 決まった距離まで滑らせてから離したときにだけ操作し、手前で離せば元に戻す。
  * 読み上げでは滑らせられないため、同じ操作を [content] に渡す Modifier に付ける。
@@ -98,12 +99,7 @@ fun SwipeRow(
             Modifier
                 .offset { IntOffset(offset.value.roundToInt(), 0) }
                 .background(OctavoTheme.colors.background)
-                .draggable(
-                    drag,
-                    Orientation.Horizontal,
-                    enabled = toRight != null || toLeft != null,
-                    onDragStopped = { settle() },
-                ),
+                .draggable(drag, Orientation.Horizontal, onDragStopped = { settle() }),
         ) { content(Modifier.semantics { customActions = actions }) }
     }
 }

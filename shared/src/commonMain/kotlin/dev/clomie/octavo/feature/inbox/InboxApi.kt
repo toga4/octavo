@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.optional
 import dev.clomie.octavo.core.github.patch
 import dev.clomie.octavo.core.github.put
+import dev.clomie.octavo.core.listing.ListPage
 import dev.clomie.octavo.core.markdown.MarkdownReference
 import dev.clomie.octavo.core.markdown.ReferenceReader
 import dev.clomie.octavo.core.query.quoted
@@ -33,14 +34,23 @@ class InboxApi(
     suspend fun list(): Inbox {
         val items = mutableListOf<InboxItem>()
         for (page in 1..MAX_PAGES) {
-            val query =
-                mapOf("all" to "true", "is_done" to "false", "per_page" to "$PAGE_SIZE", "page" to "$page")
-            val threads = gitHub.get<List<ThreadNode>>("notifications", query = query)
-            items += threads.map { it.toItem() }
-            gitHub.titles.remember(items.map { it.subject })
-            if (threads.size < PAGE_SIZE) return Inbox(items.distinctBy { it.id })
+            val read = page(page, isDone = false)
+            items += read.items
+            if (!read.hasMore) return Inbox(items.distinctBy { it.id })
         }
         return Inbox(items.distinctBy { it.id }, isCut = true)
+    }
+
+    /** 完了にした通知か、完了にしていない通知の 1 ページ */
+    suspend fun page(
+        page: Int,
+        isDone: Boolean,
+    ): ListPage<InboxItem> {
+        val query =
+            mapOf("all" to "true", "is_done" to "$isDone", "per_page" to "$PAGE_SIZE", "page" to "$page")
+        val items = gitHub.get<List<ThreadNode>>("notifications", query = query).map { it.toItem() }
+        gitHub.titles.remember(items.map { it.subject })
+        return ListPage(items, hasMore = items.size == PAGE_SIZE)
     }
 
     /** 指すものの状態と、詳しい場所を読む。読めなかったものは、結果に含めない */

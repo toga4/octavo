@@ -49,18 +49,19 @@ internal fun InboxRow(
     now: Instant,
     /** 選んでいる途中なら、この行を選んだかどうか。途中でなければ null */
     isSelected: Boolean?,
-    swipes: InboxSwipes,
+    /** 片付け終えた通知では null にし、押して開くことだけをできるようにする */
+    swipes: InboxSwipes?,
     onOpen: () -> Unit,
     onPerform: (InboxAction) -> Unit,
 ) {
     val colors = OctavoTheme.colors
     val isSelecting = isSelected != null
 
-    fun swipeOf(triage: Triage): SwipeAction? =
-        triage.takeIf { !isSelecting && (item.isUnread || it != Triage.MarkRead) }?.toSwipe(colors) {
+    fun swipeOf(triage: Triage?): SwipeAction? =
+        triage?.takeIf { !isSelecting && (item.isUnread || it != Triage.MarkRead) }?.toSwipe(colors) {
             onPerform(triage.on(setOf(item.id)))
         }
-    SwipeRow(toRight = swipeOf(swipes.right), toLeft = swipeOf(swipes.left)) { actions ->
+    SwipeRow(toRight = swipeOf(swipes?.right), toLeft = swipeOf(swipes?.left)) { actions ->
         val toggle = { onPerform(InboxAction.Toggle(item.id)) }
         ListRow(
             item.updatedAt,
@@ -76,7 +77,7 @@ internal fun InboxRow(
             actions
                 .background(if (isSelected == true) colors.markBackground else colors.background)
                 .then(if (isSelected == null) Modifier else Modifier.semantics { selected = isSelected }),
-            onLongClick = toggle,
+            onLongClick = toggle.takeIf { swipes != null },
         ) { Event(item, latest) }
         if (item.isUnread) UnreadDot()
     }

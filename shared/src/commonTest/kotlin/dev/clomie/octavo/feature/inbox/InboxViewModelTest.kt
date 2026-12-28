@@ -12,6 +12,7 @@ import dev.clomie.octavo.status
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Parameters
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -42,6 +43,49 @@ class InboxViewModelTest : ViewModelTest() {
             threadNode("2", isUnread = false),
             threadNode("3", type = "Issue", url = "issues/3", repository = "hana-k/wrap"),
         )
+
+    private var doneThreads = List(InboxApi.PAGE_SIZE + 1) { threadNode("done-${it + 1}", isUnread = false) }
+
+    /** 完了にしたものは、選んだときに初めて読み、下まで送ると続きを読む。未読の印には数えない */
+    @Test
+    fun showsDone() =
+        runTest {
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Toggle("1"))
+
+            viewModel.perform(InboxAction.Filter(InboxFilter(InboxBox.Done)))
+            assertEquals(emptyList(), viewModel.ids())
+            assertEquals(emptyList(), viewModel.selected())
+            viewModel.perform(InboxAction.ReadMore)
+            advanceUntilIdle()
+            assertEquals(InboxApi.PAGE_SIZE, viewModel.ids().size)
+            viewModel.perform(InboxAction.ReadMore)
+            advanceUntilIdle()
+
+            assertEquals(InboxApi.PAGE_SIZE + 1, viewModel.ids().size)
+            assertNull(viewModel.state.value.done.nextPage)
+            assertEquals(listOf("mention"), viewModel.state.value.reasons)
+            assertEquals(true, viewModel.state.value.hasUnread)
+
+            viewModel.perform(InboxAction.Filter(InboxFilter()))
+            assertEquals(listOf("1", "2", "3"), viewModel.ids())
+        }
+
+    /** 完了にしてすぐに選んでも、取り消せる時間を待たずに送り、送った後に読み直す */
+    @Test
+    fun showsJustFinished() =
+        runTest {
+            doneThreads = emptyList()
+            val viewModel = shown()
+            viewModel.perform(InboxAction.Finish(setOf("2")))
+
+            viewModel.perform(InboxAction.Filter(InboxFilter(InboxBox.Done)))
+            viewModel.perform(InboxAction.ReadMore)
+            advanceUntilIdle()
+
+            assertEquals(listOf("DELETE /notifications/threads/2"), sent)
+            assertEquals(listOf("2"), viewModel.ids())
+        }
 
     /** 開いた通知は、GitHub の応答を待たずに既読にする。既読のものには送らない */
     @Test
@@ -248,7 +292,7 @@ class InboxViewModelTest : ViewModelTest() {
                 viewModel.perform(InboxAction.Filter(filter))
                 return viewModel.ids()
             }
-            assertEquals(listOf("1", "3"), shownBy(InboxFilter(isUnreadOnly = true)))
+            assertEquals(listOf("1", "3"), shownBy(InboxFilter(InboxBox.Unread)))
             assertEquals(listOf("2", "3"), shownBy(InboxFilter(reason = "mention")))
             assertEquals(listOf("1", "2"), shownBy(InboxFilter(repository = RepositoryRef("nagi", "web"))))
         }
@@ -357,11 +401,7 @@ class InboxViewModelTest : ViewModelTest() {
                     }
 
                     request.method == HttpMethod.Get -> {
-                        reads++
-                        assertEquals("false", request.url.parameters["is_done"])
-                        val page = request.url.parameters["page"]!!.toInt()
-                        val size = request.url.parameters["per_page"]!!.toInt()
-                        respond(threads.drop((page - 1) * size).take(size).joinToString(prefix = "[", postfix = "]"))
+                        respond(page(request.url.parameters))
                     }
 
                     isBroken -> {
@@ -370,6 +410,9 @@ class InboxViewModelTest : ViewModelTest() {
 
                     else -> {
                         sent += "${request.method.value} $path $body".trim()
+                        if (request.method == HttpMethod.Delete) {
+                            doneThreads += threads.filter { """"id": "${path.substringAfterLast('/')}"""" in it }
+                        }
                         when (request.method) {
                             // 既に既読なら、GitHub は 304 を返す
                             HttpMethod.Patch -> respond("", HttpStatusCode.NotModified)
@@ -389,6 +432,16 @@ class InboxViewModelTest : ViewModelTest() {
         viewModel.refresh(byUser = false)
         advanceUntilIdle()
         return viewModel
+    }
+
+    private fun page(parameters: Parameters): String {
+        assertEquals("true", parameters["all"])
+        val isDone = parameters["is_done"] == "true"
+        if (!isDone) reads++
+        val page = parameters["page"]!!.toInt()
+        val size = parameters["per_page"]!!.toInt()
+        val threads = if (isDone) doneThreads else threads
+        return threads.drop((page - 1) * size).take(size).joinToString(prefix = "[", postfix = "]")
     }
 
     private companion object {

@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.inbox
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.PagedReader
 import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
@@ -34,11 +36,15 @@ class InboxViewModel(
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
     private val changes =
         InstantChanges(tasks, api::list) { inbox -> mutableState.update { it.copy(inbox = inbox) } }
+    private val done =
+        PagedReader(tasks, { it.id }, { api.page(it, isDone = true) }, { state.value.done }) { list ->
+            mutableState.update { it.copy(done = list ?: UnreadList) }
+        }
     private val details =
         VisibleReader(
             tasks,
             chunkSize = 50,
-            read = { ids -> api.details(state.value.present.filter { it.id in ids }) },
+            read = { ids -> api.details(state.value.shown.filter { it.id in ids }) },
             onRead = { loaded -> mutableState.update { it.copy(details = it.details + loaded) } },
         )
 
@@ -47,7 +53,7 @@ class InboxViewModel(
         VisibleReader(
             tasks,
             chunkSize = 25,
-            read = { ids -> api.latest(state.value.present.filter { it.id in ids }) },
+            read = { ids -> api.latest(state.value.shown.filter { it.id in ids }) },
             onRead = { loaded -> mutableState.update { it.copy(latest = it.latest + loaded) } },
         )
 
@@ -69,6 +75,7 @@ class InboxViewModel(
         tasks.load(isShown = byUser || state.value.inbox == null) {
             changes.reload()
             lastRead = clock.now()
+            if (state.value.isDone) done.reload()
             details.reload()
             latest.reload()
         }
@@ -82,7 +89,7 @@ class InboxViewModel(
             }
 
             is InboxAction.Filter -> {
-                mutableState.update { it.copy(filter = action.filter) }
+                filter(action.filter)
             }
 
             is InboxAction.Selecting -> {
@@ -104,6 +111,20 @@ class InboxViewModel(
             InboxAction.Undo -> {
                 undo()
             }
+
+            InboxAction.ReadMore -> {
+                done.readMore()
+            }
+        }
+    }
+
+    /** 完了にした通知の一覧は、開くたびに読み直す。取り消せる間のものも並ぶように、待たずに送る */
+    private fun filter(filter: InboxFilter) {
+        val opensDone = filter.box == InboxBox.Done && !state.value.isDone
+        mutableState.update { it.copy(filter = filter, selected = if (opensDone) emptySet() else it.selected) }
+        if (opensDone) {
+            done.clear()
+            sendLeaving()
         }
     }
 
@@ -144,6 +165,7 @@ class InboxViewModel(
             changes.perform({ inbox -> inbox.copy(items = inbox.items.filter { it.id != item.id }) }) {
                 if (item.unsubscribes) api.unsubscribe(item.id)
                 api.finish(item.id)
+                if (item == leaving.last() && state.value.isDone) tasks.readAlongside(onFailure = {}) { done.reload() }
             }
         }
         mutableState.update { it.copy(leaving = it.leaving - leaving.toSet()) }
@@ -189,6 +211,9 @@ sealed interface InboxAction {
         val ids: Set<String>,
     ) : InboxAction
 
+    /** 完了にした通知の続きを読む */
+    data object ReadMore : InboxAction
+
     /** 送る前の [Finish] と [Unsubscribe] を取り消す */
     data object Undo : InboxAction
 
@@ -212,20 +237,37 @@ data class Leaving(
     val unsubscribes: Boolean = false,
 )
 
+/** 見せる通知の置き場所 */
+enum class InboxBox(
+    internal val label: String,
+) {
+    /** 完了にしていない、すべての通知 */
+    Inbox("Inbox"),
+    Unread("Unread"),
+
+    /** 完了にした通知。GitHub の API には、一覧に戻す方法が無いため、開くことだけができる */
+    Done("Done"),
+}
+
 data class InboxFilter(
-    val isUnreadOnly: Boolean = false,
+    val box: InboxBox = InboxBox.Inbox,
     val reason: String? = null,
     val repository: RepositoryRef? = null,
 ) {
     internal fun shows(item: InboxItem): Boolean =
-        (!isUnreadOnly || item.isUnread) &&
+        (box != InboxBox.Unread || item.isUnread) &&
             (reason == null || reason == item.reason) &&
             (repository == null || repository == item.subject.repository)
 }
 
+/** まだ 1 ページも読んでいない一覧。続きを読むと、初めのページから読む */
+private val UnreadList = PagedList<InboxItem>(emptyList(), nextPage = 1)
+
 data class InboxUiState(
     /** まだ読んでいなければ null */
     val inbox: Inbox? = null,
+    /** 完了にした通知 */
+    val done: PagedList<InboxItem> = UnreadList,
     /** 通知の [InboxItem.id] ごとの、指すものの状態 */
     val details: Map<String, SubjectDetail> = emptyMap(),
     /** 通知の [InboxItem.id] ごとの、通知が届くまでに最後に起きたこと */
@@ -241,7 +283,12 @@ data class InboxUiState(
     internal val present: List<InboxItem> =
         inbox?.items.orEmpty().filter { item -> leaving.none { it.id == item.id } }
 
-    internal val items: List<InboxItem> get() = present.filter(filter::shows)
+    val isDone: Boolean get() = filter.box == InboxBox.Done
+
+    /** 選んだ置き場所の、理由とリポジトリで絞る前の一覧 */
+    internal val shown: List<InboxItem> get() = if (isDone) done.items else present
+
+    internal val items: List<InboxItem> get() = shown.filter(filter::shows)
 
     val hasUnread: Boolean get() = present.any { it.isUnread }
 
@@ -265,11 +312,11 @@ data class InboxUiState(
 
     /** 絞り込みに並べる理由。選んだまま 1 件も無くなったものも、外せるように並べる */
     internal val reasons: List<String>
-        get() = (present.map { it.reason } + listOfNotNull(filter.reason)).distinct().inReasonOrder()
+        get() = (shown.map { it.reason } + listOfNotNull(filter.reason)).distinct().inReasonOrder()
 
     internal val repositories: List<RepositoryRef>
         get() =
-            (present.map { it.subject.repository } + listOfNotNull(filter.repository))
+            (shown.map { it.subject.repository } + listOfNotNull(filter.repository))
                 .distinct()
                 .sortedBy { "$it".lowercase() }
 }

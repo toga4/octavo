@@ -47,6 +47,7 @@ import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.listing.Notice
 import dev.clomie.octavo.core.listing.ShownEffect
+import dev.clomie.octavo.core.listing.moreRow
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -72,7 +73,9 @@ fun InboxScreen(
     now: Instant = Clock.System.now(),
 ) {
     val uriHandler = LocalUriHandler.current
-    val rows = rememberLazyListState()
+    val inboxRows = rememberLazyListState()
+    val doneRows = rememberLazyListState()
+    val rows = if (state.isDone) doneRows else inboxRows
     val selected = state.selectedItems
     ShownEffect(rows) { ids -> onPerform(InboxAction.Show(ids)) }
     Column(modifier.fillMaxSize()) {
@@ -93,32 +96,56 @@ fun InboxScreen(
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize(), rows) {
-                items(state.items, key = { it.id }) { item ->
-                    Column(Modifier.animateItem()) {
-                        val detail = state.details[item.id]
-                        InboxRow(
-                            item,
-                            detail,
-                            state.latest[item.id],
-                            now,
-                            isSelected = if (selected.isEmpty()) null else item in selected,
-                            state.swipes,
-                            onOpen = {
-                                onPerform(InboxAction.MarkRead(setOf(item.id)))
-                                uriHandler.openUri(detail?.url ?: item.subject.url)
-                            },
-                            onPerform,
-                        )
-                        HorizontalDivider(color = OctavoTheme.colors.line)
-                    }
-                }
-                endOf(state)
+                rows(state, now, uriHandler::openUri, onPerform)
+                if (state.isDone) endOfDone(state, onPerform) else endOf(state)
             }
         }
         if (selected.isNotEmpty()) {
             SelectionActions(selected, onPerform)
         } else if (state.leaving.isNotEmpty()) {
             UndoBar(state.leaving.size, onUndo = { onPerform(InboxAction.Undo) })
+        }
+    }
+}
+
+private fun LazyListScope.rows(
+    state: InboxUiState,
+    now: Instant,
+    onOpen: (url: String) -> Unit,
+    onPerform: (InboxAction) -> Unit,
+) {
+    val selected = state.selectedItems
+    items(state.items, key = { it.id }) { item ->
+        Column(Modifier.animateItem()) {
+            val detail = state.details[item.id]
+            InboxRow(
+                item,
+                detail,
+                state.latest[item.id],
+                now,
+                isSelected = if (selected.isEmpty()) null else item in selected,
+                state.swipes.takeIf { !state.isDone },
+                onOpen = {
+                    if (item.isUnread) onPerform(InboxAction.MarkRead(setOf(item.id)))
+                    onOpen(detail?.url ?: item.subject.url)
+                },
+                onPerform,
+            )
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
+    }
+}
+
+/** 完了にした通知の終わり。最後まで読むまでは、続きを読む */
+private fun LazyListScope.endOfDone(
+    state: InboxUiState,
+    onPerform: (InboxAction) -> Unit,
+) {
+    moreRow(state.done, onReadMore = { onPerform(InboxAction.ReadMore) })
+    if (state.done.nextPage == null && state.items.isEmpty()) {
+        item(key = "empty") {
+            val isPlain = state.filter == InboxFilter(InboxBox.Done)
+            EmptyNotice(Glyph.Inbox, if (isPlain) "No done notifications" else "No matching notifications")
         }
     }
 }
@@ -146,12 +173,12 @@ private fun ListBarScope.InboxFilters(
     val filter = state.filter
     FilterBar {
         MenuFilter(
-            filter.isUnreadOnly,
-            default = false,
-            listOf(MenuChoice(false, "All"), MenuChoice(true, "Unread")),
-            name = "Read status",
-            onChange = { onChange(filter.copy(isUnreadOnly = it)) },
-            defaultLabel = "All",
+            filter.box,
+            default = InboxBox.Inbox,
+            InboxBox.entries.map { MenuChoice(it, it.label) },
+            name = "Status",
+            onChange = { onChange(filter.copy(box = it)) },
+            defaultLabel = InboxBox.Inbox.label,
         )
         MenuFilter(
             filter.reason,
