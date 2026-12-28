@@ -4,7 +4,6 @@ import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.FoundPage
 import dev.clomie.octavo.core.github.RepositoryRef
-import dev.clomie.octavo.core.github.SEARCH_LIMIT
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.ChoiceFinder
@@ -25,8 +24,7 @@ import kotlin.time.Duration.Companion.milliseconds
 /** リポジトリの PR・Issue・Discussion を絞った一覧 */
 data class ItemListing<T>(
     val filter: ItemFilter = ItemFilter(),
-    /** まだ読んでいないか、絞り込みを変えて読み直していれば null */
-    val list: PagedList<T>? = null,
+    val found: QueryResult<T> = QueryResult(),
     val people: Choices<ActorChoice> = Choices(),
     val labels: Choices<Label> = Choices(),
     val categories: Choices<DiscussionCategory> = Choices(),
@@ -34,14 +32,7 @@ data class ItemListing<T>(
     val scope: QueryScope = QueryScope(QueryTarget.Pulls),
     /** 言葉の欄に書いている条件の、値の候補 */
     val values: Map<RemoteValues, List<Suggestion>> = emptyMap(),
-    /** 条件に合う数 */
-    val total: Int = 0,
-    /** 読めないものがあったときの、GitHub の説明 */
-    val error: String? = null,
-) {
-    /** GitHub が検索で返す分をすべて読み、まだ残りがある */
-    internal val isCut: Boolean get() = list != null && list.nextPage == null && total > SEARCH_LIMIT
-}
+)
 
 /** 一覧を絞る操作と、画面に出た行の通知 */
 sealed interface ListingAction {
@@ -84,7 +75,7 @@ class ItemLister<T : ListedItem>(
     private val repository: RepositoryRef,
     private val kind: ItemKind,
     api: ItemFilterApi,
-    private val tasks: TaskRunner,
+    tasks: TaskRunner,
     private val scope: CoroutineScope,
     private val source: ItemSource<T>,
     /** 初めに絞る条件 */
@@ -92,18 +83,14 @@ class ItemLister<T : ListedItem>(
 ) {
     private var listing = ItemListing<T>(filter, scope = QueryScope(kind.target, repository))
 
-    /** 今の一覧を読んだ検索の文。言葉を打っている間は、[ItemListing.filter] より古い */
-    private var applied = filter.toQuery(repository, kind)
-
-    /** 続きの位置は、検索の文ごとに違う */
-    private var pages = pagesOf(applied)
+    /** 言葉を打っている間は、[ItemListing.filter] より古い条件で読んだものを見せる */
     private val reader =
-        PagedReader(
+        QueryReader(
             tasks,
             key = { it.id },
-            load = { page -> pages.page(page) },
-            shown = { listing.list },
-            onShow = { list -> change { it.copy(list = list) } },
+            find = source::find,
+            onChange = { found -> change { it.copy(found = found) } },
+            query = filter.toQuery(repository, kind),
         )
     private val people =
         ChoiceFinder(
@@ -156,38 +143,20 @@ class ItemLister<T : ListedItem>(
         typing?.cancel()
         // 1 文字ごとに読まず、入力が止まってから読む
         val isTyping = next == before.copy(words = next.words)
-        if (!isTyping) return restart(next)
+        if (!isTyping) return search(next)
         typing =
             scope.launch {
                 delay(TYPING_PAUSE)
-                restart(next)
+                search(next)
             }
     }
 
-    private fun restart(filter: ItemFilter) {
-        val query = filter.toQuery(repository, kind)
-        // 書きかけの条件を足しただけなら、同じものを読み直さない
-        if (query == applied) return
-        applied = query
-        pages = pagesOf(query)
-        reader.clear()
-        tasks.reload(reader::reload)
-    }
-
-    private fun pagesOf(query: String) =
-        CursorPages { after ->
-            val found = source.find(query, after)
-            // 条件を変える前に始めた読み込みが、後から終わることがある
-            if (query == applied) {
-                // 続きを読んでも、前のページの失敗は消さない
-                change { it.copy(total = found.total, error = found.error ?: it.error.takeIf { after != null }) }
-            }
-            found.nodes
-        }
+    /** 書きかけの条件を足しただけなら、検索の文は変わらず、読み直さない */
+    private fun search(filter: ItemFilter) = reader.search(filter.toQuery(repository, kind))
 
     /** 読んだものの作者。GitHub の検索が返さない bot を選べるようにする */
     private fun seenAuthors(word: String): List<ActorChoice> =
-        listing.list
+        listing.found.list
             ?.items
             .orEmpty()
             .map { ActorChoice(source.authorOf(it)) }

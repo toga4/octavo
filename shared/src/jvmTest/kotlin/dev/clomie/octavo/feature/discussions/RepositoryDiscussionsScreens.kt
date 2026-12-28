@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemListing
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.QueryResult
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.query.QueryScope
 import dev.clomie.octavo.core.query.QueryTarget
@@ -64,7 +65,7 @@ class RepositoryDiscussionsScreens {
             RepositoryDiscussionsUiState(
                 ItemListing(
                     filter,
-                    PagedList(items, nextPage = null),
+                    QueryResult(PagedList(items, nextPage = null)),
                     categories = Choices(listOf(announcements, ideas, polls, questions), isSearching = false),
                     scope = QueryScope(QueryTarget.Discussions),
                 ),

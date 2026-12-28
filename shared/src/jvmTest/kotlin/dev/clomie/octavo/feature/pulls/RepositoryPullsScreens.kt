@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemListing
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.PagedList
+import dev.clomie.octavo.core.listing.QueryResult
 import dev.clomie.octavo.core.pick.ActorChoice
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.query.QueryScope
@@ -62,7 +63,7 @@ class RepositoryPullsScreens {
     fun empty() =
         render(
             "repository-pulls-empty",
-            RepositoryPullsUiState(ItemListing(list = PagedList(emptyList(), nextPage = null))),
+            RepositoryPullsUiState(ItemListing(found = QueryResult(PagedList(emptyList(), nextPage = null)))),
         )
 
     private fun render(
@@ -84,28 +85,37 @@ class RepositoryPullsScreens {
     private val state =
         RepositoryPullsUiState(
             ItemListing(
-                list =
-                    PagedList(
-                        listOf(
-                            item(42, "長い行を折り返す", 8.minutes, PullState.Draft, labels = listOf(look), threads = 5),
-                            item(41, "GitHub の PR のリンクから差分を開く", 1.hours),
-                            item(40, "ログインの期限が切れたら、もう一度コードを出す", 2.hours, labels = listOf(bug, look)),
-                            item(
-                                39,
-                                "Bump the actions group with 3 updates",
-                                1.days,
-                                author = bot,
-                                labels = listOf(deps),
+                found =
+                    QueryResult(
+                        PagedList(
+                            listOf(
+                                item(42, "長い行を折り返す", 8.minutes, PullState.Draft, labels = listOf(look), threads = 5),
+                                item(41, "GitHub の PR のリンクから差分を開く", 1.hours),
+                                item(40, "ログインの期限が切れたら、もう一度コードを出す", 2.hours, labels = listOf(bug, look)),
+                                item(
+                                    39,
+                                    "Bump the actions group with 3 updates",
+                                    1.days,
+                                    author = bot,
+                                    labels = listOf(deps),
+                                ),
+                                item(
+                                    37,
+                                    "設定画面の入力欄に、保存前の確認を足し、閉じるときにも書きかけの内容を残す",
+                                    3.days,
+                                    labels =
+                                        listOf(
+                                            bug,
+                                            look,
+                                            deps,
+                                            label("レビューの後で直す", "fbca04"),
+                                            label("要望", "0e8a16"),
+                                        ),
+                                    threads = 12,
+                                ),
                             ),
-                            item(
-                                37,
-                                "設定画面の入力欄に、保存前の確認を足し、閉じるときにも書きかけの内容を残す",
-                                3.days,
-                                labels = listOf(bug, look, deps, label("レビューの後で直す", "fbca04"), label("要望", "0e8a16")),
-                                threads = 12,
-                            ),
+                            nextPage = 2,
                         ),
-                        nextPage = 2,
                     ),
                 labels = Choices(listOf(bug, deps, look), isSearching = false),
             ),
@@ -122,12 +132,14 @@ class RepositoryPullsScreens {
         RepositoryPullsUiState(
             ItemListing(
                 ItemFilter(ItemState.All, words = "Settings", author = ActorChoice(hana), labels = listOf(bug, look)),
-                PagedList(
-                    listOf(
-                        item(36, "設定の画面を足す", 4.days, PullState.Merged, labels = listOf(bug, look)),
-                        item(35, "設定を端末に残す", 5.days, PullState.Closed, labels = listOf(bug, look)),
+                QueryResult(
+                    PagedList(
+                        listOf(
+                            item(36, "設定の画面を足す", 4.days, PullState.Merged, labels = listOf(bug, look)),
+                            item(35, "設定を端末に残す", 5.days, PullState.Closed, labels = listOf(bug, look)),
+                        ),
+                        nextPage = null,
                     ),
-                    nextPage = null,
                 ),
                 labels = Choices(listOf(bug, deps, look), isSearching = false),
             ),

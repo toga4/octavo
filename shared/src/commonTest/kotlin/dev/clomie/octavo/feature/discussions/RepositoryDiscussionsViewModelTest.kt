@@ -28,7 +28,7 @@ class RepositoryDiscussionsViewModelTest : ViewModelTest() {
         runTest {
             val item =
                 loaded()
-                    .state.value.listing.list
+                    .state.value.listing.found.list
                     ?.items
                     ?.single()
 
