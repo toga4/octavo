@@ -132,7 +132,7 @@ fun FileScreen(
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         val document = state.shownDocument
-        val jump = rememberHeadingJump(document?.url, document?.blocks, initialHeading)
+        val jump = rememberHeadingJump(listOfNotNull(document?.url), document?.blocks, initialHeading)
         val documentActions = remember(actions, jump) { actions.with(jump) }
         val search = document?.let { rememberDocumentSearch(it, documentActions) }
         val inCode = rememberFindControl(state.found, HINT) { onPerform(FileAction.Find(it)) }

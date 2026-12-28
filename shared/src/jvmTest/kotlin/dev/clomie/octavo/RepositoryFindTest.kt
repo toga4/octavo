@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.code.Document
@@ -30,6 +31,7 @@ import dev.clomie.octavo.feature.repository.RepositoryScreen
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.repository.RepositoryUiState
 import kotlin.test.Test
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /** リポジトリの画面から、README の中を探す */
@@ -77,6 +79,21 @@ class RepositoryFindTest {
 
             onNodeWithText("終わりに").assertIsDisplayed()
             onNodeWithText("最後の文。").assertIsDisplayed()
+        }
+
+    /** リポジトリの URL で README の見出しを指すリンクは、画面を重ねずに移る。上に残る README の行には隠れない */
+    @Test
+    fun followsLinkToHeadingOfReadme() =
+        runComposeUiTest {
+            setContent { OctavoTheme { Repository(initialHeading = "終わり") } }
+            waitForIdle()
+
+            onNodeWithText("検索へ戻る").performFirstLinkClick()
+            waitForIdle()
+
+            val bar = onNodeWithText("README.md").fetchSemanticsNode().boundsInRoot
+            val heading = onNodeWithText("検索").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(heading.top in bar.bottom..bar.bottom + bar.height * 2, "$bar $heading")
         }
 
     @Composable
@@ -131,9 +148,11 @@ class RepositoryFindTest {
                     url = "https://github.com/toga4/octavo/blob/main/README.md",
                     readMarkdown(
                         "<h1>Octavo</h1><p>GitHub を手元で読み書きするための、自分用の Android アプリ。</p>" +
-                            "<h2>検索</h2><p>差分とファイルの中を、<code>core/find</code> の検索で探す。</p>" +
+                            """<div class="markdown-heading"><h2>検索</h2><a class="anchor" href="#検索"></a></div>""" +
+                            "<p>差分とファイルの中を、<code>core/find</code> の検索で探す。</p>" +
                             "<p>機能ごとの説明を続ける。</p>".repeat(30) +
                             """<div class="markdown-heading"><h2>終わりに</h2><a class="anchor" href="#終わり"></a></div>""" +
+                            """<p><a href="https://github.com/toga4/octavo?tab=readme-ov-file#検索">検索へ戻る</a></p>""" +
                             "<p>最後の文。</p>",
                     ),
                 ),

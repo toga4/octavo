@@ -158,7 +158,7 @@ private fun Overview(
 ) {
     val uriHandler = LocalUriHandler.current
     val document = state.readme?.document
-    val jump = rememberHeadingJump(document?.url, document?.blocks)
+    val jump = rememberHeadingJump(listOfNotNull(document?.url), document?.blocks)
     val readmeActions = remember(actions, jump) { actions.with(jump) }
     Column(Modifier.fillMaxSize()) {
         state.progress.error?.let { ErrorRow(it, onRefresh) }

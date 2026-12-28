@@ -121,7 +121,7 @@ fun OverviewScreen(
 ) = Column(modifier.fillMaxSize()) {
     val list = rememberLazyListState()
     val readme = state.readme
-    val jump = rememberHeadingJump(readme?.url, readme?.blocks, initialHeading)
+    val jump = rememberHeadingJump(state.readmeUrls, readme?.blocks, initialHeading)
     val readmeActions = remember(actions, jump) { actions.with(jump) }
     ShowReadme(jump, list)
     val search =

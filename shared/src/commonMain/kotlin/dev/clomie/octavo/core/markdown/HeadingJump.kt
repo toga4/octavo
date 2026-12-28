@@ -23,8 +23,8 @@ import dev.clomie.octavo.core.github.decodeUrl
 /** 開いている文書の中の、見出しへの移動 */
 @Stable
 class HeadingJump internal constructor(
-    /** 開いている文書の URL */
-    private val url: String?,
+    /** 開いている文書を指す URL。README は、リポジトリの URL でも指せる */
+    private val urls: List<String>,
     /** 移れる見出し。文書に並ぶ順に持つ */
     internal val headings: List<MarkdownBlock.Heading>,
     sought: MutableState<String?>,
@@ -42,8 +42,9 @@ class HeadingJump internal constructor(
 
     /** [link] が開いている文書の見出しを指していれば、そこへ移る。指していなければ false を返す */
     internal fun follow(link: String): Boolean {
-        val id = link.takeIf { it.substringBefore('#') == url }?.substringAfter('#')?.decodeUrl()
-        val heading = headings.find { it.id == id && id != null } ?: return false
+        val page = link.substringBefore('#').substringBefore('?')
+        val id = link.substringAfter('#', "").takeIf { page in urls }?.decodeUrl()
+        val heading = headings.find { it.id == id } ?: return false
         to(heading)
         return true
     }
@@ -53,16 +54,16 @@ class HeadingJump internal constructor(
     }
 }
 
-/** [url] の文書 [blocks] の見出しへの移動。まだ読んでいなければ、どちらも null にする。[initial] は、初めに見せる見出し */
+/** [urls] が指す文書 [blocks] の見出しへの移動。まだ読んでいなければ、[blocks] を null にする。[initial] は、初めに見せる見出し */
 @Composable
 fun rememberHeadingJump(
-    url: String?,
+    urls: List<String>,
     blocks: List<MarkdownBlock>?,
     initial: String? = null,
 ): HeadingJump {
     val sought = rememberSaveable { mutableStateOf(initial) }
-    return remember(url, blocks, sought) {
-        HeadingJump(url, blocks.orEmpty().headings().filter { it.id != null }, sought)
+    return remember(urls, blocks, sought) {
+        HeadingJump(urls, blocks.orEmpty().headings().filter { it.id != null }, sought)
     }
 }
 
