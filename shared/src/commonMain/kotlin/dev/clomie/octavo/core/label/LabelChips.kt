@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.design.FactValue
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
@@ -46,7 +47,7 @@ fun labelsFact(
 internal fun RowScope.LabelChoice(label: Label) =
     ChipChoice(label.name, label.color, label.description, Modifier.weight(1f))
 
-/** 選ぶ一覧に置く、色の付いた名前と説明 */
+/** 選ぶ一覧に置く、色の付いた名前と説明。色の無いものは、札にすると見えない余白が付くため、文で見せる */
 @Composable
 fun ChipChoice(
     name: String,
@@ -58,7 +59,7 @@ fun ChipChoice(
     verticalAlignment = Alignment.CenterVertically,
     modifier = modifier,
 ) {
-    LabelChip(name, color)
+    if (color == null) FactValue(name) else LabelChip(name, color)
     Text(
         description.orEmpty(),
         style = OctavoTheme.type.meta,

@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.listing.FilterBar
 import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.listing.MenuFilter
 import dev.clomie.octavo.core.platform.SharedLink
+import dev.clomie.octavo.core.project.ProjectField
 import kotlin.time.Clock
 import kotlin.time.Instant
 

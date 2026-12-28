@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
+import dev.clomie.octavo.core.project.sampleProjects
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.timeline.TimelineActions
@@ -44,6 +45,9 @@ class PullScreens {
 
     @Test
     fun draft() = render("pull-draft", draft)
+
+    @Test
+    fun projects() = render("pull-projects", draft.copy(projects = sampleProjects))
 
     /** 本文の中を探している間は、下のボタンを隠す */
     @Test

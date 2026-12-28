@@ -1,6 +1,8 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.field.Field
 import dev.clomie.octavo.core.field.FieldOption
+import dev.clomie.octavo.core.field.FieldOptionNode
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
@@ -38,7 +40,7 @@ class IssueFieldApi(
     /** [value] が null なら外す */
     suspend fun set(
         issueId: String,
-        field: IssueField,
+        field: Field,
         value: FieldValue?,
     ) = gitHub.mutate("setIssueFieldValue") {
         put("issueId", issueId)
@@ -57,10 +59,10 @@ class IssueFieldApi(
     }
 
     private fun JsonObjectBuilder.putOptions(
-        field: IssueField,
+        field: Field,
         value: FieldValue.Selected,
     ) {
-        val isMultiple = (field.kind as? IssueField.Kind.Select)?.isMultiple == true
+        val isMultiple = (field.kind as? Field.Kind.Select)?.isMultiple == true
         if (isMultiple) {
             putJsonArray("multiSelectOptionIds") { value.options.forEach { add(it.id) } }
         } else {
@@ -69,7 +71,6 @@ class IssueFieldApi(
     }
 
     private companion object {
-        const val OPTION = "id name color description"
         const val FIELD = "... on Node { id } ... on IssueFieldCommon { name }"
 
         /** 値の型は種類ごとに違い、同じ名前のままでは 1 つの問い合わせに書けないため、別の名前で受け取る */
@@ -80,8 +81,8 @@ class IssueFieldApi(
                   ${Nodes.PAGE_INFO}
                   nodes {
                     __typename $FIELD
-                    ... on IssueFieldSingleSelect { options { $OPTION } }
-                    ... on IssueFieldMultiSelect { options { $OPTION } }
+                    ... on IssueFieldSingleSelect { options { ${FieldOptionNode.FIELDS} } }
+                    ... on IssueFieldMultiSelect { options { ${FieldOptionNode.FIELDS} } }
                   }
                 }
                 issue(number: ${'$'}number) {
@@ -93,7 +94,7 @@ class IssueFieldApi(
                       ... on IssueFieldNumberValue { number: value field { $FIELD } }
                       ... on IssueFieldDateValue { date: value field { $FIELD } }
                       ... on IssueFieldSingleSelectValue { optionId optionName: name color field { $FIELD } }
-                      ... on IssueFieldMultiSelectValue { options { $OPTION } field { $FIELD } }
+                      ... on IssueFieldMultiSelectValue { options { ${FieldOptionNode.FIELDS} } field { $FIELD } }
                     }
                   }
                 }
@@ -136,33 +137,23 @@ private class FieldNode(
     @SerialName("__typename") private val type: String? = null,
     val id: String,
     private val name: String,
-    private val options: List<OptionNode>? = null,
+    private val options: List<FieldOptionNode>? = null,
 ) {
     /** 知らない種類の項目は、値を正しく見せられないため、null にする */
-    fun toField(): IssueField? {
+    fun toField(): Field? {
         val kind =
             when (type) {
-                "IssueFieldText" -> IssueField.Kind.Text
-                "IssueFieldNumber" -> IssueField.Kind.Number
-                "IssueFieldDate" -> IssueField.Kind.Date
-                "IssueFieldSingleSelect" -> IssueField.Kind.Select(toOptions(), isMultiple = false)
-                "IssueFieldMultiSelect" -> IssueField.Kind.Select(toOptions(), isMultiple = true)
+                "IssueFieldText" -> Field.Kind.Text
+                "IssueFieldNumber" -> Field.Kind.Number
+                "IssueFieldDate" -> Field.Kind.Date
+                "IssueFieldSingleSelect" -> Field.Kind.Select(toOptions(), isMultiple = false)
+                "IssueFieldMultiSelect" -> Field.Kind.Select(toOptions(), isMultiple = true)
                 else -> return null
             }
-        return IssueField(id, name, kind)
+        return Field(id, name, kind)
     }
 
     private fun toOptions() = options.orEmpty().map { it.toOption() }
-}
-
-@Serializable
-private class OptionNode(
-    private val id: String,
-    private val name: String,
-    private val color: String,
-    private val description: String? = null,
-) {
-    fun toOption() = FieldOption(id, name, LabelColor.named(color), description?.ifBlank { null })
 }
 
 @Serializable
@@ -174,9 +165,9 @@ private class FieldValueNode(
     private val optionId: String? = null,
     private val optionName: String? = null,
     private val color: String? = null,
-    private val options: List<OptionNode>? = null,
+    private val options: List<FieldOptionNode>? = null,
 ) {
-    fun isOf(field: IssueField): Boolean = this.field?.id == field.id
+    fun isOf(field: Field): Boolean = this.field?.id == field.id
 
     fun toValue(): FieldValue? =
         when {

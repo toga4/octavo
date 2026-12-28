@@ -1,12 +1,14 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.AttributeAction
+import dev.clomie.octavo.core.field.Field
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlAction
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
+import dev.clomie.octavo.core.project.ProjectAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
@@ -77,21 +79,29 @@ sealed interface IssueAction {
         val word: String,
     ) : Find
 
+    /** 題名の下と「More」に並ぶ、Issue の属性を変える */
+    sealed interface ChangeProperty : IssueAction
+
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
         val action: AttributeAction,
-    ) : IssueAction
+    ) : ChangeProperty
 
     /** 項目 [field] の値を [value] にする。null なら外す */
     data class SetField(
-        val field: IssueField,
+        val field: Field,
         val value: FieldValue?,
-    ) : IssueAction
+    ) : ChangeProperty
+
+    /** 入っている Project と、その項目の値を変える */
+    data class Project(
+        val action: ProjectAction,
+    ) : ChangeProperty
 
     /** 購読・ロック・固定を変える */
     data class Control(
         val action: ItemControlAction,
-    ) : IssueAction
+    ) : ChangeProperty
 
     /** ほかの Issue か PR との関係を変える */
     sealed interface Relate : IssueAction

@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.project.ItemProjects
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 
@@ -20,6 +21,7 @@ data class Issue(
     val duplicateOf: RelatedIssue?,
     val attributes: Attributes,
     val fields: IssueFields = IssueFields(),
+    val projects: ItemProjects = ItemProjects(),
     val parent: RelatedIssue?,
     /** この Issue より先に閉じる Issue */
     val blockedBy: List<RelatedIssue> = emptyList(),

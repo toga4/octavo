@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.relation.LinkedNode
 import dev.clomie.octavo.core.relation.RelatedIssue
@@ -40,17 +41,20 @@ class IssueApi(
 ) {
     val sources = SourceApi(gitHub)
     val fields = IssueFieldApi(gitHub)
+    private val projects = ProjectItemApi(gitHub)
 
     suspend fun load(ref: IssueRef): Issue =
         coroutineScope {
             val statuses = async { loadStatuses(ref) }
             val shownFields = async { fields.load(ref) }
+            val shownProjects = async { projects.load(ref) }
             val response = gitHub.graphql<IssueData>(ISSUE_QUERY) { put(ref) }
             val repository = response.readable.repository
             val issue = repository.issue.toIssue(ref, statuses.await(), response.error)
             // GitHub は、つながる PR・ロック・固定・場所を変えられるかを返さない
             issue.copy(
                 fields = shownFields.await(),
+                projects = shownProjects.await(),
                 canSetPulls = repository.canWrite,
                 canTransfer = repository.canWrite,
                 controls = issue.controls.copy(canLock = repository.canWrite, canPin = repository.canWrite),

@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.attribute.AttributeApis
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.item.ItemControlApi
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeRestGitHub
@@ -371,6 +372,10 @@ class MergingTest : ViewModelTest() {
                         respond("""{"data": {}$errors}""")
                     }
 
+                    "projectItems" in body -> {
+                        respond("""{"data": {"repository": {"issueOrPullRequest": {}}}}""")
+                    }
+
                     else -> {
                         reads++
                         val decision = if (answer.state == "BLOCKED") "REVIEW_REQUIRED" else null
@@ -387,6 +392,7 @@ class MergingTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelationApis(gitHub),
                     ItemControlApi(gitHub),
+                    ProjectItemApi(gitHub),
                     BranchApi(gitHub),
                 ),
             )

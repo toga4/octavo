@@ -31,6 +31,8 @@ import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.project.ItemProjects
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -38,6 +40,8 @@ import dev.clomie.octavo.core.reaction.setReaction
 import dev.clomie.octavo.core.relation.LinkedNode
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedIssueNode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -65,6 +69,7 @@ data class Pull(
     val unresolvedThreads: PartialCount,
     val commits: Int,
     val attributes: Attributes,
+    val projects: ItemProjects = ItemProjects(),
     /** マージすると閉じる Issue */
     val closingIssues: List<RelatedIssue> = emptyList(),
     val canSetClosingIssues: Boolean = false,
@@ -113,7 +118,15 @@ val PullState.changes: List<PullChange>
 class PullApi(
     private val gitHub: GitHubClient,
 ) {
-    suspend fun load(ref: PullRequestRef): Pull {
+    private val projects = ProjectItemApi(gitHub)
+
+    suspend fun load(ref: PullRequestRef): Pull =
+        coroutineScope {
+            val shownProjects = async { projects.load(ref) }
+            loadPull(ref).copy(projects = shownProjects.await())
+        }
+
+    private suspend fun loadPull(ref: PullRequestRef): Pull {
         val response =
             gitHub.graphql<PullData>(PULL_QUERY) {
                 put("owner", ref.owner)

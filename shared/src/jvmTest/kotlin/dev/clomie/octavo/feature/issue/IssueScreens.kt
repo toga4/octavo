@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.attribute.IssueType
 import dev.clomie.octavo.core.attribute.Milestone
+import dev.clomie.octavo.core.field.Field
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.Actor
@@ -24,6 +25,7 @@ import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.project.sampleProjects
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.Reactions
@@ -180,6 +182,37 @@ class IssueScreens {
     fun fields() = render("issue-fields", withFields)
 
     @Test
+    fun projects() = render("issue-projects", withProjects)
+
+    @Test
+    fun openingProject() = render("issue-project-menu", withProjects) { tap("Choose 差分の見せ方") }
+
+    @Test
+    fun openingProjectLight() =
+        render("issue-project-menu-light", withProjects, darkTheme = false) { tap("Choose 差分の見せ方") }
+
+    @Test
+    fun choosingSprint() =
+        render("issue-project-sprint", withProjects) {
+            tap("Choose 差分の見せ方")
+            tap("Sprint")
+        }
+
+    @Test
+    fun removingFromProject() =
+        render("issue-project-remove", withProjects) {
+            tap("Choose 差分の見せ方")
+            tap("Remove from project")
+        }
+
+    @Test
+    fun choosingProject() =
+        render("issue-project-add", issue) {
+            tap("Add")
+            tap("Project")
+        }
+
+    @Test
     fun writingNumber() = render("issue-field-number", withFields) { tap("Choose estimate") }
 
     @Test
@@ -305,25 +338,27 @@ class IssueScreens {
         )
 
     /** organization が決めた項目。文の項目だけ、まだ値が無い */
+    private val withProjects by lazy { issue.copy(projects = sampleProjects) }
+
     private val withFields get() =
         issue.copy(
             fields =
                 IssueFields(
                     listOf(
-                        IssueField(
+                        Field(
                             "priority",
                             "Priority",
-                            IssueField.Kind.Select(priorities, isMultiple = false),
+                            Field.Kind.Select(priorities, isMultiple = false),
                             FieldValue.Selected(priorities.take(1)),
                         ),
-                        IssueField("estimate", "Estimate", IssueField.Kind.Number, FieldValue.Number(3.0)),
-                        IssueField(
+                        Field("estimate", "Estimate", Field.Kind.Number, FieldValue.Number(3.0)),
+                        Field(
                             "start",
                             "Start date",
-                            IssueField.Kind.Date,
+                            Field.Kind.Date,
                             FieldValue.Date(LocalDate(2026, 1, 20)),
                         ),
-                        IssueField("team", "Team", IssueField.Kind.Text),
+                        Field("team", "Team", Field.Kind.Text),
                     ),
                     canSet = true,
                 ),

@@ -23,8 +23,9 @@ import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.label.SmallLabelChip
 import dev.clomie.octavo.core.listing.ListRow
 import dev.clomie.octavo.core.listing.StateMark
+import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.core.time.toDateText
-import dev.clomie.octavo.core.time.toShortDateText
 import kotlin.time.Instant
 
 /** Project の 1 件。[view] が見せる値を、題名の下に並べる */
@@ -89,7 +90,7 @@ private fun ValueChips(
     }
 
     is ProjectValue.Iteration -> {
-        NamedText(value.title, "${value.start.toShortDateText()} – ${value.end.toShortDateText()}")
+        NamedText(value.title, value.period)
     }
 
     is ProjectValue.Labels -> {

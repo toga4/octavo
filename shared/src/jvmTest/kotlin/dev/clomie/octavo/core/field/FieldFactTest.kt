@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.field
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
@@ -18,8 +18,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
-import dev.clomie.octavo.core.field.FieldOption
-import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.rememberFactEditing
@@ -28,14 +26,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
-class IssueFieldFactsTest {
+class FieldFactTest {
     private val options = listOf("High", "Low").map { FieldOption(it, it) }
-    private var fields by mutableStateOf(IssueFields(canSet = true))
+    private var field by mutableStateOf(Field("field", "Field", Field.Kind.Text))
 
     @Test
     fun writesText() =
         runComposeUiTest {
-            show(IssueField.Kind.Text)
+            show(Field.Kind.Text)
 
             add()
             onNodeWithText("Save").assertIsNotEnabled()
@@ -50,7 +48,7 @@ class IssueFieldFactsTest {
     @Test
     fun writesOnlyNumber() =
         runComposeUiTest {
-            show(IssueField.Kind.Number, FieldValue.Number(3.0))
+            show(Field.Kind.Number, FieldValue.Number(3.0))
 
             edit()
             onNodeWithContentDescription("Field").performTextReplacement("3x")
@@ -64,7 +62,7 @@ class IssueFieldFactsTest {
     @Test
     fun clearsValue() =
         runComposeUiTest {
-            show(IssueField.Kind.Number, FieldValue.Number(3.0))
+            show(Field.Kind.Number, FieldValue.Number(3.0))
 
             edit()
             onNodeWithText("Clear").performClick()
@@ -76,7 +74,7 @@ class IssueFieldFactsTest {
     @Test
     fun choosesDate() =
         runComposeUiTest {
-            show(IssueField.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3)))
+            show(Field.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3)))
 
             edit()
             onNode(hasText("February 14, 2026", substring = true) and hasClickAction()).performClick()
@@ -90,7 +88,7 @@ class IssueFieldFactsTest {
     @Test
     fun replacesSingleOption() =
         runComposeUiTest {
-            show(IssueField.Kind.Select(options, isMultiple = false), selected(0))
+            show(Field.Kind.Select(options, isMultiple = false), selected(0))
 
             edit()
             onNodeWithText("Low").performClick()
@@ -102,7 +100,7 @@ class IssueFieldFactsTest {
     @Test
     fun togglesOptions() =
         runComposeUiTest {
-            show(IssueField.Kind.Select(options, isMultiple = true), selected(0))
+            show(Field.Kind.Select(options, isMultiple = true), selected(0))
 
             edit()
             onNodeWithText("Low").performClick()
@@ -112,7 +110,7 @@ class IssueFieldFactsTest {
             assertEquals(null, value)
         }
 
-    private val value get() = fields.items.single().value
+    private val value get() = field.value
 
     private fun selected(vararg indices: Int) = FieldValue.Selected(indices.map { options[it] })
 
@@ -133,18 +131,14 @@ class IssueFieldFactsTest {
     }
 
     private fun ComposeUiTest.show(
-        kind: IssueField.Kind,
+        kind: Field.Kind,
         value: FieldValue? = null,
     ) {
-        fields = fields.copy(items = listOf(IssueField("field", "Field", kind, value)))
+        field = field.copy(kind = kind, value = value)
         setContent {
             OctavoTheme {
                 val editing = rememberFactEditing()
-                val facts =
-                    fieldFacts(fields, onPerform = {
-                        val action = it as IssueAction.SetField
-                        fields = fields.set(action.field, action.value)
-                    })
+                val facts = listOf(fieldFact(field, canSet = true) { field = field.copy(value = it) })
                 Column {
                     EditableFactLines(facts, editing)
                     AddFactLine(facts, editing)

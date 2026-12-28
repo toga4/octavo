@@ -29,13 +29,16 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReorderColumn
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.field.fieldFact
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.issue.SubIssuesBar
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.pick.AddFactLine
+import dev.clomie.octavo.core.pick.EditableFact
 import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.isNotBlank
 import dev.clomie.octavo.core.pick.rememberFactEditing
+import dev.clomie.octavo.core.project.projectFacts
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.IssueStatusIcon
 import dev.clomie.octavo.core.relation.RelatedIssue
@@ -57,7 +60,9 @@ internal fun IssueFacts(
             onPerform = { onPerform(IssueAction.Attribute(it)) },
             onOpenLabel,
         )
-    val facts = attributes + fieldFacts(issue.fields, onPerform) + relationFacts(issue, state, onPerform)
+    val projects =
+        projectFacts(issue.projects, state.projectChoices, onPerform = { onPerform(IssueAction.Project(it)) })
+    val facts = attributes + fieldFacts(issue.fields, onPerform) + projects + relationFacts(issue, state, onPerform)
     if (!issue.hasRelated && !facts.isNotBlank()) return
     val editing = rememberFactEditing()
     FactPanel(modifier) {
@@ -72,6 +77,14 @@ internal fun IssueFacts(
         AddFactLine(facts, editing)
     }
 }
+
+private fun fieldFacts(
+    fields: IssueFields,
+    onPerform: (IssueAction) -> Unit,
+): List<EditableFact> =
+    fields.items.map { field ->
+        fieldFact(field, fields.canSet) { value -> onPerform(IssueAction.SetField(field, value)) }
+    }
 
 /** sub-issue の進み具合と一覧。進み具合の行を押すと、一覧を畳む。一覧の行は、長押ししてから引くと並べ替えられる */
 @Composable

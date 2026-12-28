@@ -14,6 +14,8 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostChanger
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
+import dev.clomie.octavo.core.project.ProjectEditor
+import dev.clomie.octavo.core.project.ProjectTarget
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -78,6 +80,17 @@ class IssueViewModel(
             onSent = ::readEvents,
         )
 
+    private val projects =
+        ProjectEditor(
+            ref,
+            choices.projects,
+            viewModelScope,
+            changes,
+            onFind = { found -> mutableState.update { it.copy(projectChoices = found) } },
+            edit = { issue, change -> issue.copy(projects = change(issue.projects)) },
+            refresh = { refresh(byUser = false) },
+        )
+
     private val relations = RelationEditor(choices.relations.links, changes, onSent = ::readEvents)
 
     private val remover =
@@ -122,14 +135,22 @@ class IssueViewModel(
             is IssueAction.Read -> readTimeline(action)
             is IssueAction.ChangePost -> changePost(action)
             is IssueAction.Send -> send(issue, action.text)
-            is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
-            is IssueAction.SetField -> setField(issue, action)
-            is IssueAction.Control -> controls.perform(issue.id, action.action)
+            is IssueAction.ChangeProperty -> changeProperty(issue, action)
             is IssueAction.Relate -> relations.perform(issue, action)
             is IssueAction.Remove -> remover.perform(issue, action)
             is IssueAction.Edit -> sources.perform(action.action)
             IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
         }
+    }
+
+    private fun changeProperty(
+        issue: Issue,
+        action: IssueAction.ChangeProperty,
+    ) = when (action) {
+        is IssueAction.Attribute -> attributes.perform(issue.id, action.action)
+        is IssueAction.SetField -> setField(issue, action)
+        is IssueAction.Project -> projects.perform(issue.id, action.action)
+        is IssueAction.Control -> controls.perform(issue.id, action.action)
     }
 
     private fun setStatus(
@@ -201,6 +222,8 @@ data class IssueUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
     val attributeChoices: AttributeChoices = AttributeChoices(),
+    /** 入れる Project の候補 */
+    val projectChoices: Choices<ProjectTarget> = Choices(),
     /** つなぐ Issue と、元の Issue の候補 */
     val issueChoices: Choices<RelatedIssue> = Choices(),
     /** つなぐ PR の候補 */

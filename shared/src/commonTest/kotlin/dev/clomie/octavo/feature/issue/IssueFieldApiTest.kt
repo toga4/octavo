@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.field.Field
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.IssueRef
@@ -50,9 +51,9 @@ class IssueFieldApiTest {
                 listOf(
                     select("priority", isMultiple = false, FieldValue.Selected(listOf(low))),
                     select("area", isMultiple = true, FieldValue.Selected(listOf(web))),
-                    IssueField("estimate", "estimate", IssueField.Kind.Number, FieldValue.Number(3.0)),
-                    IssueField("start", "start", IssueField.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3))),
-                    IssueField("team", "team", IssueField.Kind.Text),
+                    Field("estimate", "estimate", Field.Kind.Number, FieldValue.Number(3.0)),
+                    Field("start", "start", Field.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3))),
+                    Field("team", "team", Field.Kind.Text),
                 ),
                 fields.items,
             )
@@ -85,23 +86,23 @@ class IssueFieldApiTest {
     fun sendsValueOfEachKind() =
         runTest {
             suspend fun send(
-                kind: IssueField.Kind,
+                kind: Field.Kind,
                 value: FieldValue?,
             ): String {
-                api("""{"data": {}}""").set("issue", IssueField("field", "Field", kind), value)
+                api("""{"data": {}}""").set("issue", Field("field", "Field", kind), value)
                 return sent.last().substringAfter(""""issueFields":[""").substringBefore("]}}")
             }
-            val one = IssueField.Kind.Select(listOf(high, low), isMultiple = false)
-            val many = IssueField.Kind.Select(listOf(high, low), isMultiple = true)
+            val one = Field.Kind.Select(listOf(high, low), isMultiple = false)
+            val many = Field.Kind.Select(listOf(high, low), isMultiple = true)
 
-            assertEquals("""{"fieldId":"field","textValue":"a"}""", send(IssueField.Kind.Text, FieldValue.Text("a")))
+            assertEquals("""{"fieldId":"field","textValue":"a"}""", send(Field.Kind.Text, FieldValue.Text("a")))
             assertEquals(
                 """{"fieldId":"field","numberValue":1.5}""",
-                send(IssueField.Kind.Number, FieldValue.Number(1.5)),
+                send(Field.Kind.Number, FieldValue.Number(1.5)),
             )
             assertEquals(
                 """{"fieldId":"field","dateValue":"2026-02-03"}""",
-                send(IssueField.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3))),
+                send(Field.Kind.Date, FieldValue.Date(LocalDate(2026, 2, 3))),
             )
             assertEquals(
                 """{"fieldId":"field","singleSelectOptionId":"high"}""",
@@ -124,7 +125,7 @@ class IssueFieldApiTest {
         name: String,
         isMultiple: Boolean,
         value: FieldValue,
-    ) = IssueField(name, name, IssueField.Kind.Select(listOf(high, low, web), isMultiple), value)
+    ) = Field(name, name, Field.Kind.Select(listOf(high, low, web), isMultiple), value)
 
     private suspend fun api(response: String) =
         IssueFieldApi(

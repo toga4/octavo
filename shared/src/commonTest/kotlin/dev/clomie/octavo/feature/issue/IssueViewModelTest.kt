@@ -14,6 +14,7 @@ import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelationApis
@@ -552,6 +553,7 @@ class IssueViewModelTest : ViewModelTest() {
                 AttributeApis(gitHub),
                 RelationApis(gitHub),
                 ItemControlApi(gitHub),
+                ProjectItemApi(gitHub),
                 IssueMoveApi(gitHub),
                 PeopleApi(gitHub),
             ),
