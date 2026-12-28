@@ -10,6 +10,7 @@ enum class ProfileTab(
     Repositories("Repositories", "repositories"),
 
     Projects("Projects", "projects"),
+    Packages("Packages", "packages"),
 
     /** 利用者だけにある */
     Stars("Stars", "stars"),

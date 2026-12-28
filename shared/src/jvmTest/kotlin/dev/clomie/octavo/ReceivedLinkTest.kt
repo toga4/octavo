@@ -29,6 +29,7 @@ class ReceivedLinkTest {
             "blob/main/a.kt",
             "tree/main/src",
             "releases/tag/v1",
+            "pkgs/container/octavo",
             "actions",
             "actions/workflows/ci.yaml",
             "actions/runs/5000",
@@ -54,6 +55,21 @@ class ReceivedLinkTest {
             }
 
         assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
+        assertEquals(emptyList(), paths.filter { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported })
+    }
+
+    @Test
+    fun receivesPackages() {
+        val paths =
+            listOf("/orgs/toga4/packages", "/orgs/toga4/packages/npm/package/octavo") +
+                listOf(
+                    "/users/toga4/packages/container/package/octavo%2Fci",
+                    "/toga4/octavo/pkgs/container/octavo%2Fci",
+                )
+
+        // Android は、記号に直した文字を、元に戻してから比べる
+        val received = paths.map { it.replace("%2F", "/") }
+        assertEquals(emptyList(), received.filterNot { path -> patterns.any { it.matches(path) } })
         assertEquals(emptyList(), paths.filter { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported })
     }
 

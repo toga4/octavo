@@ -116,9 +116,11 @@ class GitHubClient(
         deserializer: DeserializationStrategy<T>,
         /** 項目を足した形で受け取るときの、応答の形式 */
         accept: String = JSON,
+        /** 読むのに要る許可。アプリが頼む許可を増やす前からのログインに無いことがあるものだけを渡す */
+        scope: String? = null,
     ): T {
         val response =
-            send(HttpMethod.Get, path) {
+            send(HttpMethod.Get, path, scope) {
                 query.forEach { (name, value) -> parameter(name, value) }
                 headers[HttpHeaders.Accept] = accept
             }
@@ -286,6 +288,12 @@ class GitHubClient(
             get() =
                 status == HttpStatusCode.TooManyRequests ||
                     (status == HttpStatusCode.Forbidden && headers["X-RateLimit-Remaining"] == "0")
+
+        /** GitHub が要求を断り、トークンの持つ許可に [scope] が無い。GitHub は、トークンの許可を応答のヘッダーで返す */
+        fun lacks(scope: String): Boolean {
+            val granted = headers["X-OAuth-Scopes"]?.split(',')?.map { it.trim() } ?: return false
+            return status.value in CLIENT_ERRORS && scope !in granted
+        }
     }
 
     /**
@@ -299,10 +307,12 @@ class GitHubClient(
     private suspend fun send(
         method: HttpMethod,
         path: List<String>,
+        scope: String? = null,
         configure: HttpRequestBuilder.() -> Unit,
     ): String {
         val reply = call(http, method, path, configure)
         if (reply.isLimited) throw GitHubException.TooManyRequests()
+        if (scope != null && reply.lacks(scope)) throw GitHubException.MissingScope()
         failUnlessSuccess(reply.status, reply.text)
         return reply.text
     }
@@ -321,7 +331,8 @@ class GitHubClient(
                 val response =
                     client.request {
                         this.method = method
-                        url { appendPathSegments(path) }
+                        // 名前が `/` を含むもの (container の Package など) を、別の区切りに分けさせない
+                        url { appendPathSegments(path, encodeSlash = true) }
                         header(HttpHeaders.Accept, JSON)
                         bearerAuth(token)
                         configure()
@@ -356,6 +367,7 @@ class GitHubClient(
         private const val CONNECT_TIMEOUT_MILLIS = 10_000L
         private const val REQUEST_TIMEOUT_MILLIS = 30_000L
         private const val MAX_CONCURRENT_REQUESTS = 5
+        private val CLIENT_ERRORS = 400..499
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
         private const val MAX_API_REDIRECTS = 3
         private const val API_HOST = "api.github.com"

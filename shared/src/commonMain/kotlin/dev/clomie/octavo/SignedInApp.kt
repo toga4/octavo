@@ -59,12 +59,22 @@ private fun RouteEntry(
     is Route.Issue -> IssueEntry(route, container, navigator)
     is Route.Discussion -> DiscussionEntry(route, container, navigator)
     is Route.InRepository -> InRepositoryEntry(route, container, navigator)
-    is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
-    is Route.Project -> ProjectEntry(route, container, navigator)
-    is Route.People -> PeopleEntry(route, container, navigator)
+    is Route.OfOwner -> OwnerEntry(route, container, navigator)
     is Route.Search -> SearchEntry(route, container, navigator)
     Route.Settings -> SettingsEntry(container, navigator)
     Route.Licenses -> LicensesRoute(viewModel { LicensesViewModel() }, navigator::back)
+}
+
+@Composable
+private fun OwnerEntry(
+    route: Route.OfOwner,
+    container: AppContainer,
+    navigator: Navigator,
+) = when (route) {
+    is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
+    is Route.Project -> ProjectEntry(route, container, navigator)
+    is Route.Package -> PackageEntry(route, container, navigator)
+    is Route.People -> PeopleEntry(route, container, navigator)
 }
 
 /** [content] で選んだコードを、[repository] の中から探せるようにする */
