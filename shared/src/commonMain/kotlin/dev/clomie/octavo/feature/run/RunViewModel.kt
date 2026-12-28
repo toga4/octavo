@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.checks.ChecksSubject
 import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.download.RemoteFile
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.RunRef
 import dev.clomie.octavo.core.notes.Handoff
 import dev.clomie.octavo.core.platform.DownloadState
@@ -22,6 +23,7 @@ import dev.clomie.octavo.core.task.Refreshable
 import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.task.reloadUntil
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +49,7 @@ class RunViewModel(
                 initialAttempt,
                 knownTitle = api.knownTitle(ref),
                 showsGraph = settings.state.value.showsJobGraph,
+                awaitsRows = true,
             ),
         )
     val state: StateFlow<RunUiState> = mutableState.asStateFlow()
@@ -101,17 +104,29 @@ class RunViewModel(
         }
     }
 
+    /** [read] が失敗したら、見せているものを残す */
+    private suspend fun <T> showIfReadable(
+        read: suspend () -> T,
+        show: RunUiState.(T) -> RunUiState,
+    ) {
+        try {
+            val found = read()
+            mutableState.update { it.show(found) }
+        } catch (_: GitHubException) {
+            return
+        }
+    }
+
     private suspend fun reload() {
         val run = api.load(ref, state.value.attempt)
         mutableState.update { it.show(run) }
         // PR・依存・注意は、読めなくても画面を使える
         tasks.readAlongside(onFailure = {}) {
-            val found = pull.get()
-            mutableState.update { it.copy(pull = found) }
-        }
-        tasks.readAlongside(onFailure = {}) {
-            val found = plan.get()
-            mutableState.update { it.copy(plan = found) }
+            coroutineScope {
+                launch { showIfReadable({ pull.get() }) { copy(pull = it) } }
+                launch { showIfReadable({ plan.get() }) { copy(plan = it) } }
+            }
+            mutableState.update { it.copy(awaitsRows = false) }
         }
         tasks.readAlongside(onFailure = {}) {
             val notices = api.notices(run.jobs)
@@ -223,6 +238,8 @@ data class RunUiState(
     /** 見せる回。null なら最後の回 */
     val attempt: Int? = null,
     val run: Run? = null,
+    /** PR とジョブの依存を、まだ初めて読んでいる。上に入る行を後から足さないように、ジョブを見せずに待つ */
+    val awaitsRows: Boolean = false,
     val pull: RunPull? = null,
     /** ワークフローのファイルに書いた、ジョブの依存。読めないか、図にするものが無ければ null */
     val plan: JobPlan? = null,

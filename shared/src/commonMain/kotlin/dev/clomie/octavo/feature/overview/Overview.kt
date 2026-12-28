@@ -19,6 +19,8 @@ data class Overview(
     val languages: List<LanguageShare> = emptyList(),
     /** 既定のブランチの最新のコミット。コミットがまだ無ければ null */
     val latest: LatestCommit? = null,
+    /** GitHub が最新版として示す Release。無ければ null */
+    val release: LatestRelease? = null,
 ) {
     /** star を付けるか外す */
     fun starred(isOn: Boolean): Overview {
@@ -56,23 +58,26 @@ data class LatestCommit(
     val committedAt: Instant,
 )
 
-/** リポジトリの概要のうち、GitHub が返すまでに時間がかかるもの。無いか、GitHub が返さなければ null */
+/** リポジトリの概要のうち、GitHub が返すまでに時間がかかるもの。後から埋めても動かないように、行の右の端に置く */
 data class OverviewDetails(
     /** 最新のコミットの CI */
     val checks: CheckSummary? = null,
     /** 既定のブランチのコミットの数 */
     val commits: Int? = null,
-    val release: LatestRelease? = null,
-    val license: License? = null,
+    /** すべての Release の数 */
+    val releases: Int? = null,
+)
+
+/** リポジトリの概要のうち、概要と並べて、別の問い合わせで読むもの。無いか、GitHub が返さなければ null か空 */
+data class OverviewCredits(
     /** コミットの多い人から順に、一部だけを並べる */
     val contributors: List<Actor> = emptyList(),
+    val license: License? = null,
 )
 
 data class LatestRelease(
     val ref: ReleaseRef,
     val publishedAt: Instant?,
-    /** すべての Release の数 */
-    val total: Int,
 )
 
 data class License(

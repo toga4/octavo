@@ -28,28 +28,30 @@ class OverviewApi(
             .toOverview(repository)
 
     /** 1 つを読めなくても、ほかのものは見せる */
-    suspend fun details(
-        repository: RepositoryRef,
-        commit: LatestCommit,
-    ): OverviewDetails =
+    suspend fun credits(repository: RepositoryRef): OverviewCredits =
         coroutineScope {
             val contributors = async { optional { contributors(repository) }.orEmpty() }
             val license = async { optional { gitHub.get<LicenseFileNode>(repository.path("license")).toLicense() } }
-            val data =
-                gitHub
-                    .graphql<DetailsData>(DETAILS_QUERY) {
-                        put("owner", repository.owner)
-                        put("repo", repository.name)
-                        put("commit", commit.id)
-                    }.readable
-            OverviewDetails(
-                checks = data.commit?.let { CheckSummary.of(it.allChecks(gitHub)) },
-                commits = data.counted?.history?.totalCount,
-                release = data.repository?.toRelease(repository),
-                contributors = contributors.await(),
-                license = license.await(),
-            )
+            OverviewCredits(contributors.await(), license.await())
         }
+
+    suspend fun details(
+        repository: RepositoryRef,
+        commit: LatestCommit,
+    ): OverviewDetails {
+        val data =
+            gitHub
+                .graphql<DetailsData>(DETAILS_QUERY) {
+                    put("owner", repository.owner)
+                    put("repo", repository.name)
+                    put("commit", commit.id)
+                }.readable
+        return OverviewDetails(
+            checks = data.commit?.let { CheckSummary.of(it.allChecks(gitHub)) },
+            commits = data.counted?.history?.totalCount,
+            releases = data.repository?.releases?.totalCount,
+        )
+    }
 
     /**
      * コミットの多い人。とても大きいリポジトリでは、GitHub が一覧を返さず、失敗する。
@@ -78,7 +80,7 @@ class OverviewApi(
         /** 最新のコミットは、[OVERVIEW_QUERY] で読んだものを指す。読み直すと、間に push があったときに、別のコミットになる */
         const val DETAILS_QUERY = """
             query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: ID!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { ${ReleasesNode.FIELDS} }
+              repository(owner: ${'$'}owner, name: ${'$'}repo) { releases { totalCount } }
               commit: node(id: ${'$'}commit) { ... on Commit { ${CheckedCommitNode.FIELDS} } }
               counted: node(id: ${'$'}commit) { ... on Commit { history { totalCount } } }
             }

@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.overview
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -60,17 +61,30 @@ class OverviewViewModelTest : ViewModelTest() {
     @Test
     fun fillsDetails() =
         runTest {
-            val details = loadedViewModel().state.value.details
+            val state = loadedViewModel().state.value
+            val details = state.details
+            val credits = assertNotNull(state.credits)
 
             assertEquals(560, details.commits)
             assertEquals(1, details.checks?.passed)
-            assertEquals(ReleaseRef(octavo, "v0.1.202") to 97, details.release?.let { it.ref to it.total })
+            assertEquals(ReleaseRef(octavo, "v0.1.202"), state.overview?.release?.ref)
+            assertEquals(97, details.releases)
             assertEquals(
                 listOf("hana-k" to true, "dependabot[bot]" to false),
-                details.contributors.map { it.name to it.hasPage },
+                credits.contributors.map { it.name to it.hasPage },
             )
-            assertEquals(License("MIT License", "LICENSE"), details.license)
+            assertEquals(License("MIT License", "LICENSE"), credits.license)
         }
+
+    /** README の上に入る行を後から足さないように、貢献した人とライセンスを待つ。README のほうが早ければ、待つのをやめる */
+    @Test
+    fun awaitsCredits() {
+        val overview = OverviewUiState()
+        assertNull(overview.shownCredits)
+
+        val document = Document("README.md", emptyList())
+        assertEquals(OverviewCredits(), overview.copy(readme = document).shownCredits)
+    }
 
     /** 大きいリポジトリでは、後から読むものに時間がかかる */
     @Test
@@ -93,8 +107,7 @@ class OverviewViewModelTest : ViewModelTest() {
             failures += mapOf("contributors" to HttpStatusCode.Forbidden, "license" to HttpStatusCode.NotFound)
             val state = loadedViewModel().state.value
 
-            assertEquals(emptyList(), state.details.contributors)
-            assertNull(state.details.license)
+            assertEquals(OverviewCredits(), state.credits)
             assertEquals(560, state.details.commits)
             assertNull(state.error)
         }
@@ -106,14 +119,19 @@ class OverviewViewModelTest : ViewModelTest() {
             failures["contributors"] = HttpStatusCode.BadGateway
             val viewModel = loadedViewModel()
             assertEquals("Failure", viewModel.state.value.error)
+            assertEquals(OverviewCredits(), viewModel.state.value.shownCredits)
 
             failures.clear()
             viewModel.refresh(byUser = true)
             runCurrent()
 
             assertNull(viewModel.state.value.error)
-            val contributors = viewModel.state.value.details.contributors
-            assertEquals(2, contributors.size)
+            assertEquals(
+                2,
+                viewModel.state.value.credits
+                    ?.contributors
+                    ?.size,
+            )
         }
 
     @Test
@@ -123,7 +141,7 @@ class OverviewViewModelTest : ViewModelTest() {
             val state = loadedViewModel().state.value
 
             assertNull(state.overview?.latest)
-            assertEquals(emptyList(), asked)
+            assertTrue("readme" !in asked)
             assertNull(state.error)
         }
 

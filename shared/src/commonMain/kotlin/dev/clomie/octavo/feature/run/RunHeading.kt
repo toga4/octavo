@@ -29,6 +29,8 @@ import kotlin.time.Instant
 internal fun RunHeading(
     run: Run,
     pull: RunPull?,
+    /** false なら、並べる行がそろっていないため、題名と状態だけを見せる */
+    showsFacts: Boolean,
     now: Instant,
     onOpen: (RunPage) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,24 +55,35 @@ internal fun RunHeading(
                 Text(run.elapsed(now)?.toClockText().orEmpty(), style = type.body, color = colors.subtle)
             }
         }
-        FactPanel {
-            if (pull != null) {
-                FactRow(
-                    pull.state.glyph,
-                    pull.state.color(colors),
-                    pull.title,
-                    "#${pull.ref.number}",
-                    onClick = { onOpen(RunPage.Pull(pull.ref)) },
-                )
-            }
+        if (showsFacts) RunFacts(run, pull, onOpen)
+    }
+}
+
+/** 実行した PR とコミット */
+@Composable
+private fun RunFacts(
+    run: Run,
+    pull: RunPull?,
+    onOpen: (RunPage) -> Unit,
+) {
+    val colors = OctavoTheme.colors
+    FactPanel {
+        if (pull != null) {
             FactRow(
-                Glyph.Commit,
-                colors.subtle,
-                run.sha.shortCommit(),
-                run.branch.orEmpty(),
-                onClick = { onOpen(RunPage.Commit(run.ref.repository, run.sha)) },
-                style = type.code(12.sp),
+                pull.state.glyph,
+                pull.state.color(colors),
+                pull.title,
+                "#${pull.ref.number}",
+                onClick = { onOpen(RunPage.Pull(pull.ref)) },
             )
         }
+        FactRow(
+            Glyph.Commit,
+            colors.subtle,
+            run.sha.shortCommit(),
+            run.branch.orEmpty(),
+            onClick = { onOpen(RunPage.Commit(run.ref.repository, run.sha)) },
+            style = OctavoTheme.type.code(12.sp),
+        )
     }
 }

@@ -46,6 +46,8 @@ import kotlin.time.Instant
 internal fun OverviewFacts(
     languages: List<LanguageShare>,
     latest: LatestCommit,
+    release: LatestRelease?,
+    credits: OverviewCredits,
     details: OverviewDetails,
     now: Instant,
     onOpenHistory: () -> Unit,
@@ -53,10 +55,10 @@ internal fun OverviewFacts(
     onOpenFile: (path: String) -> Unit,
 ) = FactPanel {
     CommitLine(latest, details.checks, details.commits, now, onOpenHistory)
-    details.release?.let { ReleaseLine(it, now, onClick = { onOpenRelease(it.ref) }) }
+    release?.let { ReleaseLine(it, details.releases, now, onClick = { onOpenRelease(it.ref) }) }
     if (languages.isNotEmpty()) LanguagesLine(languages)
-    if (details.contributors.isNotEmpty()) ContributorsLine(details.contributors)
-    details.license?.let { LicenseLine(it, onClick = { onOpenFile(it.path) }) }
+    if (credits.contributors.isNotEmpty()) ContributorsLine(credits.contributors)
+    credits.license?.let { LicenseLine(it, onClick = { onOpenFile(it.path) }) }
 }
 
 /** 左の端に [glyph] を、右の端に総数の [total] を置く行 */
@@ -111,9 +113,10 @@ private fun CommitLine(
 @Composable
 private fun ReleaseLine(
     release: LatestRelease,
+    total: Int?,
     now: Instant,
     onClick: () -> Unit,
-) = OverviewLine(Glyph.Tag, "Releases", release.total, onClick) {
+) = OverviewLine(Glyph.Tag, "Releases", total, onClick) {
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
         Strong(release.ref.tag, Modifier.weight(1f, fill = false))
         release.publishedAt?.let { Time(it, now) }

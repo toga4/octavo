@@ -195,6 +195,10 @@ class RunScreens {
     @Test
     fun loading() = render("run-loading", RunUiState(REF, progress = Progress(isLoading = true)))
 
+    /** PR とジョブの依存を、まだ読んでいない */
+    @Test
+    fun awaitingRows() = render("run-awaiting", failedState.copy(pull = null, awaitsRows = true))
+
     /** 一覧から開いて、まだ読み終えていない */
     @Test
     fun opening() =

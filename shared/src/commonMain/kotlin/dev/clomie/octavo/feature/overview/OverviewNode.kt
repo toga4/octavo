@@ -40,6 +40,7 @@ internal class OverviewNode(
     private val watchers: CountNode? = null,
     private val languages: LanguagesNode? = null,
     private val defaultBranchRef: BranchNode? = null,
+    private val latestRelease: ReleaseNode? = null,
 ) {
     fun toOverview(repository: RepositoryRef) =
         Overview(
@@ -53,6 +54,7 @@ internal class OverviewNode(
             Attention(Popularity(stargazerCount, forkCount), watchers?.totalCount ?: 0, viewerHasStarred),
             languages?.toShares().orEmpty(),
             defaultBranchRef?.toCommit(repository),
+            latestRelease?.let { LatestRelease(ReleaseRef(repository, it.tagName), it.publishedAt) },
         )
 
     companion object {
@@ -63,7 +65,8 @@ internal class OverviewNode(
                 "languages(first: 10, orderBy: {field: SIZE, direction: DESC}) { " +
                 "totalSize edges { size node { ${LanguageNode.FIELDS} } } } " +
                 "defaultBranchRef { name target { ... on Commit { " +
-                "id oid messageHeadline committedDate author { ${GitActorNode.FIELDS} } } } }"
+                "id oid messageHeadline committedDate author { ${GitActorNode.FIELDS} } } } } " +
+                "latestRelease { tagName publishedAt }"
     }
 }
 
@@ -123,27 +126,16 @@ internal class DetailsData(
     )
 }
 
-/** GraphQL の `Repository` から、Release の数と最新版を受け取る形。問い合わせには [FIELDS] を使う */
+@Serializable
+internal class ReleaseNode(
+    val tagName: String,
+    val publishedAt: Instant? = null,
+)
+
 @Serializable
 internal class ReleasesNode(
-    private val releases: CountNode? = null,
-    private val latestRelease: ReleaseNode? = null,
-) {
-    fun toRelease(repository: RepositoryRef) =
-        latestRelease?.let {
-            LatestRelease(ReleaseRef(repository, it.tagName), it.publishedAt, releases?.totalCount ?: 1)
-        }
-
-    @Serializable
-    class ReleaseNode(
-        val tagName: String,
-        val publishedAt: Instant? = null,
-    )
-
-    companion object {
-        const val FIELDS = "releases { totalCount } latestRelease { tagName publishedAt }"
-    }
-}
+    val releases: CountNode? = null,
+)
 
 /** REST API の、ライセンスのファイル */
 @Serializable
