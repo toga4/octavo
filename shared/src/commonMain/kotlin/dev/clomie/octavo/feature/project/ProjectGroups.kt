@@ -2,6 +2,8 @@ package dev.clomie.octavo.feature.project
 
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
+import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectValue
 
 /** 同じ値の項目をまとめたもの */
 data class ProjectGroup(

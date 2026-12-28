@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
 import dev.clomie.octavo.core.pick.ChoiceFinder
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.relation.RelationApis
 import kotlinx.coroutines.CoroutineScope
 
@@ -14,6 +15,7 @@ class IssueChoiceApis(
     val attributes: AttributeApis,
     val relations: RelationApis,
     val controls: ItemControlApi,
+    val projects: ProjectItemApi,
     val moves: IssueMoveApi,
     val people: PeopleApi,
 )

@@ -1,10 +1,10 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.field
 
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 
-/** organization が決める、優先度や見積もりのような、Issue の項目 */
-data class IssueField(
+/** 優先度や見積もりのような、利用者が決めた項目。organization が Issue に決めるものと、Project に作るものがある */
+data class Field(
     val id: String,
     val name: String,
     val kind: Kind,
@@ -24,16 +24,4 @@ data class IssueField(
             val isMultiple: Boolean,
         ) : Kind
     }
-}
-
-/** Issue に付けられる項目と、変えられるか */
-data class IssueFields(
-    val items: List<IssueField> = emptyList(),
-    val canSet: Boolean = false,
-) {
-    /** [field] の値を [value] にしたもの */
-    fun set(
-        field: IssueField,
-        value: FieldValue?,
-    ) = copy(items = items.map { if (it.id == field.id) it.copy(value = value) else it })
 }

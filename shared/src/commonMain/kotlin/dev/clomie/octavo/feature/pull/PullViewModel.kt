@@ -13,6 +13,9 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
+import dev.clomie.octavo.core.project.ProjectEditor
+import dev.clomie.octavo.core.project.ProjectItemApi
+import dev.clomie.octavo.core.project.ProjectTarget
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelationApis
@@ -37,6 +40,7 @@ class PullChoiceApis(
     val attributes: AttributeApis,
     val relations: RelationApis,
     val controls: ItemControlApi,
+    val projects: ProjectItemApi,
     val branches: BranchApi,
 )
 
@@ -87,6 +91,17 @@ class PullViewModel(
             edit = { pull, change -> pull.copy(controls = change(pull.controls)) },
         )
 
+    private val projects =
+        ProjectEditor(
+            ref,
+            choices.projects,
+            viewModelScope,
+            changes,
+            onFind = { found -> mutableState.update { it.copy(projectChoices = found) } },
+            edit = { pull, change -> pull.copy(projects = change(pull.projects)) },
+            refresh = { refresh(byUser = false) },
+        )
+
     init {
         viewModelScope.launch {
             state.map { it.isCheckingMerge }.distinctUntilChanged().collectLatest { if (it) refreshUntilChecked() }
@@ -111,14 +126,22 @@ class PullViewModel(
             is PullAction.ToggleTask -> toggleTask(pull, action.index)
             is PullAction.SetReaction -> setReaction(pull, action.kind, action.isOn)
             is PullAction.Review -> reviewers.perform(pull, action)
-            is PullAction.Attribute -> attributes.perform(pull.id, action.action)
-            is PullAction.Control -> controls.perform(pull.id, action.action)
+            is PullAction.ChangeProperty -> changeProperty(pull, action)
             is RevertAction -> revert(pull, action)
             is PullAction.FindIssues -> issueFinder.find(action.word)
             is PullAction.SetClosingIssue -> setClosingIssue(pull, action.issue, action.isOn)
             is BranchAction -> branches.perform(pull, action)
             is MergeAction -> merges.perform(pull, action)
         }
+    }
+
+    private fun changeProperty(
+        pull: Pull,
+        action: PullAction.ChangeProperty,
+    ) = when (action) {
+        is PullAction.Attribute -> attributes.perform(pull.id, action.action)
+        is PullAction.Project -> projects.perform(pull.id, action.action)
+        is PullAction.Control -> controls.perform(pull.id, action.action)
     }
 
     private fun changeState(
@@ -184,6 +207,8 @@ data class PullUiState(
     val reviewerChoices: Choices<Candidate> = Choices(),
     val attributeChoices: AttributeChoices = AttributeChoices(),
     val baseChoices: Choices<RefChoice> = Choices(),
+    /** 入れる Project の候補 */
+    val projectChoices: Choices<ProjectTarget> = Choices(),
     /** マージすると閉じる Issue の候補 */
     val issueChoices: Choices<RelatedIssue> = Choices(),
     /** 変更を取り消すために作った PR。その画面を開くまで残す */

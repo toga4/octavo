@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.markdown.MarkdownTask
 import dev.clomie.octavo.core.markdown.tasks
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.reaction.Reaction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
@@ -282,6 +283,7 @@ class PullViewModelTest : ViewModelTest() {
                     AttributeApis(gitHub),
                     RelationApis(gitHub),
                     ItemControlApi(gitHub),
+                    ProjectItemApi(gitHub),
                     BranchApi(gitHub),
                 ),
             )

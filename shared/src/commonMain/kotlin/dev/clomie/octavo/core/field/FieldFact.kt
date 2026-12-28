@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.field
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,41 +16,38 @@ import dev.clomie.octavo.core.pick.pickFact
 import dev.clomie.octavo.core.pick.singlePick
 import dev.clomie.octavo.core.time.toFullDateText
 
-/** 題名の下に並べる、Issue の項目 */
-internal fun fieldFacts(
-    fields: IssueFields,
-    onPerform: (IssueAction) -> Unit,
-): List<EditableFact> =
-    fields.items.map { field ->
-        val onSet = { value: FieldValue? -> onPerform(IssueAction.SetField(field, value)) }
-        when (val kind = field.kind) {
-            is IssueField.Kind.Select -> {
-                selectFact(field, kind, onSet, fields.canSet)
-            }
+/** 題名の下かメニューに並べる、[field] の行。[canSet] が false なら、値を見せるだけにする */
+fun fieldFact(
+    field: Field,
+    canSet: Boolean,
+    /** null なら、値を外す */
+    onSet: (FieldValue?) -> Unit,
+): EditableFact =
+    when (val kind = field.kind) {
+        is Field.Kind.Select -> {
+            selectFact(field, kind, onSet, canSet)
+        }
 
-            IssueField.Kind.Date -> {
-                writtenFact(field, Glyph.Clock, fields.canSet) { onClose, modifier ->
-                    DateEditor(field, onSet, onClose, modifier)
-                }
-            }
+        Field.Kind.Date -> {
+            writtenFact(field, Glyph.Clock, canSet) { onClose, modifier -> DateEditor(field, onSet, onClose, modifier) }
+        }
 
-            IssueField.Kind.Number -> {
-                writtenFact(field, Glyph.Numbers, fields.canSet) { onClose, modifier ->
-                    NumberEditor(field, onSet, onClose, modifier)
-                }
+        Field.Kind.Number -> {
+            writtenFact(field, Glyph.Numbers, canSet) { onClose, modifier ->
+                NumberEditor(field, onSet, onClose, modifier)
             }
+        }
 
-            IssueField.Kind.Text -> {
-                writtenFact(field, Glyph.Letters, fields.canSet) { onClose, modifier ->
-                    TextEditor(field, onSet, onClose, modifier)
-                }
+        Field.Kind.Text -> {
+            writtenFact(field, Glyph.Letters, canSet) { onClose, modifier ->
+                TextEditor(field, onSet, onClose, modifier)
             }
         }
     }
 
 /** 文・数・日付の項目 */
 private fun writtenFact(
-    field: IssueField,
+    field: Field,
     glyph: Glyph,
     canSet: Boolean,
     editor: @Composable (onClose: () -> Unit, modifier: Modifier) -> Unit,
@@ -64,8 +61,8 @@ private fun writtenFact(
 ) { field.value?.let { FactValue(it.toText()) } }
 
 private fun selectFact(
-    field: IssueField,
-    kind: IssueField.Kind.Select,
+    field: Field,
+    kind: Field.Kind.Select,
     onSet: (FieldValue?) -> Unit,
     canSet: Boolean,
 ): EditableFact {
@@ -90,7 +87,7 @@ private fun selectFact(
         item = { ChipChoice(it.name, it.color, it.description, Modifier.weight(1f)) },
         showsName = true,
         key = field.id,
-    ) { selected.forEach { LabelChip(it.name, it.color) } }
+    ) { selected.forEach { if (it.color == null) FactValue(it.name) else LabelChip(it.name, it.color) } }
 }
 
 /** [option] を選んでいれば外し、選んでいなければ足す。1 つも残らなければ、項目の値を外す */

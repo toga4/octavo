@@ -31,6 +31,7 @@ import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.PickState
 import dev.clomie.octavo.core.pick.pickFact
 import dev.clomie.octavo.core.pick.rememberFactEditing
+import dev.clomie.octavo.core.project.projectFacts
 import dev.clomie.octavo.core.reference.RelatedLine
 import dev.clomie.octavo.core.relation.FIND_ITEM_HINT
 import dev.clomie.octavo.core.relation.IssueChoice
@@ -56,7 +57,9 @@ internal fun PullFacts(
             onPerform = { onPerform(PullAction.Attribute(it)) },
             onOpenLabel,
         )
-    val facts = listOf(reviewers) + attributes + closingIssuesFact(pull, state, onPerform)
+    val projects =
+        projectFacts(pull.projects, state.projectChoices, onPerform = { onPerform(PullAction.Project(it)) })
+    val facts = listOf(reviewers) + attributes + projects + closingIssuesFact(pull, state, onPerform)
     val editing = rememberFactEditing()
     PullChecksLine(pull, onClick = onOpenChecks)
     EditableFactLines(facts, editing)

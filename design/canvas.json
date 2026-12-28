@@ -1234,6 +1234,14 @@
    "h": 150,
    "title": "Project の一覧 (ProjectList)",
    "page": "parts"
+  },
+  "IssueProject.dc.html": {
+   "x": 5412,
+   "y": 9800,
+   "w": 412,
+   "h": 915,
+   "title": "Issue の画面で、Project の値を変える",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1296,6 +1304,7 @@
   "IssueMenu.dc.html",
   "IssueAdding.dc.html",
   "IssueMore.dc.html",
+  "IssueProject.dc.html",
   "IssueLight.dc.html",
   "HomeIssues.dc.html",
   "IssueNew.dc.html",
@@ -1431,7 +1440,7 @@
    "y": 9540,
    "text": "Issue",
    "kind": "title1",
-   "maxW": 3856
+   "maxW": 5824
   },
   "row9": {
    "x": 0,

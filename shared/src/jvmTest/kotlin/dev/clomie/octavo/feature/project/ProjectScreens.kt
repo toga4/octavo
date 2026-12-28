@@ -11,6 +11,8 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.task.Progress
@@ -82,8 +84,8 @@ class ProjectScreens {
     private val doing = FieldOption("doing", "In progress", LabelColor.named("YELLOW"))
     private val done = FieldOption("done", "Done", LabelColor.named("PURPLE"))
     private val high = FieldOption("high", "High", LabelColor.named("RED"))
-    private val status = ProjectField("status", "Status", listOf(todo, doing, done))
-    private val priority = ProjectField("priority", "Priority", listOf(high))
+    private val status = ProjectField("status", "Status", ProjectField.Type.Select, listOf(todo, doing, done))
+    private val priority = ProjectField("priority", "Priority", ProjectField.Type.Select, listOf(high))
     private val points = ProjectField("points", "Points")
     private val sprint = ProjectField("sprint", "Sprint")
     private val due = ProjectField("due", "Due")

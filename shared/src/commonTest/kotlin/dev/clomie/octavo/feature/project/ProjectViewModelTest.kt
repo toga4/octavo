@@ -4,6 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
 import kotlinx.coroutines.ExperimentalCoroutinesApi

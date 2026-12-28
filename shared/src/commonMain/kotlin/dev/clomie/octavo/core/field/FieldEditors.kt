@@ -1,4 +1,4 @@
-package dev.clomie.octavo.feature.issue
+package dev.clomie.octavo.core.field
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -36,7 +36,7 @@ import kotlin.time.Instant
 /** 文の項目を書く欄 */
 @Composable
 internal fun TextEditor(
-    field: IssueField,
+    field: Field,
     onSet: (FieldValue?) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +53,7 @@ internal fun TextEditor(
 /** 数の項目を書く欄。数として読めない文は保存できない */
 @Composable
 internal fun NumberEditor(
-    field: IssueField,
+    field: Field,
     onSet: (FieldValue?) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,7 +69,7 @@ internal fun NumberEditor(
 
 @Composable
 private fun ValueEditor(
-    field: IssueField,
+    field: Field,
     initial: String,
     keyboardType: KeyboardType,
     /** 保存できない文なら null を返す */
@@ -104,7 +104,7 @@ private fun ValueEditor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DateEditor(
-    field: IssueField,
+    field: Field,
     onSet: (FieldValue?) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -133,7 +133,7 @@ internal fun DateEditor(
 /** 値が無ければ見せない */
 @Composable
 private fun ClearButton(
-    field: IssueField,
+    field: Field,
     onSet: (FieldValue?) -> Unit,
     onClose: () -> Unit,
 ) {

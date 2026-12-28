@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.item.ItemControlAction
+import dev.clomie.octavo.core.project.ProjectAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
 
@@ -40,15 +41,23 @@ sealed interface PullAction {
         val isRequested: Boolean,
     ) : Review
 
+    /** 題名の下と「More」に並ぶ、PR の属性を変える */
+    sealed interface ChangeProperty : PullAction
+
     /** 担当者やラベルなどを選ぶ */
     data class Attribute(
         val action: AttributeAction,
-    ) : PullAction
+    ) : ChangeProperty
+
+    /** 入っている Project と、その項目の値を変える */
+    data class Project(
+        val action: ProjectAction,
+    ) : ChangeProperty
 
     /** 購読とロックを変える */
     data class Control(
         val action: ItemControlAction,
-    ) : PullAction
+    ) : ChangeProperty
 
     /** 題名か番号が [word] に合う、マージすると閉じる Issue の候補を探す */
     data class FindIssues(

@@ -1,15 +1,10 @@
 package dev.clomie.octavo.feature.project
 
-import dev.clomie.octavo.core.field.FieldOption
-import dev.clomie.octavo.core.field.FieldValue
-import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ProjectRef
-import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.plus
 import kotlin.time.Instant
 
 data class Project(
@@ -45,14 +40,6 @@ data class ProjectSort(
     val isDescending: Boolean,
 )
 
-/** 項目に付ける値の種類 */
-data class ProjectField(
-    val id: String,
-    val name: String,
-    /** 値の候補を、Project で決めた順に並べたもの。候補の無い種類では空 */
-    val options: List<FieldOption> = emptyList(),
-)
-
 /** Project に入っている 1 件 */
 data class ProjectItem(
     val id: String,
@@ -78,35 +65,4 @@ data class ProjectItem(
         /** 見る権限の無い PR か Issue */
         data object Hidden : Content
     }
-}
-
-sealed interface ProjectValue {
-    /** 文・数・日付・選択肢 */
-    data class Plain(
-        val value: FieldValue,
-    ) : ProjectValue
-
-    /** 決まった長さで区切った期間 */
-    data class Iteration(
-        val id: String,
-        val title: String,
-        val start: LocalDate,
-        val days: Int,
-    ) : ProjectValue {
-        /** 最後の日 */
-        val end: LocalDate get() = start.plus(DatePeriod(days = days - 1))
-    }
-
-    data class Labels(
-        val labels: List<Label>,
-    ) : ProjectValue
-
-    data class People(
-        val people: List<Actor>,
-    ) : ProjectValue
-
-    /** マイルストーンやリポジトリの名前 */
-    data class Name(
-        val name: String,
-    ) : ProjectValue
 }

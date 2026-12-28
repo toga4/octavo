@@ -3,6 +3,8 @@ package dev.clomie.octavo.feature.project
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectValue
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -12,7 +14,7 @@ class ProjectGroupsTest {
     private val todo = FieldOption("todo", "Todo")
     private val doing = FieldOption("doing", "In progress")
     private val done = FieldOption("done", "Done")
-    private val status = ProjectField("status", "Status", listOf(todo, doing, done))
+    private val status = ProjectField("status", "Status", ProjectField.Type.Select, listOf(todo, doing, done))
     private val points = ProjectField("points", "Points")
     private val sprint = ProjectField("sprint", "Sprint")
     private val people = ProjectField("people", "Assignees")

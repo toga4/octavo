@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.markdown.ReferenceStore
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.query.QueryApi
 import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.relation.RelationApis
@@ -153,9 +154,25 @@ class AppContainer(
     val jobApi = JobApi(gitHub)
     private val relationApis = RelationApis(gitHub)
     private val controlApi = ItemControlApi(gitHub)
-    val pullChoiceApis = PullChoiceApis(ReviewerApi(gitHub), attributeApis, relationApis, controlApi, BranchApi(gitHub))
+    private val projectItemApi = ProjectItemApi(gitHub)
+    val pullChoiceApis =
+        PullChoiceApis(
+            ReviewerApi(gitHub),
+            attributeApis,
+            relationApis,
+            controlApi,
+            projectItemApi,
+            BranchApi(gitHub),
+        )
     val issueChoiceApis =
-        IssueChoiceApis(attributeApis, relationApis, controlApi, IssueMoveApi(gitHub), peopleApi)
+        IssueChoiceApis(
+            attributeApis,
+            relationApis,
+            controlApi,
+            projectItemApi,
+            IssueMoveApi(gitHub),
+            peopleApi,
+        )
     private val referenceApi = ReferenceApi(gitHub)
     val inboxApi = InboxApi(gitHub, referenceApi, LatestApi(gitHub))
     val markdownRenderers =
