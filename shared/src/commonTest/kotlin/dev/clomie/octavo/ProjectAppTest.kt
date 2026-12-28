@@ -1,15 +1,20 @@
 package dev.clomie.octavo
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.feature.project.DRAFT_ITEM
 import dev.clomie.octavo.feature.project.HIDDEN_ITEM
+import dev.clomie.octavo.feature.project.NONE
 import dev.clomie.octavo.feature.project.PROJECT_RESPONSE
 import dev.clomie.octavo.feature.project.PULL_ITEM
 import dev.clomie.octavo.feature.project.projectItemsResponse
@@ -23,6 +28,7 @@ import kotlin.test.assertContains
 abstract class ProjectAppTest {
     private val changes = Records<String>()
     private var token = "token-1"
+    private var drafts = emptyArray<String>()
     private val platform by lazy {
         FakePlatform(token) { request ->
             val body = request.body.toByteArray().decodeToString()
@@ -32,7 +38,8 @@ abstract class ProjectAppTest {
                     request.url.encodedPath == "/login/oauth/access_token" -> """{"access_token": "token-2"}"""
                     request.headers["Authorization"] != "Bearer token-2" -> MISSING_SCOPE
                     "mutation" in body -> change(body)
-                    "items(first" in body -> projectItemsResponse(nodes(PULL_ITEM, HIDDEN_ITEM))
+                    "... on DraftIssue { title body }" in body -> SOURCE
+                    "items(first" in body -> projectItemsResponse(nodes(PULL_ITEM, HIDDEN_ITEM, *drafts))
                     else -> PROJECT_RESPONSE
                 },
             )
@@ -101,7 +108,45 @@ abstract class ProjectAppTest {
             )
         }
 
+    /** 下書きを書き換えて閉じたら、見ていた列の、見ていた所に戻る */
+    @Test
+    fun returnsToSamePlaceAfterEditing() =
+        runComposeUiTest {
+            token = "token-2"
+            drafts = Array(40) { doneDraft(it) }
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/orgs/nagi/projects/4/views/2")
+            waitForOne(hasText("Done 40"))
+            onNodeWithText("Done 40").performClick()
+            waitForOne(hasText("下書き 0"))
+            onNode(hasScrollToIndexAction() and hasAnyChild(hasText("下書き 0"))).performScrollToIndex(30)
+            waitForOne(hasText("下書き 30"))
+
+            onNodeWithText("下書き 30").performClick()
+            waitForOne(hasContentDescription("Title"))
+            onNodeWithText("下書き 30").assertDoesNotExist()
+            onNodeWithContentDescription("Cancel").performClick()
+
+            waitForOne(hasText("下書き 30"))
+            onNodeWithText("下書き 30").assertIsDisplayed()
+        }
+
+    private fun doneDraft(index: Int) =
+        DRAFT_ITEM
+            .replace("\"draft\"", "\"draft-$index\"")
+            .replace("下書き", "下書き $index")
+            .replace(
+                NONE,
+                nodes(
+                    """{"optionId": "done", "optionName": "Done", "field": {"id": "status", "dataType": "SINGLE_SELECT"}}""",
+                ),
+            )
+
     private companion object {
+        const val DONE =
+            """{"optionId": "done", "optionName": "Done", "field": {"id": "status", "dataType": "SINGLE_SELECT"}}"""
+        const val SOURCE = """{"data": {"node": {"title": "題名", "body": "本文"}}}"""
         const val CODE = """{"device_code": "d", "user_code": "ABCD-1234",
             "verification_uri": "https://github.com/login/device", "interval": 1}"""
         const val MISSING_SCOPE =

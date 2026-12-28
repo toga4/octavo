@@ -39,12 +39,15 @@ internal fun EntryMenu(
     modifier: Modifier = Modifier,
     /** Project を開くボタンを置く */
     opensProject: Boolean = false,
+    /** Project だけにある下書き。外すと、下書きそのものが消える */
+    isDraft: Boolean = false,
 ) {
     val facts =
         entry.fields.map { field ->
             fieldFact(field, entry.canSetFields) { onPerform(EntryAction.SetField(entry, field, it)) }
         }
     var chosen by remember { mutableStateOf<String?>(null) }
+    val removal = if (isDraft) Removal.Draft else Removal.Entry
     var isRemoving by remember { mutableStateOf(false) }
     val editor = facts.find { it.key == chosen }?.editor
     when {
@@ -54,6 +57,7 @@ internal fun EntryMenu(
 
         isRemoving -> {
             RemoveConfirmation(
+                removal,
                 onRemove = {
                     onClose()
                     onPerform(EntryAction.Remove(entry))
@@ -69,7 +73,7 @@ internal fun EntryMenu(
                 }
                 if (facts.isNotEmpty()) HorizontalDivider(color = OctavoTheme.colors.line)
                 if (opensProject) OpenProjectButton(entry.project, onClose)
-                EntryButtons(entry, onPerform, onRemove = { isRemoving = true }, onClose)
+                EntryButtons(entry, removal, onPerform, onRemove = { isRemoving = true }, onClose)
             }
         }
     }
@@ -110,6 +114,7 @@ private fun OpenProjectButton(
 @Composable
 private fun EntryButtons(
     entry: ProjectEntry,
+    removal: Removal,
     onPerform: (EntryAction) -> Unit,
     onRemove: () -> Unit,
     onClose: () -> Unit,
@@ -123,24 +128,34 @@ private fun EntryButtons(
             onPerform(EntryAction.SetArchived(entry, !entry.isArchived))
         },
     )
-    MenuButton("Remove from project", Glyph.Trash, onRemove, isDangerous = true)
+    MenuButton(removal.label, Glyph.Trash, onRemove, isDangerous = true)
 }
 
-/** 値は元に戻せないため、もう一度押すまで外さない */
+/** 元に戻せないため、もう一度押すまで外さない */
 @Composable
 private fun RemoveConfirmation(
+    removal: Removal,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     Text(
-        "Its values in this project will be lost",
+        removal.message,
         style = OctavoTheme.type.body,
         color = OctavoTheme.colors.subtle,
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
     )
     HorizontalDivider(color = OctavoTheme.colors.line)
-    MenuButton("Remove from project", Glyph.Trash, onRemove, isDangerous = true)
+    MenuButton(removal.label, Glyph.Trash, onRemove, isDangerous = true)
 }
 
 /** 項目の多い Project でも、下のボタンを画面に残す。続きがあることが分かるように、最後の行を途中で切る */
 private val FieldsHeight = MenuRowHeight * 7.5f
+
+/** Project から外す操作の名前と、押すと何が起きるか */
+private enum class Removal(
+    val label: String,
+    val message: String,
+) {
+    Entry("Remove from project", "Its values in this project will be lost"),
+    Draft("Delete draft", "This draft can't be restored"),
+}

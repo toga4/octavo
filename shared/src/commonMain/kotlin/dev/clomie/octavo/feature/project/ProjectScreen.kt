@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,6 +89,8 @@ fun ProjectScreen(
     val title = project?.title.orEmpty()
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(ProjectAction.DraftCleared) })
     val editorSize = writing.rememberSize()
+    // 下書きを書き換えている間は一覧を隠し、閉じたら、見ていた列の同じ所に戻す
+    val holder = rememberSaveableStateHolder()
     // board で見ている列。下書きを足すと、その列に入れる
     var column by remember { mutableStateOf<Pair<ProjectField, FieldOption>?>(null) }
     NamedBar(title, onBack, note = "#${state.ref.number}") {
@@ -95,32 +98,34 @@ fun ProjectScreen(
     }
     state.progress.error?.let { ErrorRow(it, onRefresh) }
     if (editorSize?.isExpanded != true) {
-        NewItemLayout(
-            newDraft.created,
-            isWriting && project != null && editorSize == null,
-            onWrite,
-            onOpen = {
-                onPerformNewDraft(NewDraftAction.Added)
-                onPerform(ProjectAction.Add(it, column))
-            },
-            editor = { size, inner ->
-                NewDraftEditor(newDraft, project?.id.orEmpty(), size, onPerformNewDraft, { onWrite(false) }, inner)
-            },
-            Modifier.weight(1f),
-        ) {
-            Column {
-                val view = state.view
-                if (project != null && view != null) {
-                    val onAdd = { onWrite(true) }
-                    ViewBar(
-                        project.views,
-                        view,
-                        { onPerform(ProjectAction.Show(it)) },
-                        onAdd.takeIf { project.canUpdate },
-                    )
-                    HorizontalDivider(color = OctavoTheme.colors.line)
+        holder.SaveableStateProvider("items") {
+            NewItemLayout(
+                newDraft.created,
+                isWriting && project != null && editorSize == null,
+                onWrite,
+                onOpen = {
+                    onPerformNewDraft(NewDraftAction.Added)
+                    onPerform(ProjectAction.Add(it, column))
+                },
+                editor = { size, inner ->
+                    NewDraftEditor(newDraft, project?.id.orEmpty(), size, onPerformNewDraft, { onWrite(false) }, inner)
+                },
+                Modifier.weight(1f),
+            ) {
+                Column {
+                    val view = state.view
+                    if (project != null && view != null) {
+                        val onAdd = { onWrite(true) }
+                        ViewBar(
+                            project.views,
+                            view,
+                            { onPerform(ProjectAction.Show(it)) },
+                            onAdd.takeIf { project.canUpdate },
+                        )
+                        HorizontalDivider(color = OctavoTheme.colors.line)
+                    }
+                    ProjectItemList(state, onRefresh, onShowColumn = { column = it }, onPerform, onOpen, now)
                 }
-                ProjectItemList(state, onRefresh, onShowColumn = { column = it }, onPerform, onOpen, now)
             }
         }
     }

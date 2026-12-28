@@ -4,6 +4,7 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.fakeGitHub
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
@@ -50,6 +51,24 @@ class NewDraftViewModelTest : ViewModelTest() {
             below.perform(NewDraftAction.Open)
 
             assertEquals("題名" to 1, below.state.value.let { it.draft.title to it.replaceCount })
+        }
+
+    /** 端末の書きかけを消し終える前に開いても、送った文を戻さない */
+    @Test
+    fun keepsSentTextCleared() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.perform(NewDraftAction.Write("題名", "本文"))
+            advanceUntilIdle()
+            val saved = drafts.state.value
+            viewModel.perform(NewDraftAction.Create("project", "題名", "本文"))
+            viewModel.state.first { it.created != null }
+            assertEquals(saved, drafts.state.value)
+
+            viewModel.perform(NewDraftAction.Added)
+            viewModel.perform(NewDraftAction.Open)
+
+            assertEquals(ProjectDraft(REF), viewModel.state.value.draft)
         }
 
     private suspend fun viewModel(ref: ProjectRef = REF) =

@@ -143,13 +143,11 @@ class ProjectViewModelTest : ViewModelTest() {
 
             viewModel.perform(ProjectAction.Add(item, status to status.options.last()))
             assertEquals("new", viewModel.ids().last())
-            assertEquals(
-                "Done",
+            val columns =
                 viewModel.state.value.items!!
                     .items
-                    .groupedBy(status, keepsEmpty = true)[1]
-                    .name,
-            )
+                    .groupedBy(status, keepsEmpty = true)
+            assertEquals(listOf("new"), columns.single { it.name == "Done" }.items.map { it.id })
             advanceTimeBy(1.seconds)
             assertContains(sent.last(), """"itemId":"new","fieldId":"status","value":{"singleSelectOptionId":"done"}""")
             assertEquals(count, reads.size)

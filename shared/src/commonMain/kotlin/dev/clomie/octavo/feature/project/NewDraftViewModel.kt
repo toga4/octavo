@@ -36,7 +36,10 @@ class NewDraftViewModel(
     private val api: ProjectApi,
     private val file: JsonFile<ProjectDrafts>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(NewDraftUiState(file.state.value.of(project)))
+    /** この画面が最後に読んだか書いた、端末の書きかけ */
+    private var known = file.state.value.of(project)
+
+    private val mutableState = MutableStateFlow(NewDraftUiState(known))
     val state: StateFlow<NewDraftUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -53,7 +56,9 @@ class NewDraftViewModel(
     /** 同じ Project の画面が重なっていると、別の画面が書きかけを変えていることがある */
     private fun open() {
         val saved = file.state.value.of(project)
-        if (saved != state.value.draft) mutableState.update { it.replace(saved) }
+        if (saved == known) return
+        known = saved
+        mutableState.update { it.replace(saved) }
     }
 
     /** 画面を閉じても残るように、書きかけが変わるたびに端末に保存する */
@@ -61,7 +66,12 @@ class NewDraftViewModel(
         val before = state.value
         val after = transform(before)
         mutableState.value = after
-        if (after.draft != before.draft) tasks.runAlongside { file.update { it.put(after.draft) } }
+        if (after.draft != before.draft) {
+            tasks.runAlongside {
+                file.update { it.put(after.draft) }
+                known = after.draft
+            }
+        }
     }
 
     private fun create(action: NewDraftAction.Create) {

@@ -4,7 +4,7 @@ import dev.clomie.octavo.nodes
 
 internal fun projectItemsResponse(nodes: String) = """{"data": {"node": {"items": $nodes}}}"""
 
-private const val NONE = """{"nodes": [], "pageInfo": {"hasNextPage": false}}"""
+internal const val NONE = """{"nodes": [], "pageInfo": {"hasNextPage": false}}"""
 
 private fun ids(vararg fields: Pair<String, String>) =
     nodes(*fields.map { (id, type) -> """{"id": "$id", "dataType": "$type"}""" }.toTypedArray())

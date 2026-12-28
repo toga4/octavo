@@ -58,6 +58,14 @@ class ProjectScreens {
     @Test
     fun choosingValue() = render("project-item-menu", 1) { press(x = 390f, y = 330f) }
 
+    /** 下書きは、外すと消えることを確かめる */
+    @Test
+    fun deletingDraft() =
+        render("project-item-delete", 1) {
+            press(x = 390f, y = 150f)
+            tap("Delete draft")
+        }
+
     /** 変えられない Project では、項目のメニューと、下書きを足すボタンを見せない */
     @Test
     fun readOnly() = render("project-read-only", 1, project = project.copy(canUpdate = false))

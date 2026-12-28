@@ -53,7 +53,7 @@ internal fun ProjectItemRow(
         view?.fields.orEmpty().filter { it.id !in hidden }.mapNotNull { field ->
             item.values[field.id]?.let { field to it }
         }
-    val menu = @Composable { ItemMenu(project.entryOf(item), onPerform) }
+    val menu = @Composable { ItemMenu(project.entryOf(item), item.content is ProjectItem.Content.Draft, onPerform) }
     ListRow(
         item.updatedAt,
         now,
@@ -98,10 +98,11 @@ private fun ProjectItem.Content.onClick(
 @Composable
 private fun ItemMenu(
     entry: ProjectEntry,
+    isDraft: Boolean,
     onPerform: (ProjectAction) -> Unit,
 ) = MoreMenu("Item actions", tint = OctavoTheme.colors.subtle) { isOpen, onClose ->
     MenuPanel(isOpen, onClose) {
-        EntryMenu(entry, { onPerform(ProjectAction.Change(it)) }, onClose, Modifier.width(MenuWidth))
+        EntryMenu(entry, { onPerform(ProjectAction.Change(it)) }, onClose, Modifier.width(MenuWidth), isDraft = isDraft)
     }
 }
 
