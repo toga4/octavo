@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.clomie.octavo.awaitDrawing
 import dev.clomie.octavo.findWebView
 import dev.clomie.octavo.saveAs
 import dev.clomie.octavo.takeScreen
@@ -48,7 +49,7 @@ class WebViewPageRendererTest {
 
             waitForTitle(this, "null true true 3")
 
-            Thread.sleep(SETTLE_MILLIS)
+            awaitDrawing()
             takeScreen().saveAs("page.png")
             assertEquals(0, failures)
         }
@@ -83,7 +84,7 @@ class WebViewPageRendererTest {
                 val unasked = "<script>open('https://example.com/b'); location = 'https://example.com/c'</script>"
                 setContent { IsolatedPage(DOCTYPE + link + unasked + READY) }
                 waitForTitle(this, "ready")
-                Thread.sleep(SETTLE_MILLIS)
+                awaitDrawing()
 
                 val _ = onNodeWithTag(PAGE).performTouchInput { click() }
 
@@ -103,7 +104,7 @@ class WebViewPageRendererTest {
         runComposeUiTest {
             setContent { IsolatedPage("$READY<script>setTimeout(() => { while (true) {} }, 500)</script>") }
             waitForTitle(this, "ready")
-            Thread.sleep(SETTLE_MILLIS)
+            awaitDrawing()
 
             val _ = onNodeWithTag(PAGE).performTouchInput { click() }
 
@@ -189,7 +190,6 @@ class WebViewPageRendererTest {
     private companion object {
         const val PAGE = "Page"
         const val TIMEOUT_MILLIS = 30_000L
-        const val SETTLE_MILLIS = 1_000L
 
         /** 制限の無い WebView で、届くのを待つ時間 */
         const val REACHING_MILLIS = 15_000L
