@@ -214,6 +214,8 @@ jobs:
           api-level: "38.0-beta2"
           target: google_apis_ps16k
           arch: x86_64
+          # 指定しないと 4 GB になり、OS が、テストの途中で WebView の描画用プロセスを止める
+          ram-size: 8192M
           disk-size: 2048M
           emulator-boot-timeout: 420
           script: bash .github/scripts/smoke.sh
