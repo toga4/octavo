@@ -1,7 +1,6 @@
 package dev.clomie.octavo.feature.inbox
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
-import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.CheckMark
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -67,7 +66,12 @@ internal fun InboxRow(
             item.updatedAt,
             now,
             onClick = if (isSelecting) toggle else onOpen,
-            icon = { if (isSelected == null) StateIcon(item.subject.kind, detail) else SelectionMark(isSelected) },
+            icon = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StateIcon(item.subject.kind, detail)
+                    if (isSelected != null) SelectionMark(isSelected)
+                }
+            },
             title = {
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     PlaceLine(item)
@@ -151,24 +155,16 @@ private fun QuietText(
     modifier = modifier,
 )
 
-/** 選んでいる途中に、状態のアイコンの代わりに見せる丸 */
+/** 選んでいる途中に、状態のアイコンの下に見せる印。題名の左の空いた所に置くため、選び始めても文字が動かない */
 @Composable
 private fun SelectionMark(isSelected: Boolean) {
     val colors = OctavoTheme.colors
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier
-                .centerOnFirstLine(OctavoTheme.type.meta, 15.dp)
-                .size(15.dp)
-                .then(
-                    if (isSelected) {
-                        Modifier.background(colors.mark, CircleShape)
-                    } else {
-                        Modifier.border(1.5.dp, colors.subtle, CircleShape)
-                    },
-                ),
-    ) { if (isSelected) GlyphIcon(Glyph.Check, null, size = 10.dp, tint = colors.onMark, strokeWidth = 3.6f) }
+    CheckMark(
+        isSelected,
+        size = 15.dp,
+        color = if (isSelected) colors.mark else colors.subtle,
+        tickColor = colors.onMark,
+    )
 }
 
 /** 指すものの状態。読むまでと、状態の無い種類では、種類を見せる */
