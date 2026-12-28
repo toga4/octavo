@@ -21,7 +21,7 @@ class ActivityScreens {
     fun light() = render("activity-light", state, darkTheme = false)
 
     @Test
-    fun choosingYear() = render("activity-years", state) { press(x = 360f, y = 16f) }
+    fun choosingYear() = render("activity-years", state) { tap("Last year") }
 
     @Test
     fun failed() = render("activity-failed", ActivityUiState(progress = Progress(error = "通信に失敗した")))

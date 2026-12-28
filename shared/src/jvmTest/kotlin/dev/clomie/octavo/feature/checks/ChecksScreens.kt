@@ -35,7 +35,7 @@ class ChecksScreens {
 
     /** 失敗したジョブだけか、すべてのジョブかを選んで再実行する */
     @Test
-    fun rerunMenu() = render("checks-rerun", failedState(), interact = { press(x = 388f, y = 20f) })
+    fun rerunMenu() = render("checks-rerun", failedState(), interact = { tap("Re-run jobs") })
 
     /** PR に含まれないコミットの結果。PR の番号の代わりに、コミットの番号だけを見せる */
     @Test

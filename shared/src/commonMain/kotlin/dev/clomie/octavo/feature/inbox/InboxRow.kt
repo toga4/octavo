@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,6 +31,7 @@ import dev.clomie.octavo.core.design.SwipeAction
 import dev.clomie.octavo.core.design.SwipeRow
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
+import dev.clomie.octavo.core.listing.DetailScope
 import dev.clomie.octavo.core.listing.ListRow
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
@@ -116,18 +116,18 @@ private fun PlaceLine(item: InboxItem) =
 
 /** 通知が届くまでに、最後に起きたこと。読むまでと、読めない種類では、届いた理由を見せる */
 @Composable
-private fun RowScope.Event(
+private fun DetailScope.Event(
     item: InboxItem,
     latest: LatestEvent?,
 ) {
     if (latest == null) {
-        QuietText(reasonLabel(item.reason), Modifier.weight(1f))
+        QuietText(reasonLabel(item.reason), Modifier.shrinkable())
         return
     }
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.weight(1f),
+        modifier = Modifier.shrinkable(),
     ) {
         latest.actor?.let {
             Avatar(it, size = 15.dp)

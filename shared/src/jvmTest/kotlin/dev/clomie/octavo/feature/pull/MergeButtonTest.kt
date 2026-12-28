@@ -40,11 +40,11 @@ class MergeButtonTest {
     fun choosesMethodToMerge() =
         runComposeUiTest {
             show()
-            onNodeWithText("Merge into ").assertExists()
+            onNodeWithText("into main").assertExists()
 
             chooseMethod("Squash and merge")
 
-            waitForOne(hasText("Squash and merge into "))
+            waitForOne(hasText("Squash and merge"))
             assertEquals(listOf<PullAction>(MergeAction.ChooseMethod(MergeMethod.Squash)), performed)
         }
 

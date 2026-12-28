@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -29,15 +30,17 @@ fun MenuPanel(
     isFocusable: Boolean = true,
     shape: Shape = RoundedCornerShape(12.dp),
     content: @Composable ColumnScope.() -> Unit,
-) = DropdownMenu(
-    expanded = isOpen,
-    onDismissRequest = onClose,
-    modifier = modifier,
-    properties = PopupProperties(focusable = isFocusable),
-    shape = shape,
-    containerColor = OctavoTheme.colors.raised,
-    content = content,
-)
+) {
+    val scale = rememberWindowScale()
+    DropdownMenu(
+        expanded = isOpen,
+        onDismissRequest = onClose,
+        modifier = modifier,
+        properties = PopupProperties(focusable = isFocusable),
+        shape = remember(scale, shape) { scale.shape(shape) },
+        containerColor = OctavoTheme.colors.raised,
+    ) { scale.Content { content() } }
+}
 
 /** メニューの 1 行。押したときの動きは [modifier] で付ける。右端に印を置くときは、文に `weight(1f)` を付ける */
 @Composable

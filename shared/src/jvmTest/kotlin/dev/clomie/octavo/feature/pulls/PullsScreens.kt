@@ -61,7 +61,7 @@ class PullsScreens {
         renderScreen(
             "pulls-filter-menu",
             interact = {
-                press(FILTER_X, FILTER_Y)
+                tap("Filter by organization and repository")
             },
         ) { PullsScreen(filtered, {}, {}, {}, home, now = now) }
 
@@ -144,11 +144,6 @@ class PullsScreens {
                 },
             filter = RepositoryFilter(listOf(RepositoryScope("nagi", "api"), RepositoryScope("toga4"))),
         )
-
-    private companion object {
-        const val FILTER_X = 307f
-        const val FILTER_Y = 21f
-    }
 
     private fun item(
         number: Int,

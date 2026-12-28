@@ -18,8 +18,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.MenuButton
@@ -31,6 +35,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 /** 文の項目を書く欄 */
@@ -121,7 +126,7 @@ internal fun DateEditor(
     LaunchedEffect(chosen) { chosen?.let { currentOnChoose(it) } }
     DatePicker(
         state,
-        Modifier.height(CalendarHeight),
+        Modifier.shrinkToFit(CalendarWidth).height(CalendarHeight),
         colors = DatePickerDefaults.colors(containerColor = OctavoTheme.colors.raised),
         title = null,
         headline = null,
@@ -129,6 +134,21 @@ internal fun DateEditor(
     )
     ClearButton(field, onSet, onClose)
 }
+
+/** [width] より狭い所では、全体を縮めて収める。Material のカレンダーは、狭い所では右端の曜日を切り落とすためである */
+private fun Modifier.shrinkToFit(width: Dp): Modifier =
+    layout { measurable, constraints ->
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+        val content = measurable.measure(Constraints.fixedWidth(maxOf(width.roundToPx(), room)))
+        val scale = minOf(1f, constraints.maxWidth.toFloat() / content.width)
+        layout((content.width * scale).roundToInt(), (content.height * scale).roundToInt()) {
+            content.placeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    }
 
 /** 値が無ければ見せない */
 @Composable
@@ -154,6 +174,9 @@ private fun ClearButton(
  * メニューは中身の高さを前もって尋ねるが、カレンダーの中の一覧は答えられずに例外を投げる。そのため、高さを決めておく。
  */
 private val CalendarHeight = 392.dp
+
+/** 7 日分の列と、左右の余白の幅 */
+private val CalendarWidth = 360.dp
 
 /** Material のカレンダーは、日付を UTC の 0 時で表す */
 private fun LocalDate.toMillis(): Long = atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()

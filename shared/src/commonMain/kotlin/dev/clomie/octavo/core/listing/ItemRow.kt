@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -67,7 +66,7 @@ fun ItemRow(
     labels: List<Label> = emptyList(),
     /** [label] の前に書く場所。長ければ、ほかの項目に場所を空けて省く */
     place: String? = null,
-    details: @Composable RowScope.() -> Unit,
+    details: @Composable DetailScope.() -> Unit,
 ) = ListRow(
     time,
     now,
@@ -77,7 +76,7 @@ fun ItemRow(
     modifier,
     footer = { if (labels.isNotEmpty()) LabelChips(labels, Modifier.padding(top = 5.dp, bottom = 1.dp)) },
 ) {
-    if (place == null) SubtleText(label) else PlaceLabel(place, label, Modifier.weight(1f, fill = false))
+    if (place == null) SubtleText(label) else PlaceLabel(place, label, Modifier.shrinkable())
     details()
 }
 
@@ -134,7 +133,7 @@ fun ListRow(
     footer: @Composable () -> Unit = {},
     /** 右端に置くボタン */
     end: (@Composable () -> Unit)? = null,
-    details: @Composable RowScope.() -> Unit,
+    details: @Composable DetailScope.() -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(9.dp),
     modifier =
@@ -152,22 +151,11 @@ fun ListRow(
     // 余白を行の全体に付けると、[end] の高さが足されて、文字の下だけが広く空く
     Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
         title()
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f).padding(end = 9.dp),
-                content = details,
-            )
-            if (time != null) {
-                Text(
-                    (now - time).toShortText(),
-                    style = OctavoTheme.type.meta,
-                    color = OctavoTheme.colors.subtle,
-                    maxLines = 1,
-                )
-            }
-        }
+        DetailLine(
+            end = { if (time != null) SubtleText((now - time).toShortText()) },
+            Modifier.padding(top = 2.dp),
+            details,
+        )
         footer()
     }
     if (end != null) Box(Modifier.align(Alignment.CenterVertically)) { end() }
@@ -210,6 +198,6 @@ fun AuthorMark(
         modifier = modifier,
     ) {
         Avatar(author, size = 15.dp)
-        Text(author.name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+        SubtleText(author.name)
     }
 }

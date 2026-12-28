@@ -109,7 +109,7 @@ private fun DiscussionRow(
     // 場所が足りないときは、違う数に見えないように、後ろの数ではなく、カテゴリの名前を省く
     CategoryName(
         item.category,
-        Modifier.weight(1f, fill = false),
+        Modifier.shrinkable(),
         OctavoTheme.type.meta,
         OctavoTheme.colors.subtle,
     )

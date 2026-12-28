@@ -26,13 +26,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":180,"height":36}}'>
 // アプリの core/design/Controls.kt と同じ部品。値は、読み込む画面が渡す。
 // options: {label, on, pick, icon, tint (選んでいるときのアイコンの色)} の並び。says: 何を選ぶか
-// wide: 横いっぱいに並べ、長い言葉ほど広い幅を分ける
+// wide: 横いっぱいに並べ、余った幅を同じだけ分ける
 // 何も渡さなければ、部品だけを見せるための値を使う
 const SAMPLE = [{ label: 'Wrap', on: true }, { label: 'Scroll' }];
 class Component extends DCLogic {
   renderVals() {
     const { options = SAMPLE, says, wide } = this.props;
-    return { says, options: options.map((o) => ({ ...o, checked: String(!!o.on), share: wide ? `${o.label.length + 9} 1 0` : '0 0 auto', pad: wide ? '4px' : '14px', fill: o.on ? 'var(--ln)' : 'transparent', ink: o.on ? 'var(--tx)' : 'var(--sub)', mark: o.on ? o.tint || 'currentColor' : 'var(--sub)' })) };
+    return { says, options: options.map((o) => ({ ...o, checked: String(!!o.on), share: wide ? '1 1 auto' : '0 0 auto', pad: wide ? '4px' : '14px', fill: o.on ? 'var(--ln)' : 'transparent', ink: o.on ? 'var(--tx)' : 'var(--sub)', mark: o.on ? o.tint || 'currentColor' : 'var(--sub)' })) };
   }
 }
 </script>

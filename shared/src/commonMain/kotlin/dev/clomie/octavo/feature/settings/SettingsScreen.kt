@@ -45,6 +45,7 @@ import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.settings.AppTheme
+import dev.clomie.octavo.core.settings.DisplaySize
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
 
@@ -63,6 +64,7 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onSelectTheme = viewModel::selectTheme,
+        onSelectSize = viewModel::selectSize,
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
         onSelectCodeTheme = viewModel::selectCodeTheme,
@@ -82,6 +84,7 @@ fun SettingsRoute(
 fun SettingsScreen(
     state: SettingsUiState,
     onSelectTheme: (AppTheme) -> Unit,
+    onSelectSize: (DisplaySize) -> Unit,
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
     onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
@@ -103,6 +106,8 @@ fun SettingsScreen(
         // 低い画面でも、最後の行まで見られるようにする
         Column(Modifier.verticalScroll(rememberScrollState())) {
             ThemeRow(display.theme, onSelectTheme)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            SizeRow(display.size, onSelectSize)
             HorizontalDivider(color = OctavoTheme.colors.line)
             SettingRow(Glyph.Wrap, "Long lines") {
                 SegmentedChoice(
@@ -159,6 +164,14 @@ private fun ThemeRow(
     onSelect: (AppTheme) -> Unit,
 ) = SettingRow(Glyph.Contrast, "Theme") {
     SegmentedChoice(AppTheme.entries.map { Segment(it, it.name) }, selected, onSelect)
+}
+
+@Composable
+private fun SizeRow(
+    selected: DisplaySize,
+    onSelect: (DisplaySize) -> Unit,
+) = SettingRow(Glyph.Expand, "UI size") {
+    SegmentedChoice(DisplaySize.entries.map { Segment(it, it.name) }, selected, onSelect)
 }
 
 @Composable

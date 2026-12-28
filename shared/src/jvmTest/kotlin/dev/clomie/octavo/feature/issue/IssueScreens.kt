@@ -74,20 +74,20 @@ class IssueScreens {
     @Test
     fun menu() =
         render("issue-menu", issue) {
-            press(BADGE_X, BADGE_Y)
+            tap("In progress", isFirst = true)
         }
 
     @Test
     fun pickingLabels() =
         render("issue-pick-labels", issue) {
-            press(LABELS_X, LABELS_Y)
+            tap("Choose labels")
         }
 
     @Test
     fun pickingOriginal() =
         render("issue-pick-original", issue) {
-            press(BADGE_X, BADGE_Y)
-            press(BADGE_X, DUPLICATE_Y)
+            tap("In progress", isFirst = true)
+            tap("Duplicate")
         }
 
     @Test
@@ -491,21 +491,10 @@ class IssueScreens {
     )
 
     private companion object {
-        /** 状態の札の位置 */
-        const val BADGE_X = 60f
-        const val BADGE_Y = 85f
-
-        /** 状態のメニューの、Duplicate の位置 */
-        const val DUPLICATE_Y = 412f
-
         /** 1 つ目の sub-issue の位置と、引く長さ */
         const val SUB_ISSUE_X = 120f
         const val SUB_ISSUE_Y = 385f
         const val MOVED = 40
         const val LONG_PRESS_MILLIS = 600L
-
-        /** ラベルを選ぶボタンの位置 */
-        const val LABELS_X = 390f
-        const val LABELS_Y = 170f
     }
 }

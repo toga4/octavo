@@ -73,7 +73,7 @@ internal fun ProjectItemRow(
             color = OctavoTheme.colors.subtle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.shrinkable(),
         )
         values.map { it.second }.filterIsInstance<ProjectValue.People>().flatMap { it.people }.forEach {
             Avatar(it, size = 15.dp)

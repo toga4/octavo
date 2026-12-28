@@ -108,5 +108,5 @@ private fun PackageRow(
         CountMark(Glyph.Lock, item.visibility.label, item.visibility.label)
     }
     item.versionCount?.let { CountMark(Glyph.Tag, "Versions: $it", "$it") }
-    item.repository?.let { SubtleText("$it", Modifier.weight(1f, fill = false)) }
+    item.repository?.let { SubtleText("$it", Modifier.shrinkable()) }
 }

@@ -34,12 +34,11 @@ class RepositoryIssuesScreens {
 
     /** 書式のボタンから、囲みの種類を選ぶ */
     @Test
-    fun choosingAlert() = render("repository-issues-new-alert", state, isWriting = true) { press(ALERT_X, FORMATS_Y) }
+    fun choosingAlert() = render("repository-issues-new-alert", state, isWriting = true) { tap("Alert") }
 
     /** 書式のボタンから、コードブロックの言語を選ぶ */
     @Test
-    fun choosingLanguage() =
-        render("repository-issues-new-language", state, isWriting = true) { press(CODE_BLOCK_X, FORMATS_Y) }
+    fun choosingLanguage() = render("repository-issues-new-language", state, isWriting = true) { tap("Code block") }
 
     /** 書式のボタンの列を、終わりまで送る */
     @Test
@@ -131,7 +130,6 @@ class RepositoryIssuesScreens {
     )
 
     private companion object {
-        const val ALERT_X = 182f
         const val CODE_BLOCK_X = 258f
         const val FORMATS_Y = 883f
     }

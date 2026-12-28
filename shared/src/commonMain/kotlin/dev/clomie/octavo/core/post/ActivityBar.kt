@@ -3,11 +3,11 @@ package dev.clomie.octavo.core.post
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -32,7 +33,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.ToggleChip
 import dev.clomie.octavo.core.settings.ActivityOrder
 
-/** PR と Issue のアクティビティの上に置く行。左に絞り込みの [filters] を、右端に並び順を変えるボタンを置く */
+/** PR と Issue のアクティビティの上に置く行。左に絞り込みの [filters] を横に送れるように並べ、右端に並び順を変えるボタンを置く */
 @Composable
 fun ActivityBar(
     order: ActivityOrder,
@@ -47,8 +48,7 @@ fun ActivityBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = 4.dp),
         ) {
-            filters()
-            Spacer(Modifier.weight(1f))
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) { filters() }
             OrderButton(order, onArrange)
         }
         HorizontalDivider(color = colors.line)

@@ -498,8 +498,8 @@ abstract class AppTest {
             onNodeWithText("Overview").performClick()
             onNodeWithContentDescription("Bypass rules").performClick()
             onNodeWithContentDescription("Merge").performClick()
-            waitForOne(hasText("Merge into "))
-            onNodeWithText("Merge into ").performClick()
+            waitForOne(hasText("into main"))
+            onNodeWithText("into main").performClick()
 
             waitForOne(hasText("Merged"))
             assertEquals(listOf("""{"sha":"head","merge_method":"merge","bypass_rules":true}"""), merges.all)

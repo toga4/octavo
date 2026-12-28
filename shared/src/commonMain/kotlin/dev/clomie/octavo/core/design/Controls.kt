@@ -25,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -126,7 +128,7 @@ class Segment<T>(
     val tint: Color = Color.Unspecified,
 )
 
-/** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、横いっぱいに並べ、長い言葉ほど広い幅を分ける */
+/** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、横いっぱいに並べ、余った幅を同じだけ分ける */
 @Composable
 fun <T> SegmentedChoice(
     options: List<Segment<T>>,
@@ -136,12 +138,12 @@ fun <T> SegmentedChoice(
     isWide: Boolean = false,
 ) {
     val colors = OctavoTheme.colors
-    Row(
-        modifier =
-            modifier
-                .background(colors.surface, CircleShape)
-                .padding(2.dp)
-                .selectableGroup(),
+    SegmentRow(
+        isWide,
+        modifier
+            .background(colors.surface, CircleShape)
+            .padding(2.dp)
+            .selectableGroup(),
     ) {
         options.forEach { option ->
             val isOn = option.value == selected
@@ -150,7 +152,7 @@ fun <T> SegmentedChoice(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier =
-                    (if (isWide) Modifier.weight(option.label.length + SEGMENT_MARGIN) else Modifier)
+                    Modifier
                         .clip(CircleShape)
                         .background(if (isOn) colors.line else Color.Transparent)
                         .selectable(isOn, role = Role.RadioButton) { onSelect(option.value) }
@@ -173,8 +175,29 @@ fun <T> SegmentedChoice(
     }
 }
 
-/** 横いっぱいに並べるときに、文字の数に足して、短い言葉の左右にも余白を残す */
-private const val SEGMENT_MARGIN = 9f
+/** 選択肢を横に並べる。[isWide] なら、それぞれの中身の幅に、余った幅を同じだけ足す。足りなければ同じだけ引く */
+@Composable
+private fun SegmentRow(
+    isWide: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) = Layout(content, modifier) { segments, constraints ->
+    val widths = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) }
+    val spare = if (isWide || widths.sum() > constraints.maxWidth) constraints.maxWidth - widths.sum() else 0
+    // 割り切れない分を、前から 1 px ずつ配る
+    val shown =
+        segments.mapIndexed { index, segment ->
+            val share = spare * (index + 1) / segments.size - spare * index / segments.size
+            segment.measure(Constraints.fixedWidth((widths[index] + share).coerceAtLeast(0)))
+        }
+    layout(shown.sumOf { it.width }, shown.maxOf { it.height }) {
+        var x = 0
+        shown.forEach {
+            it.placeRelative(x, 0)
+            x += it.width
+        }
+    }
+}
 
 /** 数が変わる選択肢を、横に送れる 1 行に並べ、1 つを選ぶ */
 @Composable
