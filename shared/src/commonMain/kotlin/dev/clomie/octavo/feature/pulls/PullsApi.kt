@@ -122,6 +122,7 @@ private class ItemNode(
     val author: ActorNode? = null,
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
+    val latestReviews: Nodes<ReviewNode>? = null,
     val reviewThreads: Nodes<ReviewThreadNode>,
     val labels: Nodes<LabelNode>? = null,
 ) {
@@ -134,7 +135,13 @@ private class ItemNode(
             title = title,
             state = PullState.of(state, isDraft),
             author = author?.toActor() ?: Actor.Ghost,
-            reviewers = Reviewer.of(reviewRequests, latestOpinionatedReviews),
+            reviewers =
+                Reviewer.of(
+                    reviewRequests,
+                    latestOpinionatedReviews,
+                    latestReviews,
+                    author?.toActor() ?: Actor.Ghost,
+                ),
             unresolvedThreads = ReviewThreadNode.countUnresolved(reviewThreads),
             updatedAt = updatedAt,
             labels = LabelNode.toLabels(labels),
