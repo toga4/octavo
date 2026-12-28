@@ -26,7 +26,7 @@ data class IssueItem(
     override val id: String,
     override val ref: IssueRef,
     override val owner: Actor,
-    val title: String,
+    override val title: String,
     val author: Actor,
     /** 開いているか、どう閉じたか。GitHub が細かい状態を付けていれば、後から読む */
     val status: IssueStatus,
@@ -62,7 +62,7 @@ class IssuesApi(
                 assigned = assigned.await().items.map(ItemNode::toItem),
                 created = created.await().items.map(ItemNode::toItem),
                 error = assigned.await().error ?: created.await().error,
-            )
+            ).also { gitHub.titles.remember(it.assigned + it.created) }
         }
 
     /** [condition] に合う、開いている Issue をすべて読む */
@@ -73,7 +73,11 @@ class IssuesApi(
     suspend fun page(
         query: String,
         after: String?,
-    ): FoundPage<IssueItem> = gitHub.searchPage<ItemNode>(query, FIELDS, after).map(ItemNode::toItem)
+    ): FoundPage<IssueItem> =
+        gitHub
+            .searchPage<ItemNode>(query, FIELDS, after)
+            .map(ItemNode::toItem)
+            .also { gitHub.titles.remember(it.nodes.firstPage()) }
 
     suspend fun statuses(ids: List<String>): Map<String, IssueStatus> = gitHub.issueStatuses(ids)
 

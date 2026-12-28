@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.project
 
 import dev.clomie.octavo.core.github.ProjectRef
+import dev.clomie.octavo.core.github.Titled
 import dev.clomie.octavo.core.project.ProjectEntry
 import dev.clomie.octavo.core.project.ProjectField
 import dev.clomie.octavo.core.project.ProjectTarget
@@ -59,13 +60,20 @@ data class ProjectItem(
     val values: Map<String, ProjectValue> = emptyMap(),
 ) {
     sealed interface Content {
+        /** 押すと画面で開くもの。無ければ null */
+        val opened: Titled? get() = null
+
         data class Issue(
             val issue: RelatedIssue,
-        ) : Content
+        ) : Content {
+            override val opened get() = issue
+        }
 
         data class Pull(
             val pull: RelatedPull,
-        ) : Content
+        ) : Content {
+            override val opened get() = pull
+        }
 
         /** Project の中だけにある下書き */
         data class Draft(

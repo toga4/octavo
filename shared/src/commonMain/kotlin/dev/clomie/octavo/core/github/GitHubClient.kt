@@ -41,6 +41,9 @@ class GitHubClient(
     engine: HttpClientEngine,
     private val session: Session,
 ) {
+    /** 読んだものの題名 */
+    val titles = KnownTitles()
+
     private val http =
         HttpClient(engine) {
             install(HttpTimeout) {

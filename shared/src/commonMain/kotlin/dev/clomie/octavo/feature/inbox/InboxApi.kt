@@ -37,6 +37,7 @@ class InboxApi(
                 mapOf("all" to "true", "is_done" to "false", "per_page" to "$PAGE_SIZE", "page" to "$page")
             val threads = gitHub.get<List<ThreadNode>>("notifications", query = query)
             items += threads.map { it.toItem() }
+            gitHub.titles.remember(items.map { it.subject })
             if (threads.size < PAGE_SIZE) return Inbox(items.distinctBy { it.id })
         }
         return Inbox(items.distinctBy { it.id }, isCut = true)
@@ -49,7 +50,7 @@ class InboxApi(
         return buildMap {
             for ((item, reference) in threads) {
                 val look = reference?.let { found[it] }?.look
-                val url = urlOf(item.subject)
+                val url = urlOf(item.subject)?.also { gitHub.titles.remember(it, item.subject.title) }
                 if (look != null || url != null) put(item.id, SubjectDetail(look, url))
             }
         }

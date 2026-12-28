@@ -35,7 +35,8 @@ class ProjectViewModel(
     /** 初めに見せる view の番号。null か、その番号の view が無ければ、先頭の view を見せる */
     initialView: Int?,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ProjectUiState(ref, viewNumber = initialView))
+    private val mutableState =
+        MutableStateFlow(ProjectUiState(ref, knownTitle = api.knownTitle(ref), viewNumber = initialView))
     val state: StateFlow<ProjectUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -186,7 +187,12 @@ data class ProjectUiState(
     /** 保存し終えた下書き。書きかけの文を空にするまで残す */
     val sentTo: Recipient? = null,
     val progress: Progress = Progress(),
+    /** 一覧などで読んだ題名。読んでいなければ null */
+    private val knownTitle: String? = null,
 ) {
+    /** まだ分からなければ null */
+    val title: String? get() = project?.title ?: knownTitle
+
     /** 一覧の上に進行を見せる。続きを読んでいる間は、一覧の終わりの行で見せる */
     val isReading: Boolean
         get() {

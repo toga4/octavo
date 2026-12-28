@@ -15,6 +15,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.design.StateBadge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.color
@@ -36,7 +37,7 @@ internal fun RunHeading(
     val type = OctavoTheme.type
     Column(modifier) {
         Column(Modifier.padding(horizontal = ScreenEdge)) {
-            Text(run.title, style = type.title)
+            ScreenTitle(run.title)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IdentityLine(run.actor, run.startedAt, now, Modifier.weight(1f)) {
                     val background = run.state.badgeColor(colors)

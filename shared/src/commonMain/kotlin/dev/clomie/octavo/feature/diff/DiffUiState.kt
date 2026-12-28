@@ -17,6 +17,7 @@ data class DiffUiState(
     /** 2 つの版の比較で、見出しに見せること。ほかの差分では null */
     val comparison: ComparisonDetail? = null,
     val display: DisplaySettings = DisplaySettings(),
+    /** 差分を読む前は、一覧などで読んだ題名。読んでいなければ空 */
     val title: String = "",
     /** 自分が作った PR か。差分を読むまでは null */
     val isMine: Boolean? = null,
@@ -46,6 +47,9 @@ data class DiffUiState(
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
 ) {
+    /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
+    internal val showsOnlyTitle: Boolean get() = headCommit.isEmpty() && title.isNotEmpty()
+
     /**
      * 確認済みの印とコメントを付けられるか。
      *

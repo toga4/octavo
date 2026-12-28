@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,11 +45,7 @@ internal fun BranchLine(
     val colors = OctavoTheme.colors
     val count = OctavoTheme.type.code(12.sp, FontWeight.Medium)
     val isDeleted = pull.headBranch.id == null
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 7.dp),
-    ) {
+    BranchRow {
         // 長い名前どうしは、残りの幅を分け合って末尾を省く
         BaseBranch(pull, state, onPerform, Modifier.weight(1f, fill = false))
         GlyphIcon(Glyph.Into, "from", size = 13.dp, tint = colors.subtle, strokeWidth = 2.4f)
@@ -128,8 +125,20 @@ private fun BaseBranch(
     }
 }
 
+/** ブランチと変更の量を並べる枠 */
 @Composable
-private fun BranchName(
+internal fun BranchRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(6.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    modifier = modifier.fillMaxWidth().padding(top = 2.dp, bottom = 7.dp),
+    content = content,
+)
+
+@Composable
+internal fun BranchName(
     name: String,
     color: Color,
     modifier: Modifier = Modifier,

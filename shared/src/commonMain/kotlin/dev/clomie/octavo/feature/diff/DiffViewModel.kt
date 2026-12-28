@@ -30,7 +30,10 @@ class DiffViewModel(
     initialTarget: DiffPosition? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DiffUiState(subject, display = settings.state.value))
+    private val mutableState =
+        MutableStateFlow(
+            DiffUiState(subject, title = api.knownTitle(subject).orEmpty(), display = settings.state.value),
+        )
     val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
 
     private var loaded: LoadedDiff? = null

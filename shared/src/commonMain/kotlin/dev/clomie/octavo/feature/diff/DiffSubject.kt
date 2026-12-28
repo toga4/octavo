@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.commitUrl
 import io.ktor.http.encodeURLPath
 
 /** 差分を見せる対象 */
@@ -27,7 +28,7 @@ sealed interface DiffSubject {
         val pull: PullRequestRef? = null,
     ) : DiffSubject {
         override val url
-            get() = if (pull == null) "https://github.com/$repository/commit/$sha" else "${pull.url}/commits/$sha"
+            get() = if (pull == null) repository.commitUrl(sha) else "${pull.url}/commits/$sha"
     }
 
     /** PR の、続いた 2 つ以上のコミットが加えた変更 */

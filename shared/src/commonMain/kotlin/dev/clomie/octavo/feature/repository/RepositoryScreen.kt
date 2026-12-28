@@ -119,7 +119,7 @@ fun RepositoryScreen(
             Bar(state, tabs.selected, onTogglePin, onBack, onSearch, onShare)
         }
         TabStrip(
-            tabs = shown.map { TabItem(it, it.label, state.head?.count(it)) },
+            tabs = shown.map { TabItem(it, it.label, state.head?.count(it), reservesCount = it in CountedTabs) },
             state = tabs,
             modifier = Modifier.padding(horizontal = ScreenEdge),
         )
@@ -143,6 +143,9 @@ private fun rememberShownTabs(
     LaunchedEffect(head) { added = (added + OptionalTabs.filter { head?.uses(it) == true }).distinct() }
     return remember(added) { RepositoryTab.entries - OptionalTabs + added }
 }
+
+/** 初めから並べ、数を後から見せるもの */
+private val CountedTabs = setOf(RepositoryTab.Issues, RepositoryTab.Pulls)
 
 /** リポジトリによって、使わないことがあるもの */
 private val OptionalTabs = setOf(RepositoryTab.Discussions, RepositoryTab.Projects)

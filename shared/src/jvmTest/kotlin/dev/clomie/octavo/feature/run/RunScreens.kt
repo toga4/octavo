@@ -195,6 +195,11 @@ class RunScreens {
     @Test
     fun loading() = render("run-loading", RunUiState(REF, progress = Progress(isLoading = true)))
 
+    /** 一覧から開いて、まだ読み終えていない */
+    @Test
+    fun opening() =
+        render("run-opening", RunUiState(REF, progress = Progress(isLoading = true), knownTitle = "差分の行を折り返す"))
+
     private fun render(
         name: String,
         state: RunUiState,

@@ -19,10 +19,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
+import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.MoreItem
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.listing.moreRow
@@ -51,8 +53,15 @@ internal fun DiscussionList(
     plainActions: MarkdownActions,
     now: Instant,
 ) = LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
-    val discussion = state.discussion ?: return@LazyColumn
-    item(key = DISCUSSION) { Heading(discussion, state, onPerform, onOpenLabel, actions, plainActions, now) }
+    val discussion = state.discussion
+    item(key = DISCUSSION) {
+        if (discussion == null) {
+            KnownTitle(state.title, state.progress.isLoading)
+        } else {
+            Heading(discussion, state, onPerform, onOpenLabel, actions, plainActions, now)
+        }
+    }
+    if (discussion == null) return@LazyColumn
     stickyHeader(key = "comments") {
         Column {
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -87,7 +96,7 @@ private fun Heading(
     val isChanging = state.progress.isChanging
     val inset = Modifier.padding(horizontal = ScreenEdge)
     Column(Modifier.padding(bottom = 9.dp)) {
-        Text(discussion.title, inset, style = OctavoTheme.type.title)
+        ScreenTitle(discussion.title, inset)
         Column(inset) { StatusLine(discussion, isChanging, now, onPerform) }
         DiscussionFacts(discussion, state.choices, onPerform, onOpenLabel)
         MarkdownView(

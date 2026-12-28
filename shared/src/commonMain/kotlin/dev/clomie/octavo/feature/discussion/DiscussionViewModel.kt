@@ -31,7 +31,13 @@ class DiscussionViewModel(
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
     private val mutableState =
-        MutableStateFlow(DiscussionUiState(ref, comments = ArrangedList(settings.state.value.activityOrder)))
+        MutableStateFlow(
+            DiscussionUiState(
+                ref,
+                knownTitle = apis.discussion.knownTitle(ref),
+                comments = ArrangedList(settings.state.value.activityOrder),
+            ),
+        )
     val state: StateFlow<DiscussionUiState> = mutableState.asStateFlow()
 
     private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
@@ -215,7 +221,15 @@ data class DiscussionUiState(
     val choices: DiscussionChoices = DiscussionChoices(),
     /** Discussion を消した */
     val isGone: Boolean = false,
+    /** 一覧などで読んだ題名。読んでいなければ null */
+    private val knownTitle: String? = null,
 ) {
+    /** まだ分からなければ null */
+    val title: String? get() = discussion?.title ?: knownTitle
+
+    /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
+    internal val showsOnlyTitle: Boolean get() = discussion == null && knownTitle != null
+
     val error: String? get() = progress.error ?: discussion?.error
 
     /** 読んだ所までの、コメントと返事 */

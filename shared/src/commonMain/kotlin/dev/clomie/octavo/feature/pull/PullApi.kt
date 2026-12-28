@@ -123,8 +123,11 @@ class PullApi(
     suspend fun load(ref: PullRequestRef): Pull =
         coroutineScope {
             val shownProjects = async { projects.load(ref) }
-            loadPull(ref).copy(projects = shownProjects.await())
+            loadPull(ref).copy(projects = shownProjects.await()).also { gitHub.titles.remember(ref.url, it.title) }
         }
+
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: PullRequestRef): String? = gitHub.titles[ref.url]
 
     private suspend fun loadPull(ref: PullRequestRef): Pull {
         val response =
@@ -158,7 +161,9 @@ class PullApi(
         val issues = pull.closingIssuesReferences?.firstPage().orEmpty()
         if (issues.isEmpty()) return emptyList()
         val statuses = gitHub.issueStatuses(issues.map { it.id })
-        return issues.map { it.toRelated(statuses::get, pull.manuallyLinkedIssues) }
+        return issues
+            .map { it.toRelated(statuses::get, pull.manuallyLinkedIssues) }
+            .also { gitHub.titles.remember(it) }
     }
 
     private suspend fun mergeStatus(

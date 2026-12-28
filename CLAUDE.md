@@ -57,6 +57,7 @@
 - 別の画面への移動・ブラウザ・クリップボードは、`XxxRoute` がラムダで受け取る。`App.kt` は画面をつなぐだけにし、画面の状態を持たない
 - `XxxViewModel` は、GitHub とのやり取りと端末への保存を `TaskRunner` で実行し、進み具合と失敗を `XxxUiState` の `progress` で見せる。画面を閉じると、`TaskRunner` は読み込みをやめ、利用者が頼んだ変更は最後まで進める
 - チェックボックスのように、GitHub の応答を待たずに見せる変更は `InstantChanges` で送る
+- 1 つのものを開く画面は、`GitHubClient.titles` が覚えている題名を初めから見せ、読み終えるまでに、見えているものの位置を動かさない。一覧などで題名を読む API は、読んだ題名を `titles.remember` で覚えさせる
 - 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
 - GitHub の状態は `GitHubClient.mutate` で変える。GitHub が受け付けなかったときに、失敗として扱うためである
 - 新しい権限が要る機能を足すときは、`DeviceFlow` の `SCOPES` に権限を足す。前からログインしている端末では、`GitHubClient.mutate` が、許可を足すように頼んでから変更を送り直す。読み取りでは、許可が足りないことを見せ、利用者がやり直しを押したときだけ `GitHubClient.askingScopes` で頼む

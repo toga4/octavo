@@ -15,6 +15,7 @@ import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.project.sampleProjects
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineSamples
 import dev.clomie.octavo.core.timeline.TimelineUiState
@@ -432,9 +433,14 @@ class PullScreens {
     @Test
     fun pickingLabels() = render("pull-pick-labels", green, darkTheme = false, interact = { press(LABELS_X, LABELS_Y) })
 
+    /** 一覧から開いて、まだ読み終えていない */
+    @Test
+    fun opening() = render("pull-opening", green, isLoaded = false)
+
     private fun render(
         name: String,
         pull: Pull,
+        isLoaded: Boolean = true,
         darkTheme: Boolean = true,
         merging: Merging = Merging(),
         opened: OpenedSource? = null,
@@ -446,12 +452,14 @@ class PullScreens {
             state =
                 PullUiState(
                     pull.ref,
-                    pull,
+                    pull.takeIf { isLoaded },
                     merging,
                     candidates,
                     AttributeChoices(labels = Choices(PullSamples.labels, isSearching = false)),
                     baseChoices =
                         Choices(listOf("main", "release").map { RefChoice(it, isTag = false) }, isSearching = false),
+                    progress = Progress(isLoading = !isLoaded),
+                    knownTitle = pull.title,
                 ),
             talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
             timeline = timeline,

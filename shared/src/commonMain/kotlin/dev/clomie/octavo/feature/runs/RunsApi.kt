@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.REST_PAGE_SIZE
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
+import dev.clomie.octavo.core.github.Titled
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -29,7 +30,7 @@ data class RunItem(
     val ref: RunRef,
     val workflow: String,
     val number: Int,
-    val title: String,
+    override val title: String,
     val state: RunState,
     /** 始めたできごとの、GitHub での名前 */
     val event: String,
@@ -38,7 +39,9 @@ data class RunItem(
     val startedAt: Instant,
     /** 終わったか、承認を待って止まった時刻。動いていれば null */
     val stoppedAt: Instant?,
-) {
+) : Titled {
+    override val url get() = ref.url
+
     /** 動いた時間。順番を待っている間は、まだ動いていないため null */
     fun elapsed(now: Instant): Duration? =
         if (state == RunState.Queued) null else ((stoppedAt ?: now) - startedAt).coerceAtLeast(Duration.ZERO)
@@ -63,7 +66,9 @@ class RunsApi(
                 "exclude_pull_requests" to "true",
             )
         val runs = gitHub.get<RunsPage>(repository.actionsPath + place, filter.query + paging).runs
-        return ListPage(runs.map { it.toItem(repository) }, hasMore = runs.size == PagedReader.PAGE_SIZE)
+        val items = runs.map { it.toItem(repository) }
+        gitHub.titles.remember(items)
+        return ListPage(items, hasMore = runs.size == PagedReader.PAGE_SIZE)
     }
 
     suspend fun workflows(repository: RepositoryRef): List<Workflow> =

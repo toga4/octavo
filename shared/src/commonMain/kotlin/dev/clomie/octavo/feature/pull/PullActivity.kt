@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.KeepItemVisible
+import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ToggleChip
@@ -155,6 +156,10 @@ internal fun PullActivity(
                 val rowActions = timelineActions.openingCommits { onOpenDiff(DiffPlace(commit = it)) }
                 talkItems(listing, ref, now, rowActions) { talk ->
                     TalkRow(talk, onOpenDiff, writing, onPerform, search.actions, now)
+                }
+                val isReading = timeline.activities == null || talks.talks == null
+                if (isReading && timeline.error == null && talks.progress.error == null) {
+                    item(key = "loading") { LoadingRow() }
                 }
             }
             if (isFinding) FindMover(search.control)

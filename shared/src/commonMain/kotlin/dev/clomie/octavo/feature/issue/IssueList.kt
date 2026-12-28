@@ -14,10 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
-import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.ScreenTitle
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
@@ -56,8 +57,15 @@ internal fun IssueList(
 ) {
     val timeline = state.timeline
     LazyColumn(state = list, contentPadding = PaddingValues(bottom = bottom), modifier = Modifier.fillMaxSize()) {
-        val issue = state.issue ?: return@LazyColumn
-        item(key = ISSUE) { Heading(issue, state, onPerform, onOpen, timelineActions.onOpenLabel, actions, now) }
+        val issue = state.issue
+        item(key = ISSUE) {
+            if (issue == null) {
+                KnownTitle(state.title, state.progress.isLoading)
+            } else {
+                Heading(issue, state, onPerform, onOpen, timelineActions.onOpenLabel, actions, now)
+            }
+        }
+        if (issue == null) return@LazyColumn
         if (issue.subIssues.isNotEmpty()) {
             item {
                 SubIssues(
@@ -132,7 +140,7 @@ private fun Heading(
     val body = issue.body
     Column(Modifier.padding(bottom = 9.dp)) {
         Column(Modifier.padding(horizontal = ScreenEdge)) {
-            Text(issue.title, style = OctavoTheme.type.title)
+            ScreenTitle(issue.title)
             StatusLine(issue, state, now, onPerform)
         }
         IssueFacts(issue, state, onPerform, onOpen, onOpenLabel)

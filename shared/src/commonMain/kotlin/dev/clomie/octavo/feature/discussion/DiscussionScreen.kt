@@ -120,7 +120,11 @@ fun DiscussionScreen(
         if (showsDiscussion) DiscussionBar(state, search, isFinding, onBack, onOpenRepository, onShare, onPerform)
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsDiscussion) {
-            RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            RefreshBox(
+                state.progress.isLoading && !state.showsOnlyTitle,
+                onRefresh,
+                Modifier.weight(1f),
+            ) {
                 DiscussionList(
                     state,
                     list,
@@ -209,7 +213,7 @@ private fun DiscussionBar(
     val discussion = state.discussion
     TitleBar(
         state.ref,
-        discussion?.title,
+        state.title,
         onBack,
         onEdit =
             discussion?.body?.editableBody?.let { body ->

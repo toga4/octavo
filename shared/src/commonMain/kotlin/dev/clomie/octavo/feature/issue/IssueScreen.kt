@@ -137,7 +137,11 @@ fun IssueScreen(
         }
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {
-            RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
+            RefreshBox(
+                state.progress.isLoading && !state.showsOnlyTitle,
+                onRefresh,
+                Modifier.weight(1f),
+            ) {
                 IssueList(
                     state,
                     list,

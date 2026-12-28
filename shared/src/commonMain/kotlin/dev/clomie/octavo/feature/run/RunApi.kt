@@ -103,6 +103,9 @@ class RunApi(
     private val gitHub: GitHubClient,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: RunRef): String? = gitHub.titles[ref.url]
+
     /** [attempt] 回目の実行を読む。null なら、最後の回を読む */
     suspend fun load(
         ref: RunRef,
@@ -127,7 +130,7 @@ class RunApi(
                 startedAt = run.startedAt,
                 jobs = jobs.await(),
                 definition = run.definition,
-            )
+            ).also { gitHub.titles.remember(ref.url, it.title) }
         }
 
     /**
@@ -154,7 +157,7 @@ class RunApi(
             node.title,
             PullState.of(node.state, node.isDraft),
             isLatest = node.headRefOid == run.sha,
-        )
+        ).also { gitHub.titles.remember(it.ref.url, it.title) }
     }
 
     /** [run] のワークフローのファイルに書いた、ジョブの依存。ファイルが無いか、図にするものが無ければ null を返す */

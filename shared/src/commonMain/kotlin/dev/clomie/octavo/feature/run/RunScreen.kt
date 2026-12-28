@@ -22,6 +22,7 @@ import dev.clomie.octavo.core.checks.CausePlace
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
+import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -116,8 +117,14 @@ fun RunScreen(
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         RunHeader(state, onPerform, onBack, onOpen, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
-        RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {
-            if (run != null) {
+        RefreshBox(
+            state.progress.isLoading && !state.showsOnlyTitle,
+            onRefresh,
+            Modifier.weight(1f),
+        ) {
+            if (run == null) {
+                KnownTitle(state.title, state.progress.isLoading)
+            } else {
                 LazyColumn(Modifier.fillMaxSize()) {
                     item(key = "heading") { RunHeading(run, state.pull, now, onOpen) }
                     if (graph != null) {

@@ -13,6 +13,8 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.RepositoryNameNode
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RestSearchTarget
+import dev.clomie.octavo.core.github.Titled
+import dev.clomie.octavo.core.github.commitUrl
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.searchRest
 import dev.clomie.octavo.core.listing.FoundRoute
@@ -30,7 +32,10 @@ data class FoundCommit(
     val id: String,
     val repository: RepositoryRef,
     val commit: Commit,
-)
+) : Titled {
+    override val url get() = repository.commitUrl(commit.sha)
+    override val title get() = commit.title
+}
 
 /**
  * コミットの文から探す。
@@ -60,7 +65,7 @@ class FoundCommits(
             },
             found.total,
             found.error ?: response.error,
-        )
+        ).also { gitHub.titles.remember(it.nodes.firstPage()) }
     }
 
     override fun idOf(item: FoundCommit) = item.id

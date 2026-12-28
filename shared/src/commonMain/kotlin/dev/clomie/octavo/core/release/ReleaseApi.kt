@@ -24,6 +24,9 @@ class ReleaseApi(
     /** GitHub が最新版として示すもの。無ければ null */
     suspend fun latest(repository: RepositoryRef): Release? = read(repository, tag = null)
 
+    /** 一覧などで読んだ、[ref] の題名 */
+    fun knownTitle(ref: ReleaseRef): String? = gitHub.titles[ref.url]
+
     suspend fun setReaction(
         subjectId: String,
         kind: ReactionKind,
@@ -47,7 +50,7 @@ class ReleaseApi(
             allPages { page ->
                 gitHub.get<List<AssetNode>>(path, mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"))
             }
-        return node.toRelease(repository, assets)
+        return node.toRelease(repository, assets).also { gitHub.titles.remember(it.ref.url, it.title) }
     }
 
     @Serializable
