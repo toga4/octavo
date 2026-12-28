@@ -224,6 +224,7 @@ internal class MergeFacts(
     private fun methodHold(): Hold? =
         if (method != null && allowedMethods.isEmpty()) holdOf({ it.limitsMethods }, MergeBlocker::OtherRules) else null
 
+    /** 個別の見せ方が無いルールは、満たしているかが GitHub から分からないため、ほかの理由が無いときだけ見せる */
     private fun otherHold(): Hold =
         holdOf({ it.hasOtherRules || it.requiresWorkflows }, MergeBlocker::OtherRules)
             ?: Hold(MergeBlocker.Unexplained, emptyList())

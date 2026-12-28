@@ -20,7 +20,11 @@ import kotlinx.serialization.json.putJsonObject
 class ProjectItemApi(
     private val gitHub: GitHubClient,
 ) {
-    /** 読めなくても、PR と Issue は見せられるため、空にする */
+    /**
+     * 読めなくても、PR と Issue は見せられるため、空にする。
+     *
+     * 許可が無くても、画面を開いただけでは頼まない。利用者が Project を選ぼうとしたときに、[candidates] が頼む。
+     */
     suspend fun load(ref: TrackedRef): ItemProjects =
         optional {
             try {
