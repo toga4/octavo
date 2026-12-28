@@ -50,7 +50,8 @@ class ItemArtifactApi(
     fun knownName(ref: ItemArtifactRef): String? = gitHub.titles[ref.titleKey]
 
     suspend fun load(ref: ItemArtifactRef): LoadedArtifact {
-        val node = gitHub.get<DetailNode>(ref.item.artifactsPath + "${ref.number}").artifact
+        // 応答には前の版の本文も並ぶ。使わないため、一番新しい版だけにする
+        val node = gitHub.get<DetailNode>(ref.item.artifactsPath + "${ref.number}", mapOf("per_page" to "1")).artifact
         val artifact = node.toArtifact(ref.item)
         val blocks =
             if (artifact.kind == ItemArtifact.Kind.Document) {

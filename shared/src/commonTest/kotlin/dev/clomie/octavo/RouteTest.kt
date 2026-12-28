@@ -180,6 +180,7 @@ class RouteTest {
     fun readsPlacesOfFormerVersions() {
         val ref = """{"owner":"toga4","repo":"octavo","number":42}"""
         val repository = """{"owner":"toga4","name":"octavo"}"""
+        val item = """"owner":"toga4","repo":"octavo""""
         val stored =
             mapOf(
                 """"Pull","ref":$ref""" to Route.Pull(pull),
@@ -188,6 +189,10 @@ class RouteTest {
                     Route.Pull(pull, DiffPlace(DiffPosition("a.kt", line = 3))),
                 """"Commits","ref":$ref""" to Route.Pull(pull, DiffPlace(showsCommits = true)),
                 """"Commit","ref":$ref,"sha":"abc1234"""" to Route.Pull(pull, DiffPlace(commit = "abc1234")),
+                """"ItemArtifact","ref":{"item":{"type":"issue",$item,"number":7},"number":1}""" to
+                    Route.ItemArtifact(ItemArtifactRef(IssueRef("toga4", "octavo", 7), 1)),
+                """"ItemArtifact","ref":{"item":{"type":"pull",$item,"number":42},"number":1}""" to
+                    Route.ItemArtifact(ItemArtifactRef(pull, 1)),
                 """"RepositoryCommit","repository":$repository,"sha":"abc1234","target":{"path":"a.kt","line":3}""" to
                     Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
                 """"Repository","ref":$repository,"tab":"Actions"""" to
