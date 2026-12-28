@@ -5,7 +5,7 @@ internal fun parseGitHubLink(url: String): GitHubLink? =
     parsePull(url) ?: parseIssue(url) ?: parseDiscussion(url) ?: parseCommit(url) ?: parseComparison(url)
         ?: parseRun(url)
         ?: parseRuns(url) ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url)
-        ?: parseProfile(url)
+        ?: parseProject(url) ?: parseProfile(url)
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -66,6 +66,12 @@ private fun parseListing(url: String): GitHubLink? {
 private fun parseRelease(url: String): GitHubLink? {
     val (owner, repo, tag) = ReleaseUrl.matchEntire(url)?.destructured ?: return null
     return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeUrl() ?: return null))
+}
+
+private fun parseProject(url: String): GitHubLink? {
+    val (kind, owner, number, view) = ProjectUrl.matchEntire(url)?.destructured ?: return null
+    val ref = ProjectRef(owner, isOrganization = kind.lowercase() == "orgs", number.toIntOrNull() ?: return null)
+    return GitHubLink.Project(ref, view.toIntOrNull())
 }
 
 private fun parseProfile(url: String): GitHubLink? {
@@ -134,19 +140,28 @@ private val NewPullQuery = Regex("""\?(?:[^#]*&)?(?:expand|quick_pull)=1""")
 /** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない。organization の画面にある Discussion の一覧も受け取らない */
 private val ListingUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/(?!orgs/)([\w-]+)/([\w.-]+)/(issues|pulls|releases|discussions)/?(?:#.*)?""",
+        """https?://(?:www\.)?github\.com/(?!(?:orgs|users)/)([\w-]+)/([\w.-]+)/""" +
+            """(issues|pulls|releases|discussions|projects)/?(?:#.*)?""",
         RegexOption.IGNORE_CASE,
     )
 
 /** 絞る条件の付いた一覧と、アプリに無いタブは、含めない */
 private val ProfileUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|stars|followers|following))?(?:#.*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/?(?:\?tab=(repositories|projects|stars|followers|following))?(?:#.*)?""",
         RegexOption.IGNORE_CASE,
     )
 private val OrganizationUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/orgs/([\w-]+)/(repositories|people)/?(?:#.*)?""",
+        """https?://(?:www\.)?github\.com/(?:orgs|users(?=/[\w-]+/projects))/([\w-]+)/""" +
+            """(repositories|people|projects)/?(?:#.*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** 項目を選んだ URL も、Project を開く */
+private val ProjectUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/(orgs|users)/([\w-]+)/projects/(\d+)(?:/views/(\d+))?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

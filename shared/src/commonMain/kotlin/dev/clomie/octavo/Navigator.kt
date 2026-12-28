@@ -118,6 +118,7 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.Discussion -> listOf(Route.Discussion(ref))
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
+            is GitHubLink.Project -> listOf(Route.Project(ref, view))
             is GitHubLink.People -> listOf(Route.People(login, group))
             is GitHubLink.Unsupported -> emptyList()
         }
@@ -199,6 +200,7 @@ private val GitHubLink.Listing.Kind.tab
             GitHubLink.Listing.Kind.Pulls -> RepositoryTab.Pulls
             GitHubLink.Listing.Kind.Releases -> RepositoryTab.Releases
             GitHubLink.Listing.Kind.Discussions -> RepositoryTab.Discussions
+            GitHubLink.Listing.Kind.Projects -> RepositoryTab.Projects
         }
 
 private val GitHubLink.Profile.Page.tab
@@ -206,5 +208,6 @@ private val GitHubLink.Profile.Page.tab
         when (this) {
             GitHubLink.Profile.Page.Overview -> ProfileTab.Overview
             GitHubLink.Profile.Page.Repositories -> ProfileTab.Repositories
+            GitHubLink.Profile.Page.Projects -> ProfileTab.Projects
             GitHubLink.Profile.Page.Stars -> ProfileTab.Stars
         }

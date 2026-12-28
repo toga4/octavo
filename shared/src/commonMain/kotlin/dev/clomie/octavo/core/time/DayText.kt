@@ -36,3 +36,13 @@ private val DateFormat =
         char(' ')
         day(padding = Padding.NONE)
     }
+
+/** 曜日を省いた日付。期間の始まりと終わりのように、続けて並べるときに使う */
+fun LocalDate.toShortDateText(): String = format(ShortDateFormat)
+
+private val ShortDateFormat =
+    LocalDate.Format {
+        monthName(MonthNames.ENGLISH_ABBREVIATED)
+        char(' ')
+        day(Padding.NONE)
+    }

@@ -65,7 +65,7 @@ class DeviceFlow(
 
     private companion object {
         /** 非公開のリポジトリの読み書き・チームへのレビュー依頼の読み取り・フォローの付け外しに使う権限 */
-        const val SCOPES = "repo read:org user:follow"
+        const val SCOPES = "repo read:org user:follow project read:packages"
         const val SLOW_DOWN_SECONDS = 5
     }
 }

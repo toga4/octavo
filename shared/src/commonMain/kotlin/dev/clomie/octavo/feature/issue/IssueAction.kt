@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.core.attribute.AttributeAction
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlAction

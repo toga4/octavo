@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PeopleGroup
+import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -252,6 +253,13 @@ sealed interface Route : NavKey {
         val login: String,
         /** 初めに見せるタブ */
         val tab: ProfileTab = ProfileTab.Overview,
+    ) : Route
+
+    @Serializable
+    data class Project(
+        val ref: ProjectRef,
+        /** 初めに見せる view の番号。null なら、先頭の view を見せる */
+        val view: Int? = null,
     ) : Route
 
     /** 利用者か organization につながる人の一覧 */

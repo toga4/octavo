@@ -12,6 +12,7 @@ import dev.clomie.octavo.feature.profile.Profile
 import dev.clomie.octavo.feature.profile.ProfileRoute
 import dev.clomie.octavo.feature.profile.ProfileTab
 import dev.clomie.octavo.feature.profile.ProfileViewModel
+import dev.clomie.octavo.feature.projects.ProjectPlace
 import dev.clomie.octavo.feature.summaries.SummariesRoute
 import dev.clomie.octavo.feature.summaries.SummariesViewModel
 
@@ -37,7 +38,7 @@ internal fun ProfileEntry(
         markdownRenderers = container.markdownRenderers,
         modifier = modifier,
         tab = route?.tab ?: ProfileTab.Overview,
-    ) { tab, profile -> ProfileTabContent(tab, profile, container, openRepository) }
+    ) { tab, profile -> ProfileTabContent(tab, profile, container, navigator) }
 }
 
 /** 概要のほかのタブ */
@@ -46,9 +47,10 @@ private fun ProfileTabContent(
     tab: ProfileTab,
     profile: Profile,
     container: AppContainer,
-    onOpenRepository: (RepositoryRef) -> Unit,
+    navigator: Navigator,
 ) {
     val login = profile.actor.name
+    val onOpenRepository = { ref: RepositoryRef -> navigator.open(Route.Repository(ref)) }
     when (tab) {
         // ProfileScreen が描く
         ProfileTab.Overview -> {}
@@ -60,6 +62,10 @@ private fun ProfileTabContent(
                 hasPrivate = profile.isViewer || profile.isOrganization,
                 onOpen = onOpenRepository,
             )
+        }
+
+        ProfileTab.Projects -> {
+            ProjectsEntry(ProjectPlace.Owner(login), container, navigator)
         }
 
         ProfileTab.Stars -> {

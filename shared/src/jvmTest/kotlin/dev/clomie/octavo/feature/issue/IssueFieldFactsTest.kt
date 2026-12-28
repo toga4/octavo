@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.field.FieldOption
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.pick.AddFactLine
 import dev.clomie.octavo.core.pick.EditableFactLines
 import dev.clomie.octavo.core.pick.rememberFactEditing

@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PeopleGroup
+import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -63,6 +64,7 @@ class RouteTest {
             Route.Comparison(run.repository, "0123abc", "abc1234", isDirect = true, pull),
             Route.Issue(IssueRef("toga4", "octavo", 7)),
             Route.Discussion(DiscussionRef("toga4", "octavo", 7)),
+            Route.Project(ProjectRef("toga4", isOrganization = false, 1), view = 2),
             Route.Settings,
             Route.Licenses,
             Route.Repository(run.repository),
@@ -115,7 +117,7 @@ class RouteTest {
     fun knowsRepository() {
         val outside = routes.filter { it.repository == null }.map { storedName(it).substringAfterLast('.') }
 
-        assertEquals(setOf("Pulls", "Settings", "Licenses", "Profile", "People", "Search"), outside.toSet())
+        assertEquals(setOf("Pulls", "Settings", "Licenses", "Profile", "People", "Project", "Search"), outside.toSet())
         assertEquals(setOf(run.repository), routes.mapNotNull { it.repository }.toSet())
     }
 
@@ -131,6 +133,7 @@ class RouteTest {
                     "Comparison",
                     "Issue",
                     "Discussion",
+                    "Project",
                     "Settings",
                     "Licenses",
                     "Repository",

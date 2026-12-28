@@ -83,6 +83,7 @@ sealed interface GitHubLink {
             Pulls("pulls"),
             Releases("releases"),
             Discussions("discussions"),
+            Projects("projects"),
         }
     }
 
@@ -138,9 +139,17 @@ sealed interface GitHubLink {
         ) {
             Overview(""),
             Repositories("repositories"),
+            Projects("projects"),
             Stars("stars"),
         }
     }
+
+    /** 利用者か organization の Project */
+    data class Project(
+        val ref: ProjectRef,
+        /** URL が指す view の番号 */
+        val view: Int? = null,
+    ) : GitHubLink
 
     /** フォロワーなど、利用者か organization につながる人の一覧 */
     data class People(

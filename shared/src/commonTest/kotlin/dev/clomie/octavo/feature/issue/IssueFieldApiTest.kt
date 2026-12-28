@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
+import dev.clomie.octavo.core.field.FieldOption
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.fakeGitHub

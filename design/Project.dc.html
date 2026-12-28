@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Project の項目を読む</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#0F6B47;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+.points{margin:0;padding:0 0 0 20px;list-style:none}.points li{position:relative}
+.points li::before{content:'';position:absolute;left:-16px;top:calc(.5lh - 2.5px);width:5px;height:5px;border-radius:50%;background:currentColor}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+<dc-import name="TopBar" back="ProfileProjects.dc.html" title="差分の見せ方" note="#4" buttons="{{topButtons}}" hint-size="100%,40px"></dc-import>
+<div style="flex-shrink: 0; display: flex; align-items: center; gap: 7px; min-height: 42px; box-sizing: border-box; padding: 6px 12px; border-bottom: 1px solid var(--ln)"><dc-import name="MenuChip" label="{{name}}" says="Switch view" chosen="{{chosen}}" press="{{toggle}}" hint-size="90px,30px"></dc-import><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--sub)">{{filter}}</span></div>
+<sc-if value="{{board}}" hint-placeholder-val="{{false}}"><div style="flex-shrink: 0; padding: 0 12px; border-bottom: 1px solid var(--ln)"><dc-import name="TabStrip" tabs="{{columns}}" hint-size="100%,42px"></dc-import></div></sc-if>
+<main style="flex: 1; min-height: 0; overflow-y: auto"><sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<sc-if value="{{g.name}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; background: var(--sf); border-bottom: 1px solid var(--ln)"><b style="font-size: 12.5px; font-weight: 600">{{g.name}}</b><span style="color: var(--sub)">{{g.n}}</span></div></sc-if>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2"><a href="{{r.href}}" style="display: flex; gap: 9px; padding: 8px 12px; border-bottom: 1px solid var(--ln)">
+<span style="padding-top: 2px"><svg role="img" aria-label="{{r.state}}" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="{{r.tint}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{r.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 13.5px; line-height: 1.4; font-weight: 500; color: {{r.ink}}">{{r.title}}</span>
+<span style="display: flex; align-items: center; gap: 9px; padding-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sub); white-space: nowrap"><span>{{r.place}}</span><sc-if value="{{r.by}}" hint-placeholder-val="{{false}}"><svg role="img" aria-label="{{r.by.n}}" width="15" height="15" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: {{r.by.round}}; background: #EEF2F5"><path fill="{{r.by.c}}" d="{{r.by.d}}"></path></svg></sc-if><span style="flex: 1; text-align: right">{{r.time}}</span></span>
+<sc-if value="{{r.valued}}" hint-placeholder-val="{{true}}"><span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 5px 0 1px; font-size: 11px; color: var(--sub)"><sc-for list="{{r.chips}}" as="v" hint-placeholder-count="1"><span style="padding: 0 7px; border-radius: 10px; font-size: 11px; line-height: 1.6; background: {{v.bg}}; color: {{v.tx}}; border: 1px solid {{v.line}}">{{v.name}}</span></sc-for><sc-for list="{{r.texts}}" as="t" hint-placeholder-count="2"><span>{{t}}</span></sc-for></span></sc-if>
+</span>
+</a></sc-for>
+</sc-for></main>
+<sc-if value="{{choosing}}" hint-placeholder-val="{{false}}"><button onClick="{{toggle}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 3; cursor: default"></button><div style="position: absolute; left: 12px; top: 80px; z-index: 4; min-width: 150px"><dc-import name="ChoiceMenu" says="View" items="{{views}}" hint-size="150px,128px"></dc-import></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"view":{"editor":"enum","options":["Backlog","Board"],"default":"Backlog"},"choosing":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
+const AV = {"hana-k": {"d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 2h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM5 5h1v1h-1z", "c": "#C4561F"}, "ren-m": {"d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM3 4h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z", "c": "#2F6FDB"}, "toga4": {"d": "M1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM2 5h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1zM4 5h1v1h-1zM5 1h1v1h-1zM5 2h1v1h-1zM5 3h1v1h-1z", "c": "#0F8A6B"}};
+const who = (n) => ({ ...AV[n], n, round: '50%' });
+const KIND = { issue: ['Open', 'var(--adt)', 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 12v.01'], pull: ['Draft', 'var(--sub)', 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 11.5v.01M18 6v.01'], draft: ['Draft', 'var(--sub)', 'M12.59 3.52A8.5 8.5 0 0 1 15.73 4.36M18.42 6.42A8.5 8.5 0 0 1 20.04 9.23M20.48 12.59A8.5 8.5 0 0 1 19.64 15.73M17.58 18.42A8.5 8.5 0 0 1 14.77 20.04M11.41 20.48A8.5 8.5 0 0 1 8.27 19.64M5.58 17.58A8.5 8.5 0 0 1 3.96 14.77M3.52 11.41A8.5 8.5 0 0 1 4.36 8.27M6.42 5.58A8.5 8.5 0 0 1 9.23 3.96'], hidden: ['Hidden', 'var(--sub)', 'M6 10.5h12v9H6zM8.5 10.5V7a3.5 3.5 0 0 1 7 0V10.5'] };
+const chip = (name, tone) => ({ name, tx: tone, bg: `color-mix(in srgb, ${tone} 18%, transparent)`, line: `color-mix(in srgb, ${tone} 45%, transparent)` });
+const HIGH = chip('High', 'var(--dlt)'), LOOK = chip('見た目', 'var(--kw)');
+const ITEMS = [['Todo', 'draft', '色を見分けにくい人の意見を聞く', 'Draft', '', '1d', [], ['Points 1.5']], ['Todo', 'hidden', "You don't have access to this item", 'Hidden', '', '2d', [], []], ['In progress', 'issue', '行番号の幅を、桁の数に合わせる', 'toga4/octavo #57', 'hana-k', '3h', [HIGH], ['Points 3', 'Sprint 2 Jan 5 – Jan 18']], ['In progress', 'pull', '長い行の見せ方を選べるようにする', 'toga4/octavo #42', 'toga4', '5h', [LOOK], []], ['No Status', 'issue', '行番号を、押しやすい大きさにする', 'toga4/octavo #51', '', '4d', [], []]];
+const VIEWS = { Backlog: ['M4 5h16v14H4zM4 9.700h16M4 14.300h16M12 5v14', 'is:open'], Board: ['M4 5h16v14H4zM9.3 5v14M14.7 5v14', ''], Roadmap: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2', ''] };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { view: p.view || 'Backlog', open: p.choosing === 'yes', column: 'In progress' }; }
+  renderVals() {
+    const { view, open, column } = this.state, board = view === 'Board';
+    const rows = (name) => ITEMS.filter(([status]) => !name || status === name).map(([, kind, title, place, by, time, chips, texts]) => ({ title, place, by: by && who(by), time, chips, texts, valued: chips.length + texts.length > 0, state: KIND[kind][0], tint: KIND[kind][1], icon: KIND[kind][2], ink: kind === 'hidden' ? 'var(--sub)' : 'var(--tx)', href: kind === 'issue' ? 'Issue.dc.html' : kind === 'pull' ? 'Overview.dc.html' : undefined }));
+    const group = (name) => ({ name, rows: rows(name), n: rows(name).length });
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', topButtons: ['Share'], name: view, chosen: view !== 'Backlog', filter: VIEWS[view][1], board, choosing: open, toggle: () => this.setState({ open: !open }),
+      columns: ['Todo', 'In progress', 'Done', 'No Status'].map((name) => ({ label: name, n: rows(name).length, on: name === column, go: () => this.setState({ column: name }) })),
+      groups: board ? [{ ...group(column), name: '' }] : view === 'Roadmap' ? [{ name: '', n: 0, rows: rows('') }] : ['Todo', 'In progress', 'No Status'].map(group),
+      views: Object.entries(VIEWS).map(([name, [glyph]]) => ({ label: name, icon: glyph, tint: 'var(--sub)', on: name === view, go: () => this.setState({ view: name, open: false }) })) };
+  }
+}
+</script>
+</body>
+</html>

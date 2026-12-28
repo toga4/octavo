@@ -56,8 +56,9 @@ enum class RepositoryTab(
     Actions("Actions", "actions"),
     Releases("Releases", "releases"),
 
-    /** 使うリポジトリだけに並べる。見出しを読んだ後に足しても、見ているタブの位置が変わらないように、一番右に置く */
+    /** ここから下は、使うリポジトリだけに並べる。見出しを読んだ後に足しても、見ているタブの位置が変わらないように、右に置く */
     Discussions("Discussions", "discussions"),
+    Projects("Projects", "projects"),
     ;
 
     internal fun urlIn(repository: RepositoryRef) = "https://github.com/$repository/$path".removeSuffix("/")
@@ -128,18 +129,26 @@ fun RepositoryScreen(
     }
 }
 
-/** 並べるタブ。画面を作り直したときに、見出しを読み終える前でも、選んでいた Discussions のタブへ戻れるようにする */
+/**
+ * 並べるタブ。使うかを見出しで知るタブは、足したときに見ているタブがずれないように、足した順に右端へ並べる。
+ *
+ * 画面を作り直したときに、見出しを読み終える前でも、選んでいたタブへ戻れるように、足したタブを残す。
+ */
 @Composable
 private fun rememberShownTabs(
     head: RepositoryHead?,
     initialTab: RepositoryTab,
 ): List<RepositoryTab> {
-    var hasDiscussions by rememberSaveable { mutableStateOf(initialTab == RepositoryTab.Discussions) }
-    LaunchedEffect(head) { if (head?.discussions != null) hasDiscussions = true }
-    return remember(hasDiscussions) {
-        RepositoryTab.entries.filter { it != RepositoryTab.Discussions || hasDiscussions }
-    }
+    var added by rememberSaveable { mutableStateOf(listOf(initialTab).filter { it in OptionalTabs }) }
+    LaunchedEffect(head) { added = (added + OptionalTabs.filter { head?.uses(it) == true }).distinct() }
+    return remember(added) { RepositoryTab.entries - OptionalTabs + added }
 }
+
+/** リポジトリによって、使わないことがあるもの */
+private val OptionalTabs = setOf(RepositoryTab.Discussions, RepositoryTab.Projects)
+
+private fun RepositoryHead.uses(tab: RepositoryTab) =
+    if (tab == RepositoryTab.Projects) hasProjects else discussions != null
 
 /** 名前と、リポジトリの全体でできる操作 */
 @Composable
@@ -170,9 +179,14 @@ private fun Bar(
 private fun RepositoryHead.count(tab: RepositoryTab): Int? =
     when (tab) {
         RepositoryTab.Issues -> issues
+
         RepositoryTab.Pulls -> pulls
+
         RepositoryTab.Discussions -> discussions
-        RepositoryTab.Overview, RepositoryTab.Code, RepositoryTab.Actions, RepositoryTab.Releases -> null
+
+        RepositoryTab.Overview, RepositoryTab.Code, RepositoryTab.Actions, RepositoryTab.Releases,
+        RepositoryTab.Projects,
+        -> null
     }
 
 /** 持ち主を押すと、そのページを開く */

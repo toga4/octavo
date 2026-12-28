@@ -60,6 +60,7 @@ private fun RouteEntry(
     is Route.Discussion -> DiscussionEntry(route, container, navigator)
     is Route.InRepository -> InRepositoryEntry(route, container, navigator)
     is Route.Profile -> ProfileEntry(route, container, navigator, Modifier.safeDrawingPadding())
+    is Route.Project -> ProjectEntry(route, container, navigator)
     is Route.People -> PeopleEntry(route, container, navigator)
     is Route.Search -> SearchEntry(route, container, navigator)
     Route.Settings -> SettingsEntry(container, navigator)

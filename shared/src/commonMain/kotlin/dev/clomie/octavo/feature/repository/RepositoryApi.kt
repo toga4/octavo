@@ -21,6 +21,8 @@ data class RepositoryHead(
     val pulls: Int = 0,
     /** 開いている Discussion の数。使わないリポジトリでは null */
     val discussions: Int? = null,
+    /** Projects を使う。数を読むには別の許可が要るため、使うかだけを読む */
+    val hasProjects: Boolean = false,
 )
 
 class RepositoryApi(
@@ -43,7 +45,7 @@ class RepositoryApi(
               repository(owner: ${'$'}owner, name: ${'$'}repo) {
                 name owner { ${ActorNode.FIELDS} } viewerPermission isArchived
                 issues(states: OPEN) { totalCount } pullRequests(states: OPEN) { totalCount }
-                hasDiscussionsEnabled discussions(states: OPEN) { totalCount }
+                hasProjectsEnabled hasDiscussionsEnabled discussions(states: OPEN) { totalCount }
               }
             }
         """
@@ -63,6 +65,7 @@ private class HeadNode(
     private val isArchived: Boolean = false,
     private val issues: CountNode? = null,
     private val pullRequests: CountNode? = null,
+    private val hasProjectsEnabled: Boolean = false,
     private val hasDiscussionsEnabled: Boolean = false,
     private val discussions: CountNode? = null,
 ) {
@@ -75,6 +78,7 @@ private class HeadNode(
             issues = issues?.totalCount ?: 0,
             pulls = pullRequests?.totalCount ?: 0,
             discussions = if (hasDiscussionsEnabled) discussions?.totalCount ?: 0 else null,
+            hasProjects = hasProjectsEnabled,
         )
     }
 }

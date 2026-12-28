@@ -11,7 +11,7 @@
 - 始める前に、開いている PR を見る。途中の作業は、Draft PR と、その Issue のコメントにある
 - PR の本文に `Closes #番号` を書き、マージしたときに Issue が閉じるようにする
 - 画面の見た目は、持ち主が Claude に任せている (2026-12-26 から)。作る前の了承は待たず、作った後に画像を見せ、コメントを受けて直す。`design` とキャンバスは、実装と同じ形に保つ
-- 作る機能と要件が Issue に書かれていないときは、作る前に持ち主に確かめる。決めたことは、Issue と README に書く
+- 作る機能と要件が Issue に書かれていないときは、作る前に持ち主に確かめる。ただし、推奨がはっきりしていて、後から変えられ、進めてもデメリットの無いことは、確かめずに決めて、作った後に伝える。決めたことは、Issue と README に書く
 - 実装のしかたは持ち主に確かめずに決める。PR は Draft で作り、承認を待たずにマージする。`.github/scripts/land.sh <PR の番号>` で auto-merge を予約し、新しい版ができるまで待つ。CI の `build`・`apk`・`smoke` が成功すると、GitHub がマージする。main の ruleset がこの 3 つを必須にしているため、CI を通っていないコミットは main に入らない。飛ばしたジョブは、成功として扱う
 - `smoke` ラベルは、auto-merge を予約する前に付ける。予約した後に付けると、エミュレータで確かめる前にマージすることがある
 - 途中でやめるときは、書いたコードを push し、残りの作業と分かったことを Issue のコメントに書く
@@ -59,7 +59,7 @@
 - チェックボックスのように、GitHub の応答を待たずに見せる変更は `InstantChanges` で送る
 - 操作が多い画面は、操作を sealed interface の `XxxAction` にまとめ、`XxxScreen` は 1 つの `onPerform` で受け取る
 - GitHub の状態は `GitHubClient.mutate` で変える。GitHub が受け付けなかったときに、失敗として扱うためである
-- 新しい権限が要る機能を足すときは、`DeviceFlow` の `SCOPES` に権限を足す。前からログインしている端末では、`GitHubClient.mutate` が、許可を足すように頼んでから変更を送り直す
+- 新しい権限が要る機能を足すときは、`DeviceFlow` の `SCOPES` に権限を足す。前からログインしている端末では、`GitHubClient.mutate` が、許可を足すように頼んでから変更を送り直す。読み取りでは、許可が足りないことを見せ、利用者がやり直しを押したときだけ `GitHubClient.askingScopes` で頼む
 - GraphQL の一覧は `Nodes` で受け取り、続きを読むか、欠けていることを見せるかを、使う所で選ぶ
 - `XxxViewModel` には `commonTest` のテストを、`XxxScreen` には `jvmTest` の描画を付ける
 

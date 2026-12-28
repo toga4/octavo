@@ -172,6 +172,7 @@ class GitHubLinkTest {
             "pulls" to GitHubLink.Listing.Kind.Pulls,
             "releases" to GitHubLink.Listing.Kind.Releases,
             "discussions" to GitHubLink.Listing.Kind.Discussions,
+            "projects" to GitHubLink.Listing.Kind.Projects,
         ).forEach { (path, kind) ->
             listOf("", "/", "#content").forEach { rest ->
                 assertEquals(GitHubLink.Listing(repository, kind), GitHubLink.find("$root/$path$rest"), "$path$rest")
@@ -293,6 +294,22 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsProject() {
+        val project = ProjectRef("nagi", isOrganization = true, 4)
+        listOf("", "/", "?pane=issue&itemId=7").forEach {
+            assertEquals(GitHubLink.Project(project), GitHubLink.of("https://github.com/orgs/nagi/projects/4$it"), it)
+        }
+        assertEquals(
+            GitHubLink.Project(project.copy(isOrganization = false), view = 2),
+            GitHubLink.of("https://github.com/users/nagi/projects/4/views/2"),
+        )
+        listOf("https://github.com/users/nagi/repositories", "https://github.com/orgs/nagi/projects/4/settings")
+            .forEach {
+                assertEquals(GitHubLink.Unsupported(it), GitHubLink.find(it), it)
+            }
+    }
+
+    @Test
     fun findsProfile() {
         listOf("https://github.com/hana-k", "https://www.github.com/hana-k/", "https://github.com/hana-k#top").forEach {
             assertEquals(GitHubLink.Profile("hana-k"), GitHubLink.of(it), it)
@@ -301,6 +318,9 @@ class GitHubLinkTest {
             "https://github.com/hana-k?tab=repositories" to GitHubLink.Profile.Page.Repositories,
             "https://github.com/hana-k/?tab=stars" to GitHubLink.Profile.Page.Stars,
             "https://github.com/orgs/hana-k/repositories" to GitHubLink.Profile.Page.Repositories,
+            "https://github.com/hana-k?tab=projects" to GitHubLink.Profile.Page.Projects,
+            "https://github.com/orgs/hana-k/projects" to GitHubLink.Profile.Page.Projects,
+            "https://github.com/users/hana-k/projects" to GitHubLink.Profile.Page.Projects,
         ).forEach { (link, page) -> assertEquals(GitHubLink.Profile("hana-k", page), GitHubLink.of(link), link) }
     }
 

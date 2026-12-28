@@ -133,6 +133,26 @@ class GitHubClientTest {
             assertEquals(2, engine.requestHistory.size)
         }
 
+    /** 読み取りでは、利用者が開いた画面のように、頼んでよいときだけ許可を足すように頼む */
+    @Test
+    fun asksScopesOnlyWhenTold() =
+        runTest {
+            val engine =
+                engine { request ->
+                    val sent = request.headers[HttpHeaders.Authorization]
+                    respond(if (sent == "Bearer token-2") VIEWER else MISSING_SCOPE)
+                }
+            val client = client(engine)
+
+            val _ = assertFailsWith<GitHubException.MissingScope> { client.graphql<ViewerData>(VIEWER_QUERY) }
+            assertEquals(false, assertIs<Session.State.SignedIn>(session.state.value).needsScopes)
+
+            val read = async { client.askingScopes { client.graphql<ViewerData>(VIEWER_QUERY).complete() } }
+            session.state.first { it is Session.State.SignedIn && it.needsScopes }
+            session.signIn(Credentials("token-2"))
+            assertEquals("toga4", read.await().viewer?.login)
+        }
+
     /** 許可を足さなければ、送り直さずに失敗にする */
     @Test
     fun failsMutationWithoutNewScopes() =

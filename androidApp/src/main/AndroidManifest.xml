@@ -63,6 +63,16 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues" />
+        <!-- 利用者の `/users/名前/projects` と organization の `/orgs/名前/projects` も、一覧を開く -->
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/projects" />
+        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+" />
+        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/" />
+        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/views/[0-9]+" />
+        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/views/[0-9]+/" />
+        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+" />
+        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/" />
+        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+" />
+        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+/" />
         <!-- organization の画面の `/orgs/名前/discussions` を除く。この書式は否定を 1 文字ずつしか書けないため、長さと文字で分ける -->
         <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+/" />
