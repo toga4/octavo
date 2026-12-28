@@ -64,22 +64,33 @@ class WebViewDiagramRendererTest {
             assertIs<DiagramResult.Drawn>(actions.diagrams[DIAGRAM])
             val _ = onNodeWithContentDescription("Diagram").assertIsDisplayed()
 
-            lateinit var screen: Bitmap
+            var screen = takeScreen()
+            val start = System.currentTimeMillis()
             try {
                 waitUntil(timeoutMillis = DRAWING_MILLIS) {
                     screen = takeScreen()
                     screen.hasDrawing()
                 }
+                // 枠が合うのを待つのをやめて見せたのではない
+                assertTrue(System.currentTimeMillis() - start < GIVE_UP_MILLIS)
+                val first = screen.body()
+                awaitDrawing()
+                screen = takeScreen()
+                assertUnmoved(first, screen.body())
             } finally {
                 screen.saveAs("diagram.png")
             }
-            awaitDrawing()
-            val first = screen.body()
-            val last = takeScreen().body()
-            val seen = first.indices.filter { first[it] != first.last() }
-            val changed = seen.count { first[it] != last[it] }
-            assertTrue(changed < seen.size / DRAWN_PART, "$changed / ${seen.size}")
         }
+
+    /** [first] に見えた所が、[last] でも変わらない */
+    private fun assertUnmoved(
+        first: IntArray,
+        last: IntArray,
+    ) {
+        val seen = first.indices.filter { first[it] != first.last() }
+        val changed = seen.count { first[it] != last[it] }
+        assertTrue(changed < seen.size / DRAWN_PART, "$changed / ${seen.size}")
+    }
 
     /** 2 回目の指を離さずに下へ動かすと、押した所を中心に拡大する。上へ動かすと、全体が収まる大きさに戻る */
     @Test
@@ -193,6 +204,9 @@ class WebViewDiagramRendererTest {
         const val DIAGRAM = "graph TD\n  A[差分を開く] --> B{行の見せ方}\n  B --> C[折り返し]"
         const val TIMEOUT_MILLIS = 30_000L
         const val DRAWING_MILLIS = 15_000L
+
+        /** ページが、枠が図の比になるのを待つ時間 */
+        const val GIVE_UP_MILLIS = 3_000L
         const val EDGE_PART = 10
 
         /** 押す所。中央では、押した所を中心に拡大したかを確かめられない */
