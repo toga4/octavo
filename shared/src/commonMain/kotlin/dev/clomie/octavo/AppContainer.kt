@@ -61,6 +61,8 @@ import dev.clomie.octavo.feature.overview.OverviewApi
 import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
+import dev.clomie.octavo.feature.project.ProjectApi
+import dev.clomie.octavo.feature.projects.ProjectsApi
 import dev.clomie.octavo.feature.pull.BranchApi
 import dev.clomie.octavo.feature.pull.PullApi
 import dev.clomie.octavo.feature.pull.PullChoiceApis
@@ -116,6 +118,8 @@ class AppContainer(
     val peopleApi = PeopleApi(gitHub)
     val discussionApis = DiscussionApis(gitHub)
     val discussionsApi = DiscussionsApi(gitHub)
+    val projectsApi = ProjectsApi(gitHub)
+    val projectApi = ProjectApi(gitHub)
     val newDiscussionApi = NewDiscussionApi(gitHub, discussionApis.categories)
     val queryApi =
         QueryApi(gitHub, attributeApis.labels, attributeApis.milestones, peopleApi, discussionApis.categories)

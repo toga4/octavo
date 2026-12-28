@@ -6,6 +6,8 @@ import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.attribute.IssueType
 import dev.clomie.octavo.core.attribute.Milestone
+import dev.clomie.octavo.core.field.FieldOption
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody

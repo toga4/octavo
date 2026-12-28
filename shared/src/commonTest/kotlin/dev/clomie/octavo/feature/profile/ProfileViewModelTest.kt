@@ -43,7 +43,7 @@ class ProfileViewModelTest : ViewModelTest() {
                     .associateWith { profile.count(it) }
                     .values
                     .toList(),
-                listOf(null, 44, 168),
+                listOf(null, 44, null, 168),
             )
             assertEquals(Crowd.Follows(followers = 1200, following = 8), profile.crowd)
             assertEquals(listOf("nagi" to true), profile.organizations.map { it.name to it.hasPage })
@@ -102,7 +102,7 @@ class ProfileViewModelTest : ViewModelTest() {
             val profile = assertNotNull(state.profile)
             assertEquals(Crowd.Members(0), profile.crowd)
             // Web と同じく、organization には star の一覧が無い
-            assertEquals(listOf(ProfileTab.Overview, ProfileTab.Repositories), profile.tabs)
+            assertEquals(listOf(ProfileTab.Overview, ProfileTab.Repositories, ProfileTab.Projects), profile.tabs)
             assertEquals("https://github.com/orgs/nagi/repositories", state.url(ProfileTab.Repositories))
             assertEquals(listOf("hello@example.com", "X @nagi"), profile.about.links.map { it.text })
             assertTrue(profile.showcase.items.isEmpty())

@@ -121,6 +121,6 @@ abstract class DiscussionAppTest {
         const val LABEL = """{"id": "look", "name": "見た目", "color": "a2eeef"}"""
         const val REPOSITORY =
             """{"data": {"repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"},
-              "viewerPermission": "ADMIN", "hasDiscussionsEnabled": true, "discussions": {"totalCount": 3}}}}"""
+              "viewerPermission": "ADMIN", "hasProjectsEnabled": true, "hasDiscussionsEnabled": true, "discussions": {"totalCount": 3}}}}"""
     }
 }

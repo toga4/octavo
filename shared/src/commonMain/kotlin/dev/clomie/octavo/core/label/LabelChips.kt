@@ -87,9 +87,17 @@ fun LabelChips(
 fun SmallLabelChip(
     label: Label,
     modifier: Modifier = Modifier,
+) = SmallLabelChip(label.name, label.color, modifier)
+
+/** ラベルと同じ大きさの、色の付いた名前 */
+@Composable
+fun SmallLabelChip(
+    name: String,
+    color: LabelColor?,
+    modifier: Modifier = Modifier,
 ) = LabelChip(
-    label.name,
-    label.color,
+    name,
+    color,
     modifier,
     style = OctavoTheme.type.meta.copy(fontSize = 11.sp),
     horizontalPadding = 7.dp,

@@ -94,26 +94,14 @@ class GitHubClient(
         }
     }
 
-    /**
-     * GraphQL の mutation の [query] に [input] を渡し、GitHub の状態を変える。
-     *
-     * 権限が足りないために GitHub が断ったら、利用者に許可を足してもらうまで待ち、もう 1 回だけ送る。
-     */
-    suspend fun <T> mutate(
-        query: String,
-        input: JsonObject,
-        deserializer: DeserializationStrategy<T>,
-    ): T {
-        val variables = buildJsonObject { put("input", input) }
-
-        suspend fun request() = graphql(query, variables, deserializer).complete()
-        return try {
+    /** 権限が足りないために [request] が失敗したら、利用者に許可を足してもらうまで待ち、もう 1 回だけ送る */
+    suspend fun <T> askingScopes(request: suspend () -> T): T =
+        try {
             request()
         } catch (e: GitHubException.MissingScope) {
             if (!session.addScopes()) throw e
             request()
         }
-    }
 
     @Serializable
     private class Envelope(

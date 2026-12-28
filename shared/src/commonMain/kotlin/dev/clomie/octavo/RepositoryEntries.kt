@@ -22,6 +22,7 @@ import dev.clomie.octavo.feature.job.JobRoute
 import dev.clomie.octavo.feature.job.JobViewModel
 import dev.clomie.octavo.feature.overview.OverviewRoute
 import dev.clomie.octavo.feature.overview.OverviewViewModel
+import dev.clomie.octavo.feature.projects.ProjectPlace
 import dev.clomie.octavo.feature.pulls.RepositoryPullsRoute
 import dev.clomie.octavo.feature.pulls.RepositoryPullsViewModel
 import dev.clomie.octavo.feature.release.ReleaseRoute
@@ -116,6 +117,10 @@ private fun RepositoryEntry(
                 )
             }
 
+            RepositoryTab.Projects -> {
+                ProjectsEntry(ProjectPlace.Repository(route.ref), container, navigator)
+            }
+
             RepositoryTab.Discussions -> {
                 DiscussionsTabEntry(route, container, navigator)
             }
@@ -136,7 +141,7 @@ private val RepositoryTab.searched: SearchKind
             }
 
             RepositoryTab.Overview, RepositoryTab.Pulls, RepositoryTab.Actions, RepositoryTab.Releases,
-            RepositoryTab.Discussions,
+            RepositoryTab.Projects, RepositoryTab.Discussions,
             -> {
                 SearchKind.Pulls
             }

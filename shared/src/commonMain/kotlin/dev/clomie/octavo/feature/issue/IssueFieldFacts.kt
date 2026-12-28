@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.clomie.octavo.core.design.FactValue
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.field.FieldOption
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.label.ChipChoice
 import dev.clomie.octavo.core.label.LabelChip
 import dev.clomie.octavo.core.pick.Choices

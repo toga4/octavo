@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.issue
 import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.attribute.AttributeApis
+import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.bodyResponse

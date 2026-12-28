@@ -72,16 +72,7 @@ fun ItemRow(
     time,
     now,
     onClick,
-    icon = {
-        GlyphIcon(
-            look.glyph,
-            look.label,
-            Modifier.centerOnFirstLine(OctavoTheme.type.item, 15.dp),
-            size = 15.dp,
-            tint = look.color,
-            strokeWidth = 2.4f,
-        )
-    },
+    icon = { StateMark(look) },
     title = { Text(title, style = OctavoTheme.type.item) },
     modifier,
     footer = { if (labels.isNotEmpty()) LabelChips(labels, Modifier.padding(top = 5.dp, bottom = 1.dp)) },
@@ -89,6 +80,20 @@ fun ItemRow(
     if (place == null) SubtleText(label) else PlaceLabel(place, label, Modifier.weight(1f, fill = false))
     details()
 }
+
+/** 行の左端に置く、状態のアイコン。題名の 1 行目と中心をそろえる */
+@Composable
+fun StateMark(
+    look: StateLook,
+    modifier: Modifier = Modifier,
+) = GlyphIcon(
+    look.glyph,
+    look.label,
+    modifier.centerOnFirstLine(OctavoTheme.type.item, 15.dp),
+    size = 15.dp,
+    tint = look.color,
+    strokeWidth = 2.4f,
+)
 
 @Composable
 private fun PlaceLabel(
@@ -118,7 +123,8 @@ private fun SubtleText(
 fun ListRow(
     time: Instant,
     now: Instant,
-    onClick: () -> Unit,
+    /** 開くものが無い行では null */
+    onClick: (() -> Unit)?,
     icon: @Composable () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,10 +138,10 @@ fun ListRow(
     modifier =
         modifier
             .then(
-                if (onLongClick == null) {
-                    Modifier.clickable(onClick = onClick)
-                } else {
-                    Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick)
+                when {
+                    onClick == null -> Modifier
+                    onLongClick == null -> Modifier.clickable(onClick = onClick)
+                    else -> Modifier.combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 },
             ).fillMaxWidth()
             .padding(start = ScreenEdge, end = if (end == null) ScreenEdge else 2.dp),

@@ -42,7 +42,7 @@ data class Profile(
 
     internal fun count(tab: ProfileTab): Int? =
         when (tab) {
-            ProfileTab.Overview -> null
+            ProfileTab.Overview, ProfileTab.Projects -> null
             ProfileTab.Repositories -> counts.repositories
             ProfileTab.Stars -> counts.stars
         }

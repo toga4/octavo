@@ -24,6 +24,7 @@ class ReceivedLinkTest {
             "issues/7",
             "issues",
             "discussions",
+            "projects",
             "discussions/7",
             "blob/main/a.kt",
             "tree/main/src",
@@ -44,6 +45,17 @@ class ReceivedLinkTest {
     @Test
     fun receivesEveryLinkWithScreen() =
         assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches("/toga4/octavo/$path") } })
+
+    @Test
+    fun receivesProjects() {
+        val paths =
+            listOf("orgs", "users").flatMap { kind ->
+                listOf("", "/1", "/1/", "/1/views/2", "/1/views/2/").map { "/$kind/toga4/projects$it" }
+            }
+
+        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
+        assertEquals(emptyList(), paths.filter { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported })
+    }
 
     /** 見せる画面の無い URL を受け取ると、ブラウザで開けなくなる */
     @Test
@@ -75,6 +87,8 @@ class ReceivedLinkTest {
                 GitHubLink.Profile::class,
                 GitHubLink.People::class,
                 GitHubLink.Repository::class,
+                // リポジトリの中に無く、receivesProjects で確かめる
+                GitHubLink.Project::class,
                 GitHubLink.Unsupported::class,
             )
         val expected = leavesOf(GitHubLink::class.java) - excluded.map { it.java }.toSet()

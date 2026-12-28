@@ -15,7 +15,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.RepositoryRef
 import kotlin.test.Test
 
-/** Discussions を使うかは、見出しを読んだ後に分かる。タブが増えても、見ているタブを変えない */
+/** Discussions と Projects を使うかは、見出しを読んだ後に分かる。タブが増えても、見ているタブを変えない */
 @OptIn(ExperimentalTestApi::class)
 class RepositoryTabsTest {
     private var state by mutableStateOf(RepositoryUiState(REF))
@@ -45,6 +45,19 @@ class RepositoryTabsTest {
             waitForIdle()
 
             onNodeWithText("In Discussions").assertIsDisplayed()
+        }
+
+    /** 開いたタブより前に並ぶはずのタブが増えても、開いたタブに留まる */
+    @Test
+    fun startsWithDiscussionsBesideProjects() =
+        runComposeUiTest {
+            show(RepositoryTab.Discussions)
+
+            state = RepositoryUiState(REF, HEAD.copy(discussions = 3, hasProjects = true))
+            waitForIdle()
+
+            onNodeWithText("In Discussions").assertIsDisplayed()
+            onNodeWithText("Projects").assertExists()
         }
 
     /** Discussions を使わないリポジトリの URL を開いても、別のタブに移らない */

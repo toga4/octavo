@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.github
 
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -24,6 +25,18 @@ suspend inline fun <reified T> GitHubClient.mutate(
     val query = mutationQuery(name, call = "result: $name(input: \$input) { $fields }")
     return mutate(query, buildJsonObject(input), serializer<MutationData<T>>()).result
 }
+
+/**
+ * GraphQL の mutation の [query] に [input] を渡し、GitHub の状態を変える。
+ *
+ * 権限が足りないために GitHub が断ったら、利用者に許可を足してもらうまで待ち、もう 1 回だけ送る。
+ */
+@PublishedApi
+internal suspend fun <T> GitHubClient.mutate(
+    query: String,
+    input: JsonObject,
+    deserializer: DeserializationStrategy<T>,
+): T = askingScopes { graphql(query, buildJsonObject { put("input", input) }, deserializer).complete() }
 
 @PublishedApi
 @Serializable
