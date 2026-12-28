@@ -31,10 +31,11 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 
-/** 失敗・実行中・成功の割合を示す帯 */
+/** 失敗・取り消し・実行中・成功の割合を示す帯 */
 @Composable
 internal fun StatusBand(
     failed: Int,
+    cancelled: Int,
     running: Int,
     passed: Int,
     modifier: Modifier = Modifier,
@@ -48,10 +49,11 @@ internal fun StatusBand(
                     .fillMaxWidth()
                     .padding(horizontal = ScreenEdge)
                     .semantics(mergeDescendants = true) {
-                        contentDescription = "$failed failed, $running in progress, $passed passed"
+                        contentDescription =
+                            "$failed failed, $cancelled cancelled, $running in progress, $passed passed"
                     },
         ) {
-            listOf(failed to colors.removed, running to colors.line, passed to colors.added)
+            listOf(failed to colors.removed, cancelled to colors.subtle, running to colors.line, passed to colors.added)
                 .filter { (count, _) -> count > 0 }
                 .forEach { (count, color) -> Box(Modifier.weight(count.toFloat()).height(5.dp).background(color)) }
         }
@@ -60,11 +62,16 @@ internal fun StatusBand(
             modifier = Modifier.fillMaxWidth().padding(start = ScreenEdge, end = ScreenEdge, top = 6.dp, bottom = 8.dp),
         ) {
             Count(Glyph.Close, "Failure", failed, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
+            if (cancelled > 0) CancelledCount(cancelled)
             Count(Glyph.Running, "In progress", running, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
             Count(Glyph.Check, "Success", passed, colors.added, FontWeight.Normal, strokeWidth = 3.5f)
         }
     }
 }
+
+@Composable
+private fun CancelledCount(count: Int) =
+    Count(Glyph.SlashedCircle, "Cancelled", count, OctavoTheme.colors.subtle, FontWeight.Normal, strokeWidth = 2.8f)
 
 @Composable
 private fun Count(
@@ -101,6 +108,7 @@ internal fun WorkflowHeader(
         if (workflow.failed.isNotEmpty()) {
             Count(Glyph.Close, "Failure", workflow.failed.size, colors.removed, FontWeight.SemiBold, strokeWidth = 3.5f)
         }
+        if (workflow.cancelled.isNotEmpty()) CancelledCount(workflow.cancelled.size)
         if (workflow.running.isNotEmpty()) {
             Count(
                 Glyph.Running,

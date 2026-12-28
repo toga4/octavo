@@ -22,7 +22,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckSummary
 
-/** CI の結果を 1 行で見せる。失敗したチェックの名前を [failure] の色で並べ、右に、動いている数と成功した数を置く */
+/** CI の結果を 1 行で見せる。失敗したチェックの名前を [failure] の色で並べ、右に、取り消した数・動いている数・成功した数を置く */
 @Composable
 fun ChecksLine(
     checks: CheckSummary,
@@ -60,6 +60,9 @@ fun ChecksLine(
             }
         }
         val count = type.body.copy(fontSize = 12.sp)
+        if (checks.cancelled > 0) {
+            IconAndText(Glyph.SlashedCircle, "${checks.cancelled}", colors.subtle, count, 12.dp, 2.8f)
+        }
         if (checks.running > 0) IconAndText(Glyph.Running, "${checks.running}", colors.subtle, count, 11.dp, 3f)
         if (checks.passed > 0) {
             IconAndText(Glyph.Check, "${checks.passed}", colors.subtle, count, 12.dp, 3.5f, iconTint = colors.added)

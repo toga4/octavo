@@ -14,15 +14,20 @@ data class CheckSummary(
     val failed: List<String>,
     val running: Int,
     val passed: Int,
+    /** 取り消したもの。失敗ではないが、成功とも数えない */
+    val cancelled: Int = 0,
     /** マージに必須のチェックが失敗している */
     val isBlocking: Boolean = false,
     /** チェックが多く、一部だけを数えた */
     val isPartial: Boolean = false,
 ) {
-    /** 終わったチェックがあり、失敗したものも、動いているものも無い */
-    val isPassed: Boolean get() = failed.isEmpty() && running == 0 && passed > 0
+    /** 失敗したもの・動いているもの・取り消したものが無い */
+    val isClear: Boolean get() = failed.isEmpty() && running == 0 && cancelled == 0
 
-    val isEmpty: Boolean get() = failed.isEmpty() && running == 0 && passed == 0
+    /** 終わったチェックがあり、すべて成功した */
+    val isPassed: Boolean get() = isClear && passed > 0
+
+    val isEmpty: Boolean get() = isClear && passed == 0
 
     companion object {
         fun of(checks: List<CheckNode>): CheckSummary {
@@ -33,6 +38,7 @@ data class CheckSummary(
                 isBlocking = failed.any { it.isRequired },
                 running = results[CheckNode.Result.Running].orEmpty().size,
                 passed = results[CheckNode.Result.Passed].orEmpty().size,
+                cancelled = results[CheckNode.Result.Cancelled].orEmpty().size,
             )
         }
     }
@@ -57,7 +63,7 @@ class CheckNode(
     internal val description: String? = null,
     internal val targetUrl: String? = null,
 ) {
-    enum class Result { Passed, Failed, Running, Skipped }
+    enum class Result { Passed, Failed, Running, Skipped, Cancelled }
 
     internal val label: String get() = name ?: context.orEmpty()
 
@@ -88,6 +94,7 @@ class CheckNode(
                     status != "COMPLETED" -> Result.Running
                     conclusion == "SUCCESS" || conclusion == "NEUTRAL" -> Result.Passed
                     conclusion == "SKIPPED" -> Result.Skipped
+                    conclusion == "CANCELLED" || conclusion == "STALE" -> Result.Cancelled
                     else -> Result.Failed
                 }
             }

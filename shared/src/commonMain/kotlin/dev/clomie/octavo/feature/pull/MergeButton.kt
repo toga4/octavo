@@ -65,7 +65,7 @@ internal enum class MergeLook {
             when {
                 merging.bypasses(status) -> Bypass
                 !status.isAllowed -> if (status.autoMerge?.isOn == true) Reserved else Blocked
-                pull.checks.failed.isEmpty() && pull.checks.running == 0 -> Clean
+                pull.checks.isClear -> Clean
                 else -> Allowed
             }
     }

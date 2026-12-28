@@ -166,7 +166,8 @@ internal class MergeFacts(
     private val latestChecks = CheckResults.of(checks).latest
 
     private fun failedChecksHold(): Hold? {
-        val names = requiredChecks(CheckNode.Result.Failed)
+        // 取り消した必須のチェックも、やり直すまでマージできない
+        val names = (requiredChecks(CheckNode.Result.Failed) + requiredChecks(CheckNode.Result.Cancelled)).distinct()
         return checksHold(names, MergeBlocker.FailedChecks(names))
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.checks.Check
+import dev.clomie.octavo.core.checks.look
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.NextMark
@@ -95,25 +96,19 @@ internal fun FinishedItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = OctavoTheme.colors
-    val (glyph, tint, description) =
-        when (check.result) {
-            CheckNode.Result.Failed -> Triple(Glyph.Close, colors.removed, "Failure")
-            CheckNode.Result.Passed -> Triple(Glyph.Check, colors.added, "Success")
-            CheckNode.Result.Skipped -> Triple(Glyph.Minus, colors.subtle, "Skipped")
-            CheckNode.Result.Running -> Triple(Glyph.Running, colors.subtle, "In progress")
-        }
+    val look = check.result.look(colors)
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier =
             modifier
                 .fillMaxWidth()
-                .requiredRule(check.isRequired, tint)
+                .requiredRule(check.isRequired, look.color)
                 .opensLog(check, onOpenLog)
                 .heightIn(min = 27.dp)
                 .padding(horizontal = ScreenEdge),
     ) {
-        GlyphIcon(glyph, description, size = 13.dp, tint = tint, strokeWidth = 3f)
+        GlyphIcon(look.glyph, look.label, size = 13.dp, tint = look.color, strokeWidth = 3f)
         Text(
             check.name,
             style = OctavoTheme.type.body,

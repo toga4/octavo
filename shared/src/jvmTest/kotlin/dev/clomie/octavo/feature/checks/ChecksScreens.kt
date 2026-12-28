@@ -60,7 +60,7 @@ class ChecksScreens {
     fun allPassed() =
         render(
             "checks-passed",
-            state(Checks(SHA, emptyList(), emptyList(), passes(9, required = 3), skips(2), emptyList())),
+            state(Checks(SHA, emptyList(), emptyList(), passes(9, required = 3), skips(2), emptyList(), emptyList())),
             initialOpen = setOf(WORKFLOW),
         )
 
@@ -74,6 +74,7 @@ class ChecksScreens {
                     emptyList(),
                     listOf(running("build (android)", 130), running("screenshot", 55), queued("release")),
                     passes(4),
+                    emptyList(),
                     emptyList(),
                     emptyList(),
                 ),
@@ -116,9 +117,33 @@ class ChecksScreens {
             )
         }
 
+    /** 取り消したチェックは、失敗と分け、見出しを開かなくても見せる */
+    @Test
+    fun cancelled() = render("checks-cancelled", cancelledState)
+
+    @Test
+    fun cancelledLight() = render("checks-cancelled-light", cancelledState, darkTheme = false)
+
+    private val cancelledState: ChecksUiState
+        get() {
+            val cancelled =
+                listOf(
+                    failure("build (android)", 21, isRequired = true, seconds = 41),
+                    failure("smoke", 22, seconds = 12),
+                ).map { it.copy(result = CheckNode.Result.Cancelled) }
+            val stopped = Cause(listOf("The runner has received a shutdown signal"), place = null)
+            return state(
+                Checks(SHA, emptyList(), emptyList(), passes(6), skips(1), cancelled, emptyList()),
+                causes = mapOf(cancelled[0].id to CauseState.Found(stopped), cancelled[1].id to CauseState.Missing),
+            )
+        }
+
     @Test
     fun empty() =
-        render("checks-empty", state(Checks(null, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())))
+        render(
+            "checks-empty",
+            state(Checks(null, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())),
+        )
 
     @Test
     fun loading() =
@@ -138,6 +163,7 @@ class ChecksScreens {
                 ),
                 emptyList(),
                 passes(2),
+                emptyList(),
                 emptyList(),
                 emptyList(),
             )
@@ -210,6 +236,7 @@ class ChecksScreens {
                     ),
                 passed = passes(9, required = 2),
                 skipped = skips(3),
+                cancelled = emptyList(),
                 superseded =
                     listOf(
                         superseded("test (android)", CheckNode.Result.Failed, 3.hours),

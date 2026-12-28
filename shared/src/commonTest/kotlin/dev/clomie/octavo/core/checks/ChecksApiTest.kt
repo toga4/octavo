@@ -41,6 +41,7 @@ class ChecksApiTest {
                         job("test", "SUCCESS", startedAt = "2026-01-01T01:00:00Z"),
                         job("build", conclusion = null, completedAt = null),
                         job("release", "SKIPPED"),
+                        job("preview", "CANCELLED"),
                         job("format", "SUCCESS"),
                         job("test", "FAILURE", workflow = "Nightly"),
                         appCheck("scan"),
@@ -59,6 +60,7 @@ class ChecksApiTest {
             assertEquals(listOf("build", "deploy"), checks.running.map { it.name })
             assertEquals(listOf("format", "test"), checks.passed.map { it.name })
             assertEquals(listOf("release"), checks.skipped.map { it.name })
+            assertEquals(listOf("preview"), checks.cancelled.map { it.name })
             assertEquals(listOf("test" to CheckNode.Result.Failed), checks.superseded.map { it.name to it.result })
         }
 
@@ -426,7 +428,7 @@ class ChecksApiTest {
     }
 
     private suspend fun check(node: String): Check =
-        api(checksResponse(node)).load(PullSubject).checks.let { it.failed.single() }
+        api(checksResponse(node)).load(PullSubject).checks.let { it.unsuccessful.single() }
 
     private suspend fun api(
         checks: String,
