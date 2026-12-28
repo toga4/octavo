@@ -4,6 +4,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
+import java.time.Duration
 import javax.inject.Inject
 
 plugins {
@@ -120,11 +121,17 @@ kotlin {
 }
 
 // CI のログだけで、どの確認が、何を待って失敗したかが分かるようにする
-tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }
+tasks.withType<AbstractTestTask>().configureEach {
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
+    // 終わらないテストを、CI のジョブの時間切れより先に止める。ジョブが時間切れになると、ログが残らないことがある
+    timeout = Duration.ofMinutes(20)
+}
 
 tasks.named<Test>("jvmTest") {
     // 画面の描画に、ウィンドウは要らない。指定しないと、macOS がテストを画面のあるアプリとして起動し、使っているアプリからフォーカスを奪う
     systemProperty("java.awt.headless", "true")
+    // Linux の malloc は、大きいメモリの解放が続くと、次に使うために手元に残す。画像のメモリを、解放したらすぐに OS へ返す
+    environment("MALLOC_MMAP_THRESHOLD_", "1048576")
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
         .files(

@@ -32,6 +32,7 @@ import java.io.File
 import java.lang.reflect.InvocationTargetException
 import javax.swing.SwingUtilities
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * スマートフォンの大きさ (412 x 915 dp) で画面を描き、`build/screens/<name>.png` に書く。
@@ -344,8 +345,33 @@ fun stage(
             }
         }
     }.use { Stage(it, scheduler, size).block() }
-    // 描画に使ったヒープの外のメモリは、GC が動くまで残る。ヒープは空いていて GC が動かないため、CI のマシンのメモリを使い切る
-    if (++stageCount % STAGES_PER_GC == 0) System.gc()
+    freeMemory()
+}
+
+/** 描いた画面の数。[stage] は、いつも同じスレッドで数える */
+private var stageCount = 0
+
+/**
+ * 描画に使った、ヒープの外のメモリを解放する。
+ *
+ * このメモリは、GC が動くまで残る。ヒープは空いていて GC が動かないため、促さないと、CI のマシンのメモリを使い切る。
+ * 使い切ると、マシンが止まってログも残らない。その前に失敗させる。
+ * GC に任せると足りなくなるため、明示して呼ぶ。
+ */
+@Suppress("ExplicitGarbageCollectionCall")
+private fun freeMemory() {
+    stageCount++
+    if (stageCount % STAGES_PER_GC != 0) return
+    System.gc()
+    // Linux だけにある
+    val status = File("/proc/self/status").takeIf { it.exists() } ?: return
+    val used =
+        status
+            .readLines()
+            .first { it.startsWith("VmRSS:") }
+            .filter { it.isDigit() }
+            .toLong() / KILO
+    assertTrue(used < MAX_MEGABYTES, "画面を描くテストが、メモリを $used MB 使っている")
 }
 
 /** 描いた画面の数。[stage] は、いつも同じスレッドで数える */
@@ -361,6 +387,8 @@ private fun onMainThread(block: () -> Unit) {
 
 private const val WIDTH = 412
 private const val STAGES_PER_GC = 8
+private const val KILO = 1024
+private const val MAX_MEGABYTES = 6 * KILO
 
 /** 押せる広さを取った、アイコンだけのボタンの幅 (dp) */
 private const val BUTTON = 40
