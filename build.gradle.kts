@@ -49,9 +49,20 @@ val bareConditions =
         commandLine("bash", "-c", "! grep -nE '$pattern' .github/scripts/*.sh design/*.sh")
     }
 
+/** Dependabot に上げさせる AGP と Gradle の範囲は、Kotlin の版で決まる。Kotlin だけを上げると、正式に対応した版の PR が来ないままになる */
+val toolchainRange =
+    tasks.register<Exec>("toolchainRange") {
+        group = "verification"
+        val config = ".github/dependabot.yml"
+        val kotlin = libs.versions.kotlin.get()
+        val message = "Kotlin $kotlin の互換表を見て、$config の AGP と Gradle の範囲を直す"
+        commandLine("bash", "-c", "grep -qF '# Kotlin $kotlin が' $config || { echo '$message' >&2; exit 1; }")
+    }
+
 val scriptLints =
     listOf(
         bareConditions,
+        toolchainRange,
         registerScriptLint("actionlint", "actionlint"),
         registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
         registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),

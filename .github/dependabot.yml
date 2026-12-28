@@ -17,6 +17,14 @@ updates:
       libraries:
         patterns:
           - "*"
+    # Kotlin 2.5.0 が正式に対応する上限は、AGP が 9.4、Gradle が 9.8 である。それより新しい版の PR を作らせない
+    # Kotlin を上げたら、互換表を見て範囲を直す。上の行の版が gradle/libs.versions.toml と違うと、検査が失敗する
+    # https://kotlinlang.org/docs/gradle-configure-project.html
+    ignore:
+      - dependency-name: "com.android.*"
+        versions: ["[9.5,)"]
+      - dependency-name: "gradle-wrapper"
+        versions: ["[9.9,)"]
     cooldown:
       default-days: 7
 
