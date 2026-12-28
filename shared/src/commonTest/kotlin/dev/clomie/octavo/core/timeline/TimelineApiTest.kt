@@ -84,7 +84,7 @@ class TimelineApiTest {
         runTest {
             val list = api(happenedNode("ClosedEvent", fields = """"closedAs": "COMPLETED"""")).load(pull)
 
-            assertEquals(listOf(ActivityKind.Closed), list.activities.map { it.changes.single().kind })
+            assertEquals(listOf(ActivityKind.PullClosed), list.activities.map { it.changes.single().kind })
         }
 
     @Test

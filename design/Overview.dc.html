@@ -210,7 +210,7 @@ class Component extends DCLogic {
       draft: { label: 'Draft', icon: 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 11.5v.01M18 6v.01', bg: 'var(--ln)', tx: 'var(--tx)', items: [ready, close], act: ready },
       open: { label: 'Open', icon: 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75V9a3 3 0 0 0-3-3h-3.5M13.5 3.5L11 6l2.5 2.5', bg: G, tx: 'var(--bg)', items: [draft, close], open: true },
       merged: { label: 'Merged', icon: 'M7 8.5v7M7 8.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM7 20a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM17 14.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM7 8.5c0 2.5 3 3.75 7.75 3.75', bg: 'var(--ty)', tx: 'var(--bg)' },
-      closed: { label: 'Closed', icon: 'M6 6l12 12M18 6L6 18', bg: N, tx: 'var(--bg)', items: [reopen], act: reopen }
+      closed: { label: 'Closed', icon: 'M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75v-3.5M15 3.25l6 6M21 3.25l-6 6', bg: N, tx: 'var(--bg)', items: [reopen], act: reopen }
     }[now];
   }
   // 選んだものは、すぐに変える。続けて選べるように、押しても閉じない
