@@ -28,10 +28,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <div style="font-size: 15px; font-weight: 600; padding-bottom: 3px; margin-bottom: 6px; border-bottom: 1px solid var(--ln)">決めること</div>
 <sc-for list="{{topics}}" as="t" hint-placeholder-count="2"><div style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 6px; height: 6px; margin: .85em 0 0 4px; border-radius: 50%; background: var(--tx); transform: translateY(-50%)"></span><span>{{t}}</span></div></sc-for>
 <div style="font-size: 15px; font-weight: 600; padding-bottom: 3px; margin-bottom: 6px; border-bottom: 1px solid var(--ln); margin-top: 14px">並べ方</div>
-<div>ファイルごとに結果をまとめ、差分のファイルと同じ順に並べる。</div>
+<div>ファイルごとに結果をまとめ、差分のファイルと同じ順に並べる。<button aria-label="Footnote 1" onClick="{{openNote}}" style="vertical-align: super; font-size: 10.5px; line-height: 1; color: var(--kw); text-decoration: underline">1</button></div>
 <div style="display: flex; align-items: center; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: var(--sf); font-family: 'M PLUS 1 Code', monospace; font-size: 12px"><span style="flex: 1">val groups = results.groupBy { it.path }</span><button aria-label="Copy" style="color: var(--sub)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: block"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div>
 </div>
+<div style="display: flex; gap: 8px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--ln); font-size: 11.5px; color: var(--sub)"><span>1.</span><span>{{note}}</span></div>
 </div></sc-if>
+<sc-if value="{{outline}}" hint-placeholder-val="{{false}}"><button onClick="{{close}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 3; cursor: default"></button><div style="position: absolute; right: 4px; top: 44px; z-index: 4; min-width: 120px; max-width: 320px"><dc-import name="ChoiceMenu" says="Outline" items="{{outline}}" hint-size="150px,88px"></dc-import></div></sc-if>
+<sc-if value="{{noting}}" hint-placeholder-val="{{false}}"><button onClick="{{close}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 3; cursor: default; background: rgba(0,0,0,.45)"></button><div role="dialog" aria-label="Footnote" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: 8px; padding: 16px 12px; border-radius: 14px 14px 0 0; background: var(--rs)"><span>1.</span><span>{{note}}</span></div></sc-if>
 <sc-if value="{{page}}" hint-placeholder-val="{{false}}"><div style="flex-shrink: 0; padding: 0 12px 6px">
 <div style="font-size: 17px; line-height: 1.4; font-weight: 600">{{title}}</div>
 <div style="display: flex; align-items: center; gap: 5px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">ren-m</span><span style="color: var(--sub); padding-left: 3px">2 hours ago</span></div>
@@ -49,12 +52,14 @@ const REN = {"d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM
 // ページの中の棒グラフ。[作り, ミリ秒]。押すと値を見せ、スクリプトが動くことを示す
 const BARS = [['今の作り', 140], ['まとめて読む', 90], ['覚えておく', 45]];
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { bar: 1 }; }
+  constructor(p) { super(p); this.state = { bar: 1, shows: '' }; }
   renderVals() {
     const page = this.props.kind === 'page', [label, millis] = BARS[this.state.bar];
-    return { page, document: !page, title: page ? '測った結果の報告' : '検索の結果をまとめる設計', chosen: `${label}: ${millis} ms`,
+    const close = () => this.setState({ shows: '' });
+    return { page, document: !page, close, note: '並べ替えは、結果の数が決まってから考える。', noting: this.state.shows === 'note', openNote: () => this.setState({ shows: 'note' }),
+      outline: this.state.shows === 'outline' ? ['決めること', '並べ方'].map((label) => ({ label, go: close })) : null, title: page ? '測った結果の報告' : '検索の結果をまとめる設計', chosen: `${label}: ${millis} ms`,
       bars: BARS.map(([label, millis], i) => ({ label, height: `${millis}px`, color: i === this.state.bar ? '#00796b' : '#9fcac4', go: () => this.setState({ bar: i }) })),
-      themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...REN, n: 'ren-m' }, topButtons: [page ? { glyph: 'External', says: 'View in browser' } : { glyph: 'Search', says: 'Find in artifact' }, 'Share'], topics: ['結果の並べ方', '見出しに出す数'] };
+      themeClass: this.props.theme === 'light' ? 'lt' : 'dk', by: { ...REN, n: 'ren-m' }, topButtons: [...(page ? [{ glyph: 'External', says: 'View in browser' }] : [{ glyph: 'Bullets', says: 'Outline', press: () => this.setState({ shows: 'outline' }) }, { glyph: 'Search', says: 'Find in artifact' }]), 'Share'], topics: ['結果の並べ方', '見出しに出す数'] };
   }
 }
 </script>

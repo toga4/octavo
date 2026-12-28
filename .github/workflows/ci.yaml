@@ -210,7 +210,7 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with:
           # HTML の artifact を閉じ込める仕組みは、WebView 152 から使える。
-          # Android 37 のエミュレータには 149 までしか入っていないため、157 の入った Android 38 の beta を使う
+          # 37.2 のエミュレータの WebView は 149 であるため、157 の入った Android 38 の beta を使う
           api-level: "38.0-beta2"
           target: google_apis_ps16k
           arch: x86_64

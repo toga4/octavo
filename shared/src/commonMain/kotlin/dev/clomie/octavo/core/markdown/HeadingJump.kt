@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.github.decodeUrl
 
@@ -27,30 +25,32 @@ class HeadingJump internal constructor(
     private val urls: List<String>,
     /** 移れる見出し。文書に並ぶ順に持つ */
     internal val headings: List<MarkdownBlock.Heading>,
-    sought: MutableState<String?>,
+    /** 初めに見せる見出しの名前 ([MarkdownBlock.Heading.id])。見せたら null に戻す */
+    private val initial: MutableState<String?>,
 ) {
-    /** これから見せる見出し ([MarkdownBlock.Heading.id])。見せたら null に戻す */
-    internal var sought by sought
+    /** これから見せる見出し。見せたら null に戻す */
+    internal var sought by mutableStateOf(initial.value?.let(::find))
         private set
 
-    /** これから見せる見出しが、文書にある */
-    val isSeeking: Boolean get() = headings.any { it.id == sought }
+    val isSeeking: Boolean get() = sought != null
+
+    private fun find(id: String) = headings.find { it.id == id }
 
     internal fun to(heading: MarkdownBlock.Heading) {
-        sought = heading.id
+        sought = heading
     }
 
     /** [link] が開いている文書の見出しを指していれば、そこへ移る。指していなければ false を返す */
     internal fun follow(link: String): Boolean {
         val page = link.substringBefore('#').substringBefore('?')
         val id = link.substringAfter('#', "").takeIf { page in urls }?.decodeUrl()
-        val heading = headings.find { it.id == id } ?: return false
-        to(heading)
+        to(id?.let(::find) ?: return false)
         return true
     }
 
     internal fun finish() {
         sought = null
+        initial.value = null
     }
 }
 
@@ -61,24 +61,8 @@ fun rememberHeadingJump(
     blocks: List<MarkdownBlock>?,
     initial: String? = null,
 ): HeadingJump {
-    val sought = rememberSaveable { mutableStateOf(initial) }
-    return remember(urls, blocks, sought) {
-        HeadingJump(urls, blocks.orEmpty().headings().filter { it.id != null }, sought)
-    }
-}
-
-/** 開いている文書の見出しへのリンクなら、画面を開かずに移る */
-@Composable
-internal fun rememberJumpingUriHandler(jump: HeadingJump?): UriHandler {
-    val outer = LocalUriHandler.current
-    if (jump == null) return outer
-    return remember(outer, jump) {
-        object : UriHandler {
-            override fun openUri(uri: String) {
-                if (!jump.follow(uri)) outer.openUri(uri)
-            }
-        }
-    }
+    val unseen = rememberSaveable { mutableStateOf(initial) }
+    return remember(urls, blocks, unseen) { HeadingJump(urls, blocks.orEmpty().headings(), unseen) }
 }
 
 /** 折りたたみの中の見出しを見せるときに、[onOpen] で開く。利用者が後から閉じたら、閉じたままにする */
@@ -90,7 +74,7 @@ internal fun OpenForHeading(
 ) {
     val sought = jump?.sought ?: return
     val currentOnOpen by rememberUpdatedState(onOpen)
-    LaunchedEffect(sought) { if (content.headings().any { it.id == sought }) currentOnOpen() }
+    LaunchedEffect(sought) { if (content.headings().any { it === sought }) currentOnOpen() }
 }
 
 /** これから見せる見出しなら、画面の上に送る */
@@ -99,10 +83,10 @@ internal fun Modifier.showSought(
     jump: HeadingJump?,
     heading: MarkdownBlock.Heading,
 ): Modifier {
-    if (jump == null || heading.id == null) return this
+    if (jump == null) return this
     val requester = remember { BringIntoViewRequester() }
     val top = with(LocalDensity.current) { TopSpace.toPx() }
-    val isSought = jump.sought == heading.id
+    val isSought = jump.sought === heading
     LaunchedEffect(isSought) {
         if (!isSought) return@LaunchedEffect
         try {

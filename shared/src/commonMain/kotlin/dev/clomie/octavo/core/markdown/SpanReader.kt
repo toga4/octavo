@@ -125,10 +125,15 @@ internal fun HtmlNode.Element.styleOver(style: MarkdownStyle): MarkdownStyle =
 private fun HtmlNode.Element.readMention(): String? =
     if (hasClass("user-mention")) text.trim().removePrefix("@") else null
 
-/** [attribute] が指す Web の URL。ページの中の場所や、ブラウザで開けない URL では null */
+/**
+ * [attribute] が指す Web の URL。ページの中の場所や、ブラウザで開けない URL では null。
+ *
+ * 脚注の番号でだけは、本文の終わりにある脚注を指す `#名前` を返す。
+ */
 internal fun HtmlNode.Element.link(attribute: String): String? {
     val url = attributes[attribute] ?: return null
     return when {
+        "data-footnote-ref" in attributes -> url
         url.startsWith("https://") || url.startsWith("http://") -> url
         url.startsWith("//") -> "https:$url"
         url.startsWith("/") -> "https://github.com$url"

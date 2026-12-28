@@ -27,6 +27,8 @@ sealed interface MarkdownBlock {
     data class Item(
         val marker: Marker,
         val content: List<MarkdownBlock>,
+        /** 脚注の番号のリンクが、`#` の後ろで指す名前。脚注ではない項目には無い */
+        val id: String? = null,
     )
 
     /** 項目の行頭の印 */

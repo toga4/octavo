@@ -14,6 +14,7 @@ internal fun readItems(list: HtmlNode.Element): MarkdownBlock.Items {
                 Item(
                     item.checkbox()?.let { Marker.Task("checked" in it.attributes, index = UNNUMBERED) } ?: marker,
                     readItem(item),
+                    item.attributes["id"],
                 )
             },
         isLoose = items.any { item -> item.children.any { it is HtmlNode.Element && it.tag == "p" } },

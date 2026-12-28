@@ -38,11 +38,14 @@ import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindMover
 import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.markdown.FindableItem
+import dev.clomie.octavo.core.markdown.HeadingJump
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.markdown.OutlineButton
+import dev.clomie.octavo.core.markdown.rememberHeadingJump
 import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
@@ -96,14 +99,16 @@ fun ItemArtifactScreen(
 ) {
     val loaded = state.loaded
     val document = loaded?.content as? LoadedArtifact.Content.Document
+    val jump = rememberHeadingJump(urls = emptyList(), document?.blocks)
+    val documentActions = remember(actions, jump) { actions.with(jump) }
     val search =
         rememberMarkdownSearch(
             listOf(FindableItem("body", listOf(document?.blocks.orEmpty()))),
             "Find in artifact",
-            actions,
+            documentActions,
         )
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Bar(state, search, onBack, onOpenInBrowser, onShare)
+        Bar(state, search, jump, onBack, onOpenInBrowser, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading && !state.showsOnlyName, onRefresh, Modifier.weight(1f)) {
             when (val content = loaded?.content) {
@@ -138,6 +143,7 @@ fun ItemArtifactScreen(
 private fun Bar(
     state: ItemArtifactUiState,
     search: MarkdownSearch,
+    jump: HeadingJump,
     onBack: () -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
@@ -152,6 +158,7 @@ private fun Bar(
         buttons = {
             when (state.loaded?.content) {
                 is LoadedArtifact.Content.Document -> {
+                    OutlineButton(jump)
                     FindButton(search.control)
                 }
 
