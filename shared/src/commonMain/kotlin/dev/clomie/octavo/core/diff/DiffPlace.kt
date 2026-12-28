@@ -10,4 +10,6 @@ data class DiffPlace(
     val commit: String? = null,
     /** 見るコミットを選ぶ一覧を開く */
     val showsCommits: Boolean = false,
+    /** リンクが指す場所 */
+    val anchor: DiffAnchor? = null,
 )

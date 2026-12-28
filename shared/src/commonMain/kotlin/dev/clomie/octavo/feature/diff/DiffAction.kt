@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.find.FindAction
@@ -26,7 +27,12 @@ sealed interface DiffAction {
         val target: DiffPosition,
     ) : DiffAction
 
-    /** [Show] で移り終えた */
+    /** リンクが指すファイルか行へ移り、行には印を付ける */
+    data class ShowLinked(
+        val anchor: DiffAnchor,
+    ) : DiffAction
+
+    /** [Show] か [ShowLinked] で移り終えた */
     data object TargetShown : DiffAction
 
     /** 省いた行を開く */

@@ -70,7 +70,7 @@ internal class Navigator(
             }
 
             // 指すものから離れた後で、同じリンクをもう一度押すことがある
-            backStack.lastOrNull() != routes.last() || link.anchor != null -> {
+            backStack.lastOrNull() != routes.last() || routes.last().pointsInside -> {
                 // 戻ったときに出す画面をもう見ているなら、見ていたタブのまま、その上に重ねる
                 routes.dropLast(1).filterNot { backStack.lastOrNull()?.isSamePageAs(it) == true }.forEach(::open)
                 open(routes.last())
@@ -118,13 +118,14 @@ private fun NavKey.isSamePageAs(route: Route): Boolean =
         else -> this == route
     }
 
-private val GitHubLink.anchor: ItemAnchor?
+/** 画面の中の、文・出来事・差分の行を指している */
+private val Route.pointsInside: Boolean
     get() =
         when (this) {
-            is GitHubLink.Pull -> anchor
-            is GitHubLink.Issue -> anchor
-            is GitHubLink.Discussion -> anchor
-            else -> null
+            is Route.Pull -> view.anchor != null || view.place?.anchor != null
+            is Route.Issue -> anchor != null
+            is Route.Discussion -> anchor != null
+            else -> false
         }
 
 /** リンクから開く画面。2 つ以上なら順に重ね、戻ると前の画面が出るようにする。アプリに対応する画面が無ければ空になる */
@@ -150,11 +151,32 @@ private val GitHubLink.Pull.view: PullView
 private val GitHubLink.InPull.routes: List<Route>
     get() =
         when (this) {
-            is GitHubLink.Diff -> listOf(Route.Pull(ref, PullView(PullTab.Diff)))
-            is GitHubLink.Checks -> listOf(Route.Pull(ref), Route.Checks(ref))
-            is GitHubLink.Commits -> listOf(Route.Pull(ref, DiffPlace(showsCommits = true)))
-            is GitHubLink.Commit -> listOf(Route.Pull(ref, DiffPlace(commit = sha)))
+            is GitHubLink.Diff -> {
+                listOf(
+                    Route.Pull(ref, PullView(PullTab.Diff, anchor?.let { DiffPlace(anchor = it) })),
+                )
+            }
+
+            is GitHubLink.Checks -> {
+                listOf(Route.Pull(ref), Route.Checks(ref))
+            }
+
+            is GitHubLink.Commits -> {
+                listOf(Route.Pull(ref, DiffPlace(showsCommits = true)))
+            }
+
+            is GitHubLink.Commit -> {
+                listOf(Route.Pull(ref, DiffPlace(commit = sha, anchor = anchor)))
+            }
+
+            is GitHubLink.Push -> {
+                listOf(Route.Pull(ref), comparison)
+            }
         }
+
+/** force push の前と後のように、2 つのコミットを直接比べる */
+private val GitHubLink.Push.comparison: Route
+    get() = Route.Comparison(ref.repository, before, after, isDirect = true, ref, anchor)
 
 private val GitHubLink.InRepository.routes: List<Route>
     get() =
@@ -164,7 +186,7 @@ private val GitHubLink.InRepository.routes: List<Route>
             }
 
             is GitHubLink.RepositoryCommit -> {
-                listOf(Route.RepositoryCommit(repository, sha))
+                listOf(Route.RepositoryCommit(repository, sha, anchor = anchor))
             }
 
             is GitHubLink.CommitChecks -> {
@@ -175,7 +197,7 @@ private val GitHubLink.InRepository.routes: List<Route>
             }
 
             is GitHubLink.Comparison -> {
-                listOf(Route.Comparison(repository, before, after, isDirect))
+                listOf(Route.Comparison(repository, before, after, isDirect, anchor = anchor))
             }
 
             is GitHubLink.Listing -> {

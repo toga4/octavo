@@ -68,7 +68,7 @@ internal fun PullEntry(
             DiffPanels(
                 panels,
                 route.ref,
-                viewModelOf = { diffViewModel(it, target = null, container) },
+                viewModelOf = { diffViewModel(it, initialAction = null, container) },
                 container.platform::copyText,
                 content,
             )
@@ -94,7 +94,7 @@ private fun DiffTabContent(
     pull = pull,
     commitsViewModel = viewModel { CommitsViewModel(pull, container.pullHistoryApi) },
     talkViewModel = talkViewModel(pull, container),
-    viewModelOf = { subject -> diffViewModel(subject, target = null, container) },
+    viewModelOf = { subject -> diffViewModel(subject, initialAction = null, container) },
     base = tab.base,
     frame = tab.frame,
     panels = panels,

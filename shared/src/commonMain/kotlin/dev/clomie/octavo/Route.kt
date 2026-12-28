@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
 import dev.clomie.octavo.core.actions.RunQuery
 import dev.clomie.octavo.core.code.CodeHit
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -150,6 +151,8 @@ sealed interface Route : NavKey {
         val sha: String,
         /** 初めに見せる場所 */
         val target: DiffPosition? = null,
+        /** リンクが指す場所 */
+        val anchor: DiffAnchor? = null,
     ) : InRepository
 
     /** リポジトリの 1 つのコミットの、CI の結果 */
@@ -170,6 +173,8 @@ sealed interface Route : NavKey {
         val isDirect: Boolean = false,
         /** この PR の、force push の前と後を比べる */
         val pull: PullRequestRef? = null,
+        /** リンクが指す場所 */
+        val anchor: DiffAnchor? = null,
     ) : InRepository
 
     /**

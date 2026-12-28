@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +36,17 @@ fun Modifier.markAnchor(
     return bringIntoViewRequester(requester).drawBehind {
         val width = MarkWidth.toPx()
         drawRoundRect(color, Offset(-MarkGap.toPx() - width, 0f), Size(width, size.height), CornerRadius(width / 2))
+    }
+}
+
+/** リンクが指していたコードの行に、左の端に印を付ける。行の背景に隠れないように、行の上に描く */
+@Composable
+fun Modifier.markLinkedLine(isLinked: Boolean): Modifier {
+    if (!isLinked) return this
+    val color = OctavoTheme.colors.accent
+    return drawWithContent {
+        drawContent()
+        drawRect(color, size = Size(MarkWidth.toPx(), size.height))
     }
 }
 

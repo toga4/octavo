@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.github
 
 import dev.clomie.octavo.core.actions.RunQuery
+import dev.clomie.octavo.core.diff.DiffAnchor
 
 /** アプリに渡された URL の開き先 */
 sealed interface GitHubLink {
@@ -12,9 +13,18 @@ sealed interface GitHubLink {
     /** PR の概要から開く、同じ PR の画面 */
     sealed interface InPull : GitHubLink
 
-    /** PR の変更の全体。いくつかのコミットをまとめた差分は、対応する画面が無い */
+    /** PR の変更の全体 */
     data class Diff(
         val ref: PullRequestRef,
+        val anchor: DiffAnchor? = null,
+    ) : InPull
+
+    /** PR の途中の、2 つのコミットの間の変更。push を知らせるメールが指す */
+    data class Push(
+        val ref: PullRequestRef,
+        val before: String,
+        val after: String,
+        val anchor: DiffAnchor? = null,
     ) : InPull
 
     /** PR の CI の結果 */
@@ -31,6 +41,7 @@ sealed interface GitHubLink {
     data class Commit(
         val ref: PullRequestRef,
         val sha: String,
+        val anchor: DiffAnchor? = null,
     ) : InPull
 
     /** リポジトリの中の画面 */
@@ -45,6 +56,7 @@ sealed interface GitHubLink {
     data class RepositoryCommit(
         val repository: RepositoryRef,
         val sha: String,
+        val anchor: DiffAnchor? = null,
     ) : InRepository
 
     /** リポジトリの 1 つのコミットの、CI の結果 */
@@ -61,6 +73,7 @@ sealed interface GitHubLink {
         val after: String,
         /** 2 つの版を直接比べる。false なら、2 つが分かれた所から [after] までの変更 */
         val isDirect: Boolean = false,
+        val anchor: DiffAnchor? = null,
     ) : InRepository
 
     data class Issue(

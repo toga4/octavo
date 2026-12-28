@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.anchor.markLinkedLine
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.CodeMetrics
 import dev.clomie.octavo.core.code.CodeSelectionArea
@@ -32,6 +33,7 @@ import dev.clomie.octavo.core.code.hasSelectedText
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.KeepItemVisible
+import dev.clomie.octavo.core.design.showInUpperThird
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.find.ShowFound
@@ -204,9 +206,7 @@ private fun ShowTarget(
             val header = sections.indexOfHeader(section)
             when (val line = target.line?.let { section.offsetOfLine(target) }) {
                 null -> lazy.requestScrollToItem(header)
-
-                // 前の行も見えるように、画面の上から 3 分の 1 に置く
-                else -> lazy.requestScrollToItem(header + line, -lazy.layoutInfo.viewportSize.height / 3)
+                else -> lazy.showInUpperThird(header + line)
             }
         }
         currentOnShow()
@@ -259,7 +259,8 @@ private fun LazyListScope.fileContent(
         return
     }
     val rows = file.content.rows
-    val selected = state.selection?.takeIf { it.path == path }?.let(file.content::indicesOf) ?: IntRange.EMPTY
+    val selected = file.indicesOf(state.selection) ?: IntRange.EMPTY
+    val linked = file.indicesOf(state.linked) ?: IntRange.EMPTY
     items(rows.size, key = { rowItemKey(path, rows[it].key) }, contentType = { rows[it]::class }) { index ->
         when (val row = rows[index]) {
             is DiffRow.Line -> {
@@ -278,7 +279,7 @@ private fun LazyListScope.fileContent(
                         state.found.marksAt(RowPlace(path, row.key)),
                         index in selected,
                         onSelect.takeIf { actions.canSelect },
-                        measure,
+                        measure.markLinkedLine(index in linked),
                     )
                     DisableSelection { CommentsBelow(section, row, layout, actions) }
                 }

@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.navigation3.runtime.NavKey
 import dev.clomie.octavo.core.actions.RunQuery
+import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
@@ -231,6 +232,35 @@ class NavigatorTest {
         navigator.open(GitHubLink.Checks(pull))
         assertEquals(listOf<NavKey>(Route.Pull(pull), Route.Checks(pull)), backStack)
         assertEquals(null, navigator.requestedView)
+    }
+
+    /** push を知らせるメールから開いても、戻ると PR が出る */
+    @Test
+    fun opensPushOverPull() {
+        repeat(2) { navigator.open(GitHubLink.Push(pull, "0123abc", "abc1234")) }
+
+        val push = Route.Comparison(octavo, "0123abc", "abc1234", isDirect = true, pull)
+        assertEquals(listOf<NavKey>(Route.Pull(pull), push), backStack)
+    }
+
+    /** 見ている PR へのリンクを押しても、見ていたタブのままにする */
+    @Test
+    fun keepsTabOfShownPull() {
+        repeat(2) { navigator.open(GitHubLink.Pull(pull)) }
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull)), backStack)
+        assertEquals(null, navigator.requestedView)
+    }
+
+    /** 差分の中を指すリンクを、離れた後でもう一度押しても、その場所を見せる */
+    @Test
+    fun showsAnchorInDiff() {
+        val link = GitHubLink.Diff(pull, DiffAnchor("0123abc"))
+        val view = PullView(PullTab.Diff, DiffPlace(anchor = link.anchor))
+        repeat(2) { navigator.open(link) }
+
+        assertEquals(listOf<NavKey>(Route.Pull(pull, view)), backStack)
+        assertEquals(view, navigator.requestedView)
     }
 
     @Test

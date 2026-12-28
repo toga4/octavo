@@ -2,6 +2,9 @@ package dev.clomie.octavo.feature.diff
 
 import androidx.compose.runtime.Composable
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.diff.DiffAnchor
+import dev.clomie.octavo.core.diff.DiffLine
+import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.notes.FailedCheck
 import dev.clomie.octavo.core.settings.DisplaySettings
@@ -11,6 +14,7 @@ import dev.clomie.octavo.core.talk.TalkList
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.renderScreen
+import okio.ByteString.Companion.encodeUtf8
 import kotlin.test.Test
 
 class DiffScreens {
@@ -21,6 +25,28 @@ class DiffScreens {
 
     @Test
     fun light() = render("diff-light", state, darkTheme = false)
+
+    /** リンクが指していた行に印を付ける */
+    @Test
+    fun linked() = render("diff-linked", linkedState())
+
+    @Test
+    fun linkedLight() = render("diff-linked-light", linkedState(), darkTheme = false)
+
+    /** 変えた行と、その前後の 1 行ずつを指す */
+    private fun linkedState(): DiffUiState {
+        val file = state.files.first { it.file.kind == FileKind.Source && it.file.hunks != null }
+        val lines = file.content.rows.filterIsInstance<DiffRow.Line>()
+        val changed = lines.indexOfFirst { it.line.kind != DiffLine.Kind.Context }
+        val (first, last) = listOf(changed - 1, changed + 3).map { checkNotNull(lines[it].line.newNumber) }
+        val hash =
+            file.file.path
+                .encodeUtf8()
+                .sha256()
+                .hex()
+        return state
+            .show(DiffAnchor(hash, DiffAnchor.Line(DiffSide.After, first), DiffAnchor.Line(DiffSide.After, last)))
+    }
 
     @Test
     fun finding() = render("diff-find", state.finding("line"))

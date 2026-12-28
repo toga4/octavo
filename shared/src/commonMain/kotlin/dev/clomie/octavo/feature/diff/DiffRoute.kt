@@ -144,6 +144,7 @@ private fun ShowPlace(
     LaunchedEffect(place, isReady) {
         if (place == null || !isReady) return@LaunchedEffect
         place.position?.let { currentOnPerform(DiffAction.Show(it)) }
+        place.anchor?.let { currentOnPerform(DiffAction.ShowLinked(it)) }
         currentOnShow()
     }
 }
