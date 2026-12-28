@@ -4,14 +4,17 @@ import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.issueStatuses
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.settings.ActivityOrder
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -22,14 +25,27 @@ class TimelineApi(
     /** コメント以外の出来事を、起きた順にすべて読む。コミットは、書いた日時ではなく、PR に加わった順に並ぶ */
     suspend fun load(ref: PullRequestRef): ActivityList {
         val errors = mutableListOf<String>()
-        val nodes =
+        val all =
             read(ref, Query.Pull, after = null, errors)
                 .timelineItems
                 .all { after -> read(ref, Query.Pull, after, errors).timelineItems }
-                .withoutClosingByMerge()
+        val nodes = all.withoutClosingByMerge()
         val statuses = statusesOf(nodes)
-        return ActivityList(nodes.mapNotNull { it.toActivity(ref, Query.Pull, statuses) }, errors.firstOrNull())
+        val hidden = (all - nodes.toSet()).map { it.id }
+        val activities =
+            nodes.mapNotNull { node ->
+                val activity = node.toActivity(ref, Query.Pull, statuses)
+                // マージと同時に閉じた出来事を指すリンクでは、マージを見せる
+                if (node.type == "MergedEvent") activity?.copy(names = activity.names + hidden) else activity
+            }
+        return ActivityList(activities, errors.firstOrNull())
     }
+
+    /** URL の `#event-` に続く番号 [event] の出来事の ID */
+    suspend fun eventId(
+        ref: ItemRef,
+        event: Long,
+    ): String = gitHub.get<EventNode>("repos", ref.owner, ref.repo, "issues", "events", "$event").nodeId
 
     /** コメントと出来事を、[order] の順に、[after] の次から 1 ページ読む */
     suspend fun page(
@@ -95,7 +111,8 @@ class TimelineApi(
     ): Activity? {
         val change = query.types[type]?.read(this) ?: return null
         val shown = items.mapNotNull { it.toItem(statuses) }.filterNot { it.ref.isSameAs(ref) }
-        return Activity(id, at ?: return null, author, listOf(change.copy(items = shown)))
+        val names = listOfNotNull(id, ItemAnchor.nameIn(url), change.commit?.sha)
+        return Activity(id, at ?: return null, author, listOf(change.copy(items = shown)), names.toSet())
     }
 
     /** [range] は、読む件数と、続きの位置の渡し方 */
@@ -163,6 +180,11 @@ class TimelinePage(
     val commentCount: Int,
     /** 読めない出来事があったときの、GitHub の説明 */
     val error: String?,
+)
+
+@Serializable
+private class EventNode(
+    @SerialName("node_id") val nodeId: String,
 )
 
 @Serializable

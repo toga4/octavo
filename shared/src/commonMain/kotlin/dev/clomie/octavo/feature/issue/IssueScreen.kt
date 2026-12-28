@@ -7,20 +7,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.editor.EditorSize
@@ -61,6 +59,7 @@ fun IssueRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    anchor: AnchorState = rememberAnchorState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
@@ -91,6 +90,7 @@ fun IssueRoute(
         onShare = onShare,
         actions = actions,
         modifier = modifier,
+        anchor = anchor,
     )
 }
 
@@ -106,12 +106,13 @@ fun IssueScreen(
     onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    anchor: AnchorState = rememberAnchorState(),
     now: Instant = Clock.System.now(),
 ) {
     val issue = state.issue
     val timeline = state.timeline
-    val list = rememberLazyListState()
-    var showsComments by rememberSaveable { mutableStateOf(false) }
+    val listing = rememberIssueListing(state, anchor, onReadMore = { onPerform(IssueAction.ReadMore) })
+    val list = listing.lazy
     val writing = rememberWriting(state.opened, state.sentTo, onFinish = { onPerform(IssueAction.DraftCleared) })
     val editorSize = writing.rememberSize()
     val onEdit = { body: EditableBody -> onPerform(IssueAction.Edit(SourceAction.Open(body))) }
@@ -120,8 +121,7 @@ fun IssueScreen(
             val isTop = timeline.order == ActivityOrder.NewestFirst
             list.animateScrollToItem(if (isTop) issue?.commentsHeader ?: 0 else list.layoutInfo.totalItemsCount - 1)
         }
-    val rows = remember(timeline) { timeline.rows() }
-    val search = rememberIssueSearch(state, list, rows, showsComments, actions)
+    val search = rememberIssueSearch(state, listing, actions)
     // コメントを書いている間は検索欄と右下のボタンを隠し、書き終えたら同じ所から探し続ける
     val isFinding = search.isOpen && writing.to == null
     // 入力欄を広げている間は、本文を隠す。見ていた位置は list に残る
@@ -138,17 +138,15 @@ fun IssueScreen(
         state.error?.let { ErrorRow(it, onRefresh) }
         if (showsIssue) {
             RefreshBox(
-                state.progress.isLoading && !state.showsOnlyTitle,
+                state.progress.isLoading && !listing.showsOnlyTitle(state),
                 onRefresh,
                 Modifier.weight(1f),
             ) {
                 IssueList(
                     state,
-                    list,
-                    rows,
+                    listing,
+                    anchor,
                     bottom = if (isFinding) findMoverSpaceAtEdge() else 12.dp,
-                    showsComments,
-                    onToggleComments = { showsComments = !showsComments },
                     timelineActions,
                     onEdit,
                     onOpen,

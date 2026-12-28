@@ -10,10 +10,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.code.LocalCodeSearch
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.timeline.LinkedEventViewModel
+import dev.clomie.octavo.core.timeline.ResolveEvent
 import dev.clomie.octavo.feature.issue.IssueRoute
 import dev.clomie.octavo.feature.issue.IssueViewModel
 import dev.clomie.octavo.feature.licenses.LicensesRoute
@@ -114,6 +117,8 @@ private fun IssueEntry(
     container: AppContainer,
     navigator: Navigator,
 ) {
+    val anchor = rememberAnchorState(route.anchor, navigator.requestedAnchor, navigator::anchorShown)
+    anchor.ResolveEvent(viewModel { LinkedEventViewModel(route.ref, container.timelineApi) })
     IssueRoute(
         viewModel =
             viewModel {
@@ -139,6 +144,7 @@ private fun IssueEntry(
         onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
+        anchor = anchor,
     )
 }
 

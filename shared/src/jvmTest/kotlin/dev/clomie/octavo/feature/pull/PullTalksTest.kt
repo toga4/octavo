@@ -28,6 +28,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.navigationevent.DirectNavigationEventInput
 import androidx.navigationevent.NavigationEvent
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -37,6 +39,7 @@ import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -81,6 +84,7 @@ class PullTalksTest {
     private var timeline by mutableStateOf(TimelineUiState(emptyList()))
     private val openedItems = mutableListOf<ItemRef>()
     private val openedCodes = mutableListOf<RelatedCode>()
+    private lateinit var linked: AnchorState
     private val back = DirectNavigationEventInput()
 
     /** リンクから頼まれた、見せるタブ */
@@ -431,6 +435,80 @@ class PullTalksTest {
             onField().assertIsFocused()
         }
 
+    /** 解決して畳んだ会話の、下のほうにある返信まで見せる。後から畳んだら、畳んだままにする */
+    @Test
+    fun opensLinkedReply() =
+        runComposeUiTest {
+            val long = talk(15).posts.first().copy(body = readMarkdown("<p>長い文</p>".repeat(40)))
+            val reply = talk(99).posts.first().copy(anchor = "discussion_r99", review = "pullrequestreview-9")
+            state =
+                state.copy(
+                    talks =
+                        List(20, ::talk).map {
+                            if (it.id == "15") it.copy(posts = listOf(long, reply), isResolved = true) else it
+                        },
+                )
+            showTalks(anchor = ItemAnchor("discussion_r99"))
+
+            onNodeWithText("質問 99").assertIsDisplayed()
+
+            requested = PullView(PullTab.Activity, anchor = ItemAnchor("pullrequestreview-9"))
+            waitForIdle()
+            onNodeWithText("質問 99").assertIsDisplayed()
+        }
+
+    /** 絞り込みで隠れている出来事を指していたら、絞り込みをやめて見せる */
+    @Test
+    fun clearsFilterForLinkedEvent() =
+        runComposeUiTest {
+            timeline =
+                TimelineUiState(listOf(Activity("locked", Now, actor = null, listOf(Change(ActivityKind.Locked)))))
+            showTalks()
+            onNodeWithText("Comments 20").performClick()
+            onNodeWithText(ActivityKind.Locked.text).assertDoesNotExist()
+
+            requested = PullView(PullTab.Activity, anchor = ItemAnchor("event-9"))
+            waitForIdle()
+            runOnIdle { linked.resolve("locked") }
+            waitForIdle()
+
+            onNodeWithText(ActivityKind.Locked.text).assertIsDisplayed()
+        }
+
+    /** リンクが指すものを読めなくても、読めた会話を絞り込める */
+    @Test
+    fun filtersTalksWithoutLinked() =
+        runComposeUiTest {
+            state = state.copy(talks = state.talks?.map { it.copy(isResolved = it.id == "0") })
+            timeline = TimelineUiState(progress = Progress(error = "読めない"))
+            showTalks(anchor = ItemAnchor("event-9"))
+            onNodeWithText("a.kt:0").assertIsDisplayed()
+
+            onNodeWithText("Unresolved 19").performClick()
+            onNodeWithText("a.kt:0").assertDoesNotExist()
+        }
+
+    /** 会話と出来事の片方だけを読んだ間は、何も並べない。後から項目が挟まって、位置がずれないようにする */
+    @Test
+    fun waitsForBothBeforeShowingLinked() =
+        runComposeUiTest {
+            val talks =
+                List(20, ::talk).map {
+                    it.copy(posts = it.posts.map { post -> post.copy(anchor = "issuecomment-${it.id}") })
+                }
+            state = state.copy(talks = null)
+            showTalks(anchor = ItemAnchor("issuecomment-12"))
+            timeline =
+                TimelineUiState(listOf(Activity("locked", Now, actor = null, listOf(Change(ActivityKind.Locked)))))
+            waitForIdle()
+            onNodeWithText(ActivityKind.Locked.text).assertDoesNotExist()
+
+            state = state.copy(talks = talks)
+            waitForIdle()
+            onNodeWithText("質問 12").assertIsDisplayed()
+            onNodeWithText("質問 0").assertDoesNotExist()
+        }
+
     /** 候補は入力欄の外へはみ出して重なる。はみ出した所も押せる */
     @Test
     fun mentionsPerson() =
@@ -489,10 +567,11 @@ class PullTalksTest {
             saveFrames("transition-talk-mention", 50)
         }
 
-    private fun ComposeUiTest.showTalks() =
+    private fun ComposeUiTest.showTalks(anchor: ItemAnchor? = null) =
         setContent {
             val dispatcher = checkNotNull(LocalNavigationEventDispatcherOwner.current).navigationEventDispatcher
             remember { dispatcher.addInput(back) }
+            linked = rememberAnchorState(anchor)
             OctavoTheme {
                 PullScreen(
                     state = PullUiState(ref, pull()),
@@ -522,6 +601,7 @@ class PullTalksTest {
                     actions = remember { markdownActions() },
                     modifier = Modifier.background(OctavoTheme.colors.background),
                     initialView = PullView(PullTab.Activity),
+                    anchor = linked,
                     requestedView = requested,
                     onShowView = { requested = null },
                     now = Now,

@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.markdown.MarkdownBlock
@@ -31,6 +32,10 @@ data class Post(
     val isPending: Boolean = false,
     /** レビューに添えた文なら、そのレビューの結果。承認と変更の要求だけを区別する */
     val verdict: Reviewer.State? = null,
+    /** この文を指すリンクの [ItemAnchor.name]。リンクが指さない文なら null */
+    val anchor: String? = null,
+    /** コードへのコメントなら、それを含むレビューを指すリンクの [ItemAnchor.name] */
+    val review: String? = null,
 ) {
     val id: String get() = reactions.subjectId
 }
@@ -62,6 +67,9 @@ class PostNode(
     private val state: String? = null,
     /** コードへのコメントだけが持つ */
     val diffHunk: String? = null,
+    private val url: String = "",
+    /** コードへのコメントだけが持つ */
+    private val pullRequestReview: ReviewNode? = null,
 ) {
     fun toPost(kind: EditableBody.Kind) =
         Post(
@@ -79,14 +87,21 @@ class PostNode(
                     "CHANGES_REQUESTED" -> Reviewer.State.ChangesRequested
                     else -> null
                 },
+            anchor = ItemAnchor.nameIn(url),
+            review = pullRequestReview?.let { ItemAnchor.nameIn(it.url) },
         )
+
+    @Serializable
+    class ReviewNode(
+        val url: String,
+    )
 
     companion object {
         const val FIELDS =
-            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate viewerCanDelete " +
+            "id url author { ${ActorNode.FIELDS} } createdAt bodyHTML isMinimized viewerCanUpdate viewerCanDelete " +
                 "viewerDidAuthor ${ReactionGroupNode.FIELDS}"
         const val FIELDS_IN_REVIEW = "$FIELDS state"
-        const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk"
+        const val FIELDS_IN_THREAD = "$FIELDS_IN_REVIEW diffHunk pullRequestReview { url }"
     }
 }
 

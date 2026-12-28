@@ -65,7 +65,7 @@ internal class ActivityType(
                 ActivityType("DemilestonedEvent", ActivityKind.Demilestoned, "value: milestoneTitle"),
                 ActivityType("RenamedTitleEvent", ActivityKind.Renamed, "before: previousTitle value: currentTitle"),
                 ActivityType("ReopenedEvent", ActivityKind.Reopened),
-                ActivityType("CrossReferencedEvent", "willCloseTarget source { ${ItemNode.FIELDS} }") {
+                ActivityType("CrossReferencedEvent", "url willCloseTarget source { ${ItemNode.FIELDS} }") {
                     Change(if (it.willCloseTarget) ActivityKind.ClosingReferenced else ActivityKind.Referenced)
                 },
                 ActivityType("ReferencedEvent", "relatedCommit: commit { ${CommitNode.FIELDS} }") { node ->
@@ -135,7 +135,7 @@ internal class ActivityType(
                         Change(ActivityKind.Commit, value = it.messageHeadline, commit = RelatedCommit(it.oid, null))
                     }
                 },
-                ActivityType("PullRequestReview", "reviewState: state", WRITTEN, ActivityNode::toReview),
+                ActivityType("PullRequestReview", "url reviewState: state", WRITTEN, ActivityNode::toReview),
                 ActivityType("ReviewRequestedEvent", REVIEWER) { it.toPeople(ActivityKind.ReviewRequested) },
                 ActivityType("ReviewRequestRemovedEvent", REVIEWER) { it.toPeople(ActivityKind.ReviewRequestRemoved) },
                 ActivityType("ReviewDismissedEvent", "review { author { ${ActorNode.FIELDS} } }") {

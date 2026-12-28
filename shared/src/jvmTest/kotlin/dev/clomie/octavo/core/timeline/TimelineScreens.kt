@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.Modifier
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.talk.TalkSamples
@@ -27,13 +28,17 @@ class TimelineScreens {
         name: String,
         timeline: TimelineUiState,
     ) = renderScreen(name) {
+        val anchor = rememberAnchorState()
+        val actions =
+            TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenLabel = {}, onOpenCode = {})
         val rows = timeline.rowsWith(emptyList<Unit>(), idOf = { "" }, startOf = { TalkSamples.now })
         LazyColumn(Modifier.fillMaxSize().background(OctavoTheme.colors.background)) {
             timelineItems(
                 rows,
-                PullRequestRef("toga4", "octavo", 42),
-                TalkSamples.now,
-                TimelineActions(onRetry = {}, onArrange = {}, onOpenItem = {}, onOpenLabel = {}, onOpenCode = {}),
+                onRetry = {},
+                activity = {
+                    ActivityRow(it, PullRequestRef("toga4", "octavo", 42), TalkSamples.now, actions, anchor)
+                },
                 post = {},
             )
         }

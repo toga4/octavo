@@ -1,7 +1,11 @@
 package dev.clomie.octavo.core.timeline
 
+import dev.clomie.octavo.core.anchor.AnchorTarget
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.label.Label
+import dev.clomie.octavo.core.post.Post
+import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.settings.ActivityOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,6 +52,7 @@ class TimelineEntryTest {
             ).single()
 
         assertEquals("a", joined.id)
+        assertEquals(setOf("a", "b", "c"), joined.names)
         assertEquals(at(2), joined.at)
         assertEquals(
             listOf(ActivityKind.Labeled to listOf("a", "c"), ActivityKind.Unlabeled to listOf("b")),
@@ -69,6 +74,43 @@ class TimelineEntryTest {
         // 間に文があれば、文の前後が分かるように分ける
         assertEquals(listOf("b", "x", "a"), idsOf(listOf(first, labeled("b", 2, ActivityKind.Labeled)), "x" to 1))
     }
+
+    /** 出来事は ID かコミットで、文は URL の終わりで見分ける。読めなかった説明の行も数える */
+    @Test
+    fun findsTargetOfLink() {
+        val sha = "0123abc4567"
+        val activities = listOf(happened("a", 1), happened("b", 2).let { it.copy(names = it.names + sha) })
+        val posts =
+            listOf(post("c", 3, "issuecomment-1"), post("d", 4, "discussion_r2", review = "pullrequestreview-3"))
+        val entries = timelineOf(activities, posts.asReversed(), { it.id }, { it.createdAt })
+        val rows = TimelineRows(entries, error = "読めない", idOf = Post::id)
+
+        mapOf(
+            "a" to AnchorTarget(1, "a"),
+            "event-9" to null,
+            "ref-commit-0123abc" to AnchorTarget(2, "b"),
+            "issuecomment-1" to AnchorTarget(3, "c"),
+            "discussion_r2" to AnchorTarget(4, "d"),
+            "pullrequestreview-3" to AnchorTarget(4, "d"),
+            "issuecomment-4" to null,
+        ).forEach { (name, target) ->
+            assertEquals(target, rows.targetOf(ItemAnchor(name)) { listOf(it) }, name)
+        }
+    }
+
+    private fun post(
+        id: String,
+        minutes: Int,
+        anchor: String,
+        review: String? = null,
+    ) = Post(
+        hana,
+        at(minutes),
+        emptyList(),
+        Reactions(id, emptyList(), canReact = false),
+        anchor = anchor,
+        review = review,
+    )
 
     private fun activitiesOf(vararg activities: Activity) =
         timelineOf<Nothing>(activities.toList(), emptyList(), { "" }, { at(0) })

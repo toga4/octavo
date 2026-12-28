@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.PackageRef
@@ -121,6 +122,8 @@ sealed interface Route : NavKey {
     @Serializable
     data class Issue(
         val ref: IssueRef,
+        /** 初めに見せる文か出来事 */
+        val anchor: ItemAnchor? = null,
     ) : Route {
         override val repository get() = ref.repository
     }
@@ -128,6 +131,8 @@ sealed interface Route : NavKey {
     @Serializable
     data class Discussion(
         val ref: DiscussionRef,
+        /** 初めに見せる文 */
+        val anchor: ItemAnchor? = null,
     ) : Route {
         override val repository get() = ref.repository
     }

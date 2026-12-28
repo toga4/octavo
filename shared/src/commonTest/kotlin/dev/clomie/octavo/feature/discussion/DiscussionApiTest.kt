@@ -101,6 +101,11 @@ class DiscussionApiTest {
             val comment = api().comments(ref, ActivityOrder.OldestFirst, after = null).firstPage().single()
 
             assertEquals(listOf("first", "second"), comment.replies.map { it.id })
+            // リンクが指す文を探すときに使う
+            assertEquals(
+                listOf("discussioncomment-comment", "discussioncomment-first", "discussioncomment-second"),
+                (listOf(comment) + comment.replies).map { it.post?.anchor },
+            )
         }
 
     /** 消したか畳んだコメントは、返事があれば、文を見せずに場所だけを残す */

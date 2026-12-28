@@ -16,7 +16,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo.app/pull/42",
             "http://www.github.com/toga4/octavo.app/pull/42/",
             "https://GitHub.com/toga4/octavo.app/pull/42?notification_referrer_id=1",
-            "https://github.com/toga4/octavo.app/pull/42#issuecomment-1",
+            "https://github.com/toga4/octavo.app/pull/42#top",
             "差分を読みやすくする https://github.com/toga4/octavo.app/pull/42 を見て",
             "[#42](https://github.com/toga4/octavo.app/pull/42)。",
             "See https://github.com/toga4/octavo.app/pull/42.",
@@ -33,6 +33,38 @@ class GitHubLinkTest {
         assertEquals(
             GitHubLink.Unsupported("https://ja.wikipedia.org/wiki/Octavo_(book)"),
             GitHubLink.of("https://ja.wikipedia.org/wiki/Octavo_(book)"),
+        )
+    }
+
+    /** 通知メールは、`#` の前に、GitHub が使う値を付ける */
+    @Test
+    fun findsAnchorInPull() {
+        val mail = "?email_source=notifications&email_token=A&notification_id=%2Fpull%2F42%23event-1"
+        listOf(
+            "/pull/42#issuecomment-5000000001" to "issuecomment-5000000001",
+            "/pull/42$mail#event-50000000002" to "event-50000000002",
+            "/pull/42$mail#pullrequestreview-5000000003。" to "pullrequestreview-5000000003",
+            "/pull/42#discussion_r12." to "discussion_r12",
+            "/pull/42/files#r12" to "discussion_r12",
+            "/pull/42/changes#discussion_r12" to "discussion_r12",
+            "/pull/42#ref-pullrequest-5000000004" to "ref-pullrequest-5000000004",
+            "/pull/42#ref-commit-0123abc" to "ref-commit-0123abc",
+            "/pull/42#commits-pushed-0123abc" to "commits-pushed-0123abc",
+        ).forEach { (path, name) ->
+            val link = GitHubLink.find("https://github.com/toga4/octavo.app$path")
+            assertEquals(pull.copy(anchor = ItemAnchor(name)), link, path)
+        }
+    }
+
+    @Test
+    fun findsAnchorInIssueAndDiscussion() {
+        assertEquals(
+            GitHubLink.Issue(IssueRef("toga4", "octavo.app", 7), ItemAnchor("issuecomment-1")),
+            GitHubLink.find("https://github.com/toga4/octavo.app/issues/7?email_source=notifications#issuecomment-1"),
+        )
+        assertEquals(
+            GitHubLink.Discussion(DiscussionRef("toga4", "octavo.app", 7), ItemAnchor("discussioncomment-12")),
+            GitHubLink.find("https://github.com/toga4/octavo.app/discussions/7#discussioncomment-12"),
         )
     }
 
@@ -124,7 +156,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/discussions/7",
             "https://github.com/toga4/octavo.app/discussions/7/",
-            "https://github.com/toga4/octavo.app/discussions/7#discussioncomment-12",
+            "https://github.com/toga4/octavo.app/discussions/7#discussion-12",
             "https://github.com/toga4/octavo.app/discussions/7?sort=new",
         ).forEach {
             assertEquals(GitHubLink.Discussion(DiscussionRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it)
@@ -140,7 +172,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/issues/7",
             "https://github.com/toga4/octavo.app/issues/7/",
-            "https://github.com/toga4/octavo.app/issues/7#issuecomment-1",
+            "https://github.com/toga4/octavo.app/issues/7#issue-1",
             "一覧を足す https://github.com/toga4/octavo.app/issues/7?notification_referrer_id=1",
         ).forEach { assertEquals(GitHubLink.Issue(IssueRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it) }
     }

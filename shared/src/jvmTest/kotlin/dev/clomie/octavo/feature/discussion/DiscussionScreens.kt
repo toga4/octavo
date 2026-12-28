@@ -1,12 +1,14 @@
 package dev.clomie.octavo.feature.discussion
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.discussion.CloseReason
 import dev.clomie.octavo.core.discussion.DiscussionCategory
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.listing.ArrangedList
@@ -100,6 +102,10 @@ class DiscussionScreens {
             ),
         ) { tap("見せる") }
 
+    /** リンクが指す返事の位置で開く */
+    @Test
+    fun linked() = render("discussion-linked", state(answered), anchor = ItemAnchor("discussioncomment-left"))
+
     /** 本文の下に見せる答えは、コメントの一覧にある元の文と同じなので、数に入れない */
     @Test
     fun finding() =
@@ -125,6 +131,7 @@ class DiscussionScreens {
         name: String,
         state: DiscussionUiState,
         darkTheme: Boolean = true,
+        anchor: ItemAnchor? = null,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         DiscussionScreen(
@@ -136,6 +143,7 @@ class DiscussionScreens {
             onOpenLabel = {},
             onShare = {},
             markdownActions(),
+            anchor = rememberAnchorState(anchor),
             now = now,
         )
     }
@@ -237,5 +245,6 @@ class DiscussionScreens {
         editableBody = EditableBody(EditableBody.Kind.DiscussionComment, id).takeIf { isMine },
         deletable = DeletableComment(DeletableComment.Kind.Discussion, id).takeIf { isMine },
         isMine = isMine,
+        anchor = "discussioncomment-$id",
     )
 }
