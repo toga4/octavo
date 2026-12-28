@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -23,7 +22,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -129,7 +127,7 @@ fun MarkdownView(
 ) {
     val bodyActions = remember(actions, onToggleTask) { actions.withTasks(onToggleTask) }
     LoadReferences(blocks, actions.references)
-    CompositionLocalProvider(LocalUriHandler provides rememberJumpingUriHandler(actions.jump)) {
+    BodyLinks(blocks, bodyActions) {
         Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
     }
 }

@@ -52,6 +52,9 @@ class ItemArtifactScreens {
             type("結果")
         }
 
+    @Test
+    fun outline() = render("artifact-outline", state) { tap("Outline") }
+
     /** ページの代わりに、動かす部品の大きさだけを塗る */
     @Test
     fun page() = render("artifact-page", state.copy(loaded = page), pageRenderer = PaintedPage)
