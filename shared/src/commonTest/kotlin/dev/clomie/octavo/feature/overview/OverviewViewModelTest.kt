@@ -82,7 +82,7 @@ class OverviewViewModelTest : ViewModelTest() {
         val overview = OverviewUiState()
         assertNull(overview.shownCredits)
 
-        val document = Document("README.md", emptyList())
+        val document = Document("README.md", url = "https://github.com/toga4/octavo/blob/main/README.md", emptyList())
         assertEquals(OverviewCredits(), overview.copy(readme = document).shownCredits)
     }
 

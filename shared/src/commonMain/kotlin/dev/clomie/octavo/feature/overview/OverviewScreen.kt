@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -26,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.ReadmeBody
 import dev.clomie.octavo.core.code.ReadmeHeading
 import dev.clomie.octavo.core.design.EmptyNotice
@@ -46,12 +51,17 @@ import dev.clomie.octavo.core.find.FindMoverSpace
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.markdown.FindableItem
+import dev.clomie.octavo.core.markdown.HeadingJump
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.MarkdownSearch
 import dev.clomie.octavo.core.markdown.MarkdownView
+import dev.clomie.octavo.core.markdown.OutlineButton
 import dev.clomie.octavo.core.markdown.SearchedList
+import dev.clomie.octavo.core.markdown.rememberHeadingJump
 import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.text.toShortCount
+import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -67,6 +77,8 @@ fun OverviewRoute(
     holdFind: @Composable (FindControl) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    /** README の中で、初めに見せる見出し */
+    initialHeading: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
@@ -87,6 +99,7 @@ fun OverviewRoute(
         holdFind,
         actions,
         modifier,
+        initialHeading,
     )
 }
 
@@ -103,15 +116,19 @@ fun OverviewScreen(
     holdFind: @Composable (FindControl) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    initialHeading: String? = null,
     now: Instant = Clock.System.now(),
 ) = Column(modifier.fillMaxSize()) {
     val list = rememberLazyListState()
     val readme = state.readme
+    val jump = rememberHeadingJump(readme?.url, readme?.blocks, initialHeading)
+    val readmeActions = remember(actions, jump) { actions.with(jump) }
+    ShowReadme(jump, list)
     val search =
         rememberMarkdownSearch(
             listOfNotNull(readme?.let { FindableItem(README, listOf(it.blocks)) }),
             "Find in README",
-            actions,
+            readmeActions,
             SearchedList(list) { README_INDEX },
         )
     if (readme != null) holdFind(search.control)
@@ -149,20 +166,44 @@ fun OverviewScreen(
                     openFile,
                 )
             }
-            if (readme != null) {
-                // 長い README を読んでいる途中でも探せるように、見出しを残す
-                stickyHeader(key = "readme-heading") {
-                    ReadmeHeading(
-                        readme.path,
-                        onOpen = { openFile(readme.path) },
-                        Modifier.background(OctavoTheme.colors.background).padding(top = 6.dp),
-                    ) { if (!search.isOpen) FindButton(search.control) }
-                }
-                item(key = README) { ReadmeBody(readme, search.actions) }
-            }
+            if (readme != null) readme(readme, jump, search, onOpen = { openFile(readme.path) })
         }
         if (search.isOpen) FindMover(search.control)
     }
+}
+
+private fun LazyListScope.readme(
+    readme: Document,
+    jump: HeadingJump,
+    search: MarkdownSearch,
+    onOpen: () -> Unit,
+) {
+    // 長い README を読んでいる途中でも、探すか見出しへ移れるように、見出しを残す
+    stickyHeader(key = "readme-heading") {
+        ReadmeHeading(
+            readme.path,
+            onOpen,
+            Modifier.background(OctavoTheme.colors.background).padding(top = 6.dp),
+        ) {
+            Row {
+                OutlineButton(jump)
+                if (!search.isOpen) FindButton(search.control)
+            }
+        }
+    }
+    item(key = README) { ReadmeBody(readme, search.actions) }
+}
+
+/** README の見出しへ移るときに、README が画面に無ければ、先に入れる */
+@Composable
+private fun ShowReadme(
+    jump: HeadingJump,
+    list: LazyListState,
+) = LaunchedEffect(jump.isSeeking) {
+    if (!jump.isSeeking) return@LaunchedEffect
+    // README より上の行がそろうまで、README は一覧に無い
+    val layout = snapshotFlow { list.layoutInfo }.first { it.totalItemsCount > README_INDEX }
+    if (layout.visibleItemsInfo.none { it.key == README }) list.scrollToItem(README_INDEX)
 }
 
 /** 説明・種類・トピック・注目している人の数 */

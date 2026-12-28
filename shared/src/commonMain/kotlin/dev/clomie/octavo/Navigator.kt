@@ -187,7 +187,7 @@ private val GitHubLink.InRepository.routes: List<Route>
     get() =
         when (this) {
             is GitHubLink.Repository -> {
-                listOf(Route.Repository(repository))
+                listOf(Route.Repository(repository, heading = heading))
             }
 
             is GitHubLink.RepositoryCommit -> {
@@ -210,7 +210,7 @@ private val GitHubLink.InRepository.routes: List<Route>
             }
 
             is GitHubLink.File -> {
-                listOf(Route.File(place, lines = lines, isBlame = isBlame))
+                listOf(Route.File(place, lines = lines, isBlame = isBlame, heading = heading))
             }
 
             is GitHubLink.Folder -> {

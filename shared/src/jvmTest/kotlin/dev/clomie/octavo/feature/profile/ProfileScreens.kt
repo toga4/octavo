@@ -187,8 +187,11 @@ class ProfileScreens {
                     ProfileReadme(
                         Document(
                             "README.md",
+                            url = "https://github.com/toga4/octavo/blob/main/README.md",
                             readMarkdown(
-                                "<h3>こんにちは 👋</h3><p>読みやすい差分について書いています。</p>" +
+                                """<div class="markdown-heading"><h3>こんにちは 👋</h3>""" +
+                                    """<a class="anchor" href="#こんにちは-"></a></div>""" +
+                                    "<p>読みやすい差分について書いています。</p>" +
                                     "<ul><li>最近の文章: <a href=\"https://hana.example.com\">行の折り返し</a></li></ul>",
                             ),
                         ),

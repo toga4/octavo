@@ -56,6 +56,8 @@ sealed interface GitHubLink {
     /** リポジトリの概要 */
     data class Repository(
         val repository: RepositoryRef,
+        /** URL が指す、README の中の見出し */
+        val heading: String? = null,
     ) : InRepository
 
     /** リポジトリの 1 つのコミット */
@@ -116,6 +118,8 @@ sealed interface GitHubLink {
         val lines: LineRange? = null,
         /** 行ごとに、最後に変えたコミットを見せる */
         val isBlame: Boolean = false,
+        /** URL が指す、文書の中の見出し */
+        val heading: String? = null,
     ) : InRepository
 
     /** リポジトリの中のフォルダー。根も含む */

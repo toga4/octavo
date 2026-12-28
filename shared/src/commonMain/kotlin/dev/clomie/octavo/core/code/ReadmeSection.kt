@@ -29,9 +29,11 @@ fun ReadmeSection(
     onOpen: () -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    /** 見出しの右の端に置く */
+    button: @Composable () -> Unit = {},
 ) {
     Column(modifier) {
-        ReadmeHeading(label, onOpen)
+        ReadmeHeading(label, onOpen, button = button)
         ReadmeBody(readme, actions)
     }
 }

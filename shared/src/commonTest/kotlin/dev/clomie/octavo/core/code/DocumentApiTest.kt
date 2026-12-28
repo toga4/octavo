@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownImage
 import dev.clomie.octavo.core.markdown.MarkdownSpan
+import dev.clomie.octavo.core.markdown.headings
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.status
 import dev.clomie.octavo.testDispatcher
@@ -56,6 +57,28 @@ class DocumentApiTest {
             )
         }
 
+    /** 同じ題名が続くと、GitHub は後の見出しの名前に番号を付ける。題名からは作り直せない */
+    @Test
+    fun readsNamesOfHeadings() =
+        runTest {
+            val headings =
+                heading("設計", "設計") + "<details><summary>詳細</summary>${heading("設計", "設計-1")}</details>" +
+                    "<h2>名前の無い見出し</h2>"
+            val (gitHub, _) = fakeRestGitHub { _, _ -> respond(headings + """<p><a href="#nowhere">無い所</a></p>""") }
+
+            val document = DocumentApi(gitHub, testDispatcher()).read(CodePlace(repository, "main", "a.md"), "c0ffee")
+
+            assertEquals("https://github.com/toga4/octavo/blob/main/a.md", document.url)
+            assertEquals(listOf("設計", "設計-1", null), document.blocks.headings().map { it.id })
+            assertEquals(emptyMap(), (document.blocks.last() as MarkdownBlock.Paragraph).text.links())
+        }
+
+    private fun heading(
+        text: String,
+        id: String,
+    ) = """<div class="markdown-heading"><h2 class="heading-element">$text</h2>""" +
+        """<a id="user-content-$id" class="anchor" href="#$id"><svg class="octicon"></svg></a></div>"""
+
     /** 相対パスは、Web と同じく文書のある場所からたどる。画像は、文書と同じコミットのものにする */
     @Test
     fun resolvesRelativeLinks() =
@@ -72,6 +95,8 @@ class DocumentApiTest {
                     "フォルダー" to "https://github.com/toga4/octavo/blob/main/samples/images",
                     "別の文書" to "https://github.com/toga4/octavo/blob/main/samples/more.md#%E7%B6%9A%E3%81%8D",
                     "根のファイル" to "https://github.com/toga4/octavo/blob/main/README.md",
+                    "ページの中" to
+                        "https://github.com/toga4/octavo/blob/main/samples/README.md#%E5%9B%B3%E3%81%A8%E6%95%B0%E5%BC%8F",
                     "外" to "https://example.com/a?b=c#d",
                 ),
                 links,

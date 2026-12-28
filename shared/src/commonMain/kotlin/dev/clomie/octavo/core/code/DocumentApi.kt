@@ -14,6 +14,8 @@ import kotlinx.coroutines.withContext
 /** Markdown などで書いたファイルを、GitHub の Web と同じように整えたもの */
 class Document(
     val path: String,
+    /** GitHub の Web での URL */
+    val url: String,
     val blocks: List<MarkdownBlock>,
 )
 
@@ -48,7 +50,7 @@ class DocumentApi(
             withContext(computation) {
                 readMarkdown(html, expandsReferences = false, DocumentSource(place, commit))
             }
-        return Document(place.path, blocks)
+        return Document(place.path, place.url(), blocks)
     }
 
     companion object {

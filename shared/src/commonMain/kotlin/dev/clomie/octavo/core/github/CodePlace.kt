@@ -25,6 +25,9 @@ data class CodePlace(
         isFolder: Boolean = false,
     ): String = urlOf(if (isFolder) "tree" else "blob") + lines?.let { "#$it" }.orEmpty()
 
+    /** 文書の中の見出し [id] を指す URL */
+    fun headingUrl(id: String): String = "${url()}#${id.encodeURLPath()}"
+
     /** 行ごとの、最後に変えたコミットを見る URL。[lines] があれば、その行を指す */
     fun blameUrl(lines: LineRange? = null): String = urlOf("blame") + lines?.let { "#$it" }.orEmpty()
 

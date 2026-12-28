@@ -48,8 +48,11 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.markdown.FindableItem
+import dev.clomie.octavo.core.markdown.HeadingJump
 import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
+import dev.clomie.octavo.core.markdown.OutlineButton
+import dev.clomie.octavo.core.markdown.rememberHeadingJump
 import dev.clomie.octavo.core.markdown.rememberMarkdownSearch
 import dev.clomie.octavo.core.platform.SharedLink
 import kotlin.time.Clock
@@ -71,6 +74,8 @@ fun FileRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    /** 文書の中で、初めに見せる見出し */
+    initialHeading: String? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnOpenFolder by rememberUpdatedState(onOpenFolder)
@@ -102,6 +107,7 @@ fun FileRoute(
         onCopy,
         actions,
         modifier,
+        initialHeading,
     )
 }
 
@@ -120,17 +126,21 @@ fun FileScreen(
     onCopy: (String) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
+    initialHeading: String? = null,
     now: Instant = Clock.System.now(),
 ) {
     val openInBrowser = { onOpenInBrowser(state.webUrl) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        val search = state.shownDocument?.let { rememberDocumentSearch(it, actions) }
+        val document = state.shownDocument
+        val jump = rememberHeadingJump(document?.url, document?.blocks, initialHeading)
+        val documentActions = remember(actions, jump) { actions.with(jump) }
+        val search = document?.let { rememberDocumentSearch(it, documentActions) }
         val inCode = rememberFindControl(state.found, HINT) { onPerform(FileAction.Find(it)) }
         val find = search?.control ?: inCode.takeIf { state.canFind }
         if (find?.finding?.isOpen == true) {
             FindBar(find)
         } else {
-            FileHeader(state, find, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
+            FileHeader(state, find, jump, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
         }
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onReload) }
@@ -173,6 +183,7 @@ private fun FileHeader(
     state: FileUiState,
     /** 中を探す操作。探せる中身が無ければ null */
     find: FindControl?,
+    jump: HeadingJump,
     onPerform: (FileAction) -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
@@ -183,6 +194,7 @@ private fun FileHeader(
         TopBar(
             onBack,
             buttons = {
+                OutlineButton(jump)
                 if (find != null) FindButton(find)
                 if (state.hasViews) ViewButton(state, onPerform)
                 if (state.canFind) {

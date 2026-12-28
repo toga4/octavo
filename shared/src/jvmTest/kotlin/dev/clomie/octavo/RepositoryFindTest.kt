@@ -68,8 +68,19 @@ class RepositoryFindTest {
             onNodeWithContentDescription("Share").assertIsDisplayed()
         }
 
+    /** README の見出しを指す URL から開くと、画面に無い README でも、その見出しを見せる */
+    @Test
+    fun opensAtHeadingOfReadme() =
+        runComposeUiTest {
+            setContent { OctavoTheme { Repository(initialHeading = "終わり") } }
+            waitForIdle()
+
+            onNodeWithText("終わりに").assertIsDisplayed()
+            onNodeWithText("最後の文。").assertIsDisplayed()
+        }
+
     @Composable
-    private fun Repository() {
+    private fun Repository(initialHeading: String? = null) {
         val actions =
             remember {
                 markdownActions()
@@ -89,6 +100,7 @@ class RepositoryFindTest {
                 onOpenRelease = {},
                 holdFind,
                 actions,
+                initialHeading = initialHeading,
                 now = Instant.parse("2026-12-26T09:00:00Z"),
             )
         }
@@ -116,10 +128,12 @@ class RepositoryFindTest {
             readme =
                 Document(
                     "README.md",
+                    url = "https://github.com/toga4/octavo/blob/main/README.md",
                     readMarkdown(
                         "<h1>Octavo</h1><p>GitHub を手元で読み書きするための、自分用の Android アプリ。</p>" +
                             "<h2>検索</h2><p>差分とファイルの中を、<code>core/find</code> の検索で探す。</p>" +
                             "<p>機能ごとの説明を続ける。</p>".repeat(30) +
+                            """<div class="markdown-heading"><h2>終わりに</h2><a class="anchor" href="#終わり"></a></div>""" +
                             "<p>最後の文。</p>",
                     ),
                 ),

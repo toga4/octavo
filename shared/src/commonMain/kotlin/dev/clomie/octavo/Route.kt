@@ -210,6 +210,8 @@ sealed interface Route : NavKey {
         val runs: RunQuery = RunQuery(),
         /** Issues・PRs・Discussions のタブの一覧を、初めに絞るラベル */
         val pressed: PressedLabel? = null,
+        /** 概要のタブで初めに見せる、README の中の見出し */
+        val heading: String? = null,
     ) : InRepository {
         override val repository get() = ref
     }
@@ -230,6 +232,8 @@ sealed interface Route : NavKey {
         val name: String? = null,
         /** 初めに見せる、検索で見つけた所 */
         val hit: CodeHit? = null,
+        /** 初めに見せる、文書の中の見出し */
+        val heading: String? = null,
     ) : InRepository {
         override val repository get() = place.repository
     }

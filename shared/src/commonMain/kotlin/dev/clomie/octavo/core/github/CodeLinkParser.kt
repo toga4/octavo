@@ -6,17 +6,29 @@ package dev.clomie.octavo.core.github
  */
 internal fun parseCode(url: String): GitHubLink? {
     RepositoryUrl.matchEntire(url)?.let { match ->
-        val (owner, repo) = match.destructured
+        val (owner, repo, fragment) = match.destructured
         if (owner.lowercase() in ReservedNames) return null
-        return GitHubLink.Repository(RepositoryRef(owner, repo.removeSuffix(".git")))
+        return GitHubLink.Repository(RepositoryRef(owner, repo.removeSuffix(".git")), headingOf(fragment))
     }
     val (owner, repo, kind, rest, fragment) = CodeUrl.matchEntire(url)?.destructured ?: return null
     val place = placeOf(RepositoryRef(owner, repo), rest) ?: return null
     return when (kind.lowercase()) {
         "tree" -> GitHubLink.Folder(place)
-        else -> GitHubLink.File(place, linesOf(fragment), isBlame = kind.lowercase() == "blame")
+        else -> fileOf(place, fragment, isBlame = kind.lowercase() == "blame")
     }
 }
+
+private fun fileOf(
+    place: CodePlace,
+    fragment: String,
+    isBlame: Boolean,
+): GitHubLink.File {
+    val lines = linesOf(fragment)
+    return GitHubLink.File(place, lines, isBlame, heading = if (lines == null) headingOf(fragment) else null)
+}
+
+/** 文書の中の見出しの名前。日本語の名前は `%` で表してあることがある */
+private fun headingOf(fragment: String): String? = fragment.decodeUrl()?.ifEmpty { null }
 
 internal fun parseHistory(url: String): GitHubLink? {
     val (owner, repo, rest) = HistoryUrl.matchEntire(url)?.destructured ?: return null
@@ -45,7 +57,7 @@ private fun linesOf(fragment: String): LineRange? {
 
 private val RepositoryUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/?(?:[?#].*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/?(?:\?[^#]*)?(?:#(.*))?""",
         RegexOption.IGNORE_CASE,
     )
 
