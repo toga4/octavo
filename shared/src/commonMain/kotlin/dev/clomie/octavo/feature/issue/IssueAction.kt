@@ -8,7 +8,7 @@ import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.item.ItemControlAction
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceAction
-import dev.clomie.octavo.core.project.ProjectAction
+import dev.clomie.octavo.core.project.ItemProjectsAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
@@ -95,7 +95,7 @@ sealed interface IssueAction {
 
     /** 入っている Project と、その項目の値を変える */
     data class Project(
-        val action: ProjectAction,
+        val action: ItemProjectsAction,
     ) : ChangeProperty
 
     /** 購読・ロック・固定を変える */

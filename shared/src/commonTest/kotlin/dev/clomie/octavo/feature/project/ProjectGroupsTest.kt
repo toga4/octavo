@@ -99,7 +99,7 @@ class ProjectGroupsTest {
         vararg values: Pair<ProjectField, ProjectValue>,
     ) = ProjectItem(
         id,
-        ProjectItem.Content.Draft(id),
+        ProjectItem.Content.Draft(id, id),
         Instant.parse("2026-01-01T00:00:00Z"),
         values.associate { (field, value) -> field.id to value },
     )

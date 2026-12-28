@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.markdown.ReferenceStore
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
+import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.query.QueryApi
 import dev.clomie.octavo.core.reference.ReferenceApi
@@ -63,6 +64,7 @@ import dev.clomie.octavo.feature.people.CrowdApi
 import dev.clomie.octavo.feature.profile.ActivityApi
 import dev.clomie.octavo.feature.profile.ProfileApi
 import dev.clomie.octavo.feature.project.ProjectApi
+import dev.clomie.octavo.feature.project.ProjectDrafts
 import dev.clomie.octavo.feature.projects.ProjectsApi
 import dev.clomie.octavo.feature.pull.BranchApi
 import dev.clomie.octavo.feature.pull.PullApi
@@ -154,7 +156,8 @@ class AppContainer(
     val jobApi = JobApi(gitHub)
     private val relationApis = RelationApis(gitHub)
     private val controlApi = ItemControlApi(gitHub)
-    private val projectItemApi = ProjectItemApi(gitHub)
+    val sourceApi = SourceApi(gitHub)
+    val projectItemApi = ProjectItemApi(gitHub)
     val pullChoiceApis =
         PullChoiceApis(
             ReviewerApi(gitHub),
@@ -190,6 +193,9 @@ class AppContainer(
     val issueDraft = savedFile("issue-draft.json", IssueDraft())
     val repositoryDrafts = savedFile("repository-issue-drafts.json", RepositoryDrafts())
     val discussionDrafts = savedFile("discussion-drafts.json", DiscussionDrafts())
+
+    /** Project に足す下書きの書きかけ */
+    val projectDrafts = savedFile("project-drafts.json", ProjectDrafts())
 
     /** PR の一覧で選んだ、organization とリポジトリ */
     val pullFilter = savedFile("pull-filter.json", RepositoryFilter())

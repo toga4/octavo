@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -47,6 +48,20 @@ class ProjectApi(
             .node.items
             .map { it.toItem() }
 
+    /** Project [id] の最後に、下書きを足す */
+    suspend fun createDraft(
+        id: String,
+        title: String,
+        body: String,
+    ): ProjectItem =
+        gitHub
+            .mutate<CreatedDraft>("addProjectV2DraftIssue", "projectItem { ${ItemNode.FIELDS} }") {
+                put("projectId", id)
+                put("title", title)
+                put("body", body)
+            }.projectItem
+            .toItem()
+
     private companion object {
         const val PROJECT_QUERY = """
             query(${'$'}login: String!, ${'$'}number: Int!) {
@@ -87,4 +102,9 @@ private class ItemsData(
 @Serializable
 private class ItemsNode(
     val items: Nodes<ItemNode>,
+)
+
+@Serializable
+private class CreatedDraft(
+    val projectItem: ItemNode,
 )

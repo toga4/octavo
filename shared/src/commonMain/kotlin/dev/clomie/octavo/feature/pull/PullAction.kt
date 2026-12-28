@@ -3,7 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.attribute.AttributeAction
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.item.ItemControlAction
-import dev.clomie.octavo.core.project.ProjectAction
+import dev.clomie.octavo.core.project.ItemProjectsAction
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.relation.RelatedIssue
 
@@ -51,7 +51,7 @@ sealed interface PullAction {
 
     /** 入っている Project と、その項目の値を変える */
     data class Project(
-        val action: ProjectAction,
+        val action: ItemProjectsAction,
     ) : ChangeProperty
 
     /** 購読とロックを変える */

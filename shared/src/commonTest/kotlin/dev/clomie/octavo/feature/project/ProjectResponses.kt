@@ -20,7 +20,7 @@ private fun view(
     "sortByFields": ${nodes("""{"direction": "DESC", "field": {"id": "points", "dataType": "NUMBER"}}""")}}"""
 
 internal val PROJECT_RESPONSE =
-    """{"data": {"repositoryOwner": {"projectV2": {"id": "project", "number": 4, "title": "差分の見せ方", "closed": false,
+    """{"data": {"repositoryOwner": {"projectV2": {"id": "project", "number": 4, "title": "差分の見せ方", "closed": false, "viewerCanUpdate": true,
         "owner": {"__typename": "Organization", "login": "nagi"},
         "fields": ${nodes(
         """{"id": "title", "name": "Title", "dataType": "TITLE"}""",

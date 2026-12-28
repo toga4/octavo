@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.project
 
 import dev.clomie.octavo.core.github.ProjectRef
+import dev.clomie.octavo.core.project.ProjectEntry
 import dev.clomie.octavo.core.project.ProjectField
+import dev.clomie.octavo.core.project.ProjectTarget
 import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
@@ -12,9 +14,17 @@ data class Project(
     val ref: ProjectRef,
     val title: String,
     val isClosed: Boolean,
+    /** 項目を足し、値を変えられる */
+    val canUpdate: Boolean = false,
+    /** 作ってある項目 */
+    val fields: List<ProjectField> = emptyList(),
     /** 並べた順 */
     val views: List<ProjectView>,
-)
+) {
+    /** 値を変えるための、[item] の形 */
+    internal fun entryOf(item: ProjectItem) =
+        ProjectEntry(item.id, ProjectTarget(id, ref, title, canUpdate), definitions = fields, values = item.values)
+}
 
 /** Project に作ってある、項目の見せ方 */
 data class ProjectView(
@@ -59,6 +69,7 @@ data class ProjectItem(
 
         /** Project の中だけにある下書き */
         data class Draft(
+            val id: String,
             val title: String,
         ) : Content
 

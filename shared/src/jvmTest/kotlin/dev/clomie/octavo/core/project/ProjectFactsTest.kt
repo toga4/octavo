@@ -23,7 +23,7 @@ import kotlin.test.assertIs
 
 @OptIn(ExperimentalTestApi::class)
 class ProjectFactsTest {
-    private val performed = mutableListOf<ProjectAction>()
+    private val performed = mutableListOf<ItemProjectsAction>()
 
     /** 項目を選ぶと、続けて、その候補を同じ所に開く */
     @Test
@@ -35,7 +35,7 @@ class ProjectFactsTest {
             onNodeWithText("Status").performClick()
             onNode(hasText("Done") and hasClickAction()).performClick()
 
-            val action = assertIs<ProjectAction.SetField>(performed.last())
+            val action = assertIs<EntryAction.SetField>(assertIs<ItemProjectsAction.Change>(performed.last()).action)
             assertEquals("status", action.field.id)
             onNodeWithText("Todo").assertDoesNotExist()
         }
@@ -52,7 +52,7 @@ class ProjectFactsTest {
             onNodeWithText("Its values in this project will be lost").assertIsDisplayed()
             onNodeWithText("Remove from project").performClick()
 
-            assertEquals(ProjectAction.Remove(sampleProjects.entries[0]), performed.single())
+            assertEquals(ItemProjectsAction.Change(EntryAction.Remove(sampleProjects.entries[0])), performed.single())
         }
 
     @Test
@@ -63,7 +63,8 @@ class ProjectFactsTest {
             onNodeWithContentDescription("Choose 次に出す版").performClick()
             onNodeWithText("Restore").performClick()
 
-            assertEquals(ProjectAction.SetArchived(sampleProjects.entries[1], isOn = false), performed.single())
+            val action = EntryAction.SetArchived(sampleProjects.entries[1], isOn = false)
+            assertEquals(ItemProjectsAction.Change(action), performed.single())
         }
 
     /** もう入っている Project は、足す候補に並べない */
@@ -78,7 +79,7 @@ class ProjectFactsTest {
             onNode(hasText("差分の見せ方") and hasAnyAncestor(isPopup())).assertDoesNotExist()
             onNodeWithText("読みやすさ").performClick()
 
-            assertEquals(ProjectAction.Add(other), performed.last())
+            assertEquals(ItemProjectsAction.Add(other), performed.last())
         }
 
     private fun ComposeUiTest.show(

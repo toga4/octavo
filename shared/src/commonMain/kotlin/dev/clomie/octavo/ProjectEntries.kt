@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.feature.project.NewDraftViewModel
 import dev.clomie.octavo.feature.project.ProjectRoute
 import dev.clomie.octavo.feature.project.ProjectViewModel
 import dev.clomie.octavo.feature.projects.ProjectPlace
@@ -25,7 +26,16 @@ internal fun ProjectEntry(
     container: AppContainer,
     navigator: Navigator,
 ) = ProjectRoute(
-    viewModel { ProjectViewModel(route.ref, container.projectApi, route.view) },
+    viewModel {
+        ProjectViewModel(
+            route.ref,
+            container.projectApi,
+            container.projectItemApi,
+            container.sourceApi,
+            route.view,
+        )
+    },
+    viewModel { NewDraftViewModel(route.ref, container.projectApi, container.projectDrafts) },
     onBack = navigator::back,
     onOpen = navigator::open,
     onShare = container.platform::share,

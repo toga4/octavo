@@ -4,13 +4,16 @@ import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ProjectRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
+import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelColor
+import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.project.ProjectField
 import dev.clomie.octavo.core.project.ProjectValue
 import dev.clomie.octavo.core.relation.RelatedIssue
@@ -53,6 +56,28 @@ class ProjectScreens {
     fun empty() = render("project-empty", 1, shown = emptyList())
 
     @Test
+    fun choosingValue() = render("project-item-menu", 1) { press(x = 390f, y = 330f) }
+
+    /** 変えられない Project では、項目のメニューと、下書きを足すボタンを見せない */
+    @Test
+    fun readOnly() = render("project-read-only", 1, project = project.copy(canUpdate = false))
+
+    @Test
+    fun writingDraft() = render("project-draft-new", 2, newDraft = "色の名前を決める")
+
+    @Test
+    fun editingDraft() =
+        render(
+            "project-draft-edit",
+            1,
+            opened =
+                OpenedSource(
+                    EditableBody(EditableBody.Kind.ProjectDraft, "draft"),
+                    SourceText("色を見分けにくい人の意見を聞く", "- 差分の赤と緑\n- 状態の印"),
+                ),
+        )
+
+    @Test
     fun refreshing() = render("project-refreshing", 1, progress = Progress(isLoading = true))
 
     /** すべてを読み終えるまで、続きがあることを示す */
@@ -62,15 +87,23 @@ class ProjectScreens {
     private fun render(
         name: String,
         view: Int,
+        project: Project = this.project,
         shown: List<ProjectItem> = items,
         isComplete: Boolean = true,
         progress: Progress = Progress(),
+        /** 書いている下書きの題名 */
+        newDraft: String? = null,
+        opened: OpenedSource? = null,
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         ProjectScreen(
-            ProjectUiState(project.ref, project, view, ProjectItems(shown, isComplete), progress),
-            onShowView = {},
+            ProjectUiState(project.ref, project, view, ProjectItems(shown, isComplete), opened, progress = progress),
+            NewDraftUiState(ProjectDraft(project.ref, newDraft.orEmpty())),
+            isWriting = newDraft != null,
+            onPerform = {},
+            onPerformNewDraft = {},
+            onWrite = {},
             onRefresh = {},
             onBack = {},
             onOpen = {},
@@ -86,9 +119,9 @@ class ProjectScreens {
     private val high = FieldOption("high", "High", LabelColor.named("RED"))
     private val status = ProjectField("status", "Status", ProjectField.Type.Select, listOf(todo, doing, done))
     private val priority = ProjectField("priority", "Priority", ProjectField.Type.Select, listOf(high))
-    private val points = ProjectField("points", "Points")
-    private val sprint = ProjectField("sprint", "Sprint")
-    private val due = ProjectField("due", "Due")
+    private val points = ProjectField("points", "Points", ProjectField.Type.Number)
+    private val sprint = ProjectField("sprint", "Sprint", ProjectField.Type.Iteration)
+    private val due = ProjectField("due", "Due", ProjectField.Type.Date)
     private val people = ProjectField("people", "Assignees")
     private val labels = ProjectField("labels", "Labels")
     private val fields = listOf(people, status, priority, points, sprint, labels)
@@ -98,6 +131,8 @@ class ProjectScreens {
             ProjectRef("toga4", isOrganization = false, 4),
             "差分の見せ方",
             isClosed = false,
+            canUpdate = true,
+            fields = fields + due,
             views =
                 listOf(
                     ProjectView(1, "Backlog", ProjectView.Layout.Table, "is:open", fields, groupBy = status),
@@ -131,7 +166,14 @@ class ProjectScreens {
                 labels to "見た目",
                 people to "toga4",
             ),
-            item("c", ProjectItem.Content.Draft("色を見分けにくい人の意見を聞く"), 1.days, status to todo, points to 1.5, due to 14),
+            item(
+                "c",
+                ProjectItem.Content.Draft("draft", "色を見分けにくい人の意見を聞く"),
+                1.days,
+                status to todo,
+                points to 1.5,
+                due to 14,
+            ),
             item("d", ProjectItem.Content.Hidden, 2.days, status to todo),
             item("e", issue(51, "行番号を、押しやすい大きさにする"), 4.days),
         )

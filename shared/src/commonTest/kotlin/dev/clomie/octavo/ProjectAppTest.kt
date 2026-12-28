@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.feature.project.DRAFT_ITEM
 import dev.clomie.octavo.feature.project.HIDDEN_ITEM
 import dev.clomie.octavo.feature.project.PROJECT_RESPONSE
 import dev.clomie.octavo.feature.project.PULL_ITEM
@@ -14,23 +16,37 @@ import dev.clomie.octavo.feature.project.projectItemsResponse
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.toByteArray
 import kotlin.test.Test
+import kotlin.test.assertContains
 
 /** Project を開く、アプリ全体のテスト。JVM と、Robolectric の Android の両方で動かす */
 @OptIn(ExperimentalTestApi::class)
 abstract class ProjectAppTest {
-    private val platform =
-        FakePlatform(token = "token-1") { request ->
+    private val changes = Records<String>()
+    private var token = "token-1"
+    private val platform by lazy {
+        FakePlatform(token) { request ->
             val body = request.body.toByteArray().decodeToString()
             respond(
                 when {
                     request.url.encodedPath == "/login/device/code" -> CODE
                     request.url.encodedPath == "/login/oauth/access_token" -> """{"access_token": "token-2"}"""
                     request.headers["Authorization"] != "Bearer token-2" -> MISSING_SCOPE
+                    "mutation" in body -> change(body)
                     "items(first" in body -> projectItemsResponse(nodes(PULL_ITEM, HIDDEN_ITEM))
                     else -> PROJECT_RESPONSE
                 },
             )
         }
+    }
+
+    private fun change(body: String): String {
+        changes += body
+        return if ("addProjectV2DraftIssue" in body) {
+            """{"data": {"result": {"projectItem": $DRAFT_ITEM}}}"""
+        } else {
+            """{"data": {"result": {"clientMutationId": null}}}"""
+        }
+    }
 
     /** 前の版でログインしたトークンには、Project を読む許可が無い。開いただけでは頼まず、押したときに頼む */
     @Test
@@ -56,6 +72,33 @@ abstract class ProjectAppTest {
             waitForOne(hasContentDescription("Back"))
             onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("View 2"))
+        }
+
+    /** board で見ている列に、下書きを足す */
+    @Test
+    fun addsDraftToShownColumn() =
+        runComposeUiTest {
+            token = "token-2"
+            val container = AppContainer(platform)
+            showApp(container)
+            container.openLink("https://github.com/orgs/nagi/projects/4/views/2")
+            waitForOne(hasText("Done 0"))
+            onNodeWithText("Done 0").performClick()
+            waitForIdle()
+
+            onNodeWithContentDescription("New draft").performClick()
+            waitForOne(hasContentDescription("Title"))
+            onNodeWithContentDescription("Title").performTextInput("下書き")
+            onNodeWithContentDescription("Add draft").performClick()
+
+            waitForOne(hasText("Done 1"))
+            waitForOne(hasText("下書き"))
+            waitForCondition { changes.all.size == 2 }
+            assertContains(changes.all[0], """"projectId":"project","title":"下書き"""")
+            assertContains(
+                changes.all[1],
+                """"itemId":"draft","fieldId":"status","value":{"singleSelectOptionId":"done"}""",
+            )
         }
 
     private companion object {
