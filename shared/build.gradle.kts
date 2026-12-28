@@ -122,7 +122,9 @@ kotlin {
 // CI のログだけで、どの確認が、何を待って失敗したかが分かるようにする
 tasks.withType<AbstractTestTask>().configureEach { testLogging.exceptionFormat = TestExceptionFormat.FULL }
 
-tasks.named("jvmTest") {
+tasks.named<Test>("jvmTest") {
+    // 画面の描画に、ウィンドウは要らない。指定しないと、macOS がテストを画面のあるアプリとして起動し、使っているアプリからフォーカスを奪う
+    systemProperty("java.awt.headless", "true")
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
         .files(
