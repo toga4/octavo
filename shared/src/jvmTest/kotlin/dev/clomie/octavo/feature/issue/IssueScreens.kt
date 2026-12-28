@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.issue
 
 import dev.clomie.octavo.Stage
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.attribute.Assignee
 import dev.clomie.octavo.core.attribute.AttributeChoices
 import dev.clomie.octavo.core.attribute.Attributes
@@ -13,6 +14,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -33,6 +35,7 @@ import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
 import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.task.Progress
+import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineEntry
 import dev.clomie.octavo.core.timeline.TimelineSamples
@@ -246,6 +249,17 @@ class IssueScreens {
                 ),
         )
 
+    /** リンクが指す出来事とコメントの位置で開く */
+    @Test
+    fun linked() {
+        val entries =
+            timelineOf(TimelineSamples.inIssue, comments, idOf = { it.id }, startOf = { it.createdAt })
+        val timeline = IssueTimeline(ActivityOrder.OldestFirst, PagedList(entries, nextPage = null))
+        val renamed = TimelineSamples.inIssue.first { it.changes.single().kind == ActivityKind.Renamed }
+        render("issue-linked-event", issue, timeline = timeline, anchor = ItemAnchor(renamed.id))
+        render("issue-linked", issue, timeline = timeline, anchor = ItemAnchor("issuecomment-${comments.last().id}"))
+    }
+
     /** 担当者・ラベル・親・PR・sub-issue・コメントが無く、変えることもできない Issue */
     @Test
     fun plain() =
@@ -273,6 +287,7 @@ class IssueScreens {
         darkTheme: Boolean = true,
         title: String? = null,
         timeline: IssueTimeline = shownTimeline,
+        anchor: ItemAnchor? = null,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         IssueScreen(
@@ -308,6 +323,7 @@ class IssueScreens {
             onShare = {},
             actions =
                 markdownActions(),
+            anchor = rememberAnchorState(anchor),
             now = now,
         )
     }
@@ -488,6 +504,7 @@ class IssueScreens {
         EditableBody(EditableBody.Kind.Comment, id),
         DeletableComment(DeletableComment.Kind.Whole, id).takeIf { author == me },
         isMine = author == me,
+        anchor = "issuecomment-$id",
     )
 
     private companion object {

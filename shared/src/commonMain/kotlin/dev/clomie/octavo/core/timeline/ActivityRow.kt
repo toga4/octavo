@@ -27,6 +27,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.markAnchor
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
@@ -56,6 +58,7 @@ internal fun ActivityRow(
     current: ItemRef,
     now: Instant,
     actions: TimelineActions,
+    anchor: AnchorState,
     modifier: Modifier = Modifier,
 ) {
     val main = activity.changes.last()
@@ -69,7 +72,12 @@ internal fun ActivityRow(
     Column(modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().then(open).padding(horizontal = ScreenEdge, vertical = 5.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(open)
+                    .padding(horizontal = ScreenEdge, vertical = 5.dp)
+                    .markAnchor(anchor, activity.id),
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp, LineHeight)) {
                 val tint = main.kind.tone.color(OctavoTheme.colors)

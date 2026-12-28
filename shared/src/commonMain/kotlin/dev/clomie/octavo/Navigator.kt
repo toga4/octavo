@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.feature.profile.ProfileTab
@@ -30,21 +31,27 @@ internal class Navigator(
         requestedView = null
     }
 
+    /** いちばん上にある Issue か Discussion の画面で、次に見せるもの。見せたら [anchorShown] を呼ぶ */
+    var requestedAnchor by mutableStateOf<ItemAnchor?>(null)
+        private set
+
+    fun anchorShown() {
+        requestedAnchor = null
+    }
+
     fun back() {
         backStack.removeLastOrNull()
     }
 
-    /** 同じ画面を続けて重ねない。見ている PR の別の場所なら、その画面のタブを替える */
+    /** 同じ画面を続けて重ねない。見ている PR・Issue・Discussion の別の場所なら、その画面の中で見せる */
     fun open(route: Route) {
-        val current = backStack.lastOrNull()
-        if (route is Route.Pull && current?.isSamePageAs(route) == true) {
-            requestedView = route.view
-        } else if (route is Route.Search) {
-            if (current?.isSamePageAs(route) != true) {
-                backStack.add(route.copy(depth = backStack.count { it is Route.Search }))
-            }
-        } else if (current != route) {
-            backStack.add(route)
+        val isShown = backStack.lastOrNull()?.isSamePageAs(route) == true
+        when (route) {
+            is Route.Pull -> if (isShown) requestedView = route.view else backStack.add(route)
+            is Route.Issue -> if (isShown) requestedAnchor = route.anchor else backStack.add(route)
+            is Route.Discussion -> if (isShown) requestedAnchor = route.anchor else backStack.add(route)
+            is Route.Search -> if (!isShown) backStack.add(route.copy(depth = backStack.count { it is Route.Search }))
+            else -> if (backStack.lastOrNull() != route) backStack.add(route)
         }
     }
 
@@ -62,7 +69,8 @@ internal class Navigator(
                 onOpenInBrowser(link.url)
             }
 
-            backStack.lastOrNull() != routes.last() -> {
+            // 指すものから離れた後で、同じリンクをもう一度押すことがある
+            backStack.lastOrNull() != routes.last() || link.anchor != null -> {
                 // 戻ったときに出す画面をもう見ているなら、見ていたタブのまま、その上に重ねる
                 routes.dropLast(1).filterNot { backStack.lastOrNull()?.isSamePageAs(it) == true }.forEach(::open)
                 open(routes.last())
@@ -98,24 +106,35 @@ internal class Navigator(
     }
 }
 
-/** 初めに見せるタブ・回・重なっている数が違っても、同じものを見せる画面なら同じとみなす */
+/** 初めに見せるタブ・回・文と、重なっている数が違っても、同じものを見せる画面なら同じとみなす */
 private fun NavKey.isSamePageAs(route: Route): Boolean =
     when (route) {
         is Route.Repository -> this is Route.Repository && ref == route.ref
         is Route.Run -> this is Route.Run && ref == route.ref
         is Route.Pull -> this is Route.Pull && ref.isSameAs(route.ref)
+        is Route.Issue -> this is Route.Issue && ref.isSameAs(route.ref)
+        is Route.Discussion -> this is Route.Discussion && ref.isSameAs(route.ref)
         is Route.Search -> this is Route.Search && copy(depth = route.depth) == route
         else -> this == route
     }
+
+private val GitHubLink.anchor: ItemAnchor?
+    get() =
+        when (this) {
+            is GitHubLink.Pull -> anchor
+            is GitHubLink.Issue -> anchor
+            is GitHubLink.Discussion -> anchor
+            else -> null
+        }
 
 /** リンクから開く画面。2 つ以上なら順に重ね、戻ると前の画面が出るようにする。アプリに対応する画面が無ければ空になる */
 private val GitHubLink.routes: List<Route>
     get() =
         when (this) {
-            is GitHubLink.Pull -> listOf(Route.Pull(ref))
+            is GitHubLink.Pull -> listOf(Route.Pull(ref, view))
             is GitHubLink.InPull -> routes
-            is GitHubLink.Issue -> listOf(Route.Issue(ref))
-            is GitHubLink.Discussion -> listOf(Route.Discussion(ref))
+            is GitHubLink.Issue -> listOf(Route.Issue(ref, anchor))
+            is GitHubLink.Discussion -> listOf(Route.Discussion(ref, anchor))
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
             is GitHubLink.Project -> listOf(Route.Project(ref, view))
@@ -123,6 +142,10 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.People -> listOf(Route.People(login, group))
             is GitHubLink.Unsupported -> emptyList()
         }
+
+/** 文と出来事は、アクティビティのタブに並んでいる */
+private val GitHubLink.Pull.view: PullView
+    get() = if (anchor == null) PullView() else PullView(PullTab.Activity, anchor = anchor)
 
 private val GitHubLink.InPull.routes: List<Route>
     get() =

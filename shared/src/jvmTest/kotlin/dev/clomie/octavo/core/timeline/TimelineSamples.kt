@@ -45,7 +45,7 @@ internal object TimelineSamples {
             ),
             activity(54.minutes, me, Change(ActivityKind.Commit, value = "文字の大きさに下限を決める", commit = inPull("7be20d1"))),
             activity(45.minutes, me, forcePush),
-            activity(20.minutes, ren, Change(ActivityKind.Approved)),
+            activity(20.minutes, ren, Change(ActivityKind.Approved)).copy(names = setOf("pullrequestreview-1")),
             activity(5.minutes, me, Change(ActivityKind.Unlabeled, labels = listOf(draft))),
         )
 

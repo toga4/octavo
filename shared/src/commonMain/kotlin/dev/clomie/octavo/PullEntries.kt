@@ -2,9 +2,12 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.talk.TalkViewModel
+import dev.clomie.octavo.core.timeline.LinkedEventViewModel
+import dev.clomie.octavo.core.timeline.ResolveEvent
 import dev.clomie.octavo.core.timeline.TimelineViewModel
 import dev.clomie.octavo.feature.diff.CommitsViewModel
 import dev.clomie.octavo.feature.diff.DiffPanelState
@@ -27,6 +30,8 @@ internal fun PullEntry(
     navigator: Navigator,
 ) {
     val panels = rememberDiffPanelState()
+    val anchor = rememberAnchorState(route.view.anchor)
+    anchor.ResolveEvent(viewModel { LinkedEventViewModel(route.ref, container.timelineApi) })
     PullRoute(
         viewModel =
             viewModel {
@@ -58,6 +63,7 @@ internal fun PullEntry(
         initialView = route.view,
         requestedView = navigator.requestedView,
         onShowView = navigator::viewShown,
+        anchor = anchor,
         layers = { content ->
             DiffPanels(
                 panels,

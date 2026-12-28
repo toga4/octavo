@@ -10,17 +10,21 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.attribute.Attributes
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.IssueRef
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.SourceText
@@ -34,6 +38,7 @@ import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.reaction.Reactions
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.settings.ActivityOrder
+import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.Activity
 import dev.clomie.octavo.core.timeline.ActivityKind
 import dev.clomie.octavo.core.timeline.Change
@@ -44,6 +49,7 @@ import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.waitForOne
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
@@ -77,6 +83,10 @@ class IssueScreenTest {
     private val performed = mutableListOf<IssueAction>()
     private val opened = mutableListOf<ItemRef>()
     private val arranged = mutableListOf<ActivityOrder>()
+    private lateinit var linked: AnchorState
+
+    /** 開いた後に、リンクから頼まれたもの */
+    private var requested by mutableStateOf<ItemAnchor?>(null)
 
     /** 出来事とコメントを、渡した順に並べる */
     @Test
@@ -246,8 +256,92 @@ class IssueScreenTest {
             )
         }
 
-    private fun ComposeUiTest.showIssue() =
+    /** リンクが指すコメントを、見つかるまで続きを読んで探す。探している間は、本文も見せない */
+    @Test
+    fun readsUntilLinkedComment() =
+        runComposeUiTest {
+            val said = List(40) { TimelineEntry.Said(post(it + 1)) }
+            state = state.copy(timeline = IssueTimeline(list = PagedList(said.take(20), nextPage = 2)))
+            showIssue(ItemAnchor("issuecomment-30"))
+            waitForIdle()
+            assertEquals(listOf<IssueAction>(IssueAction.ReadMore), performed)
+            assertTrue(onAllNodesWithText("一覧を足す").fetchSemanticsNodes().isNotEmpty())
+            onNodeWithText("本文 0").assertDoesNotExist()
+
+            state = state.copy(timeline = timelineOf(said))
+            waitForIdle()
+            onNodeWithText("本文 30").assertIsDisplayed()
+            onNodeWithText("本文 1").assertDoesNotExist()
+
+            // 利用者が送った後で読み直しても、もう一度は送らない
+            onNode(isVerticalList()).performScrollToIndex(0)
+            state = state.copy(timeline = timelineOf(said + TimelineEntry.Said(post(41))))
+            waitForIdle()
+            onNodeWithText("本文 0").assertIsDisplayed()
+        }
+
+    /** 消えたコメントを指していれば、最後まで読んだ後に、先頭から見せる */
+    @Test
+    fun showsTopWithoutLinkedComment() =
+        runComposeUiTest {
+            showIssue(ItemAnchor("issuecomment-99"))
+            waitForIdle()
+
+            onNodeWithText("本文 0").assertIsDisplayed()
+            assertEquals(emptyList(), performed)
+        }
+
+    /** 出来事の番号は、一覧の ID と違うため、引いてから探す。コメントだけに絞り込んでいたら、やめる */
+    @Test
+    fun showsLinkedEvent() =
+        runComposeUiTest {
+            val locked =
+                TimelineEntry.Happened(Activity("locked", at, actor = null, listOf(Change(ActivityKind.Locked))))
+            state = state.copy(timeline = timelineOf(comments.map { TimelineEntry.Said(it) } + locked))
+            showIssue()
+            onNodeWithText("Comments 20").performClick()
+            requested = ItemAnchor("event-9")
+            waitForIdle()
+            onNodeWithText("本文 0").assertDoesNotExist()
+
+            runOnIdle { linked.resolve("locked") }
+            waitForIdle()
+            onNodeWithText(ActivityKind.Locked.text).assertIsDisplayed()
+        }
+
+    /** 続きを読めなければ、探すのをやめる。やり直して読んでも、見せている本文を隠さない */
+    @Test
+    fun stopsSeekingWhenReadingMoreFails() =
+        runComposeUiTest {
+            val list = PagedList<TimelineEntry<Post>>(comments.map { TimelineEntry.Said(it) }, nextPage = 2)
+            state = state.copy(timeline = IssueTimeline(list = list.copy(moreError = "読めない")))
+            showIssue(ItemAnchor("issuecomment-30"))
+            waitForIdle()
+            onNodeWithText("本文 0").assertIsDisplayed()
+
+            state = state.copy(timeline = IssueTimeline(list = list))
+            waitForIdle()
+            onNodeWithText("本文 0").assertIsDisplayed()
+            assertEquals(emptyList(), performed)
+        }
+
+    /** 読めなかったときは、読めた所を先頭から見せる。やり直して読めたら、指すものを見せる */
+    @Test
+    fun retriesLinkedComment() =
+        runComposeUiTest {
+            state = state.copy(timeline = IssueTimeline(), progress = Progress(error = "読めない"))
+            showIssue(ItemAnchor("issuecomment-20"))
+            waitForIdle()
+            onNodeWithText("本文 0").assertIsDisplayed()
+
+            state = state.copy(timeline = timelineOf(comments.map { TimelineEntry.Said(it) }), progress = Progress())
+            waitForIdle()
+            onNodeWithText("本文 20").assertIsDisplayed()
+        }
+
+    private fun ComposeUiTest.showIssue(anchor: ItemAnchor? = null) =
         setContent {
+            linked = rememberAnchorState(anchor, requested) { requested = null }
             OctavoTheme {
                 IssueScreen(
                     state = state,
@@ -267,6 +361,7 @@ class IssueScreenTest {
                     onShare = {},
                     actions =
                         markdownActions(),
+                    anchor = linked,
                 )
             }
         }
@@ -329,5 +424,6 @@ class IssueScreenTest {
             createdAt = at,
             body = readMarkdown("本文 $index"),
             reactions = Reactions("post-$index", emptyList(), canReact = false),
+            anchor = "issuecomment-$index",
         )
 }

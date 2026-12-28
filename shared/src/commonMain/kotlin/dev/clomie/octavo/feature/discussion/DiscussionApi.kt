@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
@@ -273,6 +274,7 @@ private class CommentNode(
     private val viewerDidAuthor: Boolean,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
+    private val url: String = "",
     /** コメントだけが持つ */
     val replies: Nodes<CommentNode>? = null,
 ) {
@@ -299,11 +301,12 @@ private class CommentNode(
             editableBody = if (viewerCanUpdate) EditableBody(EditableBody.Kind.DiscussionComment, id) else null,
             deletable = if (viewerCanDelete) DeletableComment(DeletableComment.Kind.Discussion, id) else null,
             isMine = viewerDidAuthor,
+            anchor = ItemAnchor.nameIn(url),
         )
 
     companion object {
         const val FIELDS =
-            "id author { ${ActorNode.FIELDS} } createdAt bodyHTML deletedAt isMinimized isAnswer " +
+            "id url author { ${ActorNode.FIELDS} } createdAt bodyHTML deletedAt isMinimized isAnswer " +
                 "viewerCanMarkAsAnswer viewerCanUnmarkAsAnswer viewerCanDelete " +
                 "upvoteCount viewerHasUpvoted viewerCanUpvote " +
                 "viewerCanUpdate viewerDidAuthor ${ReactionGroupNode.FIELDS}"

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.anchor.markAnchor
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
@@ -54,10 +57,14 @@ fun TalkItem(
     onWrite: (Recipient) -> Unit,
     onPerform: (TalkAction) -> Unit,
     actions: MarkdownActions,
+    /** リンクが指していた文に、印を付ける */
+    anchor: AnchorState,
     now: Instant,
     modifier: Modifier = Modifier,
 ) {
-    var isOpen by rememberOpen(talk)
+    val isRevealing = talk.posts.any { anchor.isRevealing(it.id) }
+    var isOpen by rememberOpen(talk, isRevealing)
+    LaunchedEffect(isRevealing) { if (isRevealing) isOpen = true }
     OpenForFound(actions.find, isInside = { it.item == talk.id }, onOpen = { isOpen = true })
     if (talk.place != null && !isOpen) {
         FoldedTalk(talk, talk.place.label, onOpen = { isOpen = true }, modifier)
@@ -75,7 +82,7 @@ fun TalkItem(
                 onFold = if (talk.isResolved) ({ isOpen = false }) else null,
             )
         }
-        TalkPosts(talk, onWrite, onPerform, actions, now)
+        TalkPosts(talk, onWrite, onPerform, actions, anchor, now)
     }
 }
 
@@ -115,14 +122,16 @@ fun TalkBubble(
         if (place != null && place.code.isNotEmpty()) {
             CodeSnippet(place.position.path, place.code, place.position.side, codeStyle)
         }
-        TalkPosts(talk, onWrite, onPerform, actions, now)
+        TalkPosts(talk, onWrite, onPerform, actions, anchor = null, now)
     }
 }
 
-/** 会話を開いているか。解決すると畳み、未解決に戻すと開く */
+/** 会話を開いているか。解決すると畳み、未解決に戻すと開く。[isRevealing] なら、解決していても初めから開く */
 @Composable
-private fun rememberOpen(talk: Talk): MutableState<Boolean> =
-    rememberSaveable(talk.isResolved) { mutableStateOf(!talk.isResolved) }
+private fun rememberOpen(
+    talk: Talk,
+    isRevealing: Boolean = false,
+): MutableState<Boolean> = rememberSaveable(talk.isResolved) { mutableStateOf(!talk.isResolved || isRevealing) }
 
 /** 会話の文と、返信・解決のボタン */
 @Composable
@@ -131,6 +140,7 @@ private fun TalkPosts(
     onWrite: (Recipient) -> Unit,
     onPerform: (TalkAction) -> Unit,
     actions: MarkdownActions,
+    anchor: AnchorState?,
     now: Instant,
     modifier: Modifier = Modifier,
 ) {
@@ -146,6 +156,7 @@ private fun TalkPosts(
                 onDelete = { onPerform(TalkAction.Delete(it)) },
                 actions,
                 now,
+                anchor?.let { Modifier.markAnchor(it, post.id) } ?: Modifier,
             ) {
                 // 高さを抑えるため、会話のボタンは、最後のコメントのリアクションと同じ行に置く
                 if (index == talk.posts.lastIndex) TalkButtons(talk, onWrite, onPerform)

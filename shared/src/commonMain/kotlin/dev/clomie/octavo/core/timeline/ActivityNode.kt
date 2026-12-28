@@ -68,6 +68,8 @@ internal class ActivityNode(
     val text: String? = null,
     /** レビューに含むコードへのコメント。[LatestApi] だけが読む */
     val remarks: Nodes<RemarkNode>? = null,
+    /** 参照とレビューだけが読む。ほかの出来事を指すリンクは、番号から [id] を引いて見分ける */
+    val url: String = "",
 ) {
     val at: Instant? get() = createdAt ?: commit?.committedDate
 

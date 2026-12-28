@@ -11,23 +11,31 @@ private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
     // Int に収まらない番号の PR・Issue・Discussion は無い
     val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
+    val anchor = ItemAnchor.of(url)
     return when (page) {
-        "" -> GitHubLink.Pull(ref)
+        "" -> GitHubLink.Pull(ref, anchor)
+
         "/checks" -> GitHubLink.Checks(ref)
+
         "/commits" -> GitHubLink.Commits(ref)
-        "/files", "/changes" -> GitHubLink.Diff(ref)
+
+        // 差分の URL が会話を指していれば、会話を並べる画面で見せる
+        "/files", "/changes" -> if (anchor == null) GitHubLink.Diff(ref) else GitHubLink.Pull(ref, anchor)
+
         else -> GitHubLink.Commit(ref, page.removePrefix("/commits/"))
     }
 }
 
 private fun parseIssue(url: String): GitHubLink? {
     val (owner, repo, number) = IssueUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null))
+    return GitHubLink.Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null), ItemAnchor.of(url))
 }
 
 private fun parseDiscussion(url: String): GitHubLink? {
     val (owner, repo, number) = DiscussionUrl.matchEntire(url)?.destructured ?: return null
-    return GitHubLink.Discussion(DiscussionRef(owner, repo, number.toIntOrNull() ?: return null))
+    val ref = DiscussionRef(owner, repo, number.toIntOrNull() ?: return null)
+    // Discussion には、番号で引ける出来事が無い
+    return GitHubLink.Discussion(ref, ItemAnchor.of(url)?.takeIf { it.event == null })
 }
 
 private fun parseCommit(url: String): GitHubLink? {

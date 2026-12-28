@@ -13,7 +13,8 @@ fun discussionCommentNode(
     isMinimized: Boolean = false,
     replies: String? = null,
 ): String =
-    """{"id": "$id", "author": {"__typename": "User", "login": "ren-m"}, "createdAt": "2026-01-02T03:04:05Z",
+    """{"id": "$id", "url": "https://github.com/toga4/octavo/discussions/7#discussioncomment-$id",
+        "author": {"__typename": "User", "login": "ren-m"}, "createdAt": "2026-01-02T03:04:05Z",
         "bodyHTML": "$html", "deletedAt": ${if (isDeleted) "\"2026-01-03T00:00:00Z\"" else "null"},
         "isMinimized": $isMinimized, "isAnswer": $isAnswer, "viewerCanMarkAsAnswer": $canMark,
         "viewerCanUnmarkAsAnswer": $isAnswer, "viewerCanDelete": $isMine,

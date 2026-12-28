@@ -74,7 +74,11 @@ internal object TalkSamples {
             ),
             Talk(
                 id = "4",
-                posts = listOf(post(ren, 1.hours, "下限も決めておきませんか?"), post(me, 50.minutes, "9 を下限にしました。")),
+                posts =
+                    listOf(
+                        post(ren, 1.hours, "下限も決めておきませんか?"),
+                        post(me, 50.minutes, "9 を下限にしました。").copy(anchor = "discussion_r2"),
+                    ),
                 place = place("DisplaySettings.kt", 9..9, "    val codeSize: Int = 11,"),
                 isResolved = true,
                 canReply = true,

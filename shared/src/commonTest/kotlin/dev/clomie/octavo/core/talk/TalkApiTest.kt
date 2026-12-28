@@ -62,6 +62,21 @@ class TalkApiTest {
             )
         }
 
+    /** 文を指すリンクと、コードへのコメントを含むレビューを指すリンクを見分けられる */
+    @Test
+    fun readsAnchors() =
+        runTest {
+            val pull = "https://github.com/toga4/octavo/pull/42"
+            val fields =
+                """"url": "$pull#discussion_r1", "pullRequestReview": {"url": "$pull#pullrequestreview-2"}, """
+            val posts =
+                load(threads = nodes(thread("thread", comments = nodes(threadComment("質問", fields = fields)))))
+                    .single()
+                    .posts
+
+            assertEquals(listOf("discussion_r1" to "pullrequestreview-2"), posts.map { it.anchor to it.review })
+        }
+
     @Test
     fun readsReactions() =
         runTest {
@@ -233,8 +248,9 @@ class TalkApiTest {
         login: String? = "hana-k",
         isMinimized: Boolean = false,
         state: String = "SUBMITTED",
+        fields: String = "",
     ) =
-        """{"id": "comment-$minute", "state": "$state", "author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
+        """{$fields"id": "comment-$minute", "state": "$state", "author": ${author(login)}, "createdAt": "2026-01-01T00:0$minute:00Z", "bodyHTML": "$body",
         "isMinimized": $isMinimized, "viewerCanUpdate": true, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true,
         "diffHunk": "@@ -1,3 +1,3 @@\n first\n-old line\n+new line\n same"}"""
 
