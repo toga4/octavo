@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -82,7 +83,7 @@ class WebViewPageRendererTest {
             opened.clear()
             runComposeUiTest {
                 val unasked = "<script>open('https://example.com/b'); location = 'https://example.com/c'</script>"
-                setContent { IsolatedPage(DOCTYPE + link + unasked + READY) }
+                setContent { IsolatedPage(DOCTYPE + READY + link + unasked) }
                 waitForTitle(this, "ready")
                 awaitDrawing()
 
@@ -102,7 +103,11 @@ class WebViewPageRendererTest {
     @Test
     fun stopsHangingPage() =
         runComposeUiTest {
-            setContent { IsolatedPage("$READY<script>setTimeout(() => { while (true) {} }, 500)</script>") }
+            // 何も無い所を押しても、WebView の版によっては、固まったことに気づかない
+            val button = """<button style="position:fixed;inset:0">押す</button>"""
+            setContent {
+                IsolatedPage("$DOCTYPE$READY$button<script>setTimeout(() => { while (true) {} }, 500)</script>")
+            }
             waitForTitle(this, "ready")
             awaitDrawing()
 
@@ -121,11 +126,11 @@ class WebViewPageRendererTest {
             server.isReached
         }
 
-    /** アプリの部品で [page] を最後まで動かしても、端末の中のサーバーに届いた */
+    /** アプリの部品で [page] を動かしても、端末の中のサーバーに届いた */
     private fun leaks(page: (LocalServer) -> String): Boolean =
         LocalServer().use { server ->
             runComposeUiTest {
-                setContent { IsolatedPage(DOCTYPE + page(server) + READY) }
+                setContent { IsolatedPage(DOCTYPE + READY + page(server)) }
                 waitForTitle(this, "ready")
                 waitForServer(server, LEAKING_MILLIS)
             }
@@ -162,6 +167,8 @@ class WebViewPageRendererTest {
                 WebView(context).apply {
                     layoutParams = ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
                     settings.javaScriptEnabled = true
+                    // 無いと、ページが別の場所へ移るときに、WebView が読まずにほかのアプリに渡す
+                    webViewClient = WebViewClient()
                     loadDataWithBaseURL("https://artifact.invalid/", html, "text/html", "UTF-8", null)
                 }
             },
@@ -198,6 +205,8 @@ class WebViewPageRendererTest {
         const val LEAKING_MILLIS = 3_000L
 
         const val DOCTYPE = "<!doctype html>"
+
+        /** ページが動き始めたことを題名で示す。後に続くものがページを移そうとすると題名が付かないため、初めに置く */
         const val READY = "<script>document.title = 'ready'</script>"
 
         /** 棒グラフを描き、出どころ・保存する場所と Cookie を断られたか・棒の数を、題名に書く */
