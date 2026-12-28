@@ -121,7 +121,8 @@ private fun DiscussionRow(
 
 private val DiscussionStates =
     listOf(
-        choice(ItemState.Open, "Open", DiscussionStatus(null, isAnswered = false, isAnswerable = false)),
+        // 答えの無いものも含む。アイコンを付けると Unanswered と同じになり、見分けられない
+        MenuChoice(ItemState.Open, "Open"),
         choice(ItemState.Unanswered, "Unanswered", DiscussionStatus(null, isAnswered = false, isAnswerable = true)),
         choice(ItemState.Answered, "Answered", DiscussionStatus(null, isAnswered = true, isAnswerable = true)),
         choice(

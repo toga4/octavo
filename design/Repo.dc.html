@@ -116,8 +116,8 @@ const TALKS = [['answered', 57, '行番号が、折り返した行でずれな�
 const LISTS = { pr: [PR, PULLS, 'Main'], issue: [IS, ISSUES, 'Issue'], talks: [TK, TALKS, 'Discussion'] };
 // 絞り込みで選ぶ状態と、それに合う行の状態
 const PICK = { pr: { open: ['open', 'draft'], ready: ['open'], draft: ['draft'], merged: ['merged'], closed: ['closed'] }, issue: { open: ['open', 'started'], closed: ['closed', 'dropped'] }, talks: { open: ['open', 'asked', 'answered'], asked: ['asked'], answered: ['answered'], closed: ['closed', 'outdated', 'twice'] } };
-// 絞り込みで選ぶ状態の [名前, 色, アイコン]。行の状態をいくつもまとめて見せるものには、アイコンを付けない
-const pickLook = (kind, kinds, key) => key === 'all' ? ['All', S, ''] : key === 'ready' ? ['Ready for review', G, PR.open[2]] : kind === 'pr' && key === 'open' ? ['Open', S, ''] : key === 'closed' ? ['Closed', ...kinds.closed.slice(1)] : kinds[key];
+// 絞り込みで選ぶ状態の [名前, 色, アイコン]。ほかの項目を含む open は、アイコンが同じになって見分けられないため、付けない
+const pickLook = (kind, kinds, key) => key === 'all' ? ['All', S, ''] : key === 'ready' ? ['Ready for review', G, PR.open[2]] : kind !== 'issue' && key === 'open' ? ['Open', S, ''] : key === 'closed' ? ['Closed', ...kinds.closed.slice(1)] : kinds[key];
 // 並べる基準。時刻と数とで、向きの呼び方が違う
 const BASES = ['Updated', 'Created', 'Comments', 'Reactions'], WAYS = { true: ['Newest', 'Oldest'], false: ['Most', 'Fewest'] };
 const label = (name) => ({ name, bg: `color-mix(in srgb, ${LB[name]} 22%, var(--bg))`, tx: `color-mix(in srgb, ${LB[name]} 45%, var(--tx))`, line: `color-mix(in srgb, ${LB[name]} 45%, var(--bg))` });

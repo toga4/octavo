@@ -70,7 +70,7 @@ fun RepositoryPullsScreen(
 
 private val PullStates =
     listOf(
-        // Open と All は、行の状態をいくつもまとめて見せるため、1 つの状態のアイコンを付けない
+        // Draft も含む。アイコンを付けると Ready for review と同じになり、見分けられない
         MenuChoice(ItemState.Open, "Open"),
         choice(ItemState.Ready, PullState.Open, "Ready for review"),
         choice(ItemState.Draft, PullState.Draft),
