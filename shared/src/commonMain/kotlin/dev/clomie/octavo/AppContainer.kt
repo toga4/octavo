@@ -23,6 +23,7 @@ import dev.clomie.octavo.core.listing.RepositoryFilter
 import dev.clomie.octavo.core.markdown.MarkdownRenderers
 import dev.clomie.octavo.core.markdown.ReferenceStore
 import dev.clomie.octavo.core.mention.PeopleApi
+import dev.clomie.octavo.core.mention.ViewerApi
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.platform.Platform
 import dev.clomie.octavo.core.post.SourceApi
@@ -185,6 +186,7 @@ class AppContainer(
             platform.diagramRenderer,
             FormulaRenderer(CoroutineScope(SupervisorJob()), platform::openScriptEngine),
             ReferenceStore(referenceApi),
+            ViewerApi(gitHub),
         )
     val deviceFlow = DeviceFlow(oauth)
 

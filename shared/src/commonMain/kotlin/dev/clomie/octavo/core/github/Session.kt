@@ -42,6 +42,9 @@ class Session(
     /** このログインで読んだものの題名。別の利用者に見せないように、ログアウトすると忘れる */
     val titles = KnownTitles()
 
+    /** このログインの利用者の名前。まだ読んでいなければ null。別の利用者の名前を残さないように、ログインが変わると忘れる */
+    val viewerLogin = MutableStateFlow<String?>(null)
+
     private val mutex = Mutex()
     private val mutableState = MutableStateFlow<State>(State.Restoring)
     val state: StateFlow<State> = mutableState.asStateFlow()
@@ -128,6 +131,7 @@ class Session(
             mutex.withLock {
                 val next = block(mutableState.value)
                 if (next is State.SignedOut) titles.clear()
+                viewerLogin.value = null
                 mutableState.value = next
             }
         }
