@@ -8,8 +8,8 @@ import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.task.InstantChanges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 /** PR か Issue が入っている Project での操作 */
 sealed interface ProjectAction {
