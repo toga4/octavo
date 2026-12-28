@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 
 /** PR と Issue の画面が使う部品を、画面を作らずに確かめる */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProjectEditorTest : ViewModelTest() {
+class ItemProjectsEditorTest : ViewModelTest() {
     private val sent = mutableListOf<String>()
     private val mutations get() = sent.filter { "mutation" in it }
     private val session = fakeSession(FakeTokenStore("token-1"))
@@ -74,7 +74,7 @@ class ProjectEditorTest : ViewModelTest() {
                 value: FieldValue?,
             ): String {
                 val field = entry.fields.first { it.name == name }
-                editor.perform("issue", ProjectAction.SetField(entry, field, value))
+                editor.perform("issue", ItemProjectsAction.Change(EntryAction.SetField(entry, field, value)))
                 assertEquals(value, entry.fields.first { it.name == name }.value)
                 advanceUntilIdle()
                 assertEquals(null, progress.error)
@@ -96,12 +96,12 @@ class ProjectEditorTest : ViewModelTest() {
         runTest {
             val editor = opened()
 
-            editor.perform("issue", ProjectAction.SetArchived(entry, isOn = true))
+            editor.perform("issue", ItemProjectsAction.Change(EntryAction.SetArchived(entry, isOn = true)))
             assertEquals(false, entry.canSetFields)
             advanceUntilIdle()
             assertContains(mutations.last(), "archiveProjectV2Item")
 
-            editor.perform("issue", ProjectAction.Remove(entry))
+            editor.perform("issue", ItemProjectsAction.Change(EntryAction.Remove(entry)))
             assertEquals(emptyList(), shown.entries)
             advanceUntilIdle()
             assertContains(mutations.last(), "deleteProjectV2Item")
@@ -115,13 +115,13 @@ class ProjectEditorTest : ViewModelTest() {
             hasStatus = false
             val editor = opened()
             assertEquals(emptyList(), shown.entries)
-            editor.perform("issue", ProjectAction.Find("差分"))
+            editor.perform("issue", ItemProjectsAction.Find("差分"))
             advanceUntilIdle()
             assertContains(sent.last(), """"query":"is:open 差分"""")
             // 同じ Project が、リポジトリと持ち主の両方で見つかる。変えられないものは並べない
             assertEquals(listOf("project"), found.items.map { it.id })
 
-            editor.perform("issue", ProjectAction.Add(found.items.single()))
+            editor.perform("issue", ItemProjectsAction.Add(found.items.single()))
             assertEquals(null, entry.id)
             assertEquals(false, entry.canSetFields)
             isAdded = true
@@ -152,7 +152,7 @@ class ProjectEditorTest : ViewModelTest() {
             assertEquals(ItemProjects(needsAccess = true), shown)
             assertEquals(false, needsScopes())
 
-            editor.perform("issue", ProjectAction.Find(""))
+            editor.perform("issue", ItemProjectsAction.Find(""))
             advanceUntilIdle()
             assertEquals(true, needsScopes())
 
@@ -179,7 +179,7 @@ class ProjectEditorTest : ViewModelTest() {
         return FieldValue.Selected(listOf(assertIs<Field.Kind.Select>(field.kind).options[index]))
     }
 
-    private suspend fun TestScope.opened(): ProjectEditor<ItemProjects> {
+    private suspend fun TestScope.opened(): ItemProjectsEditor<ItemProjects> {
         session.restore()
         val gitHub =
             GitHubClient(
@@ -196,7 +196,7 @@ class ProjectEditorTest : ViewModelTest() {
         val refresh = { tasks.load(isShown = false) { changes.reload() } }
         refresh()
         advanceUntilIdle()
-        return ProjectEditor(
+        return ItemProjectsEditor(
             REF,
             api,
             this,

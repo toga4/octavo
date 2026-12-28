@@ -47,17 +47,8 @@ fun MoreMenu(
     tint: Color = LocalContentColor.current,
 ) {
     if (items.isEmpty()) return
-    var isOpen by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<String?>(null) }
-    Box(modifier) {
-        GlyphButton(
-            Glyph.More,
-            name,
-            onClick = { isOpen = true },
-            glyphSize = glyphSize,
-            tint = tint,
-            strokeWidth = 3f,
-        )
+    MoreMenu(name, modifier, glyphSize, tint) { isOpen, onClose ->
         ChoiceMenu(
             isOpen,
             items.mapIndexed { index, item ->
@@ -69,10 +60,33 @@ fun MoreMenu(
                     isDangerous = item.isDangerous,
                 ) { GlyphIcon(item.glyph, null, tint = item.color) }
             },
-            onClose = { isOpen = false },
+            onClose = onClose,
             onSelect = { if (it.panel == null) it.onSelect() else opened = it.label },
         )
         items.forEach { item -> item.panel?.invoke(opened == item.label) { opened = null } }
+    }
+}
+
+/** 操作の一覧ではないもの ([panel]) を開く「More」 */
+@Composable
+fun MoreMenu(
+    name: String,
+    modifier: Modifier = Modifier,
+    glyphSize: Dp = 18.dp,
+    tint: Color = LocalContentColor.current,
+    panel: MorePanel,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box(modifier) {
+        GlyphButton(
+            Glyph.More,
+            name,
+            onClick = { isOpen = true },
+            glyphSize = glyphSize,
+            tint = tint,
+            strokeWidth = 3f,
+        )
+        panel(isOpen) { isOpen = false }
     }
 }
 

@@ -1242,6 +1242,22 @@
    "h": 915,
    "title": "Issue の画面で、Project の値を変える",
    "is_interactive": true
+  },
+  "ProjectItem.dc.html": {
+   "x": 1968,
+   "y": 18200,
+   "w": 412,
+   "h": 915,
+   "title": "Project の項目の値を変える",
+   "is_interactive": true
+  },
+  "ProjectDraft.dc.html": {
+   "x": 2460,
+   "y": 18200,
+   "w": 412,
+   "h": 915,
+   "title": "Project に下書きを足す",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1390,6 +1406,8 @@
   "ProjectBoard.dc.html",
   "ProjectViews.dc.html",
   "ProfileProjects.dc.html",
+  "ProjectItem.dc.html",
+  "ProjectDraft.dc.html",
   "ProjectList.dc.html"
  ],
  "notes": {
@@ -1482,7 +1500,7 @@
    "y": 17940,
    "text": "Projects",
    "kind": "title1",
-   "maxW": 1888
+   "maxW": 2872
   }
  },
  "designSystems": []

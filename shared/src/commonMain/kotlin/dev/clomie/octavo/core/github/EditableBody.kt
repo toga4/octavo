@@ -25,6 +25,7 @@ data class EditableBody(
         ReviewComment("updatePullRequestReviewComment", "pullRequestReviewCommentId"),
         Discussion("updateDiscussion", "discussionId", hasTitle = true),
         DiscussionComment("updateDiscussionComment", "commentId"),
+        ProjectDraft("updateProjectV2DraftIssue", "draftIssueId", hasTitle = true),
     }
 }
 
@@ -75,7 +76,8 @@ suspend fun GitHubClient.toggleTask(
 private const val SOURCE_QUERY =
     "query(\$id: ID!) { node(id: \$id) { " +
         "... on Comment { body } " +
-        "... on PullRequest { title } ... on Issue { title } ... on Discussion { title } } }"
+        "... on PullRequest { title } ... on Issue { title } ... on Discussion { title } " +
+        "... on DraftIssue { title body } } }"
 
 private const val BODY_QUERY = "query(\$id: ID!) { node(id: \$id) { ... on Comment { body bodyHTML } } }"
 

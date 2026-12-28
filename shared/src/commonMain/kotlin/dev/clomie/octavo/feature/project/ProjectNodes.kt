@@ -22,6 +22,7 @@ internal class ProjectNode(
     private val number: Int,
     private val title: String,
     private val closed: Boolean,
+    private val viewerCanUpdate: Boolean,
     private val owner: ProjectOwnerNode,
     private val fields: Nodes<ProjectFieldNode>,
     private val views: Nodes<ViewNode>,
@@ -30,13 +31,21 @@ internal class ProjectNode(
         // 1 つの Project に作れる項目の数は、1 ページに収まる
         val known = fields.firstPage().map { it.toField() }.associateBy { it.id }
         val periods = known.values.filter { it.type in PERIODS }
-        return Project(id, owner.toRef(number), title, closed, views.firstPage().map { it.toView(known, periods) })
+        return Project(
+            id,
+            owner.toRef(number),
+            title,
+            closed,
+            viewerCanUpdate,
+            known.values.toList(),
+            views.firstPage().map { it.toView(known, periods) },
+        )
     }
 
     companion object {
         private val PERIODS = setOf(ProjectField.Type.Date, ProjectField.Type.Iteration)
         const val FIELDS =
-            "id number title closed owner { ${ProjectOwnerNode.FIELDS} } " +
+            "id number title closed viewerCanUpdate owner { ${ProjectOwnerNode.FIELDS} } " +
                 "fields(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ProjectFieldNode.FIELDS} } } " +
                 "views(first: 50) { ${Nodes.PAGE_INFO} nodes { ${ViewNode.FIELDS} } }"
     }
@@ -140,7 +149,7 @@ internal class ContentNode(
     private val isDraft: Boolean = false,
 ) {
     fun toContent(): ProjectItem.Content {
-        if (number == null || repository == null) return ProjectItem.Content.Draft(title)
+        if (number == null || repository == null) return ProjectItem.Content.Draft(id, title)
         return if (type == "PullRequest") {
             val state = PullState.of(pullState.orEmpty(), isDraft)
             ProjectItem.Content.Pull(RelatedPull(id, repository.pull(number), title, state))

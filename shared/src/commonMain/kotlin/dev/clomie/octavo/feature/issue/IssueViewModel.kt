@@ -14,7 +14,7 @@ import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostChanger
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceEditing
-import dev.clomie.octavo.core.project.ProjectEditor
+import dev.clomie.octavo.core.project.ItemProjectsEditor
 import dev.clomie.octavo.core.project.ProjectTarget
 import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedPull
@@ -81,7 +81,7 @@ class IssueViewModel(
         )
 
     private val projects =
-        ProjectEditor(
+        ItemProjectsEditor(
             ref,
             choices.projects,
             viewModelScope,

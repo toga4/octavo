@@ -4,7 +4,7 @@ import dev.clomie.octavo.nodes
 
 internal fun projectItemsResponse(nodes: String) = """{"data": {"node": {"items": $nodes}}}"""
 
-private const val NONE = """{"nodes": [], "pageInfo": {"hasNextPage": false}}"""
+internal const val NONE = """{"nodes": [], "pageInfo": {"hasNextPage": false}}"""
 
 private fun ids(vararg fields: Pair<String, String>) =
     nodes(*fields.map { (id, type) -> """{"id": "$id", "dataType": "$type"}""" }.toTypedArray())
@@ -20,7 +20,7 @@ private fun view(
     "sortByFields": ${nodes("""{"direction": "DESC", "field": {"id": "points", "dataType": "NUMBER"}}""")}}"""
 
 internal val PROJECT_RESPONSE =
-    """{"data": {"repositoryOwner": {"projectV2": {"id": "project", "number": 4, "title": "差分の見せ方", "closed": false,
+    """{"data": {"repositoryOwner": {"projectV2": {"id": "project", "number": 4, "title": "差分の見せ方", "closed": false, "viewerCanUpdate": true,
         "owner": {"__typename": "Organization", "login": "nagi"},
         "fields": ${nodes(
         """{"id": "title", "name": "Title", "dataType": "TITLE"}""",

@@ -13,7 +13,7 @@ import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTask
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
-import dev.clomie.octavo.core.project.ProjectEditor
+import dev.clomie.octavo.core.project.ItemProjectsEditor
 import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.project.ProjectTarget
 import dev.clomie.octavo.core.reaction.ReactionKind
@@ -92,7 +92,7 @@ class PullViewModel(
         )
 
     private val projects =
-        ProjectEditor(
+        ItemProjectsEditor(
             ref,
             choices.projects,
             viewModelScope,
