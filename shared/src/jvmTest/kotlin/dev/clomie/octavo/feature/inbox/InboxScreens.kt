@@ -15,6 +15,7 @@ import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.issue.IssueStatus
 import dev.clomie.octavo.core.issue.look
+import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.task.Progress
@@ -43,7 +44,25 @@ class InboxScreens {
 
     @Test
     fun filtered() =
-        render("inbox-filtered", state.copy(filter = InboxFilter(isUnreadOnly = true, reason = "review_requested")))
+        render("inbox-filtered", state.copy(filter = InboxFilter(InboxBox.Unread, reason = "review_requested")))
+
+    /** 完了にした通知。続きがあれば、下で読む */
+    @Test
+    fun done() =
+        render(
+            "inbox-done",
+            state.copy(
+                done = PagedList(state.inbox!!.items.map { it.copy(isUnread = false) }, nextPage = 2),
+                filter = InboxFilter(InboxBox.Done),
+            ),
+        )
+
+    @Test
+    fun choosingBox() =
+        render("inbox-boxes", state) {
+            tap("Inbox")
+            advance(400)
+        }
 
     @Test
     fun empty() = render("inbox-empty", InboxUiState(Inbox(emptyList())))

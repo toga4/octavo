@@ -1,10 +1,14 @@
 package dev.clomie.octavo.feature.inbox
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -20,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.HomeActions
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage
 import kotlin.test.Test
@@ -28,6 +33,14 @@ import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
 class InboxScreenTest {
+    private val opened = mutableListOf<String>()
+    private val uriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) {
+                opened += uri
+            }
+        }
+
     private val now = Instant.parse("2026-12-26T03:00:00Z")
     private var state by mutableStateOf(InboxUiState(Inbox(listOf(item("1", isUnread = true), item("2")))))
     private val performed = mutableListOf<InboxAction>()
@@ -111,6 +124,25 @@ class InboxScreenTest {
             onNodeWithText("Unsubscribe").assertDoesNotExist()
         }
 
+    /** 完了にしたものは、滑らせても何も起きず、長く押しても選ばずに開く */
+    @Test
+    fun onlyOpensDone() =
+        runComposeUiTest {
+            state =
+                state.copy(done = PagedList(listOf(item("9")), nextPage = null), filter = InboxFilter(InboxBox.Done))
+            showInbox()
+
+            swipe("題名 9", by = 150f)
+            swipe("題名 9", by = -150f)
+            assertEquals(emptyList(), opened)
+            onNodeWithText("題名 9").performTouchInput { longClick() }
+            waitForIdle()
+
+            assertEquals(listOf(""), opened)
+            assertEquals(emptyList(), performed)
+            assertEquals(emptySet(), state.selected)
+        }
+
     private fun ComposeUiTest.swipe(
         title: String,
         by: Float,
@@ -125,29 +157,34 @@ class InboxScreenTest {
 
     private fun ComposeUiTest.showInbox() =
         setContent {
-            OctavoTheme {
-                InboxScreen(
-                    state,
-                    onPerform = {
-                        when (it) {
-                            is InboxAction.Selecting -> {
-                                state = state.select(it)
-                            }
-
-                            is InboxAction.Show -> {}
-
-                            else -> {
-                                performed += it
-                            }
-                        }
-                    },
-                    onRefresh = {},
-                    home = HomeActions(onSearch = {}, onOpenSettings = {}),
-                    Modifier.size(412.dp, 600.dp),
-                    now,
-                )
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) {
+                OctavoTheme { Shown() }
             }
         }
+
+    @Composable
+    private fun Shown() {
+        InboxScreen(
+            state,
+            onPerform = {
+                when (it) {
+                    is InboxAction.Selecting -> {
+                        state = state.select(it)
+                    }
+
+                    is InboxAction.Show -> {}
+
+                    else -> {
+                        performed += it
+                    }
+                }
+            },
+            onRefresh = {},
+            home = HomeActions(onSearch = {}, onOpenSettings = {}),
+            Modifier.size(412.dp, 600.dp),
+            now,
+        )
+    }
 
     private fun item(
         id: String,
