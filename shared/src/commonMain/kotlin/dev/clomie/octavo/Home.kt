@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,8 @@ internal fun Home(
     val home = HomeActions(onSearch = { onSearch(section.searched) }, onOpenSettings)
     val inbox = inboxViewModel(container)
     val hasUnread by remember(inbox) { inbox.state.map { it.hasUnread } }.collectAsStateWithLifecycle(false)
+    val isInboxRead by remember(inbox) { inbox.state.map { it.inbox != null } }.collectAsStateWithLifecycle(false)
+    if (isInboxRead) PreloadLists(container)
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { inbox.refresh(byUser = false) }
     // 切り替えて戻ったときに、上のタブと、見ていた位置を保つ
     val holder = rememberSaveableStateHolder()
@@ -95,13 +98,7 @@ internal fun Home(
                     }
 
                     HomeSection.Repositories -> {
-                        RepositoriesRoute(
-                            viewModel {
-                                RepositoriesViewModel(container.repositoriesApi, container.pinnedRepositories)
-                            },
-                            onOpenRepository,
-                            home,
-                        )
+                        RepositoriesRoute(repositoriesViewModel(container), onOpenRepository, home)
                     }
 
                     HomeSection.Profile -> {
@@ -125,11 +122,7 @@ private fun PullsSection(
     container: AppContainer,
     onOpen: (ItemRef) -> Unit,
     home: HomeActions,
-) = PullsRoute(
-    viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter, container.ownerApi) },
-    onOpen,
-    home,
-)
+) = PullsRoute(pullsViewModel(container), onOpen, home)
 
 @Composable
 private fun IssuesSection(
@@ -139,13 +132,38 @@ private fun IssuesSection(
     onOpen: (ItemRef) -> Unit,
     home: HomeActions,
 ) = IssuesRoute(
-    viewModel { IssuesViewModel(container.issuesApi, container.issueFilter, container.ownerApi) },
+    issuesViewModel(container),
     viewModel { NewIssueViewModel(container.newIssueApi, container.peopleApi, HomeDraft(container.issueDraft)) },
     isWriting,
     onWrite,
     onOpen,
     home,
 )
+
+/** ほかのタブを初めて開いたときに待たせないように、通知を読み終えたら、残りの一覧も読む */
+@Composable
+private fun PreloadLists(container: AppContainer) {
+    val pulls = pullsViewModel(container)
+    val issues = issuesViewModel(container)
+    val repositories = repositoriesViewModel(container)
+    LaunchedEffect(pulls, issues, repositories) {
+        pulls.preload()
+        issues.preload()
+        repositories.preload()
+    }
+}
+
+@Composable
+private fun pullsViewModel(container: AppContainer) =
+    viewModel { PullsViewModel(container.pullsApi, container.notes, container.pullFilter, container.ownerApi) }
+
+@Composable
+private fun issuesViewModel(container: AppContainer) =
+    viewModel { IssuesViewModel(container.issuesApi, container.issueFilter, container.ownerApi) }
+
+@Composable
+private fun repositoriesViewModel(container: AppContainer) =
+    viewModel { RepositoriesViewModel(container.repositoriesApi, container.pinnedRepositories) }
 
 /** 未読の印を付けるため、ほかの一覧を見ている間も読む。どこから呼んでも、同じものを返す */
 @Composable

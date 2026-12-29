@@ -64,6 +64,29 @@ class PullsViewModelTest : ViewModelTest() {
             assertEquals(listOf("b", "b"), requested)
         }
 
+    /** 画面に出る前に、初めに見えるはずの行の状態まで読んでおく。画面に戻るたびに頼んでも、読み直さない */
+    @Test
+    fun preloadsFirstRows() =
+        runTest {
+            val ids = ('a'..'z').map { "$it" }
+            val items = ids.map { ITEM.replace("\"a\"", "\"$it\"") }
+            lists = """{"data": {"search": ${found(*items.toTypedArray())}}}"""
+            val viewModel = viewModel()
+
+            repeat(2) {
+                viewModel.preload()
+                advanceUntilIdle()
+            }
+
+            assertEquals(
+                26,
+                viewModel.state.value.lists
+                    ?.mine
+                    ?.size,
+            )
+            assertEquals(ids.take(10), requested)
+        }
+
     @Test
     fun keepsListsWhenReloadingFails() =
         runTest {

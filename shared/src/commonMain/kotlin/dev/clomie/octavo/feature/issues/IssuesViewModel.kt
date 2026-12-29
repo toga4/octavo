@@ -42,6 +42,11 @@ class IssuesViewModel(
             }
         }
 
+    /** 画面を開く前に、一覧を読む。読み終えていれば、何もしない */
+    fun preload() {
+        if (state.value.lists == null) refresh(byUser = false)
+    }
+
     fun changeFilter(transform: (RepositoryFilter) -> RepositoryFilter) =
         tasks.runAlongside { filter.update(transform) }
 

@@ -34,6 +34,11 @@ class VisibleReader(
         readMissing()
     }
 
+    /** 一覧を画面に出す前に、[ids] のうち、初めに見えるはずの行を読む。もう画面に出ていれば、何もしない */
+    fun prepare(ids: List<String>) {
+        if (visible.isEmpty()) show(ids.take(FIRST_ROWS))
+    }
+
     /** 一覧を読み直したため、見えている行をもう一度読む */
     fun reload() {
         requested.clear()
@@ -65,3 +70,6 @@ fun ShownEffect(
 }
 
 private val SCROLL_PAUSE = 150.milliseconds
+
+/** 画面を開いたときに見える行の、およその数 */
+private const val FIRST_ROWS = 10
