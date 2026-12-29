@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.semantics.clearAndSetSemantics
 
 /** 1 つのものを見せる画面の題名 */
 @Composable
@@ -31,10 +29,3 @@ fun KnownTitle(
         if (isLoading) LoadingRow()
     }
 }
-
-/** 高さと幅だけを空け、描かず、操作も読み上げもさせない。後から入る行の場所を取るために、同じ行の見本に付ける */
-fun Modifier.reservingSpace(): Modifier =
-    clearAndSetSemantics {}.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) {}
-    }

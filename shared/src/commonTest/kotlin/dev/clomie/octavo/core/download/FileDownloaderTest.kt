@@ -52,6 +52,7 @@ class FileDownloaderTest {
             assertEquals("a.apk", nameFor("rscd=attachment%3B+filename%3D%22a.apk%22"))
             assertEquals("mapping.txt", nameFor("rscd=attachment%3B%20filename%3Dmapping.txt"))
             assertEquals("画面 1.zip", nameFor("rscd=attachment%3B+filename%3D%22%E7%94%BB%E9%9D%A2%201.zip%22"))
+            assertEquals("a;b.zip", nameFor("rscd=attachment%3B+filename%3D%22a%3Bb.zip%22"))
             assertEquals("evil.sh", nameFor("rscd=attachment%3B+filename%3D%22..%2F..%2Fevil.sh%22"))
             assertEquals("screens.zip", nameFor("rscd=attachment%3B+filename%3D%22..%22"))
             assertEquals("screens.zip", nameFor("sp=r"))

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
@@ -29,7 +30,6 @@ import dev.clomie.octavo.core.design.TabPagerState
 import dev.clomie.octavo.core.design.TabStrip
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TitleBar
-import dev.clomie.octavo.core.design.reservingSpace
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
@@ -140,10 +140,10 @@ private fun Heading(
     val pull = state.pull
     if (pull == null) {
         // 状態とブランチは、読み終えてから見せる。タブが動かないように、行の高さは初めから空ける
-        IdentityLine(Actor.Ghost, now, now, Modifier.reservingSpace()) {
+        IdentityLine(Actor.Ghost, now, now, Modifier.visible(false)) {
             PullStateBadge(PullState.Open, changes = emptyList(), isChanging = false, onChange = {})
         }
-        BranchRow(Modifier.reservingSpace()) { BranchName("main", OctavoTheme.colors.subtle) }
+        BranchRow(Modifier.visible(false)) { BranchName("main", OctavoTheme.colors.subtle) }
         return@Column
     }
     IdentityLine(pull.author, pull.createdAt, now, marks = { ItemMarks(pull.controls) }) {
