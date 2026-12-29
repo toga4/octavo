@@ -17,6 +17,9 @@ internal class OtherApps(
     fun browse(url: String) {
         // ブラウザは https のほかのリンクを受け取らず、指定して開くとアプリが落ちる
         if (url.startsWith(MAIL_SCHEME, ignoreCase = true)) return writeMail(url)
+        val link = url.toUri()
+        // リポジトリのサイトには、`file:` のような URL も登録できる。それをほかのアプリに渡すと、OS がこのアプリを落とす
+        if (link.scheme?.lowercase() !in WebSchemes) return warn(UNOPENABLE)
         val browser = browserPackage() ?: return warn("No browser found")
         // Custom Tabs に対応していれば、ログイン済みの状態のまま、アプリの上に重ねて開く
         val intent =
@@ -26,8 +29,8 @@ internal class OtherApps(
                 .build()
                 .intent
         intent.setPackage(browser)
-        intent.setData(url.toUri())
-        start(intent, "Can't open this link")
+        intent.setData(link)
+        start(intent, UNOPENABLE)
     }
 
     private fun writeMail(url: String) = start(Intent(Intent.ACTION_SENDTO, url.toUri()), "No email app found")
@@ -80,5 +83,7 @@ internal class OtherApps(
 
     private companion object {
         const val MAIL_SCHEME = "mailto:"
+        const val UNOPENABLE = "Can't open this link"
+        val WebSchemes = setOf("http", "https")
     }
 }
