@@ -79,8 +79,9 @@ abstract class FileEditAppTest {
             onNode(hasText("main").and(isSelectable())).performClick()
             onNodeWithContentDescription("Commit changes").performClick()
 
+            // 入力欄にも同じ文字があるため、欄が閉じるのを先に待つ
+            waitForNone(hasContentDescription("Code"))
             waitForOne(hasText("b()"))
-            onNodeWithContentDescription("Code").assertDoesNotExist()
         }
 
     /** 新しいブランチにコミットすると、PR を作る画面を開く。戻ると、ファイルに戻る */

@@ -282,7 +282,7 @@ abstract class RepositoryAppTest {
             waitForOne(hasText("fun width() = 1"))
             onNodeWithText("fun width() = 1").performClick()
             waitForOne(hasText("Row.kt", substring = true) and hasText("src/", substring = true).not())
-            onNodeWithContentDescription("Close").assertDoesNotExist()
+            waitForNone(hasContentDescription("Close"))
             onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasContentDescription("Close"))
@@ -611,7 +611,7 @@ abstract class RepositoryAppTest {
             onNodeWithText("Run on wide").performClick()
 
             waitForOne(hasText("lint"))
-            onNodeWithText("Run on wide").assertDoesNotExist()
+            waitForNone(hasText("Run on wide"))
         }
 
     private companion object {

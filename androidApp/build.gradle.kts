@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         applicationId = "dev.clomie.octavo"
-        minSdk = 37
+        minSdk = 31
         targetSdk = 37
         versionCode = appVersionCode.get()
         versionName = "0.1.${appVersionCode.get()}"

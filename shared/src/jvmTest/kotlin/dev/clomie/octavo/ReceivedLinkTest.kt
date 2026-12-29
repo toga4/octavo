@@ -1,5 +1,6 @@
 package dev.clomie.octavo
 
+import dev.clomie.octavo.core.github.GitHubLink
 import org.w3c.dom.Element
 import org.w3c.dom.NodeList
 import java.io.File
@@ -43,29 +44,35 @@ class ReceivedLinkTest {
     @Test
     fun receivesWithSingleActivity() = assertEquals(1, receivers.size)
 
-    /** ほかのサイトが開いたログインの途中でアプリに切り替わると、元のサイトに戻れなくなる */
     @Test
-    fun leavesSignInToBrowser() {
-        val paths =
-            listOf("/login", "/login/device", "/login/oauth/authorize", "/sessions/two-factor/app") +
-                listOf("/apps/octavo/installations/new", "/enterprises/toga4/sso") +
-                listOf("/orgs/toga4/sso", "/orgs/toga4/saml/initiate")
+    fun leavesSignInAndFilesToBrowser() = assertEquals(emptyList(), BrowserPaths.filter(::receives))
 
-        assertEquals(emptyList(), paths.filter(::receives))
-    }
-
+    /** Android 14 までは、除いた URL も受け取る。対応する画面があると、ブラウザに渡さずに開いてしまう */
     @Test
-    fun leavesFilesToBrowser() {
-        val paths =
-            listOf("releases/download/v1/octavo.apk", "releases/latest/download/octavo.apk") +
-                listOf("archive/refs/heads/main.zip", "raw/main/a.png", "actions/runs/5000/artifacts/1")
+    fun opensLeftPathsInBrowserOnOldVersions() {
+        val opened = BrowserPaths.filterNot { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported }
 
-        assertEquals(emptyList(), paths.map { "/toga4/octavo/$it" }.filter(::receives))
-        assertEquals(false, receives("/user-attachments/files/1/a.zip"))
+        assertEquals(emptyList(), opened)
     }
 
     /** Android は、書いた順に比べ、初めに合ったものに従う */
     private fun receives(path: String) = groups.firstOrNull { it.matches(path) }?.isAllowed == true
+
+    private companion object {
+        /** ほかのサイトが開いたログインの途中でアプリに切り替わると、元のサイトに戻れなくなる */
+        val SignInPaths =
+            listOf("/login", "/login/device", "/login/oauth/authorize", "/sessions/two-factor/app") +
+                listOf("/apps/octavo/installations/new", "/enterprises/toga4/sso") +
+                listOf("/orgs/toga4/sso", "/orgs/toga4/saml/initiate")
+
+        /** ページの無いファイル */
+        val FilePaths =
+            listOf("releases/download/v1/octavo.apk", "releases/latest/download/octavo.apk")
+                .plus(listOf("archive/refs/heads/main.zip", "raw/main/a.png", "actions/runs/5000/artifacts/1"))
+                .map { "/toga4/octavo/$it" } + "/user-attachments/files/1/a.zip"
+
+        val BrowserPaths = SignInPaths + FilePaths
+    }
 
     private class Group(
         element: Element,

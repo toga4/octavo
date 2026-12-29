@@ -53,15 +53,9 @@ internal class OtherApps(
         // example.com を受け取るアプリはブラウザだけなので、github.com を受け取るアプリを選ばない
         val intent = Intent(Intent.ACTION_VIEW, "https://example.com".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
         val packages = context.packageManager
-        val default =
-            packages.resolveActivity(
-                intent,
-                PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-            )
+        val default = packages.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
         val installed =
-            packages
-                .queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
-                .map { it.activityInfo.packageName }
+            packages.queryIntentActivities(intent, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }
         // 既定が無いと、OS はアプリを選ぶ画面を返す
         return default?.activityInfo?.packageName?.takeIf { it in installed } ?: installed.firstOrNull()
     }
@@ -72,7 +66,7 @@ internal class OtherApps(
         val toOwn = Intent(send).setPackage(context.packageName)
         val own =
             context.packageManager
-                .queryIntentActivities(toOwn, PackageManager.ResolveInfoFlags.of(0))
+                .queryIntentActivities(toOwn, 0)
                 .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
         send.putExtra(Intent.EXTRA_TEXT, link.url).putExtra(Intent.EXTRA_TITLE, link.title)
         start(

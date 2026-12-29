@@ -4,18 +4,6 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
 
-  <!-- 既定のブラウザを調べるため -->
-  <queries>
-    <intent>
-      <action android:name="android.support.customtabs.action.CustomTabsService" />
-    </intent>
-    <intent>
-      <action android:name="android.intent.action.VIEW" />
-      <category android:name="android.intent.category.BROWSABLE" />
-      <data android:scheme="https" />
-    </intent>
-  </queries>
-
   <application
       android:name=".OctavoApplication"
       android:allowBackup="false"
@@ -54,8 +42,15 @@
         android:exported="true"
         android:taskAffinity=""
         android:theme="@android:style/Theme.NoDisplay">
-      <!-- github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する -->
-      <intent-filter tools:ignore="AppLinkWarning">
+      <!--
+        github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する。
+
+        Android 14 までは uri-relative-filter-group を読まず、github.com の URL をすべて受け取る。
+        下で除いた URL も LinkActivity に届くが、対応する画面が無いため、ブラウザで開く。
+      -->
+      <intent-filter
+          tools:ignore="AppLinkWarning"
+          tools:targetApi="35">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />

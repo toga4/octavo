@@ -12,6 +12,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kotlin.multiplatform.library)
+    // 指定しないと、Android lint は、このモジュールのコードを何も言わずに飛ばす
+    alias(libs.plugins.android.lint)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.detekt)
@@ -24,7 +26,7 @@ kotlin {
         compileSdk {
             version = release(37) { minorApiLevel = 2 }
         }
-        minSdk = 37
+        minSdk = 31
 
         compilerOptions {
             jvmTarget = JvmTarget.JVM_17

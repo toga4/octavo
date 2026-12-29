@@ -54,7 +54,7 @@ fun <T> List<TimelineEntry<T>>.joined(): List<TimelineEntry<T>> {
             } else {
                 null
             }
-        if (joined != null) entries.removeLast()
+        if (joined != null) entries.removeAt(entries.lastIndex)
         entries += joined?.let { TimelineEntry.Happened(it) } ?: entry
     }
     return entries

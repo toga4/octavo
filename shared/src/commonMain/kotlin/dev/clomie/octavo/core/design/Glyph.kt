@@ -20,7 +20,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 24 x 24 の枠に線で描くアイコン */
+/** 24 x 24 の枠に線で描くアイコン。SVG のパスは、行を分けて書いても、間に空白が要らない */
+@Suppress("TextConcatSpace")
 enum class Glyph(
     data: String,
 ) {
