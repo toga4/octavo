@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.overview
 
+import dev.clomie.octavo.core.checks.CheckedRow
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CheckedCommitNode
@@ -35,23 +36,35 @@ class OverviewApi(
             OverviewCredits(contributors.await(), license.await())
         }
 
-    suspend fun details(
-        repository: RepositoryRef,
+    /** [commit] の CI の結果を、読めたところから [onRead] に渡す。[isKnown] なら、前に読んだ結果を見せている */
+    suspend fun checks(
         commit: LatestCommit,
-    ): OverviewDetails {
-        val data =
-            gitHub
-                .graphql<DetailsData>(DETAILS_QUERY) {
-                    put("owner", repository.owner)
-                    put("repo", repository.name)
-                    put("commit", commit.id)
-                }.readable
-        return OverviewDetails(
-            checks = data.commit?.let { CheckSummary.of(it.allChecks(gitHub)) },
-            commits = data.counted?.history?.totalCount,
-            releases = data.repository?.releases?.totalCount,
-        )
+        isKnown: Boolean,
+        onRead: (CheckSummary) -> Unit,
+    ) {
+        val node =
+            gitHub.graphql<CheckedData>(CHECKS_QUERY) { put("commit", commit.id) }.readable.commit ?: return
+        CheckedRow(node.id, node.firstChecks(), { node.allChecks(gitHub) }, { it }).read(isKnown, onRead)
     }
+
+    /** [commit] までのコミットの数 */
+    suspend fun commitCount(commit: LatestCommit): Int? =
+        gitHub
+            .graphql<HistoryData>(HISTORY_QUERY) { put("commit", commit.id) }
+            .readable
+            .commit
+            ?.history
+            ?.totalCount
+
+    suspend fun releaseCount(repository: RepositoryRef): Int? =
+        gitHub
+            .graphql<ReleasesData>(RELEASES_QUERY) {
+                put("owner", repository.owner)
+                put("repo", repository.name)
+            }.readable
+            .repository
+            ?.releases
+            ?.totalCount
 
     /**
      * コミットの多い人。とても大きいリポジトリでは、GitHub が一覧を返さず、失敗する。
@@ -78,11 +91,15 @@ class OverviewApi(
         """
 
         /** 最新のコミットは、[OVERVIEW_QUERY] で読んだものを指す。読み直すと、間に push があったときに、別のコミットになる */
-        const val DETAILS_QUERY = $$"""
-            query($owner: String!, $repo: String!, $commit: ID!) {
+        const val CHECKS_QUERY = $$"""
+            query($commit: ID!) { commit: node(id: $commit) { ... on Commit { $${CheckedCommitNode.FIELDS} } } }
+        """
+        const val HISTORY_QUERY = $$"""
+            query($commit: ID!) { commit: node(id: $commit) { ... on Commit { history { totalCount } } } }
+        """
+        const val RELEASES_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
               repository(owner: $owner, name: $repo) { releases { totalCount } }
-              commit: node(id: $commit) { ... on Commit { $${CheckedCommitNode.FIELDS} } }
-              counted: node(id: $commit) { ... on Commit { history { totalCount } } }
             }
         """
     }

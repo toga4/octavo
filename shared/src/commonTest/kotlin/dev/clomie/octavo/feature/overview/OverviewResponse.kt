@@ -28,13 +28,15 @@ internal fun overviewResponse(
       "latestRelease": $latest, "defaultBranchRef": $branch}}}"""
 }
 
-/** 後から読むもの */
-internal fun overviewDetailsResponse(commit: String = "c0ffee"): String =
+/** 後から読むもの。[next] は、チェックが 1 ページに収まらないときの、続きの位置 */
+internal fun overviewDetailsResponse(
+    commit: String = "c0ffee",
+    next: String? = null,
+): String =
     """{"data": {
       "repository": {"releases": {"totalCount": 97}},
-      "commit": {"id": "C_$commit",
-        "statusCheckRollup": {"contexts": ${nodes(job("lint"))}}},
-      "counted": {"history": {"totalCount": 560}}}}"""
+      "commit": {"id": "C_$commit", "history": {"totalCount": 560},
+        "statusCheckRollup": {"contexts": ${nodes(job("lint"), next = next)}}}}}"""
 
 internal const val CONTRIBUTORS_RESPONSE =
     """[{"login": "hana-k", "avatar_url": "https://a/h?v=4", "type": "User"},

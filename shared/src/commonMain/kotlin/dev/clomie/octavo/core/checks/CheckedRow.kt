@@ -4,7 +4,7 @@ import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.task.readTogether
 
-/** 一覧の 1 行のうち、CI の結果を含む [T] */
+/** CI の結果を含む [T]。一覧の 1 行や、リポジトリの概要の最新のコミットに使う */
 class CheckedRow<T>(
     val id: String,
     /** 1 ページ目のチェックだけで数えた結果 */
@@ -17,6 +17,12 @@ class CheckedRow<T>(
     internal fun first(): T = toStatus(firstChecks)
 
     internal suspend fun complete(): T = toStatus(CheckSummary.of(readAllChecks()))
+
+    /** [T] を [onRead] に渡す。1 行だけを、一覧の [read] と同じ順で読む。[isKnown] なら、前に読んだ結果を見せている */
+    suspend fun read(
+        isKnown: Boolean,
+        onRead: (T) -> Unit,
+    ) = listOf(this).read(known = if (isKnown) setOf(id) else emptySet()) { it.values.forEach(onRead) }
 }
 
 /**

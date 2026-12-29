@@ -1,6 +1,10 @@
 package dev.clomie.octavo.core.github
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
+import kotlin.io.encoding.Base64
 
 /**
  * GraphQL の一覧の 1 ページ。
@@ -12,19 +16,33 @@ import kotlinx.serialization.Serializable
 class Nodes<T>(
     private val nodes: List<T?>,
     private val pageInfo: PageInfo,
+    /** すべてのページの要素の数。[COUNTED_PAGE_INFO] で問い合わせたときだけ届く */
+    private val totalCount: Int? = null,
 ) {
     // 読む権限の無い要素は null になる
     private val readable get() = nodes.filterNotNull()
 
     /** 最後のページまでの、すべての要素。[loadNext] で、渡した位置の次のページを読む */
     suspend fun all(loadNext: suspend (after: String) -> Nodes<T>): List<T> {
-        val values = readable.toMutableList()
-        var page = this
-        while (page.pageInfo.hasNextPage) {
-            page = loadNext(page.pageInfo.endCursor ?: break)
-            values += page.readable
+        val pages = mutableListOf(this)
+        pages += countedPages(loadNext)
+        while (true) {
+            pages += loadNext(pages.last().next ?: break)
         }
-        return values
+        return pages.flatMap { it.readable }
+    }
+
+    /**
+     * 続きのページを、並べて読む。
+     *
+     * GitHub は、CI のチェックや PR のファイルの一覧では、そこまでの数を続きの位置にするため、前のページを読む前に、次の位置が分かる。
+     * 位置の形は GitHub の文書に無く、一覧によって違う。この形でないか、数を読んでいなければ、何も読まない。
+     */
+    private suspend fun countedPages(loadNext: suspend (after: String) -> Nodes<T>): List<Nodes<T>> {
+        if (totalCount == null || next != positionAfter(nodes.size)) return emptyList()
+        return coroutineScope {
+            (nodes.size..<totalCount step nodes.size).map { async { loadNext(positionAfter(it)) } }.awaitAll()
+        }
     }
 
     /** このページで [predicate] を満たす数。続きがあれば、欠けていることも伝える */
@@ -48,8 +66,13 @@ class Nodes<T>(
     companion object {
         const val PAGE_INFO = "pageInfo { hasNextPage endCursor }"
 
+        /** 要素が何ページにもなる一覧で、[all] が続きを並べて読めるように、数も読む */
+        const val COUNTED_PAGE_INFO = "totalCount $PAGE_INFO"
+
         /** `last` と `before` で、後ろから読む一覧の [PAGE_INFO]。次のページは、前にあるページである */
         const val PAGE_INFO_FROM_LAST = "pageInfo { hasNextPage: hasPreviousPage endCursor: startCursor }"
+
+        private fun positionAfter(count: Int) = Base64.encode("$count".encodeToByteArray())
 
         fun <T> none() = Nodes<T>(emptyList(), PageInfo(hasNextPage = false))
     }
