@@ -132,6 +132,47 @@ class LineSelectionTest {
         assertEquals(mapOf("gap-1" to listOf(split)), placement.byRow)
     }
 
+    /** PR の途中からの変更では、変更前の行の番号が PR の差分と違うため、変更前の行だけを選べない */
+    @Test
+    fun selectsOnlyAfterLinesInRange() {
+        val range = DiffSubject.Range(PullRequestRef("toga4", "octavo", 42), CommitRange("c", "b", previous = "a"))
+        val state = DiffUiState(range, isAtHead = true, files = listOf(file), openKinds = setOf(FileKind.Source))
+
+        assertNull(state.select("a.kt", file.line("b")).selection)
+        assertNull(state.copy(isAtHead = false).select("a.kt", file.line("B")).selection)
+
+        val added = state.select("a.kt", file.line("B"))
+        assertEquals(listOf("B"), file.textsOf(checkNotNull(added.selection)))
+        // 変更後の行と一緒なら、変更後の行番号で示せる
+        val wide = added.moveSelection(SelectionEdge.First, file.line("b").key)
+        assertEquals(listOf("b", "c", "B"), file.textsOf(checkNotNull(wide.selection)))
+        assertEquals(wide.selection, wide.moveSelection(SelectionEdge.Last, file.line("c").key).selection)
+    }
+
+    /** PR の先端までの変更には、変更後の行に付いたコメントだけを見せる */
+    @Test
+    fun placesOnlyAfterNotesInRange() {
+        val pull = PullRequestRef("toga4", "octavo", 42)
+        val notes = listOf(note(11, listOf("B")), note(11, listOf("b"), DiffSide.Before))
+        val whole =
+            DiffUiState(DiffSubject.Pull(pull), notes = notes, files = listOf(file), openKinds = setOf(FileKind.Source))
+        val range = whole.copy(subject = DiffSubject.Range(pull, CommitRange("c", "b", previous = "a")))
+
+        assertEquals(setOf("b", "B"), whole.notedLines())
+        assertEquals(setOf("B"), range.copy(isAtHead = true).notedLines())
+        assertEquals(emptySet(), range.notedLines())
+    }
+
+    /** コメントを見せる行の文 */
+    private fun DiffUiState.notedLines(): Set<String> {
+        val section = sections(talks = null).filterIsInstance<DiffSection.File>().single()
+        assertEquals(emptyList(), section.notes.detached)
+        return section.notes.byRow.keys
+            .map { key -> file.content.rows.first { it.key == key } }
+            .map { (it as DiffRow.Line).code.text }
+            .toSet()
+    }
+
     private fun note(
         start: Int,
         code: List<String>,

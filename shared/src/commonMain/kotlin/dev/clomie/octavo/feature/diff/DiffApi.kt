@@ -28,8 +28,10 @@ data class Diff(
     val baseCommit: String? = null,
     /** PR をマージする先のブランチ。PR の差分でだけ使う */
     val base: String? = null,
-    /** 自分が作った PR。1 つのコミットの差分では null */
+    /** 自分が作った PR。PR の外の差分では null */
     val isMine: Boolean?,
+    /** PR の先端のコミットまでの変更で、変更後の行番号が、PR 全体の差分と同じになる */
+    val isAtHead: Boolean = false,
     /** 1 つのコミットの差分で、見出しに見せること。PR の差分と、GitHub が返せなかったときは null */
     val commit: CommitDetail? = null,
     /** 2 つの版の比較で、見出しに見せること。ほかの差分では null */
@@ -92,6 +94,7 @@ class DiffApi(
                 baseCommit = if (shown.any { it.hasOldImage }) forkPoint(ref.repository, pull) else pull.baseRefOid,
                 base = pull.baseRefName,
                 isMine = pull.viewerDidAuthor,
+                isAtHead = true,
                 files = shown,
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
                 omittedFiles = (pull.changedFiles - shown.size).coerceAtLeast(0),
@@ -117,8 +120,11 @@ class DiffApi(
     suspend fun load(
         repository: RepositoryRef,
         commit: String,
+        /** PR のコミットの一覧から開いたときの、その PR */
+        inPull: PullRequestRef? = null,
     ): Diff =
         coroutineScope {
+            val ends = async { inPull?.let { gitHub.pullEnds(it) } }
             val detail = async { commits.detail(repository, commit) }
             val first = commitPage(repository, commit, page = 1)
             val patches = first.files.toMutableList()
@@ -132,7 +138,8 @@ class DiffApi(
                 title = first.commit.title,
                 headCommit = first.sha,
                 baseCommit = first.parents.firstOrNull()?.sha,
-                isMine = null,
+                isMine = ends.await()?.isMine,
+                isAtHead = ends.await()?.head == first.sha,
                 commit = detail.await(),
                 files = generatedFiles.toFiles(repository, first.sha, parent, patches),
                 viewedPaths = emptySet(),

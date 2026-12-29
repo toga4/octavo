@@ -62,50 +62,34 @@ fun DiffRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     // 範囲を変えて戻したときに、見ていた位置を保つ
     rememberSaveableStateHolder().SaveableStateProvider("$shown") {
-        if (shown == null) {
-            val onPerform = { action: DiffAction ->
-                if (action == DiffAction.Load) commitsViewModel.refresh(byUser = false)
-                viewModel.perform(action)
-            }
-            FollowBase(base, state, onReload = { onPerform(DiffAction.Load) })
-            DiffScreen(
-                state,
-                talks,
-                writing,
-                picker,
-                frame,
-                onPerform,
-                talkViewModel::perform,
-                onReloadTalks = {
-                    talkActions.retry()
-                    talkViewModel.refresh(byUser = true)
-                },
-                onOpenPanel = { panels.open(it, shown) },
-                onOpenReview,
-                onOpenPage,
-                onOpenInBrowser,
-                onCopy,
-                talkActions,
-                modifier,
-            )
-        } else {
-            val commitActions =
-                remember(viewModel, onCopy, markdownRenderers) {
-                    MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
-                }
-            CommitScreen(
-                state,
-                viewModel::perform,
-                onOpenPage,
-                onOpenInBrowser,
-                onCopy,
-                onOpenFiles = { panels.open(DiffPanel.Files, shown) },
-                frame,
-                commitActions,
-                modifier,
-                picker = picker,
-            )
+        val onPerform = { action: DiffAction ->
+            if (action == DiffAction.Load) commitsViewModel.refresh(byUser = false)
+            viewModel.perform(action)
         }
+        FollowBase(base, state, onReload = { onPerform(DiffAction.Load) })
+        DiffScreen(
+            state,
+            talks,
+            writing,
+            picker,
+            frame,
+            onPerform,
+            talkViewModel::perform,
+            onReloadTalks = {
+                talkActions.retry()
+                talkViewModel.refresh(byUser = true)
+            },
+            onOpenPanel = { panels.open(it, shown) },
+            onOpenReview,
+            onOpenPage,
+            onOpenInBrowser,
+            onCopy,
+            talkActions,
+            remember(viewModel, onCopy, markdownRenderers) {
+                MarkdownActions(onCopy, onReload = { viewModel.perform(DiffAction.Load) }, markdownRenderers)
+            },
+            modifier,
+        )
     }
     RangeSheet(picking, commits, onRetry = { commitsViewModel.refresh(byUser = true) })
 }

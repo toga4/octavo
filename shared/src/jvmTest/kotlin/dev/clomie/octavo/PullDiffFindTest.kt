@@ -27,6 +27,7 @@ import dev.clomie.octavo.feature.diff.DiffAction
 import dev.clomie.octavo.feature.diff.DiffSamples
 import dev.clomie.octavo.feature.diff.NoteAction
 import dev.clomie.octavo.feature.diff.finding
+import dev.clomie.octavo.feature.diff.select
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

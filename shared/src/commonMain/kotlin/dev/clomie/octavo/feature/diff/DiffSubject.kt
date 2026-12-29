@@ -12,12 +12,16 @@ sealed interface DiffSubject {
     /** GitHub の Web で、同じ差分を見せる URL */
     val url: String
 
+    /** この差分の行に書いたコメントを付ける PR。PR の外の差分では null */
+    val commentedPull: PullRequestRef? get() = null
+
     /** PR の変更の全体 */
     data class Pull(
         val ref: PullRequestRef,
     ) : DiffSubject {
         override val repository get() = ref.repository
         override val url get() = "${ref.url}/files"
+        override val commentedPull get() = ref
     }
 
     /** 1 つのコミットが加えた変更 */
@@ -29,6 +33,7 @@ sealed interface DiffSubject {
     ) : DiffSubject {
         override val url
             get() = if (pull == null) repository.commitUrl(sha) else "${pull.url}/commits/$sha"
+        override val commentedPull get() = pull
     }
 
     /** PR の、続いた 2 つ以上のコミットが加えた変更 */
@@ -38,6 +43,7 @@ sealed interface DiffSubject {
     ) : DiffSubject {
         override val repository get() = pull.repository
         override val url get() = "${pull.url}/files/" + listOfNotNull(range.previous, range.newest).joinToString("..")
+        override val commentedPull get() = pull
     }
 
     /** 2 つの版を比べた変更 */

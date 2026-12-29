@@ -9,10 +9,8 @@ import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.timeline.TimelineActions
 import dev.clomie.octavo.core.timeline.TimelineUiState
 import dev.clomie.octavo.feature.diff.CommitSamples
-import dev.clomie.octavo.feature.diff.CommitScreen
 import dev.clomie.octavo.feature.diff.DiffAction
 import dev.clomie.octavo.feature.diff.DiffLayers
-import dev.clomie.octavo.feature.diff.DiffPanel
 import dev.clomie.octavo.feature.diff.DiffPanelState
 import dev.clomie.octavo.feature.diff.DiffScreen
 import dev.clomie.octavo.feature.diff.DiffSubject
@@ -86,35 +84,21 @@ private fun DiffContent(
     panels: DiffPanelState,
     onPerform: (DiffAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
-) = if (diff.subject is DiffSubject.Commit) {
-    CommitScreen(
-        diff,
-        onPerform,
-        onOpen = {},
-        onOpenInBrowser = {},
-        onCopy = {},
-        onOpenFiles = { panels.open(DiffPanel.Files) },
-        tab.frame,
-        tab.talkActions,
-        now = TalkSamples.now,
-        picker = CommitSamples.picker(1),
-    )
-} else {
-    DiffScreen(
-        diff,
-        talks,
-        tab.writing,
-        CommitSamples.wholePull,
-        tab.frame,
-        onPerform,
-        onPerformTalk,
-        onReloadTalks = {},
-        onOpenPanel = panels::open,
-        onOpenReview = {},
-        onOpenPage = {},
-        onOpenInBrowser = {},
-        onCopy = {},
-        tab.talkActions,
-        now = TalkSamples.now,
-    )
-}
+) = DiffScreen(
+    diff,
+    talks,
+    tab.writing,
+    if (diff.subject is DiffSubject.Commit) CommitSamples.picker(1) else CommitSamples.wholePull,
+    tab.frame,
+    onPerform,
+    onPerformTalk,
+    onReloadTalks = {},
+    onOpenPanel = panels::open,
+    onOpenReview = {},
+    onOpenPage = {},
+    onOpenInBrowser = {},
+    onCopy = {},
+    tab.talkActions,
+    tab.talkActions,
+    now = TalkSamples.now,
+)

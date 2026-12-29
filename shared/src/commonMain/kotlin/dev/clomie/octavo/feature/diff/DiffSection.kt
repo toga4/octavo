@@ -81,8 +81,12 @@ internal fun DiffUiState.sections(talks: List<Talk>?): List<DiffSection> =
     buildList {
         // ほかの人の PR に送ったコメントは、同じ文が GitHub の会話にもある
         val shownNotes = if (isMine == false && talks != null) notes.unhanded() else notes
-        val notesByPath = shownNotes.groupBy { it.path }
-        val talksByPath = talks.orEmpty().groupBy { it.place?.position?.path }
+        val notesByPath = shownNotes.filter { canCommentOn(it.side) }.groupBy { it.path }
+        val talksByPath =
+            talks
+                .orEmpty()
+                .filter { talk -> talk.place?.let { canCommentOn(it.position.side) } == true }
+                .groupBy { it.place?.position?.path }
         if (headCommit.isNotEmpty() || showsOnlyTitle) add(DiffSection.Heading)
         for (kind in FileKind.entries) {
             val found = files.filter { it.file.kind == kind }

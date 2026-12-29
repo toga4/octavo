@@ -25,6 +25,7 @@ internal fun DiffStage(
     onReloadTalks: () -> Unit = {},
     onCopy: (String) -> Unit = {},
     now: Instant = Clock.System.now(),
+    picker: CommitPicker = CommitSamples.wholePull,
 ) {
     val panels = rememberDiffPanelState()
     val writing = rememberWriting(talks.opened, talks.sentTo) { onPerformTalk(TalkAction.DraftCleared) }
@@ -37,7 +38,7 @@ internal fun DiffStage(
                     state,
                     talks,
                     writing,
-                    CommitSamples.wholePull,
+                    picker,
                     PlainFrame,
                     onPerform,
                     onPerformTalk,
@@ -47,6 +48,7 @@ internal fun DiffStage(
                     onOpenPage = {},
                     onOpenInBrowser = {},
                     onCopy,
+                    actions,
                     actions,
                     now = now,
                 )

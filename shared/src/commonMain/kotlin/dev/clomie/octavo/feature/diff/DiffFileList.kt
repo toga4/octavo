@@ -74,7 +74,7 @@ internal fun FileList(
     KeepSelectionVisible(state.selection, sections, listState)
     KeepItemVisible(listState.lazy, sections.indexOfTalk { it.isTargetOf(writingTo) } ?: -1)
     val handles = rememberRangeHandles(listState, state.selection, sections)
-    val canSelect = state.canMark && writingTo == null
+    val canSelect = state.canComment && writingTo == null
     val rowActions = RowActions(canSelect, onPerform, onOpenInBrowser, talkSlot, markdownActions)
     val onMove = { edge: SelectionEdge, row: String -> onPerform(NoteAction.MoveSelection(edge, row)) }
     AutoScrollWhileDragging(handles, onMove)
@@ -128,7 +128,16 @@ private fun rememberSections(
     talks: List<Talk>?,
 ): List<DiffSection> {
     val showsTalks = state.display.showsTalks
-    return remember(state.headCommit, state.files, state.openKinds, state.notes, state.isMine, talks, showsTalks) {
+    return remember(
+        state.headCommit,
+        state.files,
+        state.openKinds,
+        state.notes,
+        state.isMine,
+        state.isAtHead,
+        talks,
+        showsTalks,
+    ) {
         state.sections(talks)
     }
 }
@@ -284,7 +293,7 @@ private fun LazyListScope.fileContent(
                         layout,
                         state.found.marksAt(RowPlace(path, row.key)),
                         index in selected,
-                        onSelect.takeIf { actions.canSelect },
+                        onSelect.takeIf { actions.canSelect && state.canCommentOn(row.side) },
                         measure.markLinkedLine(index in linked),
                     )
                     DisableSelection { CommentsBelow(section, row, layout, actions) }

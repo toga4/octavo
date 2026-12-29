@@ -60,9 +60,8 @@ class DiffViewModel(
 
     private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
-    /** コメントは PR 全体の差分での行に付けるため、1 つのコミットの差分では null */
     private val noteTaking =
-        (subject as? DiffSubject.Pull)?.let { NoteTaking(it.ref, noteTools, state, tasks, viewModelScope) }
+        subject.commentedPull?.let { NoteTaking(it, noteTools, state, tasks, viewModelScope) }
 
     init {
         viewModelScope.launch {
@@ -146,7 +145,7 @@ class DiffViewModel(
                 val diff =
                     when (subject) {
                         is DiffSubject.Pull -> api.load(subject.ref)
-                        is DiffSubject.Commit -> api.load(subject.repository, subject.sha)
+                        is DiffSubject.Commit -> api.load(subject.repository, subject.sha, subject.pull)
                         is DiffSubject.Range -> api.load(subject)
                         is DiffSubject.Comparison -> api.load(subject)
                     }
@@ -156,6 +155,7 @@ class DiffViewModel(
                     it.copy(
                         title = diff.title,
                         isMine = diff.isMine,
+                        isAtHead = diff.isAtHead,
                         headCommit = diff.headCommit,
                         baseCommit = diff.baseCommit,
                         base = diff.base,
