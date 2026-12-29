@@ -25,6 +25,9 @@ style:
         reason: 'core.text の takeWhole を使う'
       - value: 'kotlin.text.take(kotlin.CharSequence, kotlin.Int)'
         reason: 'core.text の takeWhole を使う'
+      # 可変の側の名前を増やさず、`val state: StateFlow<X>` の次の行に `field = MutableStateFlow(x)` と書く
+      - value: 'kotlinx.coroutines.flow.asStateFlow'
+        reason: 'explicit backing field を使う'
   # ktlint の max-line-length と no-unused-imports と重なる
   MaxLineLength:
     active: false

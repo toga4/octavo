@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** フォロワーなど、1 つの集まりの一覧 */
@@ -19,10 +18,10 @@ class PeopleViewModel(
     group: PeopleGroup,
     api: CrowdApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PeopleUiState())
-    val state: StateFlow<PeopleUiState> = mutableState.asStateFlow()
+    val state: StateFlow<PeopleUiState>
+        field = MutableStateFlow(PeopleUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val pages = CursorPages { after -> api.page(login, group, after) }
     private val reader =
         PagedReader(
@@ -30,7 +29,7 @@ class PeopleViewModel(
             key = { it.actor.name },
             load = pages::page,
             shown = { state.value.list },
-            onShow = { list -> mutableState.update { it.copy(list = list) } },
+            onShow = { list -> state.update { it.copy(list = list) } },
         )
 
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す */

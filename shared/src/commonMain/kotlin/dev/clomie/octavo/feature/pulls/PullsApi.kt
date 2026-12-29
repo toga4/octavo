@@ -101,12 +101,12 @@ class PullsApi(
         /** [statuses] に 1 回で渡す数。多いと、GitHub が時間切れで失敗することがある */
         internal const val STATUS_CHUNK = 10
         private const val FIELDS = "... on PullRequest { ${ItemNode.FIELDS} }"
-        private const val STATUSES_QUERY = """
-            query(${'$'}ids: [ID!]!) {
-              nodes(ids: ${'$'}ids) {
+        private const val STATUSES_QUERY = $$"""
+            query($ids: [ID!]!) {
+              nodes(ids: $ids) {
                 ... on PullRequest {
                   id additions deletions
-                  commits(last: 1) { ${CommitNode.FIELDS} }
+                  commits(last: 1) { $${CommitNode.FIELDS} }
                 }
               }
             }

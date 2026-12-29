@@ -146,35 +146,35 @@ class BlameApi(
     private companion object {
         /** 名前を変えた回数の、さかのぼる上限 */
         const val MAX_RENAMES = 5
-        const val BLAME_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!, ${'$'}path: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}commit) {
+        const val BLAME_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: String!, $path: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $commit) {
                   ... on Commit {
-                    blame(path: ${'$'}path) { ranges { startingLine endingLine age commit { id oid } } }
+                    blame(path: $path) { ranges { startingLine endingLine age commit { id oid } } }
                   }
                 }
               }
             }
         """
-        const val COMMITS_QUERY = """
-            query(${'$'}ids: [ID!]!, ${'$'}path: String!) {
-              nodes(ids: ${'$'}ids) {
+        const val COMMITS_QUERY = $$"""
+            query($ids: [ID!]!, $path: String!) {
+              nodes(ids: $ids) {
                 ... on Commit {
-                  id oid messageHeadline committedDate author { ${GitActorNode.FIELDS} }
-                  parents(first: 1) { nodes { oid file(path: ${'$'}path) { oid } } }
+                  id oid messageHeadline committedDate author { $${GitActorNode.FIELDS} }
+                  parents(first: 1) { nodes { oid file(path: $path) { oid } } }
                 }
               }
             }
         """
-        const val HISTORY_QUERY = """
+        const val HISTORY_QUERY = $$"""
             query(
-              ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!, ${'$'}path: String!, ${'$'}after: String
+              $owner: String!, $repo: String!, $commit: String!, $path: String!, $after: String
             ) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}commit) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $commit) {
                   ... on Commit {
-                    history(first: 1, path: ${'$'}path, after: ${'$'}after) {
+                    history(first: 1, path: $path, after: $after) {
                       totalCount pageInfo { endCursor } nodes { oid parents(first: 1) { nodes { oid } } }
                     }
                   }
@@ -182,9 +182,9 @@ class BlameApi(
               }
             }
         """
-        const val FILE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}file: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { object(expression: ${'$'}file) { oid } }
+        const val FILE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $file: String!) {
+              repository(owner: $owner, name: $repo) { object(expression: $file) { oid } }
             }
         """
     }

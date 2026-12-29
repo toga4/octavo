@@ -17,7 +17,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,22 +29,22 @@ class RepositoryPullsViewModel(
     /** 初めに絞る条件 */
     filter: ItemFilter = ItemFilter(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RepositoryPullsUiState())
-    val state: StateFlow<RepositoryPullsUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RepositoryPullsUiState>
+        field = MutableStateFlow(RepositoryPullsUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val statuses =
         VisibleReader(
             tasks,
             chunkSize = PullsApi.STATUS_CHUNK,
             read = api::statuses,
-            onRead = { read -> mutableState.update { it.copy(statuses = it.statuses + read) } },
+            onRead = { read -> state.update { it.copy(statuses = it.statuses + read) } },
         )
     private val lister = ItemLister(repository, ItemKind.Pull, filterApi, tasks, viewModelScope, Source(), filter)
 
     init {
         viewModelScope.launch {
-            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved) } }
+            notes.state.collect { saved -> state.update { it.copy(notes = saved) } }
         }
     }
 
@@ -68,7 +67,7 @@ class RepositoryPullsViewModel(
 
         override fun onVisible(ids: List<String>) = statuses.show(ids)
 
-        override fun onChange(listing: ItemListing<PullItem>) = mutableState.update { it.copy(listing = listing) }
+        override fun onChange(listing: ItemListing<PullItem>) = state.update { it.copy(listing = listing) }
     }
 }
 

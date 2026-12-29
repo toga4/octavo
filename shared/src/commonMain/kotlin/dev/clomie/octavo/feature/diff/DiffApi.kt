@@ -198,13 +198,13 @@ class DiffApi(
         /** GitHub は 3000 ファイルまでしか返さない */
         const val MAX_PAGES = 30
 
-        const val ENTRIES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
+        const val ENTRIES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
                   id title headRefOid baseRefOid baseRefName changedFiles viewerDidAuthor
-                  files(first: 100, after: ${'$'}after) {
-                    ${Nodes.PAGE_INFO}
+                  files(first: 100, after: $after) {
+                    $${Nodes.PAGE_INFO}
                     nodes { path changeType viewerViewedState }
                   }
                 }

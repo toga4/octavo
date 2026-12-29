@@ -21,7 +21,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.task.readTogether
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,7 +29,8 @@ class DiscussionViewModel(
     private val apis: DiscussionApis,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<DiscussionUiState>
+        field =
         MutableStateFlow(
             DiscussionUiState(
                 ref,
@@ -38,13 +38,12 @@ class DiscussionViewModel(
                 comments = ArrangedList(settings.state.value.activityOrder),
             ),
         )
-    val state: StateFlow<DiscussionUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val changes =
         InstantChanges(tasks, load = { apis.discussion.load(ref) }) { loaded ->
-            mutableState.update { it.copy(discussion = loaded) }
+            state.update { it.copy(discussion = loaded) }
         }
 
     private val comments =
@@ -53,7 +52,7 @@ class DiscussionViewModel(
             settings.state.value.activityOrder,
             key = DiscussionComment::id,
             load = { order, after -> apis.discussion.comments(ref, order, after) },
-        ) { comments -> mutableState.update { it.copy(comments = comments) } }
+        ) { comments -> state.update { it.copy(comments = comments) } }
 
     private val posts =
         PostChanger(apis.discussion.sources, find = { state.value.postOf(it) }) { id, change, send ->
@@ -69,8 +68,8 @@ class DiscussionViewModel(
             apis.discussion.sources,
             tasks,
             reload = { readTogether({ changes.reload() }, { comments.readAgain() }) },
-            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
-            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+            onOpen = { opened -> state.update { it.copy(opened = opened) } },
+            onSave = { body -> state.update { it.copy(sentTo = body) } },
         )
 
     private val chooser =
@@ -79,12 +78,12 @@ class DiscussionViewModel(
             apis,
             viewModelScope,
             changes,
-            onFind = { find -> mutableState.update { it.copy(choices = find(it.choices)) } },
+            onFind = { find -> state.update { it.copy(choices = find(it.choices)) } },
             readComments = { comments.readAgain() },
         )
 
     private val finder =
-        PeopleFinder(ref, apis.people, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+        PeopleFinder(ref, apis.people, viewModelScope) { people -> state.update { it.copy(people = people) } }
 
     init {
         viewModelScope.launch {
@@ -118,7 +117,7 @@ class DiscussionViewModel(
             is DiscussionAction.Send -> send(discussion, action.to, action.text)
             is DiscussionAction.FindPeople -> finder.find(action.word)
             is DiscussionAction.Edit -> sources.perform(action.action)
-            DiscussionAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+            DiscussionAction.DraftCleared -> state.update { it.copy(sentTo = null) }
         }
     }
 
@@ -179,7 +178,7 @@ class DiscussionViewModel(
             }
             if (action == DiscussionAction.Delete) {
                 // 無くなったものを読み直すと失敗する
-                mutableState.update { it.copy(isGone = true) }
+                state.update { it.copy(isGone = true) }
             } else {
                 readTogether({ changes.reload() }, { comments.readAgain() })
             }
@@ -197,7 +196,7 @@ class DiscussionViewModel(
         tasks.change {
             apis.discussion.send(discussion, replyTo, body)
             // 読み直せなくても、送った文をもう一度送らせない
-            mutableState.update { it.copy(sentTo = to) }
+            state.update { it.copy(sentTo = to) }
             readTogether(
                 { changes.reload() },
                 // 返事は、見せているコメントの中に増える

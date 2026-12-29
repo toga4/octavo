@@ -60,13 +60,13 @@ class AssigneeApi(
     }
 
     private companion object {
-        const val CANDIDATES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                issueOrPullRequest(number: ${'$'}number) {
+        const val CANDIDATES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
+                issueOrPullRequest(number: $number) {
                   ... on Assignable {
-                    suggestedActors(first: 20, query: ${'$'}word) {
-                      ${Nodes.PAGE_INFO} nodes { ${ActorNode.PERSON_FIELDS} }
+                    suggestedActors(first: 20, query: $word) {
+                      $${Nodes.PAGE_INFO} nodes { $${ActorNode.PERSON_FIELDS} }
                     }
                   }
                 }

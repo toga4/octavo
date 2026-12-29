@@ -67,11 +67,11 @@ private val PeopleGroup.query: String
 private fun queryOf(
     owner: String,
     field: String,
-) = """
-    query(${'$'}login: String!, ${'$'}after: String) {
-      owner: $owner(login: ${'$'}login) {
-        people: $field(first: 50, after: ${'$'}after) {
-          ${Nodes.PAGE_INFO} nodes { $PERSON_FIELDS bio }
+) = $$"""
+    query($login: String!, $after: String) {
+      owner: $$owner(login: $login) {
+        people: $$field(first: 50, after: $after) {
+          $${Nodes.PAGE_INFO} nodes { $$PERSON_FIELDS bio }
         }
       }
     }

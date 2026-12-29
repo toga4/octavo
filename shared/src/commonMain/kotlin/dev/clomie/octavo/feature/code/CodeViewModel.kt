@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,15 +30,15 @@ class CodeViewModel(
     target: CodePlace? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(CodeUiState(revision = target?.revision))
-    val state: StateFlow<CodeUiState> = mutableState.asStateFlow()
+    val state: StateFlow<CodeUiState>
+        field = MutableStateFlow(CodeUiState(revision = target?.revision))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val refs =
         ChoiceFinder(
             viewModelScope,
             search = { word -> refApi.all(repository, word) },
-            onShow = { found -> mutableState.update { it.copy(refs = found) } },
+            onShow = { found -> state.update { it.copy(refs = found) } },
         )
 
     /** 次に読む場所 */
@@ -51,7 +50,7 @@ class CodeViewModel(
 
     /** ブランチが進んでいれば読み直す。[byUser] が false のときは、表示中の木を残したまま、進行を見せない */
     fun refresh(byUser: Boolean) {
-        if (byUser) mutableState.update { it.copy(folderError = null) }
+        if (byUser) state.update { it.copy(folderError = null) }
         tasks.load(isShown = byUser || state.value.commit == null) { reload() }
     }
 
@@ -62,14 +61,14 @@ class CodeViewModel(
             is CodeAction.SelectRef -> select(action.ref)
             is CodeAction.Search -> search(action.word)
             CodeAction.CloseSearch -> closeSearch()
-            CodeAction.TargetShown -> mutableState.update { it.copy(target = null) }
+            CodeAction.TargetShown -> state.update { it.copy(target = null) }
         }
     }
 
     private suspend fun reload() {
         val found = api.find(place)
         if (found == null) {
-            mutableState.update { it.copy(isEmpty = true) }
+            state.update { it.copy(isEmpty = true) }
             return
         }
         if (found.commit == state.value.commit) return
@@ -81,7 +80,7 @@ class CodeViewModel(
         val root = if (path.isEmpty()) found.entries else null
         val folders = api.folders(repository, found.commit, if (root == null) open + "" else open)
         files = SharedRead(viewModelScope) { api.files(repository, found.commit) }
-        mutableState.update {
+        state.update {
             it.copy(
                 revision = place.revision,
                 isTag = found.isTag,
@@ -98,17 +97,17 @@ class CodeViewModel(
 
     private fun toggle(folder: String) {
         val isOpen = folder in state.value.open
-        mutableState.update {
+        state.update {
             it.copy(open = if (isOpen) it.open - folder else it.open + folder, folderError = null)
         }
         val commit = state.value.commit ?: return
         if (isOpen || folder in state.value.folders) return
         tasks.readAlongside(
-            onFailure = { e -> mutableState.update { it.copy(open = it.open - folder, folderError = e.message) } },
+            onFailure = { e -> state.update { it.copy(open = it.open - folder, folderError = e.message) } },
         ) {
             val read = api.folders(repository, commit, setOf(folder))
             // 読んでいる間に、別の版を選んでいることがある
-            mutableState.update { if (it.commit == commit) it.copy(folders = it.folders + read) else it }
+            state.update { if (it.commit == commit) it.copy(folders = it.folders + read) else it }
         }
     }
 
@@ -117,7 +116,7 @@ class CodeViewModel(
         if (ref.name == state.value.revision) return
         place = CodePlace(repository, ref.name)
         files = null
-        mutableState.update {
+        state.update {
             it.copy(
                 revision = ref.name,
                 isTag = ref.isTag,
@@ -132,7 +131,7 @@ class CodeViewModel(
 
     private fun search(word: String) {
         searching?.cancel()
-        mutableState.update {
+        state.update {
             val before = it.search?.takeIf { word.isNotBlank() }
             it.copy(search = FileSearch(word, before?.hits, before?.isCut == true))
         }
@@ -148,13 +147,13 @@ class CodeViewModel(
                     } catch (e: GitHubException) {
                         FileSearch(word, error = e.message)
                     }
-                mutableState.update { it.copy(search = result) }
+                state.update { it.copy(search = result) }
             }
     }
 
     private fun closeSearch() {
         searching?.cancel()
-        mutableState.update { it.copy(search = null) }
+        state.update { it.copy(search = null) }
     }
 }
 

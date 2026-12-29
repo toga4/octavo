@@ -91,21 +91,21 @@ class DiscussionApi(
         const val REPLIES = "${Nodes.PAGE_INFO} nodes { ${CommentNode.FIELDS} }"
         const val COMMENT = "${CommentNode.FIELDS} replies(first: 100) { $REPLIES }"
 
-        const val DISCUSSION_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                discussion(number: ${'$'}number) {
+        const val DISCUSSION_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                discussion(number: $number) {
                   id title bodyHTML createdAt closed stateReason viewerCanUpdate viewerDidAuthor
                   viewerCanLabel viewerCanClose viewerCanReopen viewerCanDelete
                   upvoteCount viewerHasUpvoted viewerCanUpvote
-                  ${ReactionGroupNode.FIELDS}
-                  author { ${ActorNode.FIELDS} }
-                  category { ${CategoryNode.FIELDS} }
-                  ${LabelNode.FIELDS}
-                  answer { ${CommentNode.FIELDS} }
+                  $${ReactionGroupNode.FIELDS}
+                  author { $${ActorNode.FIELDS} }
+                  category { $${CategoryNode.FIELDS} }
+                  $${LabelNode.FIELDS}
+                  answer { $${CommentNode.FIELDS} }
                   poll {
                     question viewerCanVote
-                    options(first: 100) { ${Nodes.PAGE_INFO} nodes { id option totalVoteCount viewerHasVoted } }
+                    options(first: 100) { $${Nodes.PAGE_INFO} nodes { id option totalVoteCount viewerHasVoted } }
                   }
                   comments { totalCount }
                 }
@@ -113,30 +113,30 @@ class DiscussionApi(
             }
         """
 
-        const val OLDEST_COMMENTS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                discussion(number: ${'$'}number) {
-                  comments(first: 30, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $COMMENT } }
+        const val OLDEST_COMMENTS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                discussion(number: $number) {
+                  comments(first: 30, after: $after) { $${Nodes.PAGE_INFO} nodes { $$COMMENT } }
                 }
               }
             }
         """
 
-        const val NEWEST_COMMENTS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                discussion(number: ${'$'}number) {
-                  comments(last: 30, before: ${'$'}after) { ${Nodes.PAGE_INFO_FROM_LAST} nodes { $COMMENT } }
+        const val NEWEST_COMMENTS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                discussion(number: $number) {
+                  comments(last: 30, before: $after) { $${Nodes.PAGE_INFO_FROM_LAST} nodes { $$COMMENT } }
                 }
               }
             }
         """
 
-        const val REPLIES_QUERY = """
-            query(${'$'}id: ID!, ${'$'}after: String) {
-              node(id: ${'$'}id) {
-                ... on DiscussionComment { replies(first: 100, after: ${'$'}after) { $REPLIES } }
+        const val REPLIES_QUERY = $$"""
+            query($id: ID!, $after: String) {
+              node(id: $id) {
+                ... on DiscussionComment { replies(first: 100, after: $after) { $$REPLIES } }
               }
             }
         """

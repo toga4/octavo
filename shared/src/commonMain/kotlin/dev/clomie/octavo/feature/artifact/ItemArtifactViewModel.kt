@@ -9,23 +9,22 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class ItemArtifactViewModel(
     private val ref: ItemArtifactRef,
     private val api: ItemArtifactApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ItemArtifactUiState(ref, knownName = api.knownName(ref)))
-    val state: StateFlow<ItemArtifactUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ItemArtifactUiState>
+        field = MutableStateFlow(ItemArtifactUiState(ref, knownName = api.knownName(ref)))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** [byUser] が false のときは、表示中の内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.loaded == null) {
             val loaded = api.load(ref)
-            mutableState.update { it.copy(loaded = loaded) }
+            state.update { it.copy(loaded = loaded) }
         }
 }
 

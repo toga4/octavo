@@ -27,7 +27,6 @@ import dev.clomie.octavo.core.task.readTogether
 import dev.clomie.octavo.core.timeline.TimelineApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,7 +37,8 @@ class IssueViewModel(
     choices: IssueChoiceApis,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<IssueUiState>
+        field =
         MutableStateFlow(
             IssueUiState(
                 ref,
@@ -46,16 +46,15 @@ class IssueViewModel(
                 timeline = IssueTimeline(settings.state.value.activityOrder),
             ),
         )
-    val state: StateFlow<IssueUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = { api.load(ref) }) { issue -> mutableState.update { it.copy(issue = issue) } }
+        InstantChanges(tasks, load = { api.load(ref) }) { issue -> state.update { it.copy(issue = issue) } }
 
     private val timeline =
         IssueTimelineReader(ref, timelineApi, tasks, settings.state.value.activityOrder) { timeline ->
-            mutableState.update { it.copy(timeline = timeline) }
+            state.update { it.copy(timeline = timeline) }
         }
 
     private val sources =
@@ -63,8 +62,8 @@ class IssueViewModel(
             api.sources,
             tasks,
             reload = { read { readAgain() } },
-            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
-            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+            onOpen = { opened -> state.update { it.copy(opened = opened) } },
+            onSave = { body -> state.update { it.copy(sentTo = body) } },
         )
 
     private val attributes =
@@ -73,7 +72,7 @@ class IssueViewModel(
             choices.attributes,
             viewModelScope,
             changes,
-            onFind = { find -> mutableState.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
+            onFind = { find -> state.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
             edit = { issue, change -> issue.copy(attributes = change(issue.attributes)) },
             onSent = ::readEvents,
         )
@@ -92,7 +91,7 @@ class IssueViewModel(
             choices.projects,
             viewModelScope,
             changes,
-            onFind = { found -> mutableState.update { it.copy(projectChoices = found) } },
+            onFind = { found -> state.update { it.copy(projectChoices = found) } },
             edit = { issue, change -> issue.copy(projects = change(issue.projects)) },
             refresh = { refresh(byUser = false) },
         )
@@ -100,9 +99,9 @@ class IssueViewModel(
     private val relations = RelationEditor(choices.relations.links, changes, onSent = ::readEvents)
 
     private val remover =
-        IssueRemover(choices.moves, tasks) { departure -> mutableState.update { it.copy(departure = departure) } }
+        IssueRemover(choices.moves, tasks) { departure -> state.update { it.copy(departure = departure) } }
 
-    private val finder = IssueFinder(ref, choices, viewModelScope) { change -> mutableState.update(change) }
+    private val finder = IssueFinder(ref, choices, viewModelScope) { change -> state.update(change) }
 
     private val posts =
         PostChanger(api.sources, find = { state.value.postOf(it) }) { id, change, send ->
@@ -145,7 +144,7 @@ class IssueViewModel(
             is IssueAction.Relate -> relations.perform(issue, action)
             is IssueAction.Remove -> remover.perform(issue, action)
             is IssueAction.Edit -> sources.perform(action.action)
-            IssueAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+            IssueAction.DraftCleared -> state.update { it.copy(sentTo = null) }
         }
     }
 
@@ -210,7 +209,7 @@ class IssueViewModel(
         tasks.change {
             api.send(issue, body)
             // 読み直せなくても、送った文をもう一度送らせない
-            mutableState.update { it.copy(sentTo = Recipient.Whole) }
+            state.update { it.copy(sentTo = Recipient.Whole) }
             timeline.readNew(toEnd = true)
         }
     }

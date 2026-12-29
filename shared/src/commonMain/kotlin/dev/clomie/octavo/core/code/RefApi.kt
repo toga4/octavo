@@ -52,20 +52,20 @@ class RefApi(
             .orEmpty()
 
     private companion object {
-        const val BRANCHES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                refs(refPrefix: "refs/heads/", first: 20, query: ${'$'}word) { ${Nodes.PAGE_INFO} nodes { name } }
+        const val BRANCHES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
+                refs(refPrefix: "refs/heads/", first: 20, query: $word) { $${Nodes.PAGE_INFO} nodes { name } }
               }
             }
         """
-        const val TAGS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val TAGS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
                 refs(
-                  refPrefix: "refs/tags/", first: 20, query: ${'$'}word,
+                  refPrefix: "refs/tags/", first: 20, query: $word,
                   orderBy: { field: TAG_COMMIT_DATE, direction: DESC }
-                ) { ${Nodes.PAGE_INFO} nodes { name } }
+                ) { $${Nodes.PAGE_INFO} nodes { name } }
               }
             }
         """

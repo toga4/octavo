@@ -76,12 +76,12 @@ class MilestoneApi(
     }
 
     private companion object {
-        const val MILESTONES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val MILESTONES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $after: String) {
+              repository(owner: $owner, name: $repo) {
                 milestones(
-                  first: 100, after: ${'$'}after, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}
-                ) { ${Nodes.PAGE_INFO} nodes { ${MilestoneNode.FIELDS} } }
+                  first: 100, after: $after, states: OPEN, orderBy: {field: UPDATED_AT, direction: DESC}
+                ) { $${Nodes.PAGE_INFO} nodes { $${MilestoneNode.FIELDS} } }
               }
             }
         """

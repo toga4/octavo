@@ -14,7 +14,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,19 +23,18 @@ class ReleaseViewModel(
     private val changesApi: ReleaseChangesApi,
     private val downloader: FileDownloader,
 ) : ViewModel() {
-    private val mutableState =
-        MutableStateFlow(ReleaseUiState(ref, knownTitle = api.knownTitle(ref), awaitsRows = true))
-    val state: StateFlow<ReleaseUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ReleaseUiState>
+        field = MutableStateFlow(ReleaseUiState(ref, knownTitle = api.knownTitle(ref), awaitsRows = true))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val changes =
         InstantChanges(tasks, load = { api.load(ref) }) { release ->
-            mutableState.update { it.copy(release = release) }
+            state.update { it.copy(release = release) }
         }
 
     init {
         viewModelScope.launch {
-            downloader.states.collect { downloads -> mutableState.update { it.copy(downloads = downloads) } }
+            downloader.states.collect { downloads -> state.update { it.copy(downloads = downloads) } }
         }
     }
 
@@ -44,9 +42,9 @@ class ReleaseViewModel(
         tasks.load(isShown = byUser || state.value.release == null) { changes.reload() }
         // 前の版との違いは変わらないため、読めるまで読む
         if (state.value.changes == null) {
-            tasks.readAlongside(onFailure = { _ -> mutableState.update { it.copy(awaitsRows = false) } }) {
+            tasks.readAlongside(onFailure = { _ -> state.update { it.copy(awaitsRows = false) } }) {
                 val found = changesApi.load(ref)
-                mutableState.update { it.copy(changes = found, awaitsRows = false) }
+                state.update { it.copy(changes = found, awaitsRows = false) }
             }
         }
     }

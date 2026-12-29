@@ -1,7 +1,6 @@
 package dev.clomie.octavo.core.markdown
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import dev.clomie.octavo.core.design.OctavoColors
 
 /** Mermaid の `base` の配色に渡す値。名前は、Mermaid の `themeVariables` に合わせる */
@@ -46,9 +45,8 @@ internal fun OctavoColors.toDiagramTheme(): Map<String, String> =
 private fun MutableMap<String, String>.put(
     name: String,
     color: Color,
-) = set(name, "#" + (color.toArgb() and RGB_MASK).toString(radix = 16).padStart(6, '0'))
+) = set(name, color.toCss())
 
 private const val PIE_COLORS = 12
 private const val BRANCH_COLORS = 8
 private const val SCALE_COLORS = 12
-private const val RGB_MASK = 0xFFFFFF

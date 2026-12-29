@@ -22,7 +22,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -35,14 +34,13 @@ class ProjectViewModel(
     /** 初めに見せる view の番号。null か、その番号の view が無ければ、先頭の view を見せる */
     initialView: Int?,
 ) : ViewModel() {
-    private val mutableState =
-        MutableStateFlow(ProjectUiState(ref, knownTitle = api.knownTitle(ref), viewNumber = initialView))
-    val state: StateFlow<ProjectUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ProjectUiState>
+        field = MutableStateFlow(ProjectUiState(ref, knownTitle = api.knownTitle(ref), viewNumber = initialView))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = ::loadItems) { items -> mutableState.update { it.copy(items = items) } }
+        InstantChanges(tasks, load = ::loadItems) { items -> state.update { it.copy(items = items) } }
 
     private val entries =
         EntryEditor(itemApi, changes) { items, entry, change -> items.change(entry, change) }
@@ -52,8 +50,8 @@ class ProjectViewModel(
             sourceApi,
             tasks,
             reload = { changes.reload() },
-            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
-            onSave = { saved -> mutableState.update { it.copy(sentTo = saved) } },
+            onOpen = { opened -> state.update { it.copy(opened = opened) } },
+            onSave = { saved -> state.update { it.copy(sentTo = saved) } },
         )
 
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す。足りない許可も頼まない */
@@ -67,13 +65,13 @@ class ProjectViewModel(
             is ProjectAction.Add -> add(action)
             is ProjectAction.Change -> entries.perform(action.action)
             is ProjectAction.Edit -> sources.perform(action.action)
-            ProjectAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+            ProjectAction.DraftCleared -> state.update { it.copy(sentTo = null) }
         }
     }
 
     private fun show(view: ProjectView) {
         val before = state.value.view
-        mutableState.update { it.copy(viewNumber = view.number) }
+        state.update { it.copy(viewNumber = view.number) }
         if (view.filter == before?.filter) return
         clear()
         tasks.reload { load(asksScopes = false) }
@@ -81,12 +79,12 @@ class ProjectViewModel(
 
     private fun clear() {
         changes.receive(null)
-        mutableState.update { it.copy(items = null) }
+        state.update { it.copy(items = null) }
     }
 
     private suspend fun load(asksScopes: Boolean) {
         val project = api.load(ref, asksScopes)
-        mutableState.update { it.copy(project = project) }
+        state.update { it.copy(project = project) }
         changes.reload()
     }
 

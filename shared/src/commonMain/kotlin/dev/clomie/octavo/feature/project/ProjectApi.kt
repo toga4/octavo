@@ -68,19 +68,19 @@ class ProjectApi(
             .toItem()
 
     private companion object {
-        const val PROJECT_QUERY = """
-            query(${'$'}login: String!, ${'$'}number: Int!) {
-              repositoryOwner(login: ${'$'}login) {
-                ... on ProjectV2Owner { projectV2(number: ${'$'}number) { ${ProjectNode.FIELDS} } }
+        const val PROJECT_QUERY = $$"""
+            query($login: String!, $number: Int!) {
+              repositoryOwner(login: $login) {
+                ... on ProjectV2Owner { projectV2(number: $number) { $${ProjectNode.FIELDS} } }
               }
             }
         """
-        const val ITEMS_QUERY = """
-            query(${'$'}id: ID!, ${'$'}query: String!, ${'$'}after: String) {
-              node(id: ${'$'}id) {
+        const val ITEMS_QUERY = $$"""
+            query($id: ID!, $query: String!, $after: String) {
+              node(id: $id) {
                 ... on ProjectV2 {
-                  items(first: 100, after: ${'$'}after, query: ${'$'}query) {
-                    ${Nodes.PAGE_INFO} nodes { ${ItemNode.FIELDS} }
+                  items(first: 100, after: $after, query: $query) {
+                    $${Nodes.PAGE_INFO} nodes { $${ItemNode.FIELDS} }
                   }
                 }
               }

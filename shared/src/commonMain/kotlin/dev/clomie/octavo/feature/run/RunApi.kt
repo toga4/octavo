@@ -213,13 +213,13 @@ class RunApi(
         /** `nodes` で 1 回に読める数 */
         const val MAX_IDS = 100
 
-        const val PULL_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}sha: GitObjectID!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(oid: ${'$'}sha) {
+        const val PULL_QUERY = $$"""
+            query($owner: String!, $repo: String!, $sha: GitObjectID!) {
+              repository(owner: $owner, name: $repo) {
+                object(oid: $sha) {
                   ... on Commit {
                     associatedPullRequests(first: 20) {
-                      ${Nodes.PAGE_INFO}
+                      $${Nodes.PAGE_INFO}
                       nodes { number title state isDraft headRefName headRefOid }
                     }
                   }
@@ -228,19 +228,19 @@ class RunApi(
             }
         """
 
-        const val DEFINITION_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}at: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}at) { ... on Blob { text } }
+        const val DEFINITION_QUERY = $$"""
+            query($owner: String!, $repo: String!, $at: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $at) { ... on Blob { text } }
               }
             }
         """
 
-        const val NOTICES_QUERY = """
-            query(${'$'}ids: [ID!]!) {
-              nodes(ids: ${'$'}ids) {
+        const val NOTICES_QUERY = $$"""
+            query($ids: [ID!]!) {
+              nodes(ids: $ids) {
                 ... on CheckRun {
-                  annotations(first: 20) { ${Nodes.PAGE_INFO} nodes { annotationLevel message } }
+                  annotations(first: 20) { $${Nodes.PAGE_INFO} nodes { annotationLevel message } }
                 }
               }
             }

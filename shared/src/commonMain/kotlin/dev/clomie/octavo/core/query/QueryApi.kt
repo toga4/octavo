@@ -91,9 +91,9 @@ class QueryApi(
 
     private companion object {
         const val OWNER = ActorNode.FIELDS
-        const val LANGUAGES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val LANGUAGES_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) {
                 languages(first: 50, orderBy: {field: SIZE, direction: DESC}) { nodes { name } }
               }
             }

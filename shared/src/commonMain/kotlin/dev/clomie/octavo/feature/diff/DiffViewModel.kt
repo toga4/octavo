@@ -12,7 +12,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -29,11 +28,11 @@ class DiffViewModel(
     initialAction: DiffAction? = null,
     private val computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<DiffUiState>
+        field =
         MutableStateFlow(
             DiffUiState(subject, title = api.knownTitle(subject).orEmpty(), display = settings.state.value),
         )
-    val state: StateFlow<DiffUiState> = mutableState.asStateFlow()
 
     private var loaded: LoadedDiff? = null
 
@@ -49,22 +48,22 @@ class DiffViewModel(
             computation,
             find = { word -> state.value.search(word) },
             current = { state.value.found },
-            update = { change -> mutableState.update { it.show(change(it.found)) } },
+            update = { change -> state.update { it.show(change(it.found)) } },
             firstOf = { hits -> state.value.firstFrom(top, hits) },
         )
 
     /** 確認済みの印は 1 つずつ送り、送っている間は差分を読み直さない */
     private val viewedChanges = Mutex()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** コメントは PR 全体の差分での行に付けるため、1 つのコミットの差分では null */
     private val noteTaking =
-        (subject as? DiffSubject.Pull)?.let { NoteTaking(it.ref, noteTools, mutableState, tasks, viewModelScope) }
+        (subject as? DiffSubject.Pull)?.let { NoteTaking(it.ref, noteTools, state, tasks, viewModelScope) }
 
     init {
         viewModelScope.launch {
-            settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+            settings.state.collect { display -> state.update { it.copy(display = display) } }
         }
         load()
     }
@@ -76,7 +75,7 @@ class DiffViewModel(
             }
 
             is DiffAction.ToggleKind -> {
-                mutableState.update { it.toggle(action.kind) }
+                state.update { it.toggle(action.kind) }
             }
 
             is DiffAction.ToggleFile -> {
@@ -92,7 +91,7 @@ class DiffViewModel(
             }
 
             DiffAction.TargetShown -> {
-                mutableState.update { it.copy(target = null) }
+                state.update { it.copy(target = null) }
             }
 
             is DiffAction.Reveal -> {
@@ -139,7 +138,7 @@ class DiffViewModel(
                     }
                 val next = withContext(computation) { LoadedDiff(diff) }
                 loaded = next
-                mutableState.update {
+                state.update {
                     it.copy(
                         title = diff.title,
                         isMine = diff.isMine,
@@ -165,7 +164,7 @@ class DiffViewModel(
             awaitedAction = action
             return
         }
-        mutableState.update { state ->
+        state.update { state ->
             when (action) {
                 is DiffAction.Show -> state.show(action.target)
                 is DiffAction.ShowLinked -> state.show(action.anchor)
@@ -182,7 +181,7 @@ class DiffViewModel(
             viewedChanges.withLock {
                 val diff = loaded ?: return@withLock
                 val isViewed = path in diff.viewedPaths
-                val wanted = mutableState.value.find(path)?.isViewed == true
+                val wanted = state.value.find(path)?.isViewed == true
                 if (wanted == isViewed) return@withLock
                 try {
                     api.setViewed(diff.id, path, wanted)
@@ -201,7 +200,7 @@ class DiffViewModel(
         gap: DiffRow.Gap,
     ) {
         val diff = loaded ?: return
-        if (mutableState.value.find(path)?.loadingGap != null) return
+        if (state.value.find(path)?.loadingGap != null) return
         updateFile(path) { it.copy(loadingGap = gap.index) }
         tasks.runAlongside {
             var rows: DiffRowList? = null
@@ -235,7 +234,7 @@ class DiffViewModel(
         path: String,
         transform: (DiffFileState) -> DiffFileState,
     ) {
-        mutableState.update { it.update(path, transform) }
+        state.update { it.update(path, transform) }
     }
 }
 

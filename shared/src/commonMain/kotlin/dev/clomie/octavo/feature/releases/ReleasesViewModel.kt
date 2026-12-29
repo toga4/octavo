@@ -17,7 +17,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,10 +26,10 @@ class ReleasesViewModel(
     private val releaseApi: ReleaseApi,
     private val downloader: FileDownloader,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ReleasesUiState())
-    val state: StateFlow<ReleasesUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ReleasesUiState>
+        field = MutableStateFlow(ReleasesUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val pages = CursorPages { after -> api.page(repository, after) }
     private val reader =
         PagedReader(
@@ -38,12 +37,12 @@ class ReleasesViewModel(
             key = ReleaseItem::url,
             load = { page -> pages.page(page).map { it.toItem(repository) } },
             shown = { state.value.releases },
-            onShow = { releases -> mutableState.update { it.copy(releases = releases) } },
+            onShow = { releases -> state.update { it.copy(releases = releases) } },
         )
 
     init {
         viewModelScope.launch {
-            downloader.states.collect { downloads -> mutableState.update { it.copy(downloads = downloads) } }
+            downloader.states.collect { downloads -> state.update { it.copy(downloads = downloads) } }
         }
     }
 
@@ -53,7 +52,7 @@ class ReleasesViewModel(
                 val latest = async { releaseApi.latest(repository) }
                 reader.reload()
                 val read = latest.await()
-                mutableState.update { it.copy(latest = read) }
+                state.update { it.copy(latest = read) }
             }
         }
 

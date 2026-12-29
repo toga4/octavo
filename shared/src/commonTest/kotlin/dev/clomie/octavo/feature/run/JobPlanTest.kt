@@ -39,11 +39,11 @@ class JobPlanTest {
     @Test
     fun showsJobsGitHubHasNotMade() {
         val file =
-            """
+            $$"""
             jobs:
               build: {}
               publish:
-                name: Publish to ${'$'}{{ inputs.place }}
+                name: Publish to ${{ inputs.place }}
                 needs: build
               notify:
                 name: 知らせる
@@ -79,7 +79,7 @@ class JobPlanTest {
     fun groupsJobsMadeFromOne() {
         val graph =
             graphOf(
-                """
+                $$"""
                 jobs:
                   test:
                     strategy: { matrix: { os: [ubuntu, macos] } }
@@ -90,10 +90,10 @@ class JobPlanTest {
                     strategy: { matrix: { node: [20, 22] } }
                     uses: ./.github/workflows/test.yaml
                   screens:
-                    name: "Screens: ${'$'}{{ matrix.theme }} (${'$'}{{ matrix.group }})"
+                    name: "Screens: ${{ matrix.theme }} (${{ matrix.group }})"
                     strategy: { matrix: { theme: [dark, light], group: [1/2, 2/2] } }
                   pack:
-                    name: ${'$'}{{ matrix.os }}
+                    name: ${{ matrix.os }}
                     strategy: { matrix: { os: [windows, linux] } }
                   skipped:
                     strategy: { matrix: { os: [ubuntu, macos] } }
@@ -129,7 +129,7 @@ class JobPlanTest {
     fun prefersMoreSpecificName() {
         val graph =
             graphOf(
-                """
+                $$"""
                 jobs:
                   all:
                     name: check
@@ -137,7 +137,7 @@ class JobPlanTest {
                   lint:
                     name: check / lint
                   any:
-                    name: ${'$'}{{ matrix.name }}
+                    name: ${{ matrix.name }}
                     strategy: { matrix: { name: [a, b] } }
                 """,
                 "check / format",

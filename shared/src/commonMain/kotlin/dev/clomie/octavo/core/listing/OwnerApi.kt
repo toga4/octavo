@@ -25,8 +25,8 @@ class OwnerApi(
         }
 
     private companion object {
-        const val QUERY = """
-            query(${'$'}login: String!) { repositoryOwner(login: ${'$'}login) { ${ActorNode.FIELDS} } }
+        const val QUERY = $$"""
+            query($login: String!) { repositoryOwner(login: $login) { $${ActorNode.FIELDS} } }
         """
     }
 }

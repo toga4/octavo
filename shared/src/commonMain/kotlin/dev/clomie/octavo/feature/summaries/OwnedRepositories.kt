@@ -57,11 +57,11 @@ class OwnedRepositories(
             .byFrequency()
 
     private companion object {
-        const val LANGUAGES_QUERY = """
-            query(${'$'}login: String!) {
-              repositoryOwner(login: ${'$'}login) {
+        const val LANGUAGES_QUERY = $$"""
+            query($login: String!) {
+              repositoryOwner(login: $login) {
                 repositories(first: 100, ownerAffiliations: [OWNER], orderBy: {field: PUSHED_AT, direction: DESC}) {
-                  ${Nodes.PAGE_INFO} nodes { primaryLanguage { name } }
+                  $${Nodes.PAGE_INFO} nodes { primaryLanguage { name } }
                 }
               }
             }

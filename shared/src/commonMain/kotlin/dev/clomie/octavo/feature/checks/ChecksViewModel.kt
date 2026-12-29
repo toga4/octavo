@@ -26,7 +26,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.task.reloadUntil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
@@ -38,10 +37,10 @@ class ChecksViewModel(
     private val notes: JsonFile<Notes>,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(ChecksUiState(subject))
-    val state: StateFlow<ChecksUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ChecksUiState>
+        field = MutableStateFlow(ChecksUiState(subject))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 変更したファイル。複数の原因が同じ答えを使う */
     private val changedPaths = SharedRead(viewModelScope) { api.changedPaths(subject) }
@@ -49,7 +48,7 @@ class ChecksViewModel(
         CauseReader(
             tasks,
             read = { api.cause(subject.repository, it, changedPaths::get) },
-            onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
+            onShow = { causes -> state.update { it.copy(causes = causes) } },
         )
     private var isReadingDurations = false
 
@@ -58,7 +57,7 @@ class ChecksViewModel(
     init {
         if (subject is ChecksSubject.Pull) {
             viewModelScope.launch {
-                notes.state.collect { saved -> mutableState.update { it.copy(notes = saved.of(subject.ref)) } }
+                notes.state.collect { saved -> state.update { it.copy(notes = saved.of(subject.ref)) } }
             }
         }
     }
@@ -76,11 +75,11 @@ class ChecksViewModel(
             }
 
             is ChecksAction.Select -> {
-                mutableState.update { it.select(it.selected.toggled(action.id)) }
+                state.update { it.select(it.selected.toggled(action.id)) }
             }
 
             is ChecksAction.Hand -> {
-                mutableState.update { it.copy(handedNotes = action.noteIds) }
+                state.update { it.copy(handedNotes = action.noteIds) }
                 tasks.runAlongside { notes.update { it.hand(action.noteIds) } }
             }
 
@@ -101,7 +100,7 @@ class ChecksViewModel(
     private suspend fun reload() {
         val (isMine, checks) = api.load(subject)
         val unsuccessful = checks.unsuccessful.map { it.id }
-        mutableState.update {
+        state.update {
             it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(unsuccessful.toSet()))
         }
         if (checks.running.isNotEmpty()) readDurations()
@@ -113,7 +112,7 @@ class ChecksViewModel(
         isReadingDurations = true
         tasks.readAlongside(onFailure = {}) {
             val durations = api.previousDurations(subject)
-            mutableState.update { it.copy(previousDurations = durations) }
+            state.update { it.copy(previousDurations = durations) }
         }
     }
 

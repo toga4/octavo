@@ -123,54 +123,54 @@ class ChecksApi(
         const val PREVIOUS_FIELDS =
             "statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} } } }"
 
-        const val PULL_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
+        const val PULL_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
                   id
                   viewerDidAuthor
-                  commits(last: 1) { ${CommitNode.FIELDS_FOR_CHECKS_SCREEN} }
+                  commits(last: 1) { $${CommitNode.FIELDS_FOR_CHECKS_SCREEN} }
                 }
               }
             }
         """
 
         /** 短い番号でも読めるように、`oid` ではなく `expression` で探す */
-        const val COMMIT_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}commit) { ... on Commit { oid ${CheckedCommitNode.DETAIL_FIELDS} } }
+        const val COMMIT_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $commit) { ... on Commit { oid $${CheckedCommitNode.DETAIL_FIELDS} } }
               }
             }
         """
 
-        const val PARENT_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}commit) {
-                  ... on Commit { parents(first: 1) { ${Nodes.PAGE_INFO} nodes { $PREVIOUS_FIELDS } } }
+        const val PARENT_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $commit) {
+                  ... on Commit { parents(first: 1) { $${Nodes.PAGE_INFO} nodes { $$PREVIOUS_FIELDS } } }
                 }
               }
             }
         """
 
-        const val BASE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
+        const val BASE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
                   baseRef {
-                    target { ... on Commit { $PREVIOUS_FIELDS } }
+                    target { ... on Commit { $$PREVIOUS_FIELDS } }
                   }
                 }
               }
             }
         """
 
-        const val FILES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
-                  files(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { path } }
+        const val FILES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
+                  files(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { path } }
                 }
               }
             }

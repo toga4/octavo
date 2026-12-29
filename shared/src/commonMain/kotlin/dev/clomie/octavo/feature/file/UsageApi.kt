@@ -63,12 +63,12 @@ class UsageApi(
         paths: List<String>,
         name: String,
     ): List<Usage> {
-        val arguments = paths.indices.joinToString("") { ", ${'$'}file$it: String!" }
+        val arguments = paths.indices.joinToString("") { $$", $file$$it: String!" }
         val objects =
-            paths.indices.joinToString(" ") { "file$it: object(expression: ${'$'}file$it) { ... on Blob { text } }" }
+            paths.indices.joinToString(" ") { $$"file$$it: object(expression: $file$$it) { ... on Blob { text } }" }
         val query =
-            "query(${'$'}owner: String!, ${'$'}repo: String!$arguments) { " +
-                "repository(owner: ${'$'}owner, name: ${'$'}repo) { $objects } }"
+            $$"query($owner: String!, $repo: String!$$arguments) { " +
+                $$"repository(owner: $owner, name: $repo) { $$objects } }"
         val found =
             gitHub
                 .graphql<FilesData>(query) {

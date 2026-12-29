@@ -12,7 +12,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -22,17 +21,17 @@ class PullsViewModel(
     private val filter: JsonFile<RepositoryFilter>,
     private val owners: OwnerApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PullsUiState())
-    val state: StateFlow<PullsUiState> = mutableState.asStateFlow()
+    val state: StateFlow<PullsUiState>
+        field = MutableStateFlow(PullsUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     init {
         viewModelScope.launch {
-            notes.state.collect { saved -> mutableState.update { it.copy(notes = saved) } }
+            notes.state.collect { saved -> state.update { it.copy(notes = saved) } }
         }
         viewModelScope.launch {
-            filter.state.collect { saved -> mutableState.update { it.copy(filter = saved) } }
+            filter.state.collect { saved -> state.update { it.copy(filter = saved) } }
         }
     }
 
@@ -40,7 +39,7 @@ class PullsViewModel(
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.lists == null) {
             val lists = api.lists()
-            mutableState.update { it.copy(lists = lists) }
+            state.update { it.copy(lists = lists) }
             coroutineScope {
                 launch { filter.learnOwners(lists.mine + lists.requested, owners) }
                 loadStatuses(lists)
@@ -55,7 +54,7 @@ class PullsViewModel(
             (lists.mine + lists.requested).map { it.id }.distinct().chunked(PullsApi.STATUS_CHUNK).forEach { ids ->
                 launch {
                     val loaded = api.statuses(ids)
-                    mutableState.update { it.copy(statuses = it.statuses + loaded) }
+                    state.update { it.copy(statuses = it.statuses + loaded) }
                 }
             }
         }

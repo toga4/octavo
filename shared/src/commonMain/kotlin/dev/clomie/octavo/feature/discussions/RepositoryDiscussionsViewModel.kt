@@ -14,7 +14,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 1 つのリポジトリの Discussion の一覧 */
@@ -25,10 +24,10 @@ class RepositoryDiscussionsViewModel(
     /** 初めに絞る条件 */
     filter: ItemFilter = ItemFilter(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RepositoryDiscussionsUiState())
-    val state: StateFlow<RepositoryDiscussionsUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RepositoryDiscussionsUiState>
+        field = MutableStateFlow(RepositoryDiscussionsUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val lister =
         ItemLister(repository, ItemKind.Discussion, filterApi, tasks, viewModelScope, Source(), filter)
@@ -49,7 +48,7 @@ class RepositoryDiscussionsViewModel(
         /** 行に見せるものは、一覧と一緒にすべて読んでいる */
         override fun onVisible(ids: List<String>) = Unit
 
-        override fun onChange(listing: ItemListing<DiscussionItem>) = mutableState.update { it.copy(listing = listing) }
+        override fun onChange(listing: ItemListing<DiscussionItem>) = state.update { it.copy(listing = listing) }
     }
 }
 

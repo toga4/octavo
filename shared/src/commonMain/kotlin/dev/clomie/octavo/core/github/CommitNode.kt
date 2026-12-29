@@ -85,15 +85,15 @@ private class NextChecksNode(
 )
 
 private fun nextChecksQuery(fields: String) =
-    """
-    query(${'$'}id: ID!, ${'$'}after: String!) {
-      node(id: ${'$'}id) {
+    $$"""
+    query($id: ID!, $after: String!) {
+      node(id: $id) {
         ... on PullRequest {
           commits(last: 1) {
             nodes { commit { statusCheckRollup {
-              contexts(first: 100, after: ${'$'}after) {
-                ${Nodes.PAGE_INFO}
-                nodes { $fields ... on RequirableByPullRequest { isRequired(pullRequestId: ${'$'}id) } }
+              contexts(first: 100, after: $after) {
+                $${Nodes.PAGE_INFO}
+                nodes { $$fields ... on RequirableByPullRequest { isRequired(pullRequestId: $id) } }
               }
             } } }
           }
@@ -149,13 +149,13 @@ private class CheckedCommitData(
 )
 
 private fun nextCommitChecksQuery(fields: String) =
-    """
-    query(${'$'}id: ID!, ${'$'}after: String!) {
-      node(id: ${'$'}id) {
+    $$"""
+    query($id: ID!, $after: String!) {
+      node(id: $id) {
         ... on Commit {
           id
           statusCheckRollup {
-            contexts(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $fields } }
+            contexts(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { $$fields } }
           }
         }
       }

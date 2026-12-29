@@ -16,7 +16,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -29,29 +28,29 @@ class ReviewViewModel(
     private val drafts: JsonFile<ReviewDrafts>,
     peopleApi: PeopleApi,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<ReviewUiState>
+        field =
         MutableStateFlow(
             drafts.state.value
                 .of(ref)
                 .let { ReviewUiState(ref, commit, verdict = it.verdict, text = it.text) },
         )
-    val state: StateFlow<ReviewUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val finder =
-        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+        PeopleFinder(ref, peopleApi, viewModelScope) { people -> state.update { it.copy(people = people) } }
 
     init {
         viewModelScope.launch {
             notes.state.collect { saved ->
                 val unsent = saved.of(ref).unhanded().sortedByPlace()
                 // 送っている間と送った後は、送ったコメントを見せたままにする
-                mutableState.update { if (it.progress.isChanging || it.isSent) it else it.copy(notes = unsent) }
+                state.update { if (it.progress.isChanging || it.isSent) it else it.copy(notes = unsent) }
             }
         }
         tasks.load(isShown = false) {
             val target = api.target(ref)
-            mutableState.update { it.copy(author = target.author) }
+            state.update { it.copy(author = target.author) }
             // 文を書いた後で送れないと分かることを、なるべく減らす
             target.requireReviewable(commit)
         }
@@ -72,7 +71,7 @@ class ReviewViewModel(
         val before = state.value
         val after = change(before)
         if (after == before || before.isSent) return
-        mutableState.value = after
+        state.value = after
         tasks.runAlongside { drafts.update { it.put(after.draft) } }
     }
 
@@ -86,7 +85,7 @@ class ReviewViewModel(
                 drafts.update { it.put(ReviewDraft(ref)) }
             } finally {
                 // 端末に印を付けられなくても、同じレビューを 2 回送らせない
-                mutableState.update { it.copy(isSent = true) }
+                state.update { it.copy(isSent = true) }
             }
         }
     }

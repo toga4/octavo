@@ -14,7 +14,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 新しい Issue を書いて、GitHub に作る */
@@ -25,15 +24,14 @@ class NewIssueViewModel(
 ) : ViewModel() {
     /** この画面が最後に読んだか書いた、端末の書きかけ */
     private var known = slot.draft
-    private val mutableState =
-        MutableStateFlow(NewIssueUiState(known, canChangeRepository = slot.canChangeRepository))
-    val state: StateFlow<NewIssueUiState> = mutableState.asStateFlow()
+    val state: StateFlow<NewIssueUiState>
+        field = MutableStateFlow(NewIssueUiState(known, canChangeRepository = slot.canChangeRepository))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val repositoryFinder =
         ChoiceFinder(viewModelScope, search = { api.repositories().map(::RepositoryChoice) }) { choices ->
-            mutableState.update { it.copy(repositoryChoices = choices) }
+            state.update { it.copy(repositoryChoices = choices) }
         }
 
     private var peopleFinder = known.repository?.let(::finderIn)
@@ -44,7 +42,7 @@ class NewIssueViewModel(
             related = { emptyList() },
             search = { word -> peopleApi.search(repository, word) },
             scope = viewModelScope,
-        ) { people -> mutableState.update { it.copy(people = people) } }
+        ) { people -> state.update { it.copy(people = people) } }
 
     fun perform(action: NewIssueAction) {
         when (action) {
@@ -55,7 +53,7 @@ class NewIssueViewModel(
             is NewIssueAction.Write -> change { it.write(action.title, action.body) }
             is NewIssueAction.FindPeople -> peopleFinder?.find(action.word)
             is NewIssueAction.Create -> create(action.title.trim(), action.body)
-            NewIssueAction.Opened -> mutableState.update { it.copy(created = null) }
+            NewIssueAction.Opened -> state.update { it.copy(created = null) }
         }
     }
 
@@ -64,7 +62,7 @@ class NewIssueViewModel(
         val saved = slot.draft
         if (saved != known) {
             known = saved
-            mutableState.update { it.follow(saved) }
+            state.update { it.follow(saved) }
         }
         if (state.value.templates == null) loadTemplates()
     }
@@ -89,7 +87,7 @@ class NewIssueViewModel(
     private fun change(transform: (NewIssueUiState) -> NewIssueUiState) {
         val before = state.value
         val after = transform(before)
-        mutableState.value = after
+        state.value = after
         if (after.draft != before.draft) {
             tasks.runAlongside {
                 slot.save(after.draft)

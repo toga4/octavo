@@ -31,11 +31,11 @@ class CategoryApi(
             .map { it.toCategory() }
 
     private companion object {
-        const val CATEGORIES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}isAssignable: Boolean!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                discussionCategories(first: 100, filterByAssignable: ${'$'}isAssignable) {
-                  ${Nodes.PAGE_INFO} nodes { ${CategoryNode.FIELDS} }
+        const val CATEGORIES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $isAssignable: Boolean!) {
+              repository(owner: $owner, name: $repo) {
+                discussionCategories(first: 100, filterByAssignable: $isAssignable) {
+                  $${Nodes.PAGE_INFO} nodes { $${CategoryNode.FIELDS} }
                 }
               }
             }
