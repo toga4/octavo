@@ -23,6 +23,8 @@ class FoundCode<T>(
     val isTag: Boolean,
     /** リポジトリの既定のブランチ */
     val defaultBranch: String?,
+    /** 版がブランチで、利用者がコミットできる */
+    val canCommit: Boolean,
     val content: T,
 )
 
@@ -49,17 +51,19 @@ internal suspend fun <T> GitHubClient.findCode(
     val places = if (commit == null) place.candidates() else listOf(place)
     val arguments =
         places.indices.joinToString("") {
-            $$", $content$$it: String!, $commit$$it: String!, $tag$$it: String!"
+            $$", $content$$it: String!, $commit$$it: String!, $tag$$it: String!, $branch$$it: String!"
         }
     val objects =
         places.indices.joinToString(" ") {
             $$"content$$it: object(expression: $content$$it) { $$fields } " +
                 $$"commit$$it: object(expression: $commit$$it) { oid } " +
-                $$"tag$$it: ref(qualifiedName: $tag$$it) { name }"
+                $$"tag$$it: ref(qualifiedName: $tag$$it) { name } " +
+                $$"branch$$it: ref(qualifiedName: $branch$$it) { name }"
         }
     val query =
         $$"query($owner: String!, $repo: String!$$arguments) { " +
-            $$"repository(owner: $owner, name: $repo) { defaultBranchRef { name } $$objects } }"
+            $$"repository(owner: $owner, name: $repo) { " +
+            $$"defaultBranchRef { name } viewerPermission isArchived $$objects } }"
     val repository =
         graphql<FoundData>(query) {
             put("owner", place.repository.owner)
@@ -69,6 +73,7 @@ internal suspend fun <T> GitHubClient.findCode(
                 put("content$index", "$revision:${candidate.path}")
                 put("commit$index", "$revision^{commit}")
                 put("tag$index", "refs/tags/${candidate.revision.orEmpty()}")
+                put("branch$index", "refs/heads/${candidate.revision.orEmpty()}")
             }
         }.complete().repository
     val branch = repository.present("defaultBranchRef")?.read<BranchNode>()?.name
@@ -82,6 +87,8 @@ internal suspend fun <T> GitHubClient.findCode(
                 oid,
                 isTag = repository.present("tag$index") != null,
                 defaultBranch = branch,
+                canCommit =
+                    repository.canPush() && (candidate.revision == null || repository.present("branch$index") != null),
                 GitHubJson.decodeFromJsonElement(deserializer, content),
             )
         }
@@ -90,6 +97,10 @@ internal suspend fun <T> GitHubClient.findCode(
 }
 
 private fun JsonObject.present(name: String): JsonElement? = this[name]?.takeIf { it != JsonNull }
+
+private fun JsonObject.canPush(): Boolean =
+    present("isArchived")?.read<Boolean>() == false &&
+        present("viewerPermission")?.read<String>() in setOf("ADMIN", "MAINTAIN", "WRITE")
 
 /** 版の名前とパスの境目を、後ろへずらした場所。既定のブランチを指すか、パスが無ければ、ずらさない */
 internal fun CodePlace.candidates(): List<CodePlace> {

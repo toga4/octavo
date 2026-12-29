@@ -181,20 +181,20 @@ fun <T> SegmentedChoice(
     }
 }
 
-/** 選択肢を横に並べる。[isWide] なら、それぞれの中身の幅に、余った幅を同じだけ足す。足りなければ同じだけ引く */
+/** 選択肢を横に並べる。[isWide] なら、それぞれの中身の幅に、余った幅を同じだけ足す。足りなければ、広いものから縮める */
 @Composable
 private fun SegmentRow(
     isWide: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) = Layout(content, modifier) { segments, constraints ->
-    val widths = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) }
-    val spare = if (isWide || widths.sum() > constraints.maxWidth) constraints.maxWidth - widths.sum() else 0
+    val widths = segments.map { it.maxIntrinsicWidth(Constraints.Infinity) }.shrinkTo(constraints.maxWidth)
+    val spare = if (isWide) constraints.maxWidth - widths.sum() else 0
     // 割り切れない分を、前から 1 px ずつ配る
     val shown =
         segments.mapIndexed { index, segment ->
             val share = spare * (index + 1) / segments.size - spare * index / segments.size
-            segment.measure(Constraints.fixedWidth((widths[index] + share).coerceAtLeast(0)))
+            segment.measure(Constraints.fixedWidth(widths[index] + share))
         }
     layout(shown.sumOf { it.width }, shown.maxOf { it.height }) {
         var x = 0
@@ -203,6 +203,17 @@ private fun SegmentRow(
             x += it.width
         }
     }
+}
+
+/** 合わせて [space] に収まるように、広いものだけを同じ幅まで縮める。長い名前の隣で、短い名前が読めなくなるのを防ぐ */
+private fun List<Int>.shrinkTo(space: Int): List<Int> {
+    var rest = space
+    sorted().forEachIndexed { index, width ->
+        val share = rest / (size - index)
+        if (width > share) return map { minOf(it, share) }
+        rest -= width
+    }
+    return this
 }
 
 /** 数が変わる選択肢を、横に送れる 1 行に並べ、1 つを選ぶ */

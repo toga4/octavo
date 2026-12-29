@@ -16,14 +16,19 @@ suspend fun GitHubClient.mutate(
     val _ = mutate(query, buildJsonObject(input), JsonObject.serializer())
 }
 
-/** 引数が 2 つの [GitHubClient.mutate] と同じことをし、変えた結果から [fields] を読む */
+/**
+ * 引数が 2 つの [GitHubClient.mutate] と同じことをし、変えた結果から [fields] を読む。
+ *
+ * [scope] は、普段のログインでは頼まない許可が要るときの、その名前である。
+ */
 suspend inline fun <reified T> GitHubClient.mutate(
     name: String,
     fields: String,
+    scope: String? = null,
     noinline input: JsonObjectBuilder.() -> Unit,
 ): T {
     val query = mutationQuery(name, call = "result: $name(input: \$input) { $fields }")
-    return mutate(query, buildJsonObject(input), serializer<MutationData<T>>()).result
+    return mutate(query, buildJsonObject(input), serializer<MutationData<T>>(), scope).result
 }
 
 /**
@@ -36,7 +41,8 @@ internal suspend fun <T> GitHubClient.mutate(
     query: String,
     input: JsonObject,
     deserializer: DeserializationStrategy<T>,
-): T = askingScopes { graphql(query, buildJsonObject { put("input", input) }, deserializer).complete() }
+    scope: String? = null,
+): T = askingScopes { graphql(query, buildJsonObject { put("input", input) }, deserializer, scope).complete() }
 
 @PublishedApi
 @Serializable

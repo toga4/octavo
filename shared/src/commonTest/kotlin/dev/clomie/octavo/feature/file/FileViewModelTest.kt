@@ -36,6 +36,9 @@ class FileViewModelTest : ViewModelTest() {
 
     private var tag = "null"
 
+    /** 書き込めるかと、版がブランチかを決める項目 */
+    private var access = ""
+
     /** 内容を読んだコミットの ID */
     private val askedCommits = mutableListOf<String>()
     private var isInParent = true
@@ -396,6 +399,54 @@ class FileViewModelTest : ViewModelTest() {
             assertEquals(CodeSpot(3, 1..1), state.spot)
         }
 
+    /** ブランチを見ていて、書き込めるときだけ、行を直せる */
+    @Test
+    fun editsOnlyWritableBranch() =
+        runTest {
+            assertEquals(
+                false,
+                loadedViewModel("src/a.kt")
+                    .state.value.file
+                    ?.canCommit,
+            )
+
+            access = """, "viewerPermission": "WRITE", "isArchived": false, "branch0": {"name": "main"}"""
+            val file = loadedViewModel("src/a.kt").state.value.file
+            assertEquals(true to true, file?.canCommit to file?.isDefaultBranch)
+
+            for (other in listOf(
+                """, "viewerPermission": "READ", "isArchived": false, "branch0": {"name": "main"}""",
+                """, "viewerPermission": "ADMIN", "isArchived": true, "branch0": {"name": "main"}""",
+                """, "viewerPermission": "ADMIN", "isArchived": false, "branch0": null""",
+            )) {
+                access = other
+                assertEquals(
+                    false,
+                    loadedViewModel("src/a.kt")
+                        .state.value.file
+                        ?.canCommit,
+                )
+            }
+        }
+
+    /** 行を直してコミットしたら、そのコミットの内容に入れ替え、選んだ行を外す */
+    @Test
+    fun showsCommittedFile() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt", lines = LineRange(1))
+            viewModel.perform(FileAction.SelectView(FileView.Blame))
+            advanceUntilIdle()
+            blob = blob("fun b() = 1\n")
+
+            viewModel.showCommitted("c0ffee2")
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertEquals("fun b() = 1", state.file?.code?.sourceOf(LineRange(1)))
+            assertNull(state.selection)
+            assertNotNull(state.blame)
+        }
+
     private suspend fun TestScope.loadedViewModel(
         path: String,
         lines: LineRange? = null,
@@ -416,7 +467,7 @@ class FileViewModelTest : ViewModelTest() {
                 }
                 respond(
                     """{"data": {"repository": {"defaultBranchRef": {"name": "main"},
-                      "content0": $blob, "commit0": {"oid": "c0ffee"}, "tag0": $tag}}}""",
+                      "content0": $blob, "commit0": {"oid": "c0ffee"}, "tag0": $tag$access}}}""",
                 )
             }
         val clock = testDispatcher()

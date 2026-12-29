@@ -84,6 +84,8 @@ class GitHubClient(
         query: String,
         variables: JsonObject,
         deserializer: DeserializationStrategy<T>,
+        /** 普段のログインでは頼まない許可が要るときの、その名前 */
+        scope: String? = null,
     ): GraphQlResponse<T> =
         withContext(engine.dispatcher) {
             val body =
@@ -92,7 +94,7 @@ class GitHubClient(
                     put("variables", variables)
                 }
             val response =
-                send(HttpMethod.Post, listOf("graphql")) {
+                send(HttpMethod.Post, listOf("graphql"), scope) {
                     contentType(ContentType.Application.Json)
                     setBody(body.toString())
                 }
@@ -109,7 +111,7 @@ class GitHubClient(
         try {
             request()
         } catch (e: GitHubException.MissingScope) {
-            if (!session.addScopes()) throw e
+            if (!session.addScopes(e.scope)) throw e
             request()
         }
 
@@ -318,7 +320,7 @@ class GitHubClient(
     ): String {
         val reply = call(http, method, path, configure)
         if (reply.isLimited) throw GitHubException.TooManyRequests()
-        if (scope != null && reply.lacks(scope)) throw GitHubException.MissingScope()
+        if (scope != null && reply.lacks(scope)) throw GitHubException.MissingScope(scope)
         failUnlessSuccess(reply.status, reply.text)
         return reply.text
     }

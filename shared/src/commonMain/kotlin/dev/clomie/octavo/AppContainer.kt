@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.code.RepositoryImages
+import dev.clomie.octavo.core.commit.CommitApi
 import dev.clomie.octavo.core.commit.PullHistoryApi
 import dev.clomie.octavo.core.download.FileDownloader
 import dev.clomie.octavo.core.formula.FormulaRenderer
@@ -47,6 +48,7 @@ import dev.clomie.octavo.feature.discussions.DiscussionDrafts
 import dev.clomie.octavo.feature.discussions.DiscussionsApi
 import dev.clomie.octavo.feature.discussions.NewDiscussionApi
 import dev.clomie.octavo.feature.file.BlameApi
+import dev.clomie.octavo.feature.file.EditDrafts
 import dev.clomie.octavo.feature.file.FileApi
 import dev.clomie.octavo.feature.file.UsageApi
 import dev.clomie.octavo.feature.history.FoundCommits
@@ -122,6 +124,7 @@ class AppContainer(
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
     val newPullApi = NewPullApi(gitHub)
+    val commitApi = CommitApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val itemArtifactApi = ItemArtifactApi(gitHub)
     private val attributeApis = AttributeApis(gitHub)
@@ -206,6 +209,9 @@ class AppContainer(
     val discussionDrafts = savedFile("discussion-drafts.json", DiscussionDrafts())
 
     val pullDrafts = savedFile("pull-drafts.json", PullDrafts())
+
+    /** ファイルを直している、書きかけの行 */
+    val editDrafts = savedFile("edit-drafts.json", EditDrafts())
 
     /** Project に足す下書きの書きかけ */
     val projectDrafts = savedFile("project-drafts.json", ProjectDrafts())

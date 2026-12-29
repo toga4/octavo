@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import dev.clomie.octavo.core.code.PathText
 import dev.clomie.octavo.core.code.Revision
 import dev.clomie.octavo.core.code.lineText
 import dev.clomie.octavo.core.code.placeText
+import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -39,6 +41,7 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TopBar
+import dev.clomie.octavo.core.editor.rememberEditorSize
 import dev.clomie.octavo.core.find.FindBar
 import dev.clomie.octavo.core.find.FindButton
 import dev.clomie.octavo.core.find.FindControl
@@ -61,6 +64,7 @@ import kotlin.time.Instant
 @Composable
 fun FileRoute(
     viewModel: FileViewModel,
+    editViewModel: LineEditViewModel,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
     /** 開いたものがフォルダーだった */
@@ -69,6 +73,8 @@ fun FileRoute(
     onOpenNext: (FileStart) -> Unit,
     onOpenCommit: (RepositoryRef, sha: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
+    /** 直した行をコミットした、新しいブランチから PR を作る */
+    onCreatePull: (base: String?, head: String) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
@@ -87,13 +93,27 @@ fun FileRoute(
             viewModel.perform(FileAction.NextOpened)
         }
     }
+    val edit by editViewModel.state.collectAsStateWithLifecycle()
+    val currentOnCreatePull by rememberUpdatedState(onCreatePull)
+    LaunchedEffect(edit.committed) {
+        val committed = edit.committed ?: return@LaunchedEffect
+        editViewModel.perform(LineEditAction.Shown)
+        if (committed.isNewBranch) {
+            viewModel.perform(FileAction.ClearSelection)
+            currentOnCreatePull(viewModel.state.value.place.revision, committed.branch)
+        } else {
+            viewModel.showCommitted(committed.commit)
+        }
+    }
     val actions =
         remember(viewModel, onCopy, markdownRenderers) {
             MarkdownActions(onCopy, onReload = viewModel::load, markdownRenderers)
         }
     FileScreen(
         state,
+        edit,
         viewModel::perform,
+        editViewModel::perform,
         onReload = {
             actions.retry()
             viewModel.load()
@@ -115,7 +135,9 @@ fun FileRoute(
 @Composable
 fun FileScreen(
     state: FileUiState,
+    edit: LineEditUiState,
     onPerform: (FileAction) -> Unit,
+    onEdit: (LineEditAction) -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
@@ -129,37 +151,76 @@ fun FileScreen(
     initialHeading: String? = null,
     now: Instant = Clock.System.now(),
 ) {
-    val openInBrowser = { onOpenInBrowser(state.webUrl) }
+    val document = state.shownDocument
+    val jump = rememberHeadingJump(listOfNotNull(document?.url), document?.blocks, initialHeading)
+    val documentActions = remember(actions, jump) { actions.with(jump) }
+    val search = document?.let { rememberDocumentSearch(it, documentActions) }
+    // 整えた文書を見たり、行を直す欄を広げたりして戻ったときに、見ていた行を保つ
+    val lines = rememberLazyListState()
+    val editorSize = if (edit.draft == null) null else rememberEditorSize()
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        val document = state.shownDocument
-        val jump = rememberHeadingJump(listOfNotNull(document?.url), document?.blocks, initialHeading)
-        val documentActions = remember(actions, jump) { actions.with(jump) }
-        val search = document?.let { rememberDocumentSearch(it, documentActions) }
-        val inCode = rememberFindControl(state.found, HINT) { onPerform(FileAction.Find(it)) }
-        val find = search?.control ?: inCode.takeIf { state.canFind }
-        if (find?.finding?.isOpen == true) {
-            FindBar(find)
+        if (editorSize?.isExpanded != true) {
+            val inCode = rememberFindControl(state.found, HINT) { onPerform(FileAction.Find(it)) }
+            val find = search?.control ?: inCode.takeIf { state.canFind }
+            if (find?.finding?.isOpen == true) {
+                FindBar(find)
+            } else {
+                FileHeader(
+                    state,
+                    find,
+                    jump,
+                    onPerform,
+                    onBack,
+                    onOpenRepository,
+                    { onOpenHistory(state.place) },
+                    onShare,
+                )
+            }
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            state.progress.error?.let { ErrorRow(it, onReload) }
+            LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
+                FileBody(
+                    state,
+                    lines,
+                    kept = edit.draft?.lines?.last ?: state.usages?.number,
+                    search,
+                    // 直している間に別の行を押しても、選んだ行を変えない
+                    onPerform = { if (edit.draft == null || it !is FileAction.SelectLine) onPerform(it) },
+                    onOpenInBrowser = { onOpenInBrowser(state.webUrl) },
+                    onCopy,
+                    onOpenCommit,
+                    now,
+                )
+                if (find != null) FindMover(find)
+            }
+        }
+        if (edit.draft != null && editorSize != null) {
+            LineEditor(edit, edit.draft, editorSize, rememberCodeMetrics(state.display.codeSize).style, onEdit)
         } else {
-            FileHeader(state, find, jump, onPerform, onBack, onOpenRepository, { onOpenHistory(state.place) }, onShare)
-        }
-        HorizontalDivider(color = OctavoTheme.colors.line)
-        state.progress.error?.let { ErrorRow(it, onReload) }
-        LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
-            FileBody(state, search, onPerform, openInBrowser, onCopy, onOpenCommit, now)
-            if (find != null) FindMover(find)
-        }
-        state.selection?.let { selection ->
-            SelectionBar(
-                state.place.path,
-                selection,
-                onCopyLink = { onCopy(state.permalink()) },
-                onCopyBranchLink = state.branchLink()?.let { link -> { onCopy(link) } },
-                onCopyCode = { onCopy(state.selectedCode()) },
-                onClose = { onPerform(FileAction.ClearSelection) },
-            )
+            FileSelectionBar(state, onPerform, onEdit, onCopy)
         }
         state.usages?.let { UsagesPanel(it, onPerform, Modifier.fillMaxHeight(PANEL_HEIGHT)) }
     }
+}
+
+/** 選んだ行があれば、その行に使う操作を並べる */
+@Composable
+private fun FileSelectionBar(
+    state: FileUiState,
+    onPerform: (FileAction) -> Unit,
+    onEdit: (LineEditAction) -> Unit,
+    onCopy: (String) -> Unit,
+) {
+    val selection = state.selection ?: return
+    SelectionBar(
+        state.place.path,
+        selection,
+        onEdit = state.file?.takeIf { it.canCommit }?.let { { onEdit(LineEditAction.Open(it, selection)) } },
+        onCopyLink = { onCopy(state.permalink()) },
+        onCopyBranchLink = state.branchLink()?.let { link -> { onCopy(link) } },
+        onCopyCode = { onCopy(state.selectedCode()) },
+        onClose = { onPerform(FileAction.ClearSelection) },
+    )
 }
 
 /** 整えた文書の中の検索 */
@@ -257,6 +318,8 @@ private const val PANEL_HEIGHT = 0.45f
 private fun SelectionBar(
     path: String,
     selection: LineRange,
+    /** コミットできなければ null */
+    onEdit: (() -> Unit)?,
     onCopyLink: () -> Unit,
     /** ブランチを見ていなければ null */
     onCopyBranchLink: (() -> Unit)?,
@@ -277,6 +340,7 @@ private fun SelectionBar(
                 overflow = TextOverflow.MiddleEllipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (onEdit != null) GlyphButton(Glyph.Edit, "Edit", onEdit, glyphSize = 17.dp)
             GlyphButton(Glyph.Link, "Copy permalink", onCopyLink, glyphSize = 17.dp)
             if (onCopyBranchLink != null) {
                 GlyphButton(Glyph.Branch, "Copy link on this branch", onCopyBranchLink, glyphSize = 17.dp)

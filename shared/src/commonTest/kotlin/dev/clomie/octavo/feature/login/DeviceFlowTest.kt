@@ -36,6 +36,18 @@ class DeviceFlowTest {
             assertEquals("repo read:org user:follow project read:packages", form["scope"])
         }
 
+    /** 普段は頼まない許可は、要るときにだけ足す */
+    @Test
+    fun requestsExtraScope() =
+        runTest {
+            val engine = testEngine { respond(CODE) }
+
+            val _ = DeviceFlow(OAuthClient(engine, "client-1")).requestCode("workflow")
+
+            val form = assertIs<FormDataContent>(engine.requestHistory.single().body).formData
+            assertEquals("repo read:org user:follow project read:packages workflow", form["scope"])
+        }
+
     @Test
     fun waitsUntilUserApproves() =
         runTest {

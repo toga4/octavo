@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +52,9 @@ import kotlin.time.Instant
 @Composable
 internal fun FileBody(
     state: FileUiState,
+    lines: LazyListState,
+    /** 下から開いた一覧や入力欄に隠さずに、見せておく行 */
+    kept: Int?,
     /** 整えた文書の中の検索。文書を見せていなければ null */
     search: MarkdownSearch?,
     onPerform: (FileAction) -> Unit,
@@ -61,8 +63,6 @@ internal fun FileBody(
     onOpenCommit: (sha: String) -> Unit,
     now: Instant,
 ) {
-    // 整えた文書を見て戻ったときに、見ていた行を保つ
-    val lines = rememberLazyListState()
     val file = state.file ?: return
     when {
         state.view == FileView.Preview && file.imageUrl != null -> {
@@ -83,7 +83,7 @@ internal fun FileBody(
         }
 
         file.code != null -> {
-            CodeLines(state, file.code, lines, onPerform, onCopy, onOpenCommit, now)
+            CodeLines(state, file.code, lines, kept, onPerform, onCopy, onOpenCommit, now)
         }
 
         else -> {
@@ -97,6 +97,7 @@ private fun CodeLines(
     state: FileUiState,
     code: SourceCode,
     lines: LazyListState,
+    kept: Int?,
     onPerform: (FileAction) -> Unit,
     onCopy: (String) -> Unit,
     onOpenCommit: (sha: String) -> Unit,
@@ -108,7 +109,7 @@ private fun CodeLines(
     val sideways = remember { HorizontalOffset() }
     ShownEffect(lines) { keys -> onPerform(FileAction.ShowLines(keys.map { it.toInt() + 1 })) }
     ShowTarget(state.target, lines, onShow = { onPerform(FileAction.TargetShown) })
-    KeepInView(state.usages?.number, lines)
+    KeepInView(kept, lines)
     val scroll = rememberFindScroll()
     ShowFound(state.found, scroll, lines) { state.found.shown?.let { ListItem(it.place - 1, it.place - 1) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -211,7 +212,7 @@ private fun ShowTarget(
     }
 }
 
-/** 下から一覧が開いて画面が狭くなっても、押した [number] 行目を見えるままにする */
+/** 下から一覧や入力欄が開いて画面が狭くなっても、[number] 行目を見えるままにする */
 @Composable
 private fun KeepInView(
     number: Int?,

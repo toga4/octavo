@@ -159,7 +159,11 @@ class FileViewModel(
             }
 
             is FileAction.OpenUsage -> {
-                open(action.usage)
+                // 戻ると今の行と一覧に戻れるように、同じファイルの行も、別の画面として開く
+                state.update {
+                    val place = it.place.copy(path = action.usage.path)
+                    it.copy(next = FileStart(place, it.file?.commit, line = action.usage.number, name = it.name))
+                }
             }
 
             FileAction.NextOpened -> {
@@ -167,6 +171,20 @@ class FileViewModel(
             }
         }
     }
+
+    /** 見ているブランチの先端に [commit] を足したため、その内容に入れ替える。行がずれるため、選んだ行は外す */
+    fun showCommitted(commit: String) =
+        tasks.reload {
+            val opened = api.open(start.place, commit)
+            if (opened is Opened.File) {
+                closeUsages()
+                state.update {
+                    it.copy(file = opened.file, document = null, blame = null, spot = null, selection = null)
+                }
+                finder.refresh()
+            }
+            read()
+        }
 
     private suspend fun read() {
         if (state.value.file == null) {
@@ -217,13 +235,6 @@ class FileViewModel(
         usages.stop()
         state.update { it.copy(name = null, usages = null) }
     }
-
-    /** 戻ると今の行と一覧に戻れるように、同じファイルの行も、別の画面として開く */
-    private fun open(usage: Usage) =
-        state.update {
-            val place = it.place.copy(path = usage.path)
-            it.copy(next = FileStart(place, it.file?.commit, line = usage.number, name = it.name))
-        }
 
     private fun select(view: FileView) {
         if (view == FileView.Preview) {
@@ -389,11 +400,7 @@ data class FileUiState(
     fun branchLink(): String? = if (revision?.isCommit == true) null else place.url(selection)
 
     /** 選んだ行のコード */
-    fun selectedCode(): String {
-        val lines = file?.code?.lines ?: return ""
-        val range = selection ?: return ""
-        return lines.filterIndexed { index, _ -> index + 1 in range }.joinToString("\n") { it.source }
-    }
+    fun selectedCode(): String = selection?.let { file?.code?.sourceOf(it) }.orEmpty()
 
     internal fun show(file: OpenedFile): FileUiState {
         val canPreview = file.isDocument || file.imageUrl != null
