@@ -78,6 +78,21 @@ class RepositoryViewModelTest : ViewModelTest() {
             )
         }
 
+    /** 名前が無いことと、読めなかったことを、見分ける */
+    @Test
+    fun tellsMissingRepository() =
+        runTest {
+            response =
+                """{"data": {"repository": null}, "errors": [{"type": "NOT_FOUND", "path": ["repository"],
+                "message": "Could not resolve to a Repository with the name 'tour/welcome'."}]}"""
+            val viewModel = viewModel()
+            viewModel.refresh()
+            advanceUntilIdle()
+
+            assertTrue(viewModel.state.value.isMissing)
+            assertNull(viewModel.state.value.progress.error)
+        }
+
     /** 権限の無いリポジトリと、アーカイブしたリポジトリでは、ワークフローを動かせない */
     @Test
     fun readsWhetherUserCanWrite() =

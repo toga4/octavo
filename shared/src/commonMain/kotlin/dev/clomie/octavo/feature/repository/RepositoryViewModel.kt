@@ -34,7 +34,7 @@ class RepositoryViewModel(
     fun refresh() =
         tasks.load(isShown = false) {
             val head = api.head(ref)
-            state.update { it.copy(head = head) }
+            state.update { it.copy(head = head, isMissing = head == null) }
         }
 
     /** 一覧の上に固定するか、固定をやめる */
@@ -49,6 +49,8 @@ data class RepositoryUiState(
     private val opened: RepositoryRef,
     val head: RepositoryHead? = null,
     private val pinned: PinnedRepositories = PinnedRepositories(),
+    /** 開いた場所に、利用者に見えるリポジトリが無い */
+    val isMissing: Boolean = false,
     val progress: Progress = Progress(),
 ) {
     val ref: RepositoryRef get() = head?.ref ?: opened

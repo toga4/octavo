@@ -33,14 +33,28 @@ class RepositoryScreens {
             darkTheme = true,
         )
 
+    @Test
+    fun missing() =
+        render(
+            "repository-missing",
+            RepositoryUiState(RepositoryRef("tour", "welcome"), isMissing = true),
+            darkTheme = true,
+        )
+
     private fun render(
         name: String,
         state: RepositoryUiState,
         darkTheme: Boolean,
     ) = renderScreen(name, darkTheme) {
-        RepositoryScreen(state, onRetry = {}, onTogglePin = {}, onBack = {}, onSearch = {}, onShare = {}) { tab, _, _ ->
-            Text(tab.name)
-        }
+        RepositoryScreen(
+            state,
+            onRetry = {},
+            onTogglePin = {},
+            onBack = {},
+            onSearch = {},
+            onShare = {},
+            onOpenInBrowser = {},
+        ) { tab, _, _ -> Text(tab.name) }
     }
 
     private companion object {

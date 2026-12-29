@@ -1,122 +1,92 @@
 package dev.clomie.octavo
 
-import dev.clomie.octavo.core.github.GitHubLink
+import org.w3c.dom.Element
+import org.w3c.dom.NodeList
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** 画面を足したときにマニフェストへの追加を忘れると、ほかのアプリで押したリンクが、ブラウザで開く */
+/** マニフェストの `LinkActivity` が受け取る、github.com の URL */
 class ReceivedLinkTest {
-    private val paths =
-        listOf(
-            "pull/42",
-            "pull/42/files",
-            "pull/42/files/0123abc..abc1234",
-            "pull/42/changes/0123abc..abc1234",
-            "pull/42/checks",
-            "pull/42/artifacts",
-            "pull/42/artifacts/1",
-            "pull/42/commits",
-            "pull/42/commits/abc1234",
-            "commit/abc1234",
-            "commit/abc1234/checks",
-            "commits/main/src",
-            "compare/main...topic",
-            "compare/0123abc..abc1234",
-            "compare/v1.0...v1.1",
-            "compare/v0.1.335...v0.1.337",
-            "issues/7",
-            "issues/7/artifacts/1",
-            "issues",
-            "discussions",
-            "projects",
-            "discussions/7",
-            "blob/main/a.kt",
-            "tree/main/src",
-            "releases/tag/v1",
-            "pkgs/container/octavo",
-            "actions",
-            "actions/workflows/ci.yaml",
-            "actions/runs/5000",
-            "actions/runs/5000/job/11",
-        )
-
-    private val patterns =
-        Regex("""pathAdvancedPattern="([^"]+)"""")
-            .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
-            // Android は、`+` で読んだ文字を後から戻さない。戻さない書き方に変えて、同じ結果にする
-            .map { Regex(it.groupValues[1].replace("+", "++")) }
-            .toList()
-
-    @Test
-    fun receivesEveryLinkWithScreen() =
-        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches("/toga4/octavo/$path") } })
-
-    @Test
-    fun receivesProjects() {
-        val paths =
-            listOf("orgs", "users").flatMap { kind ->
-                listOf("", "/1", "/1/", "/1/views/2", "/1/views/2/").map { "/$kind/toga4/projects$it" }
+    /** github.com の URL を受け取る activity */
+    private val receivers =
+        DocumentBuilderFactory
+            .newInstance()
+            .newDocumentBuilder()
+            .parse(File("../androidApp/src/main/AndroidManifest.xml"))
+            .getElementsByTagName("activity")
+            .elements()
+            .filter { activity ->
+                activity.getElementsByTagName("data").elements().any { it.getAttribute("android:host") == "github.com" }
             }
+    private val groups =
+        receivers.flatMap { it.getElementsByTagName("uri-relative-filter-group").elements() }.map(::Group)
 
-        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
-        assertEquals(emptyList(), paths.filter { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported })
+    /** ブラウザで見ているページを受け取らないと、そこから PR などへ移るたびに、ブラウザからアプリに切り替わる */
+    @Test
+    fun receivesEveryPage() {
+        val pages =
+            listOf("/", "/notifications", "/pulls", "/issues", "/search", "/settings/profile", "/pricing") +
+                listOf("/toga4", "/orgs/toga4/repositories", "/orgs/toga4/discussions/7", "/orgs/toga4/projects/1") +
+                listOf("", "/pull/42", "/pull/42/files", "/issues/7", "/wiki", "/settings", "/blob/main/raw/a.kt")
+                    .map { "/toga4/octavo$it" } +
+                listOf("/actions/runs/5000", "/releases", "/releases/tag/v1", "/compare/v0.1.335...v0.1.337")
+                    .map { "/toga4/octavo$it" } +
+                // 受け取らない URL と、初めの部分だけが同じ名前
+                listOf("/login-app/octavo", "/sessions-app/octavo", "/appstore/octavo", "/orgs/sso/people")
+
+        assertEquals(emptyList(), pages.filterNot(::receives))
     }
 
+    /** Chrome は、今のページと移動先を受け取る activity の名前を比べるため、2 つに分けると、ブラウザに留まらない */
     @Test
-    fun receivesPackages() {
+    fun receivesWithSingleActivity() = assertEquals(1, receivers.size)
+
+    /** ほかのサイトが開いたログインの途中でアプリに切り替わると、元のサイトに戻れなくなる */
+    @Test
+    fun leavesSignInToBrowser() {
         val paths =
-            listOf("/orgs/toga4/packages", "/orgs/toga4/packages/npm/package/octavo") +
-                listOf(
-                    "/users/toga4/packages/container/package/octavo%2Fci",
-                    "/toga4/octavo/pkgs/container/octavo%2Fci",
-                )
+            listOf("/login", "/login/device", "/login/oauth/authorize", "/sessions/two-factor/app") +
+                listOf("/apps/octavo/installations/new", "/enterprises/toga4/sso") +
+                listOf("/orgs/toga4/sso", "/orgs/toga4/saml/initiate")
 
-        // Android は、記号に直した文字を、元に戻してから比べる
-        val received = paths.map { it.replace("%2F", "/") }
-        assertEquals(emptyList(), received.filterNot { path -> patterns.any { it.matches(path) } })
-        assertEquals(emptyList(), paths.filter { GitHubLink.of("https://github.com$it") is GitHubLink.Unsupported })
+        assertEquals(emptyList(), paths.filter(::receives))
     }
 
-    /** 見せる画面の無い URL を受け取ると、ブラウザで開けなくなる */
     @Test
-    fun leavesOthersToBrowser() {
-        val others =
-            listOf("/login/device", "/settings/tokens", "/toga4", "/toga4/octavo/settings", "/toga4/octavo/wiki") +
-                // リポジトリの名前が分からない
-                listOf("/orgs/toga4/discussions/7", "/orgs/toga4/discussions") +
-                listOf("/toga4/octavo/compare/topic", "/toga4/octavo/actions/workflows/ci.yaml/badge.svg")
+    fun leavesFilesToBrowser() {
+        val paths =
+            listOf("releases/download/v1/octavo.apk", "releases/latest/download/octavo.apk") +
+                listOf("archive/refs/heads/main.zip", "raw/main/a.png", "actions/runs/5000/artifacts/1")
 
-        assertEquals(emptyList(), others.filter { path -> patterns.any { it.matches(path) } })
+        assertEquals(emptyList(), paths.map { "/toga4/octavo/$it" }.filter(::receives))
+        assertEquals(false, receives("/user-attachments/files/1/a.zip"))
     }
 
-    /** `orgs` だけを除き、似た名前の持ち主のものは受け取る */
-    @Test
-    fun receivesDiscussionsOfEveryOwner() {
-        val owners = listOf("a", "org", "orgz", "orbs", "oogs", "args", "orgs-x", "toga4")
-        val paths = owners.flatMap { listOf("", "/7", "/7/").map { rest -> "/$it/octavo/discussions$rest" } }
+    /** Android は、書いた順に比べ、初めに合ったものに従う */
+    private fun receives(path: String) = groups.firstOrNull { it.matches(path) }?.isAllowed == true
 
-        assertEquals(emptyList(), paths.filterNot { path -> patterns.any { it.matches(path) } })
+    private class Group(
+        element: Element,
+    ) {
+        val isAllowed = element.getAttribute("android:allow") != "false"
+        private val data = element.getElementsByTagName("data").elements().single()
+
+        fun matches(path: String): Boolean {
+            val attribute = data.attributes.item(0)
+            return when (attribute.nodeName) {
+                "android:path" -> path == attribute.nodeValue
+
+                "android:pathPrefix" -> path.startsWith(attribute.nodeValue)
+
+                // Android は、`+` で読んだ文字を後から戻さない。戻さない書き方に変えて、同じ結果にする
+                "android:pathAdvancedPattern" -> Regex(attribute.nodeValue.replace("+", "++")).matches(path)
+
+                else -> error("このテストが知らない書き方: ${attribute.nodeName}")
+            }
+        }
     }
-
-    /** [paths] が、画面のある URL の種類をすべて含む */
-    @Test
-    fun coversEveryKindOfLink() {
-        // 利用者とリポジトリのページは、GitHub の案内や設定のページと見分けられないため、共有メニューからだけ開く
-        val excluded =
-            setOf(
-                GitHubLink.Profile::class,
-                GitHubLink.People::class,
-                GitHubLink.Repository::class,
-                // リポジトリの中に無く、receivesProjects で確かめる
-                GitHubLink.Project::class,
-                GitHubLink.Unsupported::class,
-            )
-        val expected = leavesOf(GitHubLink::class.java) - excluded.map { it.java }.toSet()
-
-        assertEquals(expected, paths.map { GitHubLink.of("https://github.com/toga4/octavo/$it").javaClass }.toSet())
-    }
-
-    private fun leavesOf(type: Class<*>): Set<Class<*>> =
-        type.permittedSubclasses?.flatMapTo(mutableSetOf()) { leavesOf(it) } ?: setOf(type)
 }
+
+private fun NodeList.elements(): List<Element> = List(length) { item(it) as Element }

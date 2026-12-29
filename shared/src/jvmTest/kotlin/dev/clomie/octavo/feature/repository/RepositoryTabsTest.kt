@@ -82,6 +82,7 @@ class RepositoryTabsTest {
                     onBack = {},
                     onSearch = {},
                     onShare = {},
+                    onOpenInBrowser = {},
                     initialTab = tab,
                 ) { shown, _, _ -> Text("In ${shown.name}") }
             }
