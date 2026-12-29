@@ -29,7 +29,7 @@ abstract class NewPullAppTest {
                     "isGenerated" in body -> """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
                     "timelineItems(" in body -> timelineResponse()
                     "list: " in body -> TALKS
-                    "mergeStateStatus" in body -> pullResponse()
+                    "mergeStateStatus" in body || "lastCommit" in body -> pullResponse()
                     else -> """{"data": {"search": ${found()}}}"""
                 },
             )

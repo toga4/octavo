@@ -1,12 +1,14 @@
 package dev.clomie.octavo.feature.overview
 
 import dev.clomie.octavo.ViewModelTest
+import dev.clomie.octavo.core.checks.job
 import dev.clomie.octavo.core.code.Document
 import dev.clomie.octavo.core.code.DocumentApi
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Site
 import dev.clomie.octavo.fakeRestGitHub
+import dev.clomie.octavo.nodes
 import dev.clomie.octavo.status
 import dev.clomie.octavo.testDispatcher
 import io.ktor.client.engine.mock.respond
@@ -35,6 +37,12 @@ class OverviewViewModelTest : ViewModelTest() {
 
     /** 終わるまで、後から読むものに答えない */
     private var details = CompletableDeferred(Unit)
+
+    /** チェックの続きを、完了するまで待たせる。null なら、チェックは 1 ページに収まる */
+    private var restOfChecks: CompletableDeferred<Unit>? = null
+
+    /** コミットの数を読めなくする */
+    private var isHistoryBroken = false
 
     /** 失敗させる REST のパスの終わり */
     private val failures = mutableMapOf<String, HttpStatusCode>()
@@ -98,6 +106,40 @@ class OverviewViewModelTest : ViewModelTest() {
             details.complete(Unit)
             runCurrent()
             assertEquals(560, viewModel.state.value.details.commits)
+        }
+
+    /** チェックの多いコミットでも、1 ページ目までの結果とほかの数を先に見せる。読み直すときは、途中の結果に戻さない */
+    @Test
+    fun showsFirstChecksBeforeRest() =
+        runTest {
+            val rest = CompletableDeferred<Unit>()
+            restOfChecks = rest
+            val viewModel = loadedViewModel()
+            assertEquals(1 to true, viewModel.checks)
+            assertEquals(560, viewModel.state.value.details.commits)
+            assertEquals(97, viewModel.state.value.details.releases)
+
+            rest.complete(Unit)
+            runCurrent()
+            assertEquals(2 to false, viewModel.checks)
+
+            restOfChecks = CompletableDeferred()
+            viewModel.refresh(byUser = false)
+            runCurrent()
+            assertEquals(2 to false, viewModel.checks)
+        }
+
+    /** 1 つを読めなくても、ほかのものは見せる */
+    @Test
+    fun showsOtherDetailsWhenOneIsUnreadable() =
+        runTest {
+            isHistoryBroken = true
+            val state = loadedViewModel().state.value
+
+            assertNull(state.details.commits)
+            assertEquals(97, state.details.releases)
+            assertNotNull(state.readme)
+            assertEquals("rate limited", state.error)
         }
 
     /** GitHub は、大きすぎるリポジトリの貢献した人と、見つからないライセンスを、失敗で伝える */
@@ -195,6 +237,12 @@ class OverviewViewModelTest : ViewModelTest() {
             assertEquals("Resource not accessible", viewModel.state.value.error)
         }
 
+    /** 成功したチェックの数と、途中までの結果かどうか */
+    private val OverviewViewModel.checks: Pair<Int, Boolean>?
+        get() =
+            state.value.details.checks
+                ?.let { it.passed to it.isPartial }
+
     private val OverviewViewModel.stars: Pair<Int, Boolean>?
         get() =
             state.value.overview
@@ -234,8 +282,7 @@ class OverviewViewModelTest : ViewModelTest() {
                     }
 
                     else -> {
-                        details.await()
-                        respond(overviewDetailsResponse())
+                        respond(detailsAnswer(body))
                     }
                 }
             }.first
@@ -244,4 +291,22 @@ class OverviewViewModelTest : ViewModelTest() {
         runCurrent()
         return viewModel
     }
+
+    private suspend fun detailsAnswer(body: String): String =
+        when {
+            "cursor-1" in body -> {
+                restOfChecks?.await()
+                val rest = nodes(job("test"))
+                """{"data": {"node": {"id": "C_c0ffee", "statusCheckRollup": {"contexts": $rest}}}}"""
+            }
+
+            isHistoryBroken && "history" in body -> {
+                """{"errors": [{"message": "rate limited"}]}"""
+            }
+
+            else -> {
+                details.await()
+                overviewDetailsResponse(next = if (restOfChecks == null) null else "cursor-1")
+            }
+        }
 }

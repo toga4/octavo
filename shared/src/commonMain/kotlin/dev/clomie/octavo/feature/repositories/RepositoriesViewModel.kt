@@ -39,12 +39,23 @@ class RepositoriesViewModel(
     }
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) =
-        tasks.load(isShown = byUser || state.value.items == null) {
-            val items = api.list(pinned.state.value.repositories)
-            state.update { it.copy(items = items) }
-            statuses.reload()
+    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.items == null) { load() }
+
+    /** 画面を開く前に、一覧と、初めに見える行の状態を読む。読み終えていれば、何もしない */
+    fun preload() {
+        if (state.value.items != null) return
+        tasks.load(isShown = false) {
+            load()
+            val (pinned, others) = state.value.find(word = "")
+            statuses.prepare((pinned + others).map { it.id })
         }
+    }
+
+    private suspend fun load() {
+        val items = api.list(pinned.state.value.repositories)
+        state.update { it.copy(items = items) }
+        statuses.reload()
+    }
 
     /** [ids] の行が画面に見えた。数が多いと GitHub が計算に数秒かけるため、状態は見えた分だけを読む */
     fun show(ids: List<String>) = statuses.show(ids)

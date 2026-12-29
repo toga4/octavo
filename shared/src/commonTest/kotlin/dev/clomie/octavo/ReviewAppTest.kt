@@ -32,7 +32,7 @@ abstract class ReviewAppTest {
                     "addPullRequestReview" in body -> """{"data": {}}"""
                     "reviews(first: 1, states: PENDING)" in body -> TARGET
                     "viewerLatestReview" in body -> commits()
-                    "changeType" in body -> ENTRIES
+                    "viewerViewedState" in body -> ENTRIES
                     "isGenerated" in body -> GENERATED
                     "timelineItems(" in body -> timelineResponse()
                     "list: " in body -> TALKS
@@ -81,7 +81,7 @@ abstract class ReviewAppTest {
             """{"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",
               "baseRefName": "main", "viewerDidAuthor": false, "changedFiles": 1,
-              "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "Line.kt", "changeType": "MODIFIED"}]}
+              "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "Line.kt"}]}
             }}}}"""
         const val GENERATED = """{"data": {"repository": {"object": {"f0": {"isGenerated": false}}}}}"""
         const val TARGET =

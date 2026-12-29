@@ -54,6 +54,12 @@ class DiffViewModelTest : ViewModelTest() {
     private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
     private var viewedPaths = emptySet<String>()
     private var initialTarget: DiffPosition? = null
+
+    /** PR の最新のコミット */
+    private var head = "head"
+
+    /** 差分を問い合わせたときの HTTP の状態 */
+    private var patchStatus = HttpStatusCode.OK
     private val viewRequests = Channel<String>(Channel.UNLIMITED)
 
     /** ファイルの中身を問い合わせても、完了するまで応答を返さない */
@@ -68,6 +74,46 @@ class DiffViewModelTest : ViewModelTest() {
             val state = viewModel(listOf("src/LineTest.kt", "src/Line.kt")).loaded()
 
             assertEquals(setOf(FileKind.Source), state.openKinds)
+        }
+
+    /** 先に読んだ差分は、開く前に push があれば読み直す。開いた後は、読んでいる位置を消さないように、利用者に任せる */
+    @Test
+    fun followsLatestCommitUntilOpened() =
+        runTest {
+            val viewModel = viewModel(listOf("a.kt"))
+            assertEquals("head", viewModel.loaded().headCommit)
+
+            head = "next"
+            viewModel.follow("next")
+            runCurrent()
+            assertEquals("next", viewModel.state.value.headCommit)
+
+            viewModel.open()
+            head = "last"
+            viewModel.follow("last")
+            runCurrent()
+            assertEquals("next", viewModel.state.value.headCommit)
+        }
+
+    /** 先に読んだときに通信が切れていても、開いたときに読み直す */
+    @Test
+    fun readsAgainWhenOpenedAfterFailure() =
+        runTest {
+            patchStatus = HttpStatusCode.BadGateway
+            val viewModel = viewModel(listOf("a.kt"))
+            runCurrent()
+            assertNotNull(viewModel.state.value.progress.error)
+
+            patchStatus = HttpStatusCode.OK
+            viewModel.open()
+            runCurrent()
+
+            assertNull(viewModel.state.value.progress.error)
+            assertEquals(
+                listOf("a.kt"),
+                viewModel.state.value.files
+                    .map { it.file.path },
+            )
         }
 
     /** 途中のコミットの差分には、行番号の違う PR 全体へのコメントを見せず、行を押しても選ばない */
@@ -644,7 +690,7 @@ class DiffViewModelTest : ViewModelTest() {
                     }
 
                     request.url.encodedPath.endsWith("/files") -> {
-                        respond(paths.joinToString(",", "[", "]", transform = ::patch))
+                        respond(paths.joinToString(",", "[", "]", transform = ::patch), patchStatus)
                     }
 
                     "FileAsViewed" in body -> {
@@ -696,10 +742,10 @@ class DiffViewModelTest : ViewModelTest() {
         val files =
             paths.map {
                 val viewed = if (it in viewedPaths) "VIEWED" else "UNVIEWED"
-                """{"path": "$it", "changeType": "MODIFIED", "viewerViewedState": "$viewed"}"""
+                """{"path": "$it", "viewerViewedState": "$viewed"}"""
             }
         return """{"data": {"repository": {"pullRequest": {
-            "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
+            "id": "pull-1", "title": "Title", "headRefOid": "$head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
             "changedFiles": ${paths.size}, "files": ${nodes(*files.toTypedArray())}
         }}}}"""
     }

@@ -47,13 +47,28 @@ class PullsViewModel(
     }
 
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
-    fun refresh(byUser: Boolean) =
-        tasks.load(isShown = byUser || state.value.lists == null) {
-            val lists = api.lists()
-            state.update { it.copy(lists = lists) }
-            statuses.reload()
-            filter.learnOwners(lists.mine + lists.requested, owners)
+    fun refresh(byUser: Boolean) = tasks.load(isShown = byUser || state.value.lists == null) { load() }
+
+    /** 画面を開く前に、一覧と、初めに見える行の状態を読む。読み終えていれば、何もしない */
+    fun preload() {
+        if (state.value.lists != null) return
+        tasks.load(isShown = false) {
+            load()
+            val shown =
+                state.value.lists
+                    ?.mine
+                    .orEmpty()
+                    .filter { filter.state.value.shows(it.ref.repository) }
+            statuses.prepare(shown.map { it.id })
         }
+    }
+
+    private suspend fun load() {
+        val lists = api.lists()
+        state.update { it.copy(lists = lists) }
+        statuses.reload()
+        filter.learnOwners(lists.mine + lists.requested, owners)
+    }
 
     /** [ids] の行が画面に見えた */
     fun show(ids: List<String>) = statuses.show(ids)

@@ -7,9 +7,11 @@ import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.fakeSession
 import dev.clomie.octavo.testEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.client.engine.mock.toByteArray
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
@@ -37,7 +39,7 @@ class DiffApiTest {
     @Test
     fun readsFiles() =
         runTest {
-            val diff = api(FakeDiff(PATCHES, CHANGE_TYPES, generated = setOf("api/Client.kt"))).load(ref)
+            val diff = api(FakeDiff(PATCHES, PATHS, generated = setOf("api/Client.kt"))).load(ref)
 
             assertEquals("Title", diff.title)
             assertEquals(
@@ -74,8 +76,8 @@ class DiffApiTest {
         runTest {
             val patch = """{"filename": "logo.png", "status": "modified", "additions": 0, "deletions": 0, "sha": "a"}"""
 
-            assertEquals("fork", api(FakeDiff(listOf(patch), mapOf("logo.png" to "MODIFIED"))).load(ref).baseCommit)
-            assertEquals("base", api(FakeDiff(PATCHES, CHANGE_TYPES)).load(ref).baseCommit)
+            assertEquals("fork", api(FakeDiff(listOf(patch), listOf("logo.png"))).load(ref).baseCommit)
+            assertEquals("base", api(FakeDiff(PATCHES, PATHS)).load(ref).baseCommit)
         }
 
     @Test
@@ -85,7 +87,7 @@ class DiffApiTest {
             val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
 
             val diff =
-                api(FakeDiff(patches, paths.associateWith { "MODIFIED" }, generated = setOf(paths.last()))).load(ref)
+                api(FakeDiff(patches, paths, generated = setOf(paths.last()))).load(ref)
 
             assertEquals(paths, diff.files.map { it.path })
             assertEquals(listOf(paths.last()), diff.files.filter { it.kind == FileKind.Generated }.map { it.path })
@@ -94,7 +96,7 @@ class DiffApiTest {
     @Test
     fun countsFilesThatGitHubOmits() =
         runTest {
-            val diff = api(FakeDiff(PATCHES.dropLast(1), CHANGE_TYPES)).load(ref)
+            val diff = api(FakeDiff(PATCHES.dropLast(1), PATHS)).load(ref)
 
             assertEquals(1, diff.omittedFiles)
         }
@@ -105,7 +107,7 @@ class DiffApiTest {
             val paths = listOf("api/Client.kt", "src/Line.kt", "yarn.lock")
             val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
             val fake =
-                FakeDiff(patches, paths.associateWith { "MODIFIED" }, setOf("api/Client.kt"), HttpStatusCode.BadGateway)
+                FakeDiff(patches, paths, setOf("api/Client.kt"), HttpStatusCode.BadGateway)
 
             val diff = api(fake).load(ref)
 
@@ -121,7 +123,7 @@ class DiffApiTest {
         runTest {
             val paths = listOf("graph/server_gen.go", "graph/server.go", "e2e/client_gen.go")
             val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
-            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+            val fake = FakeDiff(patches, paths, emptySet())
             fake.tooLarge = setOf("graph/server_gen.go", "e2e/client_gen.go")
 
             val diff = api(fake).load(ref)
@@ -135,7 +137,7 @@ class DiffApiTest {
     @Test
     fun failsWhenSignedOutWhileReadingGeneratedStatus() =
         runTest {
-            val fake = FakeDiff(PATCHES, CHANGE_TYPES, emptySet(), HttpStatusCode.Unauthorized)
+            val fake = FakeDiff(PATCHES, PATHS, emptySet(), HttpStatusCode.Unauthorized)
 
             assertFailsWith<GitHubException.SignedOut> { api(fake).load(ref) }
         }
@@ -145,12 +147,29 @@ class DiffApiTest {
         runTest {
             val paths = (1..250).map { "src/File$it.kt" }
             val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
-            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+            val fake = FakeDiff(patches, paths, emptySet())
             fake.holdsSecondEntriesPage = true
 
             val diff = api(fake).load(ref)
 
             assertEquals(paths, diff.files.map { it.path })
+        }
+
+    /** 種類の判定は時間がかかるため、読めたページの分から始める */
+    @Test
+    fun asksGeneratedStatusWithoutWaitingForOtherPages() =
+        runTest {
+            val paths = (1..150).map { "src/File$it.kt" }
+            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
+            val fake = FakeDiff(patches, paths, setOf(paths.first(), paths.last()))
+            fake.holdsSecondPatchesPage = true
+
+            val diff = api(fake).load(ref)
+
+            assertEquals(
+                listOf(paths.first(), paths.last()),
+                diff.files.filter { it.kind == FileKind.Generated }.map { it.path },
+            )
         }
 
     @Test
@@ -159,7 +178,7 @@ class DiffApiTest {
             val paths = (1..3100).map { "src/File$it.kt" }
             val patches =
                 paths.take(3000).map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
-            val fake = FakeDiff(patches, paths.associateWith { "MODIFIED" }, emptySet())
+            val fake = FakeDiff(patches, paths, emptySet())
 
             val diff = api(fake).load(ref)
 
@@ -270,7 +289,8 @@ class DiffApiTest {
     /** 1 ページの大きさや、まとめて問い合わせる数に合わせて答える GitHub */
     private class FakeDiff(
         private val patches: List<String>,
-        private val changeTypes: Map<String, String>,
+        /** GraphQL が返す、変えたファイル */
+        private val paths: List<String>,
         private val generated: Set<String> = emptySet(),
         /** 生成ファイルの判定を問い合わせたときの HTTP の状態 */
         private val generatedStatus: HttpStatusCode = HttpStatusCode.OK,
@@ -280,6 +300,9 @@ class DiffApiTest {
         /** REST の 2 ページ目の要求が届いた */
         val secondPageRequested = CompletableDeferred<Unit>()
 
+        /** 生成ファイルの判定の要求が届いた */
+        private val generatedRequested = CompletableDeferred<Unit>()
+
         /** 生成ファイルの判定を問い合わせた path */
         val generatedQueries = mutableListOf<String>()
 
@@ -288,6 +311,9 @@ class DiffApiTest {
 
         /** true なら、GraphQL の 2 ページ目の応答を、REST の 2 ページ目の要求が届くまで返さない */
         var holdsSecondEntriesPage = false
+
+        /** true なら、REST の 2 ページ目の応答を、生成ファイルの判定の要求が届くまで返さない */
+        var holdsSecondPatchesPage = false
 
         suspend fun engine() =
             testEngine { request ->
@@ -305,14 +331,12 @@ class DiffApiTest {
 
                     page != null -> {
                         if (page == 2) secondPageRequested.complete(Unit)
+                        if (page == 2 && holdsSecondPatchesPage) withTimeout(HOLD_MILLIS) { generatedRequested.await() }
                         respond(patches.chunked(100)[page - 1].joinToString(",", "[", "]"))
                     }
 
                     "isGenerated" in body -> {
-                        val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
-                        lock.withLock { generatedQueries += paths.map { it.second } }
-                        if (generatedStatus != HttpStatusCode.OK) return@testEngine respondError(generatedStatus)
-                        respond(generatedData(paths))
+                        answerGenerated(body)
                     }
 
                     else -> {
@@ -326,17 +350,16 @@ class DiffApiTest {
                             // 待つ先の要求が届かなければ、この応答は時間切れになり、読み込みが失敗する
                             withTimeout(HOLD_MILLIS) { secondPageRequested.await() }
                         }
-                        val entries = changeTypes.entries.drop(start).take(100)
+                        val entries = paths.drop(start).take(100)
                         val nodes =
                             entries.joinToString {
-                                """{"path": "${it.key}", "changeType": "${it.value}",
-                                    "viewerViewedState": "${ViewedStates[it.key] ?: "UNVIEWED"}"}"""
+                                """{"path": "$it", "viewerViewedState": "${ViewedStates[it] ?: "UNVIEWED"}"}"""
                             }
-                        val hasNext = start + 100 < changeTypes.size
+                        val hasNext = start + 100 < paths.size
                         respond(
                             """{"data": {"repository": {"pullRequest": {
                                 "id": "pull-1", "title": "Title", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
-                                "changedFiles": ${changeTypes.size},
+                                "changedFiles": ${paths.size},
                                 "files": {
                                   "pageInfo": {"hasNextPage": $hasNext, "endCursor": "${start + 100}"},
                                   "nodes": [$nodes]
@@ -347,8 +370,11 @@ class DiffApiTest {
                 }
             }
 
-        /** 生成ファイルの判定の応答。[paths] は、問い合わせの中の番号と path */
-        private fun generatedData(paths: List<Pair<String, String>>): String {
+        private suspend fun MockRequestHandleScope.answerGenerated(body: String): HttpResponseData {
+            generatedRequested.complete(Unit)
+            val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
+            lock.withLock { generatedQueries += paths.map { it.second } }
+            if (generatedStatus != HttpStatusCode.OK) return respondError(generatedStatus)
             val files =
                 paths.joinToString { (index, path) ->
                     val file = if (path in tooLarge) "null" else """{"isGenerated": ${path in generated}}"""
@@ -360,7 +386,9 @@ class DiffApiTest {
                         "message": "Could not resolve file over 10mb."}"""
                 }
             val data = """{"repository": {"object": {$files}}}"""
-            return if (errors.isEmpty()) """{"data": $data}""" else """{"data": $data, "errors": [$errors]}"""
+            return respond(
+                if (errors.isEmpty()) """{"data": $data}""" else """{"data": $data, "errors": [$errors]}""",
+            )
         }
 
         private companion object {
@@ -373,15 +401,15 @@ class DiffApiTest {
     }
 
     private companion object {
-        val CHANGE_TYPES =
-            mapOf(
-                "src/Line.kt" to "MODIFIED",
-                "src/LineTest.kt" to "ADDED",
-                "api/Client.kt" to "DELETED",
-                "src/New.kt" to "RENAMED",
-                "logo.png" to "ADDED",
-                "run.sh" to "CHANGED",
-                "empty.txt" to "ADDED",
+        val PATHS =
+            listOf(
+                "src/Line.kt",
+                "src/LineTest.kt",
+                "api/Client.kt",
+                "src/New.kt",
+                "logo.png",
+                "run.sh",
+                "empty.txt",
             )
         val PATCHES =
             listOf(

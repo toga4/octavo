@@ -41,6 +41,25 @@ class RepositoriesViewModelTest : ViewModelTest() {
             assertEquals(listOf("nagi/api", "nagi/web"), requested.last())
         }
 
+    /** 画面に出る前に、初めに見えるはずの行を読む。画面に出た後は、見えている行だけを読む */
+    @Test
+    fun preloadsFirstRows() =
+        runTest {
+            pinned.update { it.toggle(RepositoryRef("nagi", "web")) }
+            val viewModel = viewModel()
+
+            viewModel.preload()
+            advanceUntilIdle()
+            // 固定したものが、一覧の初めに並ぶ
+            assertEquals(listOf(listOf("nagi/web", "toga4/octavo"), listOf("nagi/api")), requested)
+            assertEquals(3, viewModel.state.value.statuses.size)
+
+            viewModel.show(listOf("nagi/web"))
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(listOf("nagi/web"), requested.last())
+        }
+
     @Test
     fun retriesStatusesWhenShownAgain() =
         runTest {
@@ -125,6 +144,13 @@ class RepositoriesViewModelTest : ViewModelTest() {
     }
 
     private suspend fun TestScope.loaded(): RepositoriesViewModel {
+        val viewModel = viewModel()
+        viewModel.refresh(byUser = false)
+        advanceUntilIdle()
+        return viewModel
+    }
+
+    private suspend fun viewModel(): RepositoriesViewModel {
         val gitHub =
             fakeGitHub { body ->
                 when {
@@ -148,9 +174,6 @@ class RepositoriesViewModelTest : ViewModelTest() {
                     }
                 }
             }
-        val viewModel = RepositoriesViewModel(RepositoriesApi(gitHub), pinned)
-        viewModel.refresh(byUser = false)
-        advanceUntilIdle()
-        return viewModel
+        return RepositoriesViewModel(RepositoriesApi(gitHub), pinned)
     }
 }

@@ -9,11 +9,10 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
-import kotlinx.coroutines.coroutineScope
+import dev.clomie.octavo.core.task.readTogether
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 /** リポジトリの紹介・最近の動き・README */
 class OverviewViewModel(
@@ -66,19 +65,32 @@ class OverviewViewModel(
 
     /** 遅いほうを待たずに、読めたものから見せる */
     private suspend fun fill(commit: LatestCommit) =
-        coroutineScope {
-            launch {
-                val details = api.details(repository, commit)
-                state.update { it.copy(details = details) }
-            }
-            if (commit.sha != documented) {
-                launch {
-                    val readme = documentApi.readme(commit.root, commit.sha)
-                    state.update { it.copy(readme = readme) }
-                    documented = commit.sha
+        readTogether(
+            {
+                api.checks(commit, isKnown = state.value.details.checks != null) { read ->
+                    showDetails { it.copy(checks = read) }
                 }
-            }
-        }
+            },
+            {
+                val count = api.commitCount(commit)
+                showDetails { it.copy(commits = count) }
+            },
+            {
+                val counts = api.counts(repository)
+                showDetails { it.copy(branches = counts?.refs?.totalCount, releases = counts?.releases?.totalCount) }
+            },
+            { readReadme(commit) },
+        )
+
+    private suspend fun readReadme(commit: LatestCommit) {
+        if (commit.sha == documented) return
+        val readme = documentApi.readme(commit.root, commit.sha)
+        state.update { it.copy(readme = readme) }
+        documented = commit.sha
+    }
+
+    private fun showDetails(change: (OverviewDetails) -> OverviewDetails) =
+        state.update { it.copy(details = change(it.details)) }
 
     /** GitHub の star を付けるか外す */
     fun setStarred(isOn: Boolean) {

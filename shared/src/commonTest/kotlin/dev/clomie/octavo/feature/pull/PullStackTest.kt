@@ -87,6 +87,10 @@ class PullStackTest {
                         """{"data": {"repository": {"ref": {"rules": ${nodes(reviewRule(approvals = 2))}}}}}"""
                     }
 
+                    "lastCommit" in body -> {
+                        pullResponse()
+                    }
+
                     "mergeStateStatus" in body -> {
                         sent += body
                         pullResponse(

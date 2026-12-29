@@ -52,6 +52,9 @@ class DiffViewModel(
             firstOf = { hits -> state.value.firstFrom(top, hits) },
         )
 
+    /** 画面に見せた */
+    private var isOpened = false
+
     /** 確認済みの印は 1 つずつ送り、送っている間は差分を読み直さない */
     private val viewedChanges = Mutex()
 
@@ -124,6 +127,17 @@ class DiffViewModel(
                 noteTaking?.perform(action)
             }
         }
+    }
+
+    /** 差分を画面に見せる。先に読んだときに失敗していれば、読み直す */
+    fun open() {
+        isOpened = true
+        if (loaded == null) load()
+    }
+
+    /** 先に読んだ差分が [latestCommit] より古ければ、読み直す。画面に見せた後は、読んでいる位置が消えるため、読み直さない */
+    fun follow(latestCommit: String) {
+        if (!isOpened && state.value.isOlderThan(latestCommit)) load()
     }
 
     private fun load() =

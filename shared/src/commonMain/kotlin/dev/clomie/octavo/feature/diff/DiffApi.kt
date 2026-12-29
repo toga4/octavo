@@ -77,25 +77,24 @@ class DiffApi(
             val pull = pull(ref)
             // 2 ページ目からは、GraphQL の続きを待たずに読み始める
             val lastPage = ((pull.changedFiles + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtMost(MAX_PAGES)
-            val otherPages = (2..lastPage).map { page -> async { patches(ref, page) } }
+            val pages = listOf(firstPage) + (2..lastPage).map { page -> async { patches(ref, page) } }
+            // 種類は、ほかのページを待たずに、読めたページから調べる
+            val files =
+                pages.map { page ->
+                    async { generatedFiles.toFiles(ref.repository, pull.headRefOid, pull.baseRefOid, page.await()) }
+                }
             val entries = pull.files.all { after -> pull(ref, after).files }
-            // REST が返す上限を超えたファイルは差分に出ないため、種類を調べない。REST と GraphQL は、どちらもパスの順に返す
-            val readable = entries.take(MAX_PAGES * PAGE_SIZE)
-            val changed = readable.map { ChangedPath(it.path, isRemoved = it.changeType == "DELETED") }
-            val generated = async { generatedFiles.find(ref.repository, pull.headRefOid, pull.baseRefOid, changed) }
-            val patches = firstPage.await() + otherPages.awaitAll().flatten()
-            val generatedPaths = generated.await()
-            val files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) }
+            val shown = files.awaitAll().flatten()
             Diff(
                 id = pull.id,
                 title = pull.title,
                 headCommit = pull.headRefOid,
-                baseCommit = if (files.any { it.hasOldImage }) forkPoint(ref.repository, pull) else pull.baseRefOid,
+                baseCommit = if (shown.any { it.hasOldImage }) forkPoint(ref.repository, pull) else pull.baseRefOid,
                 base = pull.baseRefName,
                 isMine = pull.viewerDidAuthor,
-                files = files,
+                files = shown,
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
-                omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
+                omittedFiles = (pull.changedFiles - shown.size).coerceAtLeast(0),
             )
         }
 
@@ -127,9 +126,7 @@ class DiffApi(
             while (patches.size == page * PAGE_SIZE && page < MAX_PAGES) {
                 patches += commitPage(repository, commit, ++page).files
             }
-            val files = patches.map { ChangedPath(it.filename, isRemoved = it.isRemoved) }
-            val generated =
-                generatedFiles.find(repository, first.sha, first.parents.firstOrNull()?.sha ?: first.sha, files)
+            val parent = first.parents.firstOrNull()?.sha ?: first.sha
             Diff(
                 id = first.nodeId,
                 title = first.commit.title,
@@ -137,7 +134,7 @@ class DiffApi(
                 baseCommit = first.parents.firstOrNull()?.sha,
                 isMine = null,
                 commit = detail.await(),
-                files = patches.map { it.toFile(isGenerated = it.filename in generated) },
+                files = generatedFiles.toFiles(repository, first.sha, parent, patches),
                 viewedPaths = emptySet(),
             ).also { gitHub.titles.remember(repository.commitUrl(commit), it.title) }
         }
@@ -221,8 +218,8 @@ class DiffApi(
                 pullRequest(number: $number) {
                   id title headRefOid baseRefOid baseRefName changedFiles viewerDidAuthor
                   files(first: 100, after: $after) {
-                    $${Nodes.PAGE_INFO}
-                    nodes { path changeType viewerViewedState }
+                    $${Nodes.COUNTED_PAGE_INFO}
+                    nodes { path viewerViewedState }
                   }
                 }
               }
@@ -279,6 +276,5 @@ private class PullNode(
 @Serializable
 private class EntryNode(
     val path: String,
-    val changeType: String,
     val viewerViewedState: String? = null,
 )
