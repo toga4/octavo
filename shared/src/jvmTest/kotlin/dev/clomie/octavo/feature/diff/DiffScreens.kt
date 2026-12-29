@@ -26,6 +26,13 @@ class DiffScreens {
     @Test
     fun light() = render("diff-light", state, darkTheme = false)
 
+    /** 移しただけの行には、色を付けない */
+    @Test
+    fun moved() = render("diff-moved", DiffSamples.state(DiffSamples.movedFiles))
+
+    @Test
+    fun movedLight() = render("diff-moved-light", DiffSamples.state(DiffSamples.movedFiles), darkTheme = false)
+
     /** リンクが指していた行に印を付ける */
     @Test
     fun linked() = render("diff-linked", linkedState())

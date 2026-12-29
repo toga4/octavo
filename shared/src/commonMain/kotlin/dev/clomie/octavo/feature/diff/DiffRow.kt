@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.code.SourceLine
 import dev.clomie.octavo.core.code.columns
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.Hunk
+import dev.clomie.octavo.core.diff.MovedLines
 import dev.clomie.octavo.core.diff.Syntax
 import dev.clomie.octavo.core.diff.SyntaxSpan
 import dev.clomie.octavo.core.diff.emphasize
@@ -21,6 +22,8 @@ sealed interface DiffRow {
         val line: DiffLine,
         val code: SourceLine,
         val emphasis: List<IntRange>,
+        /** 別の所へ移したか、別の所から移しただけの行 */
+        val isMoved: Boolean = false,
     ) : DiffRow {
         override val key get() = "${line.oldNumber}-${line.newNumber}"
     }
@@ -82,6 +85,7 @@ data class Revealed(
 /** 1 つのファイルの差分から、画面に並べる行を作る */
 class DiffRows(
     file: DiffFile,
+    private val moved: MovedLines = MovedLines(),
 ) {
     private val hunks = file.hunks.orEmpty()
     private val syntax = Syntax.of(file.path)
@@ -159,10 +163,12 @@ class DiffRows(
         }
         return lines.mapIndexed { index, line ->
             val source = hunk.lines[index]
+            val isMoved = source in moved
             DiffRow.Line(
                 source,
                 SourceLine(source.text, line.text, spans[index].orEmpty()),
-                emphasis[index].orEmpty(),
+                if (isMoved) emptyList() else emphasis[index].orEmpty(),
+                isMoved,
             )
         }
     }

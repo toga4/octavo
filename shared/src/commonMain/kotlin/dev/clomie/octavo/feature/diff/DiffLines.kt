@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.NumberedLine
@@ -69,9 +71,9 @@ fun CodeLine(
         layout.code,
         isSelected,
         onClick,
-        modifier,
+        if (row.isMoved) modifier.semantics { stateDescription = "Moved" } else modifier,
         kind.gutterColor(colors),
-        kind.background(colors),
+        if (row.isMoved) colors.surface else kind.background(colors),
     ) {
         if (!row.line.hasNewline) {
             GlyphIcon(

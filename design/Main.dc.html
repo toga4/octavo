@@ -116,7 +116,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked","moved"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
 // リンクが指していた行
 const LINKED = { f: 'a', a: 2, b: 6 };
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
@@ -179,6 +179,25 @@ const FILES = [
   { id: 'b', name: 'DisplaySettings.kt', dir: 'settings', plus: 3, minus: 1, rows: B },
   { id: 'd', name: 'SettingsStore.kt', dir: 'settings', plus: 1, minus: 1, rows: D }
 ];
+// 移しただけの行は、4 つ目の値を true にする
+const FROM = [
+  [40, ' ', '    }'], [41, ' ', '}'],
+  [42, '-', '/** 行番号。桁の数に合わせて、幅をそろえる */', true], [43, '-', '@Composable', true],
+  [44, '-', 'private fun LineNumber(line: DiffLine, digits: Int) {'], [45, '-', '    val width = digits * CodeStyle.charWidth'],
+  [46, '-', '    Text(line.label, Modifier.width(width), CodeStyle, Palette.subtle)', true],
+  [47, '-', '    Text(line.kind.sign, color = Palette.of(line.kind))', true], [48, '-', '    Spacer(Modifier.width(4.dp))', true], [49, '-', '}', true], [50, '-', '', true],
+  [42, ' ', 'private fun rowColor(kind: LineKind, selected: Boolean): Color = when {'], [43, ' ', '    selected -> Palette.mark'], [44, ' ', '    kind == LineKind.Added -> Palette.added']
+];
+const TO = [
+  [1, '+', 'internal object Gutter {'], [2, '+', '    /** 行番号。桁の数に合わせて、幅をそろえる */', true], [3, '+', '    @Composable', true],
+  [4, '+', '    fun LineNumber(line: DiffLine, digits: Int) {'], [5, '+', '        val width = (digits + 1) * CodeStyle.charWidth'],
+  [6, '+', '        Text(line.label, Modifier.width(width), CodeStyle, Palette.subtle)', true],
+  [7, '+', '        Text(line.kind.sign, color = Palette.of(line.kind))', true], [8, '+', '        Spacer(Modifier.width(4.dp))', true], [9, '+', '    }', true], [10, '+', '}']
+];
+const MOVED = [
+  { id: 'm', name: 'DiffLine.kt', dir: 'ui/diff', plus: 0, minus: 9, rows: FROM },
+  { id: 'n', name: 'Gutter.kt', dir: 'ui/diff', plus: 10, minus: 0, rows: TO }
+];
 const E = [
   [12, ' ', 'export function IssueList({ query }: Props) {'], [13, ' ', '  const { rows, loading } = useIssues(query);'],
   [14, '-', '  if (loading) return <Spinner />;'], [14, '+', '  if (loading) return <Skeleton rows={PAGE_SIZE} />;'],
@@ -221,11 +240,12 @@ const spot = (lines, word, at) => {
   });
   return { rows, all: n };
 };
+PRS.moved = { ...PRS.mine, files: MOVED, plus: 10, minus: 9 };
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
     return {
-      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true },
+      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true, m: true, n: true },
       sel: compose ? { f: 'a', a: 9, b: 11 } : null,
       pick: this.props.start === 'pick' ? { f: 'a', i: 11, k: 6, t: 'rowColor' } : null,
       draft: this.props.start === 'pick' ? '選んだ行でも、追加か削除かが分かるように ' : compose ? '色の決定とタップの処理は、行ごとの Modifier に切り出して。' : '',
@@ -267,10 +287,10 @@ class Component extends DCLogic {
         fold: () => set({ open: { ...st.open, [f.id]: !st.open[f.id] } }),
         view: () => set({ viewed: { ...st.viewed, [f.id]: !viewed }, open: { ...st.open, [f.id]: viewed } }),
         left: talks.filter((k) => k.f === f.id && k.left).length,
-        rows: [...talks.filter((k) => shows && k.f === f.id && k.i === undefined).map((k) => ({ talks: [{ ...k, inset: '8px' }], notes: [] })), ...f.rows.map(([no, sign, text], i) => {
+        rows: [...talks.filter((k) => shows && k.f === f.id && k.i === undefined).map((k) => ({ talks: [{ ...k, inset: '8px' }], notes: [] })), ...f.rows.map(([no, sign, text, moved], i) => {
           const on = sel && sel.f === f.id && i >= sel.a && i <= sel.b;
           const ind = text.length - text.trimStart().length;
-          const hunk = sign === '@', base = sign === '+' ? 'var(--ad)' : sign === '-' ? 'var(--dl)' : hunk ? 'var(--sf)' : 'var(--bg)';
+          const hunk = sign === '@', base = moved ? 'var(--sf)' : sign === '+' ? 'var(--ad)' : sign === '-' ? 'var(--dl)' : hunk ? 'var(--sf)' : 'var(--bg)';
           return {
             isCode: true, id: f.id + ':' + i, linked: this.props.linked === 'yes' && f.id === LINKED.f && i >= LINKED.a && i <= LINKED.b, head: on && i === sel.a, foot: on && i === sel.b, dragHead: drag('a', f.rows), dragFoot: drag('b', f.rows),
             no, sign: sign === '-' ? '−' : hunk ? '↕' : sign, segs: hunk ? [{ t: text, c: 'var(--sub)', bg: 'transparent' }] : st.word ? foundAt[f.id + ':' + i].map((g) => ({ ...g, bg: g.b })) : segs(text.trimStart()).map((g, k) => {

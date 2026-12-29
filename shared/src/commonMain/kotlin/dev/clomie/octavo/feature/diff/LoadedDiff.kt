@@ -1,5 +1,8 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.MovedLines
+import dev.clomie.octavo.core.diff.findMovedLines
+
 /**
  * GitHub から一度に読んだ差分と、その後に読んだ省いた行。
  *
@@ -14,7 +17,10 @@ internal class LoadedDiff(
     /** GitHub で確認済みになっているファイル */
     var viewedPaths = diff.viewedPaths
 
-    private val files = diff.files.associate { it.path to LoadedFile(it) }
+    private val files =
+        diff.files
+            .zip(findMovedLines(diff.files.map { it.hunks.orEmpty() }))
+            .associate { (file, moved) -> file.path to LoadedFile(file, moved) }
 
     /** 読んだ直後の見せ方 */
     val initialFiles =
@@ -26,8 +32,9 @@ internal class LoadedDiff(
 /** 1 つのファイルの行と、省いた行の開き方 */
 internal class LoadedFile(
     file: DiffFile,
+    moved: MovedLines,
 ) {
-    private val builder = DiffRows(file)
+    private val builder = DiffRows(file, moved)
     private var revealed = emptyMap<Int, Revealed>()
 
     /** 変更後のファイルの全体。省いた行を初めて開くときに読む */

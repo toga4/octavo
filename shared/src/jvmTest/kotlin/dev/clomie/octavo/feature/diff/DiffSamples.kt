@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.FileKind
+import dev.clomie.octavo.core.diff.findMovedLines
 import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
@@ -89,6 +90,52 @@ object DiffSamples {
             file("assets/logo.png", 0, 0, null),
             file("app/src/ui/diff/DiffLineTest.kt", 52, 8, "@@ -1 +1 @@\n-a\n+b", FileKind.Test),
             file("gradle/verification.lock", 393, 31, "@@ -1 +1 @@\n-a\n+b", FileKind.Generated),
+        )
+
+    /** 関数を別のファイルに移し、途中の 1 行だけを変えた差分 */
+    val movedFiles: List<DiffFile> =
+        listOf(
+            file(
+                "app/src/ui/diff/DiffLine.kt",
+                0,
+                9,
+                $$"""
+                @@ -40,16 +40,7 @@
+                     }
+                 }
+
+                -/** 行番号。桁の数に合わせて、幅をそろえる */
+                -@Composable
+                -private fun LineNumber(line: DiffLine, digits: Int) {
+                -    val width = digits * CodeStyle.charWidth
+                -    Text("${line.number}", Modifier.width(width), CodeStyle, Palette.subtle)
+                -    Text(line.kind.sign, color = Palette.of(line.kind))
+                -    Spacer(Modifier.width(4.dp))
+                -}
+                -
+                 private fun rowColor(kind: LineKind, selected: Boolean): Color = when {
+                     selected -> Palette.mark
+                     kind == LineKind.Added -> Palette.added
+                """,
+            ),
+            file(
+                "app/src/ui/diff/Gutter.kt",
+                11,
+                0,
+                $$"""
+                @@ -0,0 +1,11 @@
+                +internal object Gutter {
+                +    /** 行番号。桁の数に合わせて、幅をそろえる */
+                +    @Composable
+                +    fun LineNumber(line: DiffLine, digits: Int) {
+                +        val width = (digits + 1) * CodeStyle.charWidth
+                +        Text("${line.number}", Modifier.width(width), CodeStyle, Palette.subtle)
+                +        Text(line.kind.sign, color = Palette.of(line.kind))
+                +        Spacer(Modifier.width(4.dp))
+                +    }
+                +}
+                """,
+            ),
         )
 
     val notes: List<Note> =
@@ -200,7 +247,10 @@ object DiffSamples {
             title = "長い行の見せ方を選べるようにする",
             isMine = true,
             headCommit = CommitSamples.SHA,
-            files = files.map { DiffFileState(it, DiffRows(it).build()) },
+            files =
+                files.zip(findMovedLines(files.map { it.hunks.orEmpty() })).map { (file, moved) ->
+                    DiffFileState(file, DiffRows(file, moved).build())
+                },
             openKinds = setOf(FileKind.Source),
         )
 
