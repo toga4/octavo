@@ -56,6 +56,7 @@ internal fun PullHeader(
     onEdit: (EditableBody) -> Unit,
     onOpenRepository: () -> Unit,
     onOpenRecheck: () -> Unit,
+    onOpenReview: (commit: String) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
     onPerform: (PullAction) -> Unit,
@@ -83,7 +84,9 @@ internal fun PullHeader(
                 onOpenRepository,
                 onShare,
                 showsTitle = header.isHeadingHidden,
-                more = { if (pull != null) MoreMenu(moreItems(pull, state, onPerform)) },
+                more = {
+                    if (pull != null) MoreMenu(moreItems(pull, state, onPerform) { onOpenReview(pull.headCommit) })
+                },
             ) {
                 if (canRecheck) RecheckButton(onOpenRecheck)
                 finder?.let { FindButton(it) }

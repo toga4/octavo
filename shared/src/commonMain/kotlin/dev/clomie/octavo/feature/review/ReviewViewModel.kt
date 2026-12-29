@@ -2,7 +2,7 @@ package dev.clomie.octavo.feature.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.mention.PeopleFinder
@@ -48,12 +48,7 @@ class ReviewViewModel(
                 state.update { if (it.progress.isChanging || it.isSent) it else it.copy(notes = unsent) }
             }
         }
-        tasks.load(isShown = false) {
-            val target = api.target(ref)
-            state.update { it.copy(author = target.author) }
-            // 文を書いた後で送れないと分かることを、なるべく減らす
-            target.requireReviewable(commit)
-        }
+        load()
     }
 
     fun perform(action: ReviewAction) {
@@ -63,6 +58,28 @@ class ReviewViewModel(
             is ReviewAction.RemoveNote -> tasks.runAlongside { notes.update { it.remove(action.id) } }
             is ReviewAction.FindPeople -> finder.find(action.word)
             is ReviewAction.Send -> send(action.text)
+            ReviewAction.Discard -> discard()
+            ReviewAction.Load -> load()
+        }
+    }
+
+    /** 文を書いた後で送れないと分かることを減らすため、開いたときにも確かめる */
+    private fun load() =
+        tasks.load(isShown = false) {
+            readTarget().requireReviewable(commit)
+        }
+
+    private suspend fun readTarget(): ReviewTarget {
+        val target = api.target(ref)
+        state.update { it.copy(target = target, verdict = if (target.isMine) Verdict.Comment else it.verdict) }
+        return target
+    }
+
+    private fun discard() {
+        val pending = state.value.pending ?: return
+        tasks.change {
+            api.discard(pending)
+            state.update { it.copy(target = it.target?.copy(pending = null)) }
         }
     }
 
@@ -76,10 +93,16 @@ class ReviewViewModel(
     }
 
     private fun send(text: String) {
-        val review = state.value.reviewOf(text)
-        if (!review.canSend || state.value.isSent) return
+        val shown = state.value
+        if (!shown.canSend(text) || shown.isSent) return
+        val review = shown.reviewOf(text)
         tasks.change {
-            api.send(ref, review)
+            val target = readTarget()
+            // 画面に見せていないコメントを、一緒に送らない
+            if (!target.hasSamePending(shown.target)) {
+                throw GitHubException.Refused("Your pending review was changed on GitHub. Check it, then submit")
+            }
+            api.send(target, review, onAdd = ::moveToPending)
             try {
                 notes.update { saved -> saved.hand(review.notes.mapTo(mutableSetOf()) { it.id }) }
                 drafts.update { it.put(ReviewDraft(ref)) }
@@ -89,9 +112,28 @@ class ReviewViewModel(
             }
         }
     }
+
+    /** 送り終える前に失敗しても、足したコメントをもう一度足さない */
+    private suspend fun moveToPending(note: Note) {
+        state.update { it.copy(notes = it.notes - note, target = it.target?.plus(note)) }
+        notes.update { it.hand(setOf(note.id)) }
+    }
+}
+
+private fun ReviewTarget.plus(note: Note) = copy(pending = pending?.plus(note))
+
+private fun ReviewTarget.hasSamePending(shown: ReviewTarget?): Boolean {
+    val before = shown?.pending ?: return pending == null
+    return pending?.matches(before) == true
 }
 
 sealed interface ReviewAction {
+    /** 開いたときに読めなかった PR を、読み直す */
+    data object Load : ReviewAction
+
+    /** GitHub にある、書きかけのレビューを捨てる */
+    data object Discard : ReviewAction
+
     data class Choose(
         val verdict: Verdict,
     ) : ReviewAction
@@ -119,11 +161,12 @@ sealed interface ReviewAction {
 data class ReviewUiState(
     val ref: PullRequestRef,
     val commit: String,
-    val author: Actor? = null,
+    /** 読むまでは null */
+    val target: ReviewTarget? = null,
     val verdict: Verdict = Verdict.Comment,
     /** 書きかけの、PR 全体へのコメント */
     val text: String = "",
-    /** 一緒に送る、差分の行へのコメント */
+    /** この PR に書いた、差分の行へのコメント */
     val notes: List<Note> = emptyList(),
     /** 見つけたメンションの候補 */
     val people: List<Person> = emptyList(),
@@ -132,5 +175,19 @@ data class ReviewUiState(
 ) {
     internal val draft: ReviewDraft get() = ReviewDraft(ref, verdict, text)
 
-    fun reviewOf(text: String) = Review(commit, verdict, text, notes)
+    val pending: PendingReview? get() = target?.pending
+
+    /** レビューと一緒に送るコメント。自分の PR に書いたコメントは、コピーして使うもので、GitHub には送らない */
+    val sentNotes: List<Note> get() = if (target?.isMine == true) emptyList() else notes
+
+    /** 一緒に送る、コードへのコメントの数 */
+    val count: Int get() = sentNotes.size + (pending?.comments?.size ?: 0)
+
+    /** GitHub は、結論が Approve でないレビューを、コメントが 1 つも無いと受け付けない */
+    fun canSend(text: String): Boolean {
+        val texts = listOfNotNull(text, pending?.text)
+        return target != null && (verdict == Verdict.Approve || count > 0 || texts.any { it.isNotBlank() })
+    }
+
+    fun reviewOf(text: String) = Review(commit, verdict, text, sentNotes)
 }

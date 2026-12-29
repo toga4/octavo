@@ -50,6 +50,7 @@ internal fun PullEntry(
         },
         onOpenChecks = { navigator.open(Route.Checks(route.ref)) },
         onOpenRecheck = { navigator.open(Route.Recheck(route.ref)) },
+        onOpenReview = { navigator.open(Route.Review(route.ref, it)) },
         onOpenArtifact = { navigator.open(Route.ItemArtifact(it)) },
         onOpenItem = navigator::open,
         onOpenLabel = { label ->

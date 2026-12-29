@@ -126,6 +126,7 @@ class Segment<T>(
     val glyph: Glyph? = null,
     /** 選んでいるときの、アイコンの色 */
     val tint: Color = Color.Unspecified,
+    val enabled: Boolean = true,
 )
 
 /** 数が決まっている選択肢を、つなげて並べ、1 つを選ぶ。[isWide] なら、横いっぱいに並べ、余った幅を同じだけ分ける */
@@ -147,7 +148,12 @@ fun <T> SegmentedChoice(
     ) {
         options.forEach { option ->
             val isOn = option.value == selected
-            val color = if (isOn) colors.text else colors.subtle
+            val color =
+                when {
+                    !option.enabled -> colors.line
+                    isOn -> colors.text
+                    else -> colors.subtle
+                }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -155,7 +161,7 @@ fun <T> SegmentedChoice(
                     Modifier
                         .clip(CircleShape)
                         .background(if (isOn) colors.line else Color.Transparent)
-                        .selectable(isOn, role = Role.RadioButton) { onSelect(option.value) }
+                        .selectable(isOn, option.enabled, Role.RadioButton) { onSelect(option.value) }
                         .heightIn(min = 32.dp)
                         .padding(horizontal = if (isWide) 4.dp else 14.dp),
             ) {

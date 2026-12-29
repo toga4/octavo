@@ -18,6 +18,8 @@ internal fun pullResponse(
     head: String = "head",
     base: String = "main",
     merge: MergeAnswer = MergeAnswer(),
+    /** 自分が書き始めて、まだ送っていないレビューの数 */
+    pendingReviews: Int = 0,
 ): String {
     val path = errorField?.let { """, "path": ["repository", "pullRequest", "$it"]""" }.orEmpty()
     val errors = error?.let { """, "errors": [{"message": "$it"$path}]""" }.orEmpty()
@@ -44,7 +46,7 @@ internal fun pullResponse(
           "closingIssuesReferences": $closingIssues, "manuallyLinkedIssues": $manuallyLinkedIssues, "viewerCanReact": true, "viewerDidAuthor": true,
           "viewerCanSubscribe": true, "viewerSubscription": "SUBSCRIBED", "locked": false, "activeLockReason": null,
           "reviewDecision": ${reviewDecision.quoted()},
-          "reviewRequests": $requests, "latestOpinionatedReviews": null, "labels": $labels, "reviewThreads": ${nodes(
+          "reviewRequests": $requests, "latestOpinionatedReviews": null, "pendingReviews": {"totalCount": $pendingReviews}, "labels": $labels, "reviewThreads": ${nodes(
         *merge.threads(),
     )}, "commits": {"totalCount": 3},
           "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}

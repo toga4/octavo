@@ -83,6 +83,8 @@ data class Pull(
     val canSetReviewers: Boolean = false,
     /** 自分が作った PR */
     val isMine: Boolean,
+    /** 自分が書き始めて、まだ送っていないレビューがある */
+    val hasPendingReview: Boolean = false,
     /** 先端のコミット */
     val headCommit: String,
     /** マージのボタンを見せないときは null。Open でない PR と、書き込み権限の無いリポジトリの PR には見せない */
@@ -258,6 +260,7 @@ class PullApi(
                   $${ReactionGroupNode.FIELDS}
                   author { $${ActorNode.FIELDS} }
                   $${Reviewer.FIELDS}
+                  pendingReviews: reviews(states: PENDING) { totalCount }
                   $${ReviewThreadNode.FIELDS}
                   $${Attributes.FIELDS}
                   $${ItemControls.FIELDS}
@@ -387,6 +390,8 @@ private class PullNode(
     val reviewRequests: Nodes<ReviewRequestNode>? = null,
     val latestOpinionatedReviews: Nodes<ReviewNode>? = null,
     val latestReviews: Nodes<ReviewNode>? = null,
+    /** GitHub は、送る前のレビューを、書いた本人にだけ返す */
+    val pendingReviews: Count,
     val reviewThreads: Nodes<ReviewThreadNode>,
     val assignedActors: Nodes<ActorNode>? = null,
     val labels: Nodes<LabelNode>? = null,
@@ -456,6 +461,7 @@ private class PullNode(
             ),
         canUpdate = viewerCanUpdate,
         isMine = viewerDidAuthor,
+        hasPendingReview = pendingReviews.totalCount > 0,
         headCommit = headRefOid,
     )
 }

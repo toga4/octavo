@@ -595,6 +595,7 @@ class PullTalksTest {
                     onOpenRepository = {},
                     onOpenChecks = {},
                     onOpenRecheck = {},
+                    onOpenReview = {},
                     onOpenArtifact = {},
                     onOpenInBrowser = {},
                     onShare = {},

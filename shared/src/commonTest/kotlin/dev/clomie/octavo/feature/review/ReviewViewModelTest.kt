@@ -10,6 +10,7 @@ import dev.clomie.octavo.feature.review.FakeReviews.Companion.note
 import dev.clomie.octavo.feature.review.FakeReviews.Companion.ref
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,6 +21,8 @@ class ReviewViewModelTest : ViewModelTest() {
     private val first = note(1, listOf("    first()"), start = 11)
     private val handed = note(2, listOf("    second()"), start = 12).copy(isHanded = true)
     private val other = first.copy(id = 3, pull = PullRequestRef("toga4", "octavo", 7))
+    private val pending =
+        PendingReview("review-1", "", listOf(PendingComment("comment-1", "Line.kt:12", "Web で書いた文")))
 
     @Test
     fun sendsUnhandedNotesAndMarksThem() =
@@ -78,7 +81,92 @@ class ReviewViewModelTest : ViewModelTest() {
 
             val opened = viewModel(notes()).state.first { it.progress.error != null }
 
-            assertEquals("hana-k", opened.author?.name)
+            assertEquals("hana-k", opened.target?.author?.name)
+        }
+
+    /** 途中で失敗したときに、足したコメントをもう一度足さない */
+    @Test
+    fun continuesAddingAfterFailure() =
+        runTest {
+            val second = first.copy(id = 4, code = listOf("    second()"), start = 12, end = 12, text = "コメント 4")
+            val notes = notes(Notes(listOf(first, second)))
+            gitHub.pending = pending
+            gitHub.room = 1
+            val viewModel = loadedViewModel(notes)
+            assertEquals(3, viewModel.state.value.count)
+
+            viewModel.perform(ReviewAction.Send(""))
+            val failed = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+            assertEquals(listOf(second), failed.notes)
+            assertEquals(3, failed.count)
+            assertEquals(
+                listOf(true, false),
+                notes.state.value.items
+                    .map { it.isHanded },
+            )
+
+            gitHub.room = 1
+            viewModel.perform(ReviewAction.Send(""))
+            val _ = viewModel.state.first { it.isSent }
+            assertEquals(1, gitHub.submitted.size)
+            // 本文を省くと、GitHub は書きかけの文を残す
+            assertFalse("body" in gitHub.submitted.single())
+        }
+
+    /** 開いた後に Web で足したコメントを、見せずに送らない */
+    @Test
+    fun showsPendingReviewChangedAfterOpening() =
+        runTest {
+            val viewModel = loadedViewModel(notes(Notes()))
+            gitHub.pending = pending
+
+            viewModel.perform(ReviewAction.Send("文"))
+            val refused = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+            assertEquals(pending, refused.pending)
+            assertEquals(emptyList(), gitHub.sent + gitHub.submitted)
+
+            viewModel.perform(ReviewAction.Send("文"))
+            val _ = viewModel.state.first { it.isSent }
+            assertEquals(1, gitHub.submitted.size)
+        }
+
+    @Test
+    fun discardsPendingReview() =
+        runTest {
+            val notes = notes()
+            gitHub.pending = pending
+            val viewModel = loadedViewModel(notes)
+
+            viewModel.perform(ReviewAction.Discard)
+            val discarded = viewModel.state.first { it.pending == null && it.progress == Progress() }
+
+            assertEquals(null, gitHub.pending)
+            // 端末にあるコメントは残す
+            assertEquals(listOf(first), discarded.notes)
+        }
+
+    /** 自分の PR に書いたコメントは、コピーして使うもので、レビューには含めない */
+    @Test
+    fun submitsOnlyPendingReviewOnOwnPull() =
+        runTest {
+            val notes = notes()
+            val drafts = drafts().apply { update { it.put(ReviewDraft(ref, Verdict.Approve)) } }
+            gitHub.isMine = true
+            gitHub.pending = pending
+            val viewModel = loadedViewModel(notes, drafts)
+            assertEquals(1, viewModel.state.value.count)
+
+            viewModel.perform(ReviewAction.Send(""))
+            val _ = viewModel.state.first { it.isSent && it.progress == Progress() }
+
+            assertEquals(
+                "COMMENT",
+                gitHub.submitted
+                    .single()
+                    .getValue("event")
+                    .jsonPrimitive.content,
+            )
+            assertEquals(listOf(first, handed, other), notes.state.value.items)
         }
 
     @Test
@@ -150,7 +238,7 @@ class ReviewViewModelTest : ViewModelTest() {
         drafts: JsonFile<ReviewDrafts>? = null,
     ): ReviewViewModel {
         val viewModel = viewModel(notes, drafts)
-        val _ = viewModel.state.first { it.author != null && it.progress == Progress() }
+        val _ = viewModel.state.first { it.target != null && it.progress == Progress() }
         return viewModel
     }
 }

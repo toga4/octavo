@@ -59,6 +59,7 @@ internal fun PullDiffStage(
         onOpenRepository = {},
         onOpenChecks = {},
         onOpenRecheck = {},
+        onOpenReview = {},
         onOpenArtifact = {},
         onOpenInBrowser = {},
         onShare = {},

@@ -129,6 +129,7 @@ class PullOpeningTest {
                     onOpenRepository = {},
                     onOpenChecks = {},
                     onOpenRecheck = {},
+                    onOpenReview = {},
                     onOpenArtifact = {},
                     onOpenInBrowser = {},
                     onShare = {},

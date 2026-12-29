@@ -64,6 +64,10 @@ class PullScreens {
     @Test
     fun more() = render("pull-more", draft) { tap("More") }
 
+    /** ブラウザで書きかけたレビューが残っている */
+    @Test
+    fun unfinishedReview() = render("pull-more-review", draft.copy(hasPendingReview = true)) { tap("More") }
+
     @Test
     fun finding() =
         render("pull-find", draft) {
@@ -502,6 +506,7 @@ class PullScreens {
             onOpenRepository = {},
             onOpenChecks = {},
             onOpenRecheck = {},
+            onOpenReview = {},
             onOpenArtifact = {},
             onOpenInBrowser = {},
             onShare = {},

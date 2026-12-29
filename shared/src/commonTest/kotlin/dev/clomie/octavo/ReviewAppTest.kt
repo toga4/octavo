@@ -82,7 +82,7 @@ abstract class ReviewAppTest {
         const val TARGET =
             """{"data": {"repository": {"pullRequest": {
               "id": "a", "headRefOid": "head", "author": {"__typename": "User", "login": "hana-k"},
-              "reviews": {"totalCount": 0}
+              "viewerDidAuthor": false, "reviews": {"nodes": []}
             }}}}"""
         val TALKS = """{"data": {"repository": {"pullRequest": {"headRefOid": "head", "list": ${nodes()}}}}}"""
     }
