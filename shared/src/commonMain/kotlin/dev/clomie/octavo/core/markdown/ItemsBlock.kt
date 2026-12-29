@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -144,7 +145,9 @@ private fun RowScope.Marker(
         }
 
         is MarkdownBlock.Marker.Task -> {
-            Box(centerOnText(style).width(width)) { CheckMark(marker.isDone, size = style.markSize()) }
+            Box(Modifier.alignBy(centerOnText(style)).width(width)) {
+                CheckMark(marker.isDone, size = style.markSize())
+            }
         }
 
         MarkdownBlock.Marker.None -> {
@@ -161,7 +164,7 @@ private fun RowScope.Bullet(
 ) {
     val color = OctavoTheme.colors.text
     val size = style.markSize()
-    Canvas(centerOnText(style).width(width).height(size * BULLET_SIZE)) {
+    Canvas(Modifier.alignBy(centerOnText(style)).width(width).height(size * BULLET_SIZE)) {
         drawCircle(color, center = Offset(size.toPx() / 2, this.size.height / 2), radius = this.size.height / 2)
     }
 }
@@ -189,11 +192,11 @@ private fun KeepTapsInLine(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalViewConfiguration provides narrowed, content = content)
 }
 
-/** [style] で書いた、ベースラインでそろえる文字と、中心をそろえる */
+/** [style] で書いた、ベースラインでそろえる文字と、中心をそろえるための線の位置 */
 @Composable
-private fun RowScope.centerOnText(style: TextStyle): Modifier {
+private fun centerOnText(style: TextStyle): (Measured) -> Int {
     val centerHeight = with(LocalDensity.current) { (style.fontSize * CENTER_HEIGHT).roundToPx() }
-    return Modifier.alignBy { it.measuredHeight / 2 + centerHeight }
+    return { it.measuredHeight / 2 + centerHeight }
 }
 
 /** 項目の頭の点の直径の、文字の大きさに対する割合 */

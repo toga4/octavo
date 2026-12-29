@@ -1,6 +1,9 @@
 #!/bin/bash
 # 起動しているエミュレータに octavo.apk を入れ、最初の画面が出ることを確かめる。device-tests にある、端末のテストも動かす
+# 使い方: .github/scripts/smoke.sh <動かすテストのパッケージ>
 set -euxo pipefail
+
+tests=${1:?動かすテストのパッケージを渡す}
 
 mkdir -p smoke
 trap 'adb exec-out screencap -p > smoke/screen.png; adb logcat -d -b crash > smoke/crash.txt; adb logcat -d > smoke/log.txt' EXIT
@@ -15,9 +18,12 @@ handlers() { adb shell pm query-activities --brief -a android.intent.action.VIEW
 for path in toga4/octavo/pull/42 toga4/octavo pricing; do
   if [[ $(handlers "https://github.com/$path") != *dev.clomie.octavo* ]]; then exit 1; fi
 done
-for path in login/device toga4/octavo/releases/download/v1/octavo.apk; do
-  if [[ $(handlers "https://github.com/$path") == *dev.clomie.octavo* ]]; then exit 1; fi
-done
+# 除く URL を、Android 14 までの OS は読まない
+if (( $(adb shell getprop ro.build.version.sdk) >= 35 )); then
+  for path in login/device toga4/octavo/releases/download/v1/octavo.apk; do
+    if [[ $(handlers "https://github.com/$path") == *dev.clomie.octavo* ]]; then exit 1; fi
+  done
+fi
 
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
 sleep 20
@@ -34,12 +40,16 @@ opened() {
   adb shell dumpsys activity activities | grep topResumedActivity
 }
 if [[ $(opened https://github.com/toga4/octavo) != *dev.clomie.octavo/.MainActivity* ]]; then exit 1; fi
-if [[ $(opened https://github.com/pricing) == *dev.clomie.octavo* ]]; then exit 1; fi
+for path in pricing login/device; do
+  if [[ $(opened "https://github.com/$path") == *dev.clomie.octavo* ]]; then exit 1; fi
+done
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
 
 test_package=dev.clomie.octavo.shared.test
 adb install -t "$(find device-tests -name '*.apk')"
 # am instrument は、テストが失敗しても 0 で終わる
-adb shell am instrument -w "$test_package/androidx.test.runner.AndroidJUnitRunner" | tee smoke/tests.txt
-for image in diagram formula page text; do adb exec-out run-as "$test_package" cat "files/$image.png" > "smoke/$image.png"; done
+adb shell am instrument -w -e package "$tests" "$test_package/androidx.test.runner.AndroidJUnitRunner" | tee smoke/tests.txt
+for image in $(adb shell run-as "$test_package" ls files | grep '\.png' | tr -d '\r'); do
+  adb exec-out run-as "$test_package" cat "files/$image" > "smoke/$image"
+done
 grep -q '^OK (' smoke/tests.txt

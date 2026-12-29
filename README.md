@@ -22,7 +22,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 ## インストール
 
-Android 17 以上の端末のブラウザで GitHub にログインし、最新の [Release](https://github.com/toga4/octavo/releases) の APK をダウンロードして開く。
+Android 12 以上の端末のブラウザで GitHub にログインし、最新の [Release](https://github.com/toga4/octavo/releases) の APK をダウンロードして開く。
 main に入れる前の変更は、PR の CI の成果物にある APK で試せる。
 
 ## 開発

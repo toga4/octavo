@@ -5,10 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState
+import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.net.toUri
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -29,7 +30,7 @@ class AndroidPlatform(
 ) : Platform {
     override val version: String =
         context.packageManager
-            .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+            .getPackageInfo(context.packageName, 0)
             .versionName
             .orEmpty()
     override val httpEngine: HttpClientEngine = OkHttp.create()
@@ -52,6 +53,10 @@ class AndroidPlatform(
     override fun copyText(text: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText("Octavo", text))
+        // Android 13 からは、コピーしたことを OS が伝える
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun opensGitHubLinks(): Boolean {
