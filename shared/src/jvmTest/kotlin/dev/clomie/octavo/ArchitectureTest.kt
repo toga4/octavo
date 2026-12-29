@@ -549,7 +549,8 @@ class ArchitectureTest {
         val OwnTopBar = Regex("""Glyph\.Back,\s*"Back"""")
 
         // 新しい Issue を書くボタンと、文字を大きくするボタンは、選ぶ行ではない
-        val OwnPickLine = Regex("""Glyph\.Add,(?!\s*"(?:New issue|New discussion|New draft|Larger)")""")
+        val OwnPickLine =
+            Regex("""Glyph\.Add,(?!\s*"(?:New issue|New discussion|New draft|New pull request|Larger)")""")
         val OwnLoading = Regex(""""Loading"|CircularProgressIndicator""")
 
         /** 「No …」で始まる文を、アイコンを付けずに出す部品 */

@@ -88,6 +88,17 @@ sealed interface GitHubLink {
         val anchor: DiffAnchor? = null,
     ) : InRepository
 
+    /** 新しい PR を書く画面 */
+    data class NewPull(
+        val repository: RepositoryRef,
+        /** 取り込む先のブランチ。null なら、既定のブランチ */
+        val base: String? = null,
+        /** 取り込んでもらうブランチ。null なら、画面で選ぶ */
+        val head: String? = null,
+        val title: String? = null,
+        val body: String? = null,
+    ) : InRepository
+
     data class Issue(
         val ref: IssueRef,
         val anchor: ItemAnchor? = null,

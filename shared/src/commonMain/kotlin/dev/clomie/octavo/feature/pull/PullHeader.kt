@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.BranchName
+import dev.clomie.octavo.core.code.BranchRow
 import dev.clomie.octavo.core.design.CollapsingHeader
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.Glyph

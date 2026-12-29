@@ -72,7 +72,7 @@ class RepositoryPullsScreens {
         darkTheme: Boolean = true,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
-        RepositoryPullsScreen(state, onPerform = {}, onRefresh = {}, onOpen = {}, now = now)
+        RepositoryPullsScreen(state, onPerform = {}, onRefresh = {}, onOpen = {}, onCreate = {}, now = now)
     }
 
     private val now = Instant.parse("2026-01-10T00:00:00Z")

@@ -28,6 +28,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.IdentityLine
@@ -68,6 +69,8 @@ fun CommitRoute(
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
+    /** 比べている 2 つのブランチの、新しい PR を書く画面を開く。null なら、ボタンを出さない */
+    onCreatePull: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val markdownActions =
@@ -83,7 +86,9 @@ fun CommitRoute(
             onOpenInBrowser,
             onCopy,
             onOpenFiles = { panels.open(DiffPanel.Files) },
-            frame = { _, find, content -> CommitFrame(state, find, onBack, onOpen, onShare, onCopy, content) },
+            frame = { _, find, content ->
+                CommitFrame(state, find, onBack, onOpen, onShare, onCopy, onCreatePull, content)
+            },
             markdownActions,
             Modifier.windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
@@ -182,12 +187,13 @@ internal fun CommitFrame(
     onOpen: (CommitPage) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
+    onCreatePull: (() -> Unit)?,
     content: @Composable () -> Unit,
 ) = Column {
     if (find != null && state.found.isOpen) {
         FindBar(find)
     } else {
-        CommitBar(state, find, onBack, onOpen, onShare, onCopy)
+        CommitBar(state, find, onBack, onOpen, onShare, onCopy, onCreatePull)
     }
     Box(Modifier.weight(1f)) { content() }
 }
@@ -200,9 +206,13 @@ private fun CommitBar(
     onOpen: (CommitPage) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
+    onCreatePull: (() -> Unit)?,
 ) = TopBar(
     onBack,
     buttons = {
+        if (onCreatePull != null && state.comparison?.canCreatePull == true) {
+            GlyphButton(Glyph.Open, "Create pull request", onCreatePull)
+        }
         find?.let { FindButton(it) }
         ShareButton(SharedLink(state.subject.url, state.shareTitle), onShare)
     },

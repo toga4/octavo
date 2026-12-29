@@ -14,6 +14,7 @@ private val Parsers: List<(String) -> GitHubLink?> =
         ::parseDiscussion,
         ::parseCommit,
         ::parseComparison,
+        ::parseNewPull,
         ::parseRun,
         ::parseRuns,
         ::parseListing,
@@ -87,18 +88,6 @@ private fun parseCommit(url: String): GitHubLink? {
     return GitHubLink.RepositoryCommit(repository, sha, DiffAnchor.of(url))
 }
 
-private fun parseComparison(url: String): GitHubLink? {
-    val (owner, repo, before, dots, after) = ComparisonUrl.matchEntire(url)?.destructured ?: return null
-    if (NewPullQuery.containsMatchIn(url) || after.endsWith(".diff") || after.endsWith(".patch")) return null
-    return GitHubLink.Comparison(
-        RepositoryRef(owner, repo),
-        before.decodeUrl() ?: return null,
-        after.decodeUrl() ?: return null,
-        isDirect = dots == "..",
-        DiffAnchor.of(url),
-    )
-}
-
 private fun parseRun(url: String): GitHubLink? {
     val (owner, repo, id, attempt, job) = RunUrl.matchEntire(url)?.destructured ?: return null
     val run = RunRef(RepositoryRef(owner, repo), id.toLongOrNull() ?: return null)
@@ -150,16 +139,6 @@ private val CommitUrl =
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/commit/([0-9a-f]{7,40})(/checks)?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
-
-/** ブランチとタグの名前は `/` を含むことがあるが、`..` は含まない。片方の名前だけの URL は、PR を作る画面を開く */
-private val ComparisonUrl =
-    Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/compare/([^?#]+?)(\.{2,3})([^?#]+?)/?(?:[?#].*)?""",
-        RegexOption.IGNORE_CASE,
-    )
-
-/** 比較の URL に付けると、PR を作る画面が開く */
-private val NewPullQuery = Regex("""\?(?:[^#]*&)?(?:expand|quick_pull)=1""")
 
 /** 絞る条件の付いた一覧は、同じ条件で開けないため、含めない。organization の画面にある Discussion の一覧も受け取らない */
 private val ListingUrl =

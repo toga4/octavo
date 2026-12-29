@@ -83,6 +83,7 @@ class RepositoryPullsScreenTest {
                             onPerform = {},
                             onRefresh = {},
                             onOpen = {},
+                            onCreate = {},
                             now = NOW,
                         )
                     }

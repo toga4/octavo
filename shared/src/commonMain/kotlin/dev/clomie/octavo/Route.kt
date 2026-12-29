@@ -186,6 +186,19 @@ sealed interface Route : NavKey {
         val anchor: DiffAnchor? = null,
     ) : InRepository
 
+    /** 新しい PR を書く画面 */
+    @Serializable
+    data class NewPull(
+        override val repository: RepositoryRef,
+        /** 取り込む先のブランチ。null なら、既定のブランチ */
+        val base: String? = null,
+        /** 取り込んでもらうブランチ。null なら、最近 push したブランチを初めに選ぶ */
+        val head: String? = null,
+        /** リンクが決めている題名と本文 */
+        val title: String? = null,
+        val body: String? = null,
+    ) : InRepository
+
     /**
      * 押して一覧を開いたラベル。
      *
