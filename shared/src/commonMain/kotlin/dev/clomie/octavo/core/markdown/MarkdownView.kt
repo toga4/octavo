@@ -49,6 +49,8 @@ class MarkdownActions private constructor(
     internal val computation: CoroutineDispatcher,
     /** チェックボックスを番号で切り替える。null なら、本文を変えられない */
     internal val onToggleTask: ((Int) -> Unit)?,
+    /** 変更の提案を取り込むボタン。取り込めない所では null */
+    internal val suggestionButton: (@Composable (MarkdownBlock.Suggestion) -> Unit)? = null,
     /** 本文の中の検索。探せない所では null */
     internal val find: MarkdownFind? = null,
     /** 本文の見出しへの移動。見出しへ移れない所では null */
@@ -73,16 +75,18 @@ class MarkdownActions private constructor(
     internal val viewer get() = records.viewer
 
     /** 1 つの本文を変える操作を足す */
-    internal fun withTasks(onToggle: ((Int) -> Unit)?) =
-        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggle, find, jump)
+    internal fun withChanges(
+        onToggle: ((Int) -> Unit)?,
+        suggestionButton: (@Composable (MarkdownBlock.Suggestion) -> Unit)?,
+    ) = MarkdownActions(onCopy, diagramRenderer, records, computation, onToggle, suggestionButton, find, jump)
 
     /** 本文の中を探せるようにする */
     internal fun with(find: MarkdownFind) =
-        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find, jump)
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, suggestionButton, find, jump)
 
     /** 本文の見出しへ移れるようにする */
     fun with(jump: HeadingJump) =
-        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, find, jump)
+        MarkdownActions(onCopy, diagramRenderer, records, computation, onToggleTask, suggestionButton, find, jump)
 
     /** 図を描けず、元の文をコードとして見せる */
     internal fun showsSource(diagram: MarkdownBlock.Diagram): Boolean =
@@ -117,6 +121,7 @@ private class MarkdownRecords(
  * [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる。
  *
  * [onToggleTask] は、押したチェックボックスの番号を受け取る。null なら、チェックボックスを押せない。
+ * [suggestionButton] は、変更の提案の下に置く、取り込むボタンである。
  */
 @Composable
 fun MarkdownView(
@@ -124,8 +129,10 @@ fun MarkdownView(
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     onToggleTask: ((Int) -> Unit)? = null,
+    suggestionButton: (@Composable (MarkdownBlock.Suggestion) -> Unit)? = null,
 ) {
-    val bodyActions = remember(actions, onToggleTask) { actions.withTasks(onToggleTask) }
+    val bodyActions =
+        remember(actions, onToggleTask, suggestionButton) { actions.withChanges(onToggleTask, suggestionButton) }
     LoadReferences(blocks, actions.references)
     BodyLinks(blocks, bodyActions) {
         Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)

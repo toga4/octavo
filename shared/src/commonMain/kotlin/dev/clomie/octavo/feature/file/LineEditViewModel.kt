@@ -66,7 +66,7 @@ class LineEditViewModel(
         if (!shown.canCommit) return
         tasks.change {
             val branch = if (shown.isNewBranch) newBranch(draft, shown.commit) else viewed
-            val edit = LineEdit(draft.place, shown.commit, draft.lines, draft.text)
+            val edit = LineEdit(draft.place, shown.commit, draft.lines, draft.replacement)
             val commit = api.commit(edit, branch, headline = draft.message.trim().ifEmpty { draft.defaultMessage })
             state.value = LineEditUiState(committed = Committed(branch, commit, shown.isNewBranch))
             drafts.update { it.with(draft.copy(text = draft.before, message = "")) }
@@ -83,6 +83,9 @@ class LineEditViewModel(
                 state.update { it.copy(createdBranch = name) }
             }
 }
+
+/** すべて消したら、空の行を残さずに、選んだ行を消す */
+private val EditDraft.replacement: List<String> get() = if (text.isEmpty()) emptyList() else text.split('\n')
 
 /** GitHub の Web が、書かなかったときに使うコミットの文 */
 internal val EditDraft.defaultMessage: String get() = "Update ${place.name}"

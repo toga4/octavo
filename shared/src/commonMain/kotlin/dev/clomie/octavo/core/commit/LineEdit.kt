@@ -3,14 +3,16 @@ package dev.clomie.octavo.core.commit
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.LineRange
 
-/** ファイルの続いた行を、[text] に置き換える変更 */
+/** ファイルの続いた行を、[replacement] の行に置き換える変更 */
 data class LineEdit(
     val place: CodePlace,
     /** [lines] の番号が合うコミット */
     val commit: String,
     val lines: LineRange,
-    /** 置き換えた後の行。空なら、行を消す */
-    val text: String,
+    /** 置き換えた後の行。1 つも無ければ、行を消す */
+    val replacement: List<String>,
+    /** 利用者に見せた、置き換える前の行。[lines] の行がこれと違えば、コミットしない */
+    val shown: String? = null,
 )
 
 /**
@@ -20,7 +22,7 @@ data class LineEdit(
  */
 internal fun String.replaceLines(
     lines: LineRange,
-    replacement: String,
+    replacement: List<String>,
 ): String {
     val rows = rows()
     require(lines.first in 1..lines.last && lines.last <= rows.size) { "$lines is out of ${rows.size} lines" }
@@ -28,9 +30,24 @@ internal fun String.replaceLines(
     val sample = (replaced + rows).firstOrNull { it.endsWith('\n') }.orEmpty()
     val lineBreak = if (sample.endsWith("\r\n")) "\r\n" else "\n"
     val end = if (replaced.last().endsWith('\n')) lineBreak else ""
-    val written = if (replacement.isEmpty()) "" else replacement.split('\n').joinToString(lineBreak) + end
+    val written = if (replacement.isEmpty()) "" else replacement.joinToString(lineBreak) + end
     return rows.take(lines.first - 1).joinToString("") + written + rows.drop(lines.last).joinToString("")
 }
+
+/** [lines] の行が、空白と改行の違いを除いて [shown] と同じか */
+internal fun String.hasLines(
+    lines: LineRange,
+    shown: String,
+): Boolean =
+    rows()
+        .drop(lines.first - 1)
+        .take(lines.last - lines.first + 1)
+        .joinToString("")
+        .isSameTextAs(shown)
+
+/** GitHub は、コードを HTML にするときに空白と改行を変えるため、除いて比べる */
+internal fun String.isSameTextAs(other: String): Boolean =
+    filterNot { it.isWhitespace() } == other.filterNot { it.isWhitespace() }
 
 /** 終わりの改行を残したまま、行に分ける。最後の改行の後ろを、空の行として数えない */
 private fun String.rows(): List<String> {

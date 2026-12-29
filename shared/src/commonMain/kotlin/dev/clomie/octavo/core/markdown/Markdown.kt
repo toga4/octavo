@@ -93,7 +93,15 @@ sealed interface MarkdownBlock {
         val source: String,
         /** 埋め込んだコードの、ファイルへのリンク */
         val title: List<MarkdownSpan> = emptyList(),
+        /** 変更の提案なら、その中身。取り込んでもコードが変わらない提案では null */
+        val suggestion: Suggestion? = null,
     ) : MarkdownBlock
+
+    /** レビューのコメントで提案された変更。[before] の行を [after] の行に置き換える */
+    data class Suggestion(
+        val before: String,
+        val after: String,
+    )
 
     /** Mermaid の図。[code] は、図を描けないときに見せる元の文 */
     data class Diagram(

@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.anchor.AnchorState
 import dev.clomie.octavo.core.anchor.markAnchor
+import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.FoldMarkSize
 import dev.clomie.octavo.core.design.Glyph
@@ -43,6 +45,7 @@ import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.markdown.OpenForFound
 import dev.clomie.octavo.core.markdown.firstLine
 import dev.clomie.octavo.core.notes.BubbleShape
+import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.PostButton
 import dev.clomie.octavo.core.post.PostItem
 import dev.clomie.octavo.core.post.Recipient
@@ -157,11 +160,39 @@ private fun TalkPosts(
                 actions,
                 now,
                 anchor?.let { Modifier.markAnchor(it, post.id) } ?: Modifier,
+                suggestionButton =
+                    if (talk.canApply && !post.isPending) {
+                        { suggestion ->
+                            SuggestionButton(post) { onPerform(TalkAction.ApplySuggestion(talk, post, suggestion)) }
+                        }
+                    } else {
+                        null
+                    },
             ) {
                 // 高さを抑えるため、会話のボタンは、最後のコメントのリアクションと同じ行に置く
                 if (index == talk.posts.lastIndex) TalkButtons(talk, onWrite, onPerform)
             }
         }
+    }
+}
+
+/** 提案された変更をコミットするボタン。ほかの人のブランチを変えることがあるため、もう一度押して確かめる */
+@Composable
+private fun SuggestionButton(
+    post: Post,
+    onApply: () -> Unit,
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        PostButton("Commit suggestion", Glyph.Commit, onClick = { isOpen = true })
+        ConfirmMenu(
+            isOpen,
+            "Apply suggestion from @${post.author.name}",
+            "Commit changes",
+            Glyph.Check,
+            onClose = { isOpen = false },
+            onConfirm = onApply,
+        )
     }
 }
 

@@ -50,9 +50,20 @@ internal fun readSuggestion(element: HtmlNode.Element): MarkdownBlock {
                 }
             CodeLine((listOf(MarkdownSpan(sign)) + readCodeLines(cell.children).flatten()).joined(), change)
         }
-    val added = element.findAll("td").filter { it.hasClass("blob-code-addition") }
-    return MarkdownBlock.Code(lines, source = added.joinToString("\n") { it.text })
+    val suggestion =
+        MarkdownBlock.Suggestion(
+            before = element.textOfLines("blob-code-deletion"),
+            after = element.textOfLines("blob-code-addition"),
+        )
+    return MarkdownBlock.Code(
+        lines,
+        source = suggestion.after,
+        suggestion = suggestion.takeIf { it.before != it.after },
+    )
 }
+
+private fun HtmlNode.Element.textOfLines(kind: String): String =
+    findAll("td").filter { it.hasClass(kind) }.joinToString("\n") { it.text }
 
 /** リンク先のコードの埋め込み。見出しにファイルの名前へのリンクがあり、行を表に並べている */
 internal fun readEmbeddedCode(element: HtmlNode.Element): List<MarkdownBlock>? {
