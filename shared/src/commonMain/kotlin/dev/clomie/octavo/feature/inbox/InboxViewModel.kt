@@ -56,7 +56,7 @@ class InboxViewModel(
     private val latest =
         VisibleReader(
             tasks,
-            chunkSize = 25,
+            chunkSize = 4,
             read = { ids ->
                 val loaded = api.latest(state.value.shown.filter { it.id in ids })
                 state.update { it.copy(latest = it.latest + loaded) }

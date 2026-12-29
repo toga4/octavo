@@ -4,12 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.listing.OwnerApi
 import dev.clomie.octavo.core.listing.RepositoryFilter
+import dev.clomie.octavo.core.listing.VisibleReader
 import dev.clomie.octavo.core.listing.learnOwners
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -26,6 +26,17 @@ class PullsViewModel(
 
     private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
+    private val statuses =
+        VisibleReader(
+            tasks,
+            chunkSize = PullsApi.STATUS_CHUNK,
+            read = { ids ->
+                api.statuses(ids, known = state.value.statuses.keys) { read ->
+                    state.update { it.copy(statuses = it.statuses + read) }
+                }
+            },
+        )
+
     init {
         viewModelScope.launch {
             notes.state.collect { saved -> state.update { it.copy(notes = saved) } }
@@ -40,25 +51,15 @@ class PullsViewModel(
         tasks.load(isShown = byUser || state.value.lists == null) {
             val lists = api.lists()
             state.update { it.copy(lists = lists) }
-            coroutineScope {
-                launch { filter.learnOwners(lists.mine + lists.requested, owners) }
-                loadStatuses(lists)
-            }
+            statuses.reload()
+            filter.learnOwners(lists.mine + lists.requested, owners)
         }
+
+    /** [ids] の行が画面に見えた */
+    fun show(ids: List<String>) = statuses.show(ids)
 
     fun changeFilter(transform: (RepositoryFilter) -> RepositoryFilter) =
         tasks.runAlongside { filter.update(transform) }
-
-    private suspend fun loadStatuses(lists: PullLists) =
-        coroutineScope {
-            (lists.mine + lists.requested).map { it.id }.distinct().chunked(PullsApi.STATUS_CHUNK).forEach { ids ->
-                launch {
-                    api.statuses(ids, known = state.value.statuses.keys) { read ->
-                        state.update { it.copy(statuses = it.statuses + read) }
-                    }
-                }
-            }
-        }
 }
 
 data class PullsUiState(

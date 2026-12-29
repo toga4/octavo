@@ -52,7 +52,7 @@ class HistoryViewModel(
     private val checks =
         VisibleReader(
             tasks,
-            chunkSize = 5,
+            chunkSize = 2,
             read = { ids ->
                 val read = api.checks(ids)
                 state.update { it.copy(checks = it.checks + read) }

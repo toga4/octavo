@@ -104,7 +104,7 @@ class PullsApi(
 
     companion object {
         /** [statuses] に 1 回で渡す数。多いと、GitHub が時間切れで失敗することがある */
-        internal const val STATUS_CHUNK = 10
+        internal const val STATUS_CHUNK = 2
         private const val FIELDS = "... on PullRequest { ${ItemNode.FIELDS} }"
         private const val STATUSES_QUERY = $$"""
             query($ids: [ID!]!) {

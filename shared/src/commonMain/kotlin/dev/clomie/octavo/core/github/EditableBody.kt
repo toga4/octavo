@@ -1,9 +1,10 @@
 package dev.clomie.octavo.core.github
 
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.markdown.MarkdownTask
-import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.markdown.toggleTaskIn
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 
@@ -65,7 +66,7 @@ suspend fun GitHubClient.toggleTask(
     index: Int,
 ) {
     val current = graphql<BodyData>(BODY_QUERY) { put("id", body.id) }.complete().node
-    val tasks = readMarkdown(current.bodyHTML).tasks()
+    val tasks = current.shown.tasks()
     if (tasks != shown) throw GitHubException.Refused("Not changed because someone else edited the description")
     val markdown =
         toggleTaskIn(current.body, tasks, index)
@@ -89,7 +90,7 @@ private class BodyData(
 @Serializable
 private class BodyNode(
     val body: String,
-    val bodyHTML: String,
+    @SerialName("bodyHTML") val shown: MarkdownHtml,
 )
 
 @Serializable

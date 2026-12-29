@@ -5,7 +5,7 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.Site
-import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,9 +19,9 @@ internal class OwnerNode(
     private val name: String? = null,
     private val pronouns: String? = null,
     private val status: StatusNode? = null,
-    private val bioHTML: String? = null,
-    private val companyHTML: String? = null,
-    private val descriptionHTML: String? = null,
+    @SerialName("bioHTML") private val bio: MarkdownHtml? = null,
+    @SerialName("companyHTML") private val company: MarkdownHtml? = null,
+    @SerialName("descriptionHTML") private val description: MarkdownHtml? = null,
     private val location: String? = null,
     private val websiteUrl: String? = null,
     private val email: String? = null,
@@ -47,8 +47,8 @@ internal class OwnerNode(
             About(
                 pronouns = pronouns?.ifBlank { null },
                 status = status?.toStatus(),
-                bio = readMarkdown((bioHTML ?: descriptionHTML).orEmpty()),
-                company = readMarkdown(companyHTML.orEmpty()),
+                bio = (bio ?: description).orEmpty(),
+                company = company.orEmpty(),
                 location = location?.ifBlank { null },
                 links = links(),
                 isVerified = isVerified,
@@ -98,12 +98,11 @@ internal class OwnerNode(
 
 @Serializable
 internal class StatusNode(
-    private val emojiHTML: String? = null,
+    @SerialName("emojiHTML") private val emoji: MarkdownHtml? = null,
     private val message: String? = null,
     private val indicatesLimitedAvailability: Boolean = false,
 ) {
-    fun toStatus() =
-        ProfileStatus(readMarkdown(emojiHTML.orEmpty()), message?.ifBlank { null }, indicatesLimitedAvailability)
+    fun toStatus() = ProfileStatus(emoji.orEmpty(), message?.ifBlank { null }, indicatesLimitedAvailability)
 }
 
 @Serializable

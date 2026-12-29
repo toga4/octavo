@@ -16,6 +16,10 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** トークンの期限が切れないログイン */
 fun fakeSession(store: TokenStore = FakeTokenStore("token-1")) = Session(store, refresh = { null })
@@ -56,6 +60,17 @@ fun found(
     next: String? = null,
     total: Int = items.size,
 ): String = """{"total": $total, """ + nodes(*items, next = next).drop(1)
+
+/** GraphQL の要求の本文から、`$ids` に渡した ID を読む */
+fun String.sentIds(): List<String> =
+    Json
+        .parseToJsonElement(this)
+        .jsonObject
+        .getValue("variables")
+        .jsonObject["ids"]
+        ?.jsonArray
+        .orEmpty()
+        .map { it.jsonPrimitive.content }
 
 /** 検索の条件の値の候補を [gitHub] から読む */
 fun queryApi(gitHub: GitHubClient) =

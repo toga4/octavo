@@ -354,15 +354,16 @@ class GitHubClientTest {
                     },
                 )
 
-            val requests = (1..REQUESTS).map { async { client.graphql<ViewerData>(VIEWER_QUERY) } }
-            repeat(MAX_CONCURRENT) { started.receive() }
+            val requests =
+                (1..GitHubClient.MAX_CONCURRENT_REQUESTS * 2).map { async { client.graphql<ViewerData>(VIEWER_QUERY) } }
+            repeat(GitHubClient.MAX_CONCURRENT_REQUESTS) { started.receive() }
             // 上限を超える要求は、先の要求が終わるまで送らない
             runCurrent()
             assertTrue(started.tryReceive().isFailure, "上限を超えて同時に送った")
             release.complete(Unit)
             requests.awaitAll()
 
-            assertEquals(MAX_CONCURRENT, peak)
+            assertEquals(GitHubClient.MAX_CONCURRENT_REQUESTS, peak)
         }
 
     private suspend fun MockEngine.sentBody(): JsonObject {
@@ -382,8 +383,6 @@ class GitHubClientTest {
         const val MISSING_SCOPE =
             """{"errors": [{"type": "INSUFFICIENT_SCOPES", "message": "user:follow is required"}]}"""
         const val VIEWER = """{"data": {"viewer": {"login": "toga4"}}}"""
-        const val REQUESTS = 12
-        const val MAX_CONCURRENT = 5
     }
 
     @Serializable

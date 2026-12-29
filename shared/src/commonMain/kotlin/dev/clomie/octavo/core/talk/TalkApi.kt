@@ -77,7 +77,7 @@ class TalkApi(
         kind: EditableBody.Kind,
     ): List<Talk> =
         all<PostNode>(ref, list, fields, page(ref, list, fields))
-            .filter { it.bodyHTML.isNotBlank() && !it.isMinimized }
+            .filter { it.body.isNotEmpty() && !it.isMinimized }
             .map { Talk(it.id, listOf(it.toPost(kind))) }
 
     private suspend inline fun <reified T> all(

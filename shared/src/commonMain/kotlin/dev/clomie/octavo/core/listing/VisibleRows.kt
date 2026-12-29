@@ -49,7 +49,7 @@ class VisibleReader(
     }
 }
 
-/** 画面に見えている行の key を [onShow] に渡す。送っている途中の行は渡さない */
+/** 画面に見えている行の key を [onShow] に渡す。送っている途中の行は渡さず、一覧が止まっていれば、待たずに渡す */
 @Composable
 fun ShownEffect(
     list: LazyListState,
@@ -58,7 +58,7 @@ fun ShownEffect(
     val currentOnShow by rememberUpdatedState(onShow)
     LaunchedEffect(list) {
         snapshotFlow { list.layoutInfo.visibleItemsInfo.map { "${it.key}" } }.collectLatest { ids ->
-            delay(SCROLL_PAUSE)
+            if (list.isScrollInProgress) delay(SCROLL_PAUSE)
             currentOnShow(ids)
         }
     }

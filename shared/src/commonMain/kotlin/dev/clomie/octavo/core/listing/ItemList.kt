@@ -57,6 +57,8 @@ fun <T, I : ListedItem> ItemList(
     modifier: Modifier = Modifier,
     /** 絞るボタンの左に置くボタン */
     action: @Composable () -> Unit = {},
+    /** 画面に見えている行の ID が変わった */
+    onShow: (List<String>) -> Unit = {},
     row: @Composable (T, I) -> Unit,
 ) {
     val state = rememberTabPagerState(tabs.map { it.value }, initialTab)
@@ -64,6 +66,10 @@ fun <T, I : ListedItem> ItemList(
     val listStates = tabs.associate { it.value to rememberLazyListState() }
     val shown = tabs.associate { tab -> tab.value to tab.items?.filter { filter.shows(it.ref.repository) } }
     val owners = tabs.flatMap { it.items.orEmpty() }.map { it.place }.owners(filter)
+    ShownEffect(listStates.getValue(state.selected)) { ids ->
+        val items = shown.getValue(state.selected).orEmpty()
+        onShow(ids.filter { id -> items.any { it.id == id } })
+    }
     Column(modifier.fillMaxSize()) {
         ListBar(
             Modifier

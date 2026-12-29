@@ -9,7 +9,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.Site
-import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.repository.LanguageNode
 import dev.clomie.octavo.core.repository.ParentNode
 import dev.clomie.octavo.core.repository.Popularity
@@ -27,7 +27,7 @@ internal class OverviewData(
 @Serializable
 internal class OverviewNode(
     private val id: String,
-    private val descriptionHTML: String? = null,
+    @SerialName("descriptionHTML") private val description: MarkdownHtml? = null,
     private val homepageUrl: String? = null,
     private val repositoryTopics: Nodes<TopicNode> = Nodes.none(),
     private val isPrivate: Boolean = false,
@@ -46,7 +46,7 @@ internal class OverviewNode(
         Overview(
             id,
             About(
-                readMarkdown(descriptionHTML.orEmpty()),
+                description.orEmpty(),
                 Site.of(homepageUrl),
                 repositoryTopics.firstPage().map { it.topic.name },
                 RepositoryTraits(isPrivate, isFork, isArchived, parent?.nameWithOwner),

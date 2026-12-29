@@ -45,6 +45,18 @@ class SourceStyleTest {
         assertEquals(emptyList(), users)
     }
 
+    /** 本文の HTML を文字のまま受け取ると、画面を描くスレッドで組み立てることになる。応答を読むときに組み立てる `MarkdownHtml` で受け取る */
+    @Test
+    fun receivesBodyAsMarkdown() {
+        val receivers =
+            File("src/commonMain")
+                .walk()
+                .filter { it.extension == "kt" && "bodyHTML: String" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), receivers)
+    }
+
     private fun brokenComparisons(
         path: String,
         source: String,

@@ -29,6 +29,7 @@ fun PullsRoute(
         state,
         { viewModel.refresh(byUser = true) },
         viewModel::changeFilter,
+        viewModel::show,
         onOpenPull,
         home,
         modifier,
@@ -40,6 +41,8 @@ fun PullsScreen(
     state: PullsUiState,
     onRefresh: () -> Unit,
     onChangeFilter: ((RepositoryFilter) -> RepositoryFilter) -> Unit,
+    /** 画面に見えている [PullItem.id] が変わった */
+    onShow: (List<String>) -> Unit,
     onOpenPull: (PullRequestRef) -> Unit,
     home: HomeActions,
     modifier: Modifier = Modifier,
@@ -58,6 +61,7 @@ fun PullsScreen(
         onChangeFilter = onChangeFilter,
         home = home,
         modifier = modifier,
+        onShow = onShow,
     ) { tab, item ->
         PullRow(
             item = item,

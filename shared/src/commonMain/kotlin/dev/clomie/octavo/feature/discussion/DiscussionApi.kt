@@ -13,11 +13,12 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.label.LabelNode
-import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.settings.ActivityOrder
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.put
@@ -177,7 +178,7 @@ private class Count(
 private class DiscussionNode(
     private val id: String,
     private val title: String,
-    private val bodyHTML: String,
+    @SerialName("bodyHTML") private val body: MarkdownHtml,
     private val createdAt: Instant,
     private val closed: Boolean,
     private val stateReason: String? = null,
@@ -210,7 +211,7 @@ private class DiscussionNode(
             Post(
                 author = author?.toActor() ?: Actor.Ghost,
                 createdAt = createdAt,
-                body = readMarkdown(bodyHTML),
+                body = body,
                 reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
                 editableBody = if (viewerCanUpdate) EditableBody(EditableBody.Kind.Discussion, id) else null,
                 isMine = viewerDidAuthor,
@@ -259,7 +260,7 @@ private class CommentNode(
     val id: String,
     private val author: ActorNode? = null,
     private val createdAt: Instant,
-    private val bodyHTML: String,
+    @SerialName("bodyHTML") private val body: MarkdownHtml,
     private val deletedAt: Instant? = null,
     /** GitHub が畳んで見せるコメント */
     private val isMinimized: Boolean,
@@ -296,7 +297,7 @@ private class CommentNode(
         Post(
             author = author?.toActor() ?: Actor.Ghost,
             createdAt = createdAt,
-            body = readMarkdown(bodyHTML),
+            body = body,
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(EditableBody.Kind.DiscussionComment, id) else null,
             deletable = if (viewerCanDelete) DeletableComment(DeletableComment.Kind.Discussion, id) else null,
