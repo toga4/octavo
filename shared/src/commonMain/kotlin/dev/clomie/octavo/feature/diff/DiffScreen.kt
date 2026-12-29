@@ -160,6 +160,7 @@ private fun DiffList(
         onOpenInBrowser,
         onCopy,
         onFindReferences = { onOpenPage(CommitPage.References(it, state.headCommit)) },
+        markdownActions,
         talkSlot = { talk, showsCode, place ->
             TalkBubble(talk, showsCode, codeStyle, writing::start, onPerformTalk, markdownActions, now, place)
         },

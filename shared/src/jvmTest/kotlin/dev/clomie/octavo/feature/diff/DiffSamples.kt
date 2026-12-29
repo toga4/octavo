@@ -87,7 +87,7 @@ object DiffSamples {
             diffLine,
             settings,
             go,
-            file("assets/logo.png", 0, 0, null),
+            file("assets/words.bin", 0, 0, null),
             file("app/src/ui/diff/DiffLineTest.kt", 52, 8, "@@ -1 +1 @@\n-a\n+b", FileKind.Test),
             file("gradle/verification.lock", 393, 31, "@@ -1 +1 @@\n-a\n+b", FileKind.Generated),
         )
@@ -136,6 +136,14 @@ object DiffSamples {
                 +}
                 """,
             ),
+        )
+
+    val binaryFiles: List<DiffFile> =
+        listOf(
+            file("assets/logo.png", 0, 0, null),
+            file("assets/screens/home.png", 0, 0, null).copy(change = DiffFile.Change.Added),
+            file("assets/old-logo.png", 0, 0, null).copy(change = DiffFile.Change.Removed),
+            file("assets/words.bin", 0, 0, null),
         )
 
     val notes: List<Note> =

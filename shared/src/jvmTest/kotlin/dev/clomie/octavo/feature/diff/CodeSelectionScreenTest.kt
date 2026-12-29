@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.LineDisplay
+import dev.clomie.octavo.markdownActions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -113,6 +114,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
                         onOpenInBrowser = {},
                         onCopy = { copied += it },
                         onFindReferences = {},
+                        markdownActions(),
                         talkSlot = { _, _, _ -> },
                     )
                 }

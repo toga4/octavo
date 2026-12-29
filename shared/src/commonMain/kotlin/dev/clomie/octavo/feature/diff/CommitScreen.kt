@@ -159,6 +159,7 @@ fun CommitScreen(
                         onOpenInBrowser,
                         onCopy,
                         onFindReferences = { onOpen(CommitPage.References(it, state.headCommit)) },
+                        markdownActions,
                         talkSlot = { _, _, _ -> },
                     ) {
                         when (state.subject) {

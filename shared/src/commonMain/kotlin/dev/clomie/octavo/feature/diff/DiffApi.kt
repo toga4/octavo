@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.fileLines
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
+import dev.clomie.octavo.core.github.optional
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +24,8 @@ data class Diff(
     val id: String,
     val title: String,
     val headCommit: String,
+    /** 比べた元のコミット。親の無いコミットでは null */
+    val baseCommit: String? = null,
     /** PR をマージする先のブランチ。PR の差分でだけ使う */
     val base: String? = null,
     /** 自分が作った PR。1 つのコミットの差分では null */
@@ -82,17 +85,30 @@ class DiffApi(
             val generated = async { generatedFiles.find(ref.repository, pull.headRefOid, pull.baseRefOid, changed) }
             val patches = firstPage.await() + otherPages.awaitAll().flatten()
             val generatedPaths = generated.await()
+            val files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) }
             Diff(
                 id = pull.id,
                 title = pull.title,
                 headCommit = pull.headRefOid,
+                baseCommit = if (files.any { it.hasOldImage }) forkPoint(ref.repository, pull) else pull.baseRefOid,
                 base = pull.baseRefName,
                 isMine = pull.viewerDidAuthor,
-                files = patches.map { it.toFile(isGenerated = it.filename in generatedPaths) },
+                files = files,
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
                 omittedFiles = (pull.changedFiles - patches.size).coerceAtLeast(0),
             )
         }
+
+    /**
+     * base とブランチが分かれたコミット。変更前の画像は、このコミットから読む。
+     *
+     * `baseRefOid` は、分かれた後に base で進んだコミットのことがある。
+     */
+    private suspend fun forkPoint(
+        repository: RepositoryRef,
+        pull: PullNode,
+    ): String =
+        optional { gitHub.compare(repository, pull.baseRefOid, pull.headRefOid).mergeBase.sha } ?: pull.baseRefOid
 
     /**
      * [commit] が加えた変更。マージのコミットでは、1 つ目の親との差分になる。
@@ -118,6 +134,7 @@ class DiffApi(
                 id = first.nodeId,
                 title = first.commit.title,
                 headCommit = first.sha,
+                baseCommit = first.parents.firstOrNull()?.sha,
                 isMine = null,
                 commit = detail.await(),
                 files = patches.map { it.toFile(isGenerated = it.filename in generated) },

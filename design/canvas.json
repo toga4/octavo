@@ -1434,6 +1434,14 @@
    "h": 915,
    "title": "関数を別のファイルに移した差分",
    "is_interactive": true
+  },
+  "DiffImages.dc.html": {
+   "x": 8336,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "画像を変えた差分",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1477,6 +1485,7 @@
   "TalkSuggestion.dc.html",
   "DiffLinked.dc.html",
   "DiffMoved.dc.html",
+  "DiffImages.dc.html",
   "MainQuiet.dc.html",
   "MainStale.dc.html",
   "Body.dc.html",

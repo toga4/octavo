@@ -68,6 +68,16 @@ class DiffApiTest {
             assertEquals(setOf("src/Line.kt"), diff.viewedPaths)
         }
 
+    /** 変更前の画像は、分かれた後に進んだ base ではなく、分かれたコミットから読む */
+    @Test
+    fun readsForkPointForChangedImage() =
+        runTest {
+            val patch = """{"filename": "logo.png", "status": "modified", "additions": 0, "deletions": 0, "sha": "a"}"""
+
+            assertEquals("fork", api(FakeDiff(listOf(patch), mapOf("logo.png" to "MODIFIED"))).load(ref).baseCommit)
+            assertEquals("base", api(FakeDiff(PATCHES, CHANGE_TYPES)).load(ref).baseCommit)
+        }
+
     @Test
     fun readsAllPages() =
         runTest {
@@ -84,7 +94,7 @@ class DiffApiTest {
     @Test
     fun countsFilesThatGitHubOmits() =
         runTest {
-            val diff = api(FakeDiff(PATCHES.dropLast(1), CHANGE_TYPES, generated = emptySet())).load(ref)
+            val diff = api(FakeDiff(PATCHES.dropLast(1), CHANGE_TYPES)).load(ref)
 
             assertEquals(1, diff.omittedFiles)
         }
@@ -261,7 +271,7 @@ class DiffApiTest {
     private class FakeDiff(
         private val patches: List<String>,
         private val changeTypes: Map<String, String>,
-        private val generated: Set<String>,
+        private val generated: Set<String> = emptySet(),
         /** 生成ファイルの判定を問い合わせたときの HTTP の状態 */
         private val generatedStatus: HttpStatusCode = HttpStatusCode.OK,
     ) {
@@ -289,6 +299,10 @@ class DiffApiTest {
                         respondError(generatedStatus)
                     }
 
+                    request.url.encodedPath.endsWith("/compare/base...head") -> {
+                        respond("""{"merge_base_commit": $FORK, "total_commits": 0, "commits": [], "files": []}""")
+                    }
+
                     page != null -> {
                         if (page == 2) secondPageRequested.complete(Unit)
                         respond(patches.chunked(100)[page - 1].joinToString(",", "[", "]"))
@@ -298,20 +312,7 @@ class DiffApiTest {
                         val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
                         lock.withLock { generatedQueries += paths.map { it.second } }
                         if (generatedStatus != HttpStatusCode.OK) return@testEngine respondError(generatedStatus)
-                        val files =
-                            paths.joinToString { (index, path) ->
-                                val file = if (path in tooLarge) "null" else """{"isGenerated": ${path in generated}}"""
-                                """"f$index": $file"""
-                            }
-                        val errors =
-                            paths.filter { (_, path) -> path in tooLarge }.joinToString { (index, _) ->
-                                """{"type": "UNPROCESSABLE", "path": ["repository", "object", "f$index"],
-                                    "message": "Could not resolve file over 10mb."}"""
-                            }
-                        val data = """{"repository": {"object": {$files}}}"""
-                        respond(
-                            if (errors.isEmpty()) """{"data": $data}""" else """{"data": $data, "errors": [$errors]}""",
-                        )
+                        respond(generatedData(paths))
                     }
 
                     else -> {
@@ -346,11 +347,28 @@ class DiffApiTest {
                 }
             }
 
+        /** 生成ファイルの判定の応答。[paths] は、問い合わせの中の番号と path */
+        private fun generatedData(paths: List<Pair<String, String>>): String {
+            val files =
+                paths.joinToString { (index, path) ->
+                    val file = if (path in tooLarge) "null" else """{"isGenerated": ${path in generated}}"""
+                    """"f$index": $file"""
+                }
+            val errors =
+                paths.filter { (_, path) -> path in tooLarge }.joinToString { (index, _) ->
+                    """{"type": "UNPROCESSABLE", "path": ["repository", "object", "f$index"],
+                        "message": "Could not resolve file over 10mb."}"""
+                }
+            val data = """{"repository": {"object": {$files}}}"""
+            return if (errors.isEmpty()) """{"data": $data}""" else """{"data": $data, "errors": [$errors]}"""
+        }
+
         private companion object {
             val ViewedStates = mapOf("src/Line.kt" to "VIEWED", "src/New.kt" to "DISMISSED")
             val PathVariable = Regex(""""p(\d+)":"([^"]+)"""")
             val After = Regex(""""after":"(\d+)"""")
             const val HOLD_MILLIS = 3_000L
+            const val FORK = """{"sha": "fork", "commit": {"message": "Title"}}"""
         }
     }
 
