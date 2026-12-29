@@ -22,10 +22,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.code.PathText
+import dev.clomie.octavo.core.design.BackHandler
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -46,7 +44,7 @@ internal fun UsagesPanel(
 ) {
     val colors = OctavoTheme.colors
     val close = { onPerform(FileAction.CloseUsages) }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
+    BackHandler(close)
     Column(modifier.background(colors.background)) {
         HorizontalDivider(color = colors.line)
         Row(

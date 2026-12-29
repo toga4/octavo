@@ -15,9 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.design.BackHandler
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -34,7 +32,7 @@ internal fun SelectionHeader(
     modifier: Modifier = Modifier,
 ) {
     val onClose = { onPerform(InboxAction.ClearSelection) }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
+    BackHandler(onClose)
     ListBar(modifier.padding(end = 4.dp)) {
         GlyphButton(Glyph.Close, "Clear selection", onClose)
         Text("$count selected", style = OctavoTheme.type.heading, modifier = Modifier.weight(1f).padding(start = 4.dp))

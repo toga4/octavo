@@ -16,10 +16,6 @@ import dev.clomie.octavo.core.query.Suggestion
 import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /** リポジトリの PR・Issue・Discussion を絞った一覧 */
 data class ItemListing<T>(
@@ -76,7 +72,7 @@ class ItemLister<T : ListedItem>(
     private val kind: ItemKind,
     api: ItemFilterApi,
     tasks: TaskRunner,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val source: ItemSource<T>,
     /** 初めに絞る条件 */
     filter: ItemFilter = ItemFilter(),
@@ -114,7 +110,7 @@ class ItemLister<T : ListedItem>(
         )
 
     private val values = QueryFinder(api.values, scope) { found -> change { it.copy(values = found) } }
-    private var typing: Job? = null
+    private val typing = TypingPause(scope)
 
     init {
         // 読み終える前から、初めに絞る条件を画面に見せる
@@ -140,15 +136,7 @@ class ItemLister<T : ListedItem>(
         val before = listing.filter
         if (next == before) return
         change { it.copy(filter = next) }
-        typing?.cancel()
-        // 1 文字ごとに読まず、入力が止まってから読む
-        val isTyping = next == before.copy(words = next.words)
-        if (!isTyping) return search(next)
-        typing =
-            scope.launch {
-                delay(TYPING_PAUSE)
-                search(next)
-            }
+        typing.change(isTyping = next == before.copy(words = next.words)) { search(next) }
     }
 
     /** 書きかけの条件を足しただけなら、検索の文は変わらず、読み直さない */
@@ -165,10 +153,6 @@ class ItemLister<T : ListedItem>(
     private fun change(transform: (ItemListing<T>) -> ItemListing<T>) {
         listing = transform(listing)
         source.onChange(listing)
-    }
-
-    private companion object {
-        val TYPING_PAUSE = 400.milliseconds
     }
 }
 

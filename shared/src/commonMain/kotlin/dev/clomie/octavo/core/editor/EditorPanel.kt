@@ -26,9 +26,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.clomie.octavo.core.design.BackHandler
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
@@ -50,10 +48,7 @@ fun EditorPanel(
     modifier: Modifier = Modifier,
     bar: @Composable () -> Unit = {},
 ) {
-    NavigationBackHandler(
-        rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = { if (size.isExpanded) size.toggle() else onBack() },
-    )
+    BackHandler(onBack = { if (size.isExpanded) size.toggle() else onBack() })
     Column(
         modifier =
             modifier

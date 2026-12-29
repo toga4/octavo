@@ -194,6 +194,19 @@ class ArchitectureTest {
         assertTrue(!OwnFindControl.containsMatchIn("val find = rememberFindControl(state.found"))
     }
 
+    /** 「戻る」を受け取る部品には、使わない引数が多い。`BackHandler` にまとめ、画面ごとに書き写さない */
+    @Test
+    fun handlesBackInOnePlace() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { "Main" in it.path && it.extension == "kt" && it.name != "BackHandler.kt" }
+                .filter { "NavigationBackHandler(" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     /** GraphQL の変数を 1 つずつ逃がして書くと、問い合わせが読みにくい。文字列の頭に `$$` を付けると、`$` をそのまま書ける */
     @Test
     fun writesDollarsPlainly() {

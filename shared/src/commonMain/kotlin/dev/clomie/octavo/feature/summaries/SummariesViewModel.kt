@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.core.listing.PagedReader
+import dev.clomie.octavo.core.listing.TypingPause
 import dev.clomie.octavo.core.pick.ChoiceFinder
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.NameChoice
@@ -12,13 +13,9 @@ import dev.clomie.octavo.core.repository.RepositorySummary
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /** 1 人が持つか、star を付けたリポジトリの一覧 */
 class SummariesViewModel(
@@ -47,7 +44,7 @@ class SummariesViewModel(
             search = { word -> allLanguages.get().filter { it.matches(word) } },
             onShow = { found -> state.update { it.copy(languages = found) } },
         )
-    private var typing: Job? = null
+    private val typing = TypingPause(viewModelScope)
 
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) {
@@ -67,15 +64,7 @@ class SummariesViewModel(
         val before = state.value.filter
         if (next == before) return
         state.update { it.copy(filter = next) }
-        typing?.cancel()
-        // 1 文字ごとに読まず、入力が止まってから読む
-        val isTyping = next == before.copy(words = next.words)
-        if (!isTyping) return restart(next)
-        typing =
-            viewModelScope.launch {
-                delay(TYPING_PAUSE)
-                restart(next)
-            }
+        typing.change(isTyping = next == before.copy(words = next.words)) { restart(next) }
     }
 
     private fun restart(filter: SummaryFilter) {
@@ -92,10 +81,6 @@ class SummariesViewModel(
             if (opened === pages) state.update { it.copy(isCut = page.isCut, error = page.error) }
             page.list
         }
-
-    private companion object {
-        val TYPING_PAUSE = 400.milliseconds
-    }
 }
 
 /** 利用者の操作 */
