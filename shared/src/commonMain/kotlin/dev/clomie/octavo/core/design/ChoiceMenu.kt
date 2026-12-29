@@ -7,9 +7,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 
 /** [ChoiceMenu] の 1 項目 */
 class MenuChoice<T>(
@@ -39,7 +36,7 @@ fun <T> ChoiceMenu(
 ) {
     if (isOpen && isWriting) {
         // 焦点の無いメニューは「戻る」を受け取れず、代わりに後ろの入力欄が閉じる
-        NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
+        BackHandler(onClose)
     }
     MenuPanel(isOpen, onClose, modifier, isFocusable = !isWriting) {
         choices.forEach { choice ->

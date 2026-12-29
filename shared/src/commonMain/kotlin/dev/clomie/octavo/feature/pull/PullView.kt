@@ -12,10 +12,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.clomie.octavo.core.anchor.AnchorState
+import dev.clomie.octavo.core.design.BackHandler
 import dev.clomie.octavo.core.design.CollapsingHeaderState
 import dev.clomie.octavo.core.design.HeaderShape
 import dev.clomie.octavo.core.design.TabPagerState
@@ -162,12 +160,7 @@ internal fun rememberPullViewState(
         state.moveTo(requested)
         currentOnShow()
     }
-    val onBack = state::goBack
-    NavigationBackHandler(
-        rememberNavigationEventState(NavigationEventInfo.None),
-        state.canGoBack,
-        onBackCompleted = onBack,
-    )
+    BackHandler(state::goBack, isEnabled = state.canGoBack)
     return state
 }
 

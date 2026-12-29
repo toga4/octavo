@@ -25,9 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 
 /**
  * 画面の下の端に並べたボタンから出す吹き出し。親の下に置く。
@@ -42,7 +39,7 @@ fun BoxScope.Balloon(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = onClose)
+    BackHandler(onClose)
     Box(Modifier.matchParentSize().pointerInput(onClose) { detectTapGestures { onClose() } })
     val color = OctavoTheme.colors.raised
     Column(
