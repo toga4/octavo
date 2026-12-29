@@ -157,6 +157,16 @@ sealed interface GitHubLink {
         val ref: ReleaseRef,
     ) : InRepository
 
+    /** 新しい Release を書く画面 */
+    data class NewRelease(
+        val repository: RepositoryRef,
+        val tag: String? = null,
+        /** 新しいタグを付けるブランチ。null なら、既定のブランチ */
+        val target: String? = null,
+        val title: String? = null,
+        val body: String? = null,
+    ) : InRepository
+
     /** GitHub Actions の実行の一覧 */
     data class Runs(
         val repository: RepositoryRef,

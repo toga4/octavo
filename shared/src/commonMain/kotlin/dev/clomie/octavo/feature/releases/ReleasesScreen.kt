@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,7 +52,8 @@ import kotlin.time.Instant
 fun ReleasesRoute(
     viewModel: ReleasesViewModel,
     onOpen: (ReleaseRef) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    /** Release を書き換える。null なら、新しく作る */
+    onEdit: (ReleaseItem?) -> Unit,
     onCopy: (String) -> Unit,
     markdownRenderers: MarkdownRenderers,
     modifier: Modifier = Modifier,
@@ -70,7 +72,7 @@ fun ReleasesRoute(
             viewModel.refresh(byUser = true)
         },
         onOpen,
-        onOpenInBrowser,
+        onEdit,
         actions,
         modifier,
     )
@@ -83,7 +85,7 @@ fun ReleasesScreen(
     onPerform: (ReleasesAction) -> Unit,
     onRefresh: () -> Unit,
     onOpen: (ReleaseRef) -> Unit,
-    onOpenInBrowser: (String) -> Unit,
+    onEdit: (ReleaseItem?) -> Unit,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
@@ -93,6 +95,12 @@ fun ReleasesScreen(
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.isLoading, onRefresh, Modifier.weight(1f)) {
             LazyColumn(Modifier.fillMaxSize()) {
+                if (state.canWrite) {
+                    item(key = "new") {
+                        NewReleaseRow(onClick = { onEdit(null) })
+                        HorizontalDivider(color = colors.line)
+                    }
+                }
                 if (state.latest != null) {
                     item(key = "latest") {
                         LatestRelease(state.latest, state, onPerform, onOpen, actions, now)
@@ -101,9 +109,9 @@ fun ReleasesScreen(
                 }
                 if (state.releases != null) {
                     items(state.others, key = ReleaseItem::url) { item ->
-                        // 公開していない Release には、アプリの中の画面が無い
+                        // 公開していない Release は、読む画面を挟まずに、続きを書く
                         val isDraft = item.kind == ReleaseKind.Draft
-                        val onClick = { if (isDraft) onOpenInBrowser(item.url) else onOpen(item.ref) }
+                        val onClick = { if (isDraft) onEdit(item) else onOpen(item.ref) }
                         ReleaseRow(item, now, onClick)
                         HorizontalDivider(color = colors.line)
                     }
@@ -116,6 +124,23 @@ fun ReleasesScreen(
         }
     }
 }
+
+/** 新しい Release を書く画面を開く */
+@Composable
+private fun NewReleaseRow(onClick: () -> Unit) =
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 42.dp)
+                .padding(horizontal = ScreenEdge),
+    ) {
+        GlyphIcon(Glyph.Edit, null, size = 14.dp, tint = OctavoTheme.colors.subtle)
+        Text("Draft a new release", style = OctavoTheme.type.label, color = OctavoTheme.colors.subtle)
+    }
 
 /** 最新版の変更点とファイル */
 @Composable
@@ -215,7 +240,8 @@ private fun ReleaseRow(
     GlyphIcon(Glyph.Tag, null, size = 14.dp, tint = colors.subtle)
     // 長いタグでも、変更点の文の場所を残す
     Text(
-        item.ref.tag,
+        // 下書きは、タグを選ばなくても残せる
+        item.ref.tag.ifEmpty { "Untagged" },
         Modifier.widthIn(max = 160.dp),
         style = type.label,
         maxLines = 1,

@@ -2,6 +2,7 @@ package dev.clomie.octavo.feature.release
 
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.core.release.ReleaseChanges
 import dev.clomie.octavo.core.release.ReleaseKind
 import dev.clomie.octavo.core.release.TestRelease
 import dev.clomie.octavo.core.task.Progress
@@ -79,6 +80,7 @@ class ReleaseScreens {
             onOpenRepository = {},
             onOpenCommit = {},
             onOpenChanges = {},
+            onEdit = {},
             onOpenInBrowser = {},
             onShare = {},
             markdownActions(),

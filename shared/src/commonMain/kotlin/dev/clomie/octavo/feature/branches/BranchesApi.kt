@@ -11,6 +11,7 @@ import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.add
@@ -43,7 +44,7 @@ class BranchesApi(
             node.id,
             default,
             first.viewer.login,
-            canWrite = !node.isArchived && node.viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE"),
+            canWrite = !node.isArchived && node.viewerPermission in WRITERS,
             branches =
                 found
                     .mapNotNull { it.toBranch(default) }

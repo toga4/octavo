@@ -278,6 +278,20 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsNewRelease() {
+        val repository = RepositoryRef("toga4", "octavo")
+        val root = "https://github.com/toga4/octavo/releases/new"
+        assertEquals(GitHubLink.NewRelease(repository), GitHubLink.find(root))
+        assertEquals(
+            GitHubLink.NewRelease(repository, "v0.2.0", "topic", "行を読みやすくする", "本文"),
+            GitHubLink.find(
+                "$root?tag=v0.2.0&target=topic&title=%E8%A1%8C%E3%82%92%E8%AA%AD%E3%81%BF%E3%82%84%E3%81%99%E3%81%8F" +
+                    "%E3%81%99%E3%82%8B&body=%E6%9C%AC%E6%96%87",
+            ),
+        )
+    }
+
+    @Test
     fun findsBranches() {
         val repository = RepositoryRef("toga4", "octavo")
         val root = "https://github.com/toga4/octavo/branches"

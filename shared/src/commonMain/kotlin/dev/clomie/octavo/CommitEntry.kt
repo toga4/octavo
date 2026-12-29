@@ -42,7 +42,7 @@ internal fun ComparisonEntry(
 )
 
 @Composable
-private fun CommitEntry(
+internal fun CommitEntry(
     subject: DiffSubject,
     initialAction: DiffAction?,
     container: AppContainer,

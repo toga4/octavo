@@ -243,6 +243,10 @@ private val GitHubLink.InRepository.routes: List<Route>
                 listOf(Route.Release(ref))
             }
 
+            is GitHubLink.NewRelease -> {
+                listOf(Route.ReleaseEditor(repository, tag = tag, target = target, title = title, body = body))
+            }
+
             is GitHubLink.Runs -> {
                 listOf(Route.Repository(repository, tab = RepositoryTab.Actions, runs = query))
             }
