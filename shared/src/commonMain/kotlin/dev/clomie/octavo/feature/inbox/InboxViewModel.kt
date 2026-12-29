@@ -46,8 +46,10 @@ class InboxViewModel(
         VisibleReader(
             tasks,
             chunkSize = 50,
-            read = { ids -> api.details(state.value.shown.filter { it.id in ids }) },
-            onRead = { loaded -> state.update { it.copy(details = it.details + loaded) } },
+            read = { ids ->
+                val loaded = api.details(state.value.shown.filter { it.id in ids })
+                state.update { it.copy(details = it.details + loaded) }
+            },
         )
 
     /** [details] より時間がかかるため、別に読み、状態のアイコンを待たせない */
@@ -55,8 +57,10 @@ class InboxViewModel(
         VisibleReader(
             tasks,
             chunkSize = 25,
-            read = { ids -> api.latest(state.value.shown.filter { it.id in ids }) },
-            onRead = { loaded -> state.update { it.copy(latest = it.latest + loaded) } },
+            read = { ids ->
+                val loaded = api.latest(state.value.shown.filter { it.id in ids })
+                state.update { it.copy(latest = it.latest + loaded) }
+            },
         )
 
     private var lastRead: Instant? = null

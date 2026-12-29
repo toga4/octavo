@@ -70,7 +70,11 @@ class FoundCommits(
 
     override fun idOf(item: FoundCommit) = item.id
 
-    override suspend fun details(ids: List<String>) = history.checks(ids)
+    override suspend fun details(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, CheckSummary>) -> Unit,
+    ) = onRead(history.checks(ids))
 
     private fun queryOf(count: Int): String {
         val arguments = (0..<count).joinToString { $$"$url$$it: URI!" }

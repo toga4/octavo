@@ -53,8 +53,9 @@ class PullsViewModel(
         coroutineScope {
             (lists.mine + lists.requested).map { it.id }.distinct().chunked(PullsApi.STATUS_CHUNK).forEach { ids ->
                 launch {
-                    val loaded = api.statuses(ids)
-                    state.update { it.copy(statuses = it.statuses + loaded) }
+                    api.statuses(ids, known = state.value.statuses.keys) { read ->
+                        state.update { it.copy(statuses = it.statuses + read) }
+                    }
                 }
             }
         }

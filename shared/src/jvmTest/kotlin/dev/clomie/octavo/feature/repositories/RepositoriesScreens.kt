@@ -30,6 +30,19 @@ class RepositoriesScreens {
     @Test
     fun beforeStatuses() = render("repositories-listed", state.copy(statuses = emptyMap()))
 
+    /** チェックの続きを読み終えるまで、CI の結果を成功の色にしない */
+    @Test
+    fun beforeRestOfChecks() =
+        render(
+            "repositories-checking",
+            state.copy(
+                statuses =
+                    state.statuses.mapValues { (_, status) ->
+                        status.copy(checks = status.checks.copy(isPartial = true))
+                    },
+            ),
+        )
+
     @Test
     fun empty() = render("repositories-empty", RepositoriesUiState(items = emptyList()))
 

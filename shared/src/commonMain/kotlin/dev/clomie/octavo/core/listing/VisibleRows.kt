@@ -12,16 +12,15 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * 一覧の行の、GitHub が計算に時間をかける項目を、画面に見えた分だけ [read] で読む。
+ * 一覧の行の、GitHub が計算に時間をかける項目を、画面に見えた分だけ [read] で読んで見せる。
  *
  * 読めなくても、一覧は使える。もう一度見えたときに読み直す。
  */
-class VisibleReader<T>(
+class VisibleReader(
     private val tasks: TaskRunner,
-    /** 1 回に読む数。多いと、GitHub が時間切れで失敗することがある */
+    /** 1 回に読む数。多いと、GitHub が時間切れで失敗することがある。少なく分けると、並べて読むため、早く見せられる */
     private val chunkSize: Int,
-    private val read: suspend (ids: List<String>) -> Map<String, T>,
-    private val onRead: (Map<String, T>) -> Unit,
+    private val read: suspend (ids: List<String>) -> Unit,
 ) {
     /** 画面に見えている行 */
     private var visible = emptyList<String>()
@@ -45,7 +44,7 @@ class VisibleReader<T>(
         val missing = visible.filter { it !in requested }
         requested += missing
         missing.chunked(chunkSize).forEach { ids ->
-            tasks.readAlongside(onFailure = { requested -= ids.toSet() }) { onRead(read(ids)) }
+            tasks.readAlongside(onFailure = { requested -= ids.toSet() }) { read(ids) }
         }
     }
 }

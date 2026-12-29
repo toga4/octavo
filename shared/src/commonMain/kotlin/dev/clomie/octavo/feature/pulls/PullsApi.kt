@@ -1,8 +1,9 @@
 package dev.clomie.octavo.feature.pulls
 
+import dev.clomie.octavo.core.checks.CheckedRow
+import dev.clomie.octavo.core.checks.read
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
-import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CommitNode
 import dev.clomie.octavo.core.github.Found
@@ -19,6 +20,7 @@ import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.allChecks
+import dev.clomie.octavo.core.github.firstChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.search
 import dev.clomie.octavo.core.github.searchPage
@@ -87,15 +89,18 @@ class PullsApi(
             .map(ItemNode::toItem)
             .also { gitHub.titles.remember(it.nodes.firstPage()) }
 
-    /** [ids] の PR の状態。読めない PR は、結果に含めない */
-    suspend fun statuses(ids: List<String>): Map<String, PullStatus> {
-        val data =
-            gitHub
-                .graphql<StatusesData>(STATUSES_QUERY) {
-                    putJsonArray("ids") { ids.forEach(::add) }
-                }.readable
-        return data.nodes.filterNotNull().associate { it.id to it.toStatus(it.commits.allChecks(gitHub, it.id)) }
-    }
+    /** [ids] の PR の状態を、読めたものから [onRead] に渡す。[known] は、前に読んだ状態を見せている PR である。読めない PR は渡さない */
+    suspend fun statuses(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, PullStatus>) -> Unit,
+    ) = gitHub
+        .graphql<StatusesData>(STATUSES_QUERY) { putJsonArray("ids") { ids.forEach(::add) } }
+        .readable
+        .nodes
+        .filterNotNull()
+        .map { it.toRow(gitHub) }
+        .read(known, onRead)
 
     companion object {
         /** [statuses] に 1 回で渡す数。多いと、GitHub が時間切れで失敗することがある */
@@ -171,10 +176,11 @@ private class StatusNode(
     val deletions: Int,
     val commits: Last<CommitNode>,
 ) {
-    fun toStatus(checks: List<CheckNode>) =
-        PullStatus(
-            additions = additions,
-            deletions = deletions,
-            checks = CheckSummary.of(checks),
+    fun toRow(gitHub: GitHubClient) =
+        CheckedRow(
+            id,
+            commits.firstChecks(),
+            readAllChecks = { commits.allChecks(gitHub, id) },
+            toStatus = { checks -> PullStatus(additions, deletions, checks) },
         )
 }

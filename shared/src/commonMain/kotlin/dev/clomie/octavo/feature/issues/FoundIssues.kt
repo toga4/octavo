@@ -25,7 +25,11 @@ class FoundIssues(
 
     override fun idOf(item: IssueItem) = item.id
 
-    override suspend fun details(ids: List<String>) = api.statuses(ids)
+    override suspend fun details(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, IssueStatus>) -> Unit,
+    ) = onRead(api.statuses(ids))
 }
 
 @Composable

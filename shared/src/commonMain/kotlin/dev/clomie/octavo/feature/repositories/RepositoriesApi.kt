@@ -1,5 +1,7 @@
 package dev.clomie.octavo.feature.repositories
 
+import dev.clomie.octavo.core.checks.CheckedRow
+import dev.clomie.octavo.core.checks.read
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CheckSummary
@@ -68,14 +70,18 @@ class RepositoriesApi(
                 .toItem()
         }
 
-    /** [ids] のリポジトリの状態。読めないリポジトリは、結果に含めない */
-    suspend fun statuses(ids: List<String>): Map<String, RepositoryStatus> =
-        gitHub
-            .graphql<StatusesData>(STATUSES_QUERY) { putJsonArray("ids") { ids.forEach(::add) } }
-            .readable
-            .nodes
-            .filterNotNull()
-            .associate { it.id to it.toStatus(gitHub) }
+    /** [ids] のリポジトリの状態を、読めたものから [onRead] に渡す。[known] は、前に読んだ状態を見せているリポジトリである。読めないリポジトリは渡さない */
+    suspend fun statuses(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, RepositoryStatus>) -> Unit,
+    ) = gitHub
+        .graphql<StatusesData>(STATUSES_QUERY) { putJsonArray("ids") { ids.forEach(::add) } }
+        .readable
+        .nodes
+        .filterNotNull()
+        .map { it.toRow(gitHub) }
+        .read(known, onRead)
 
     private companion object {
         const val ITEM_QUERY = $$"""
@@ -143,10 +149,20 @@ private class StatusNode(
     private val pullRequests: CountNode,
     private val issues: CountNode,
 ) {
-    suspend fun toStatus(gitHub: GitHubClient) =
+    fun toRow(gitHub: GitHubClient): CheckedRow<RepositoryStatus> {
+        val commit = defaultBranchRef?.target
+        return CheckedRow(
+            id,
+            commit?.firstChecks() ?: CheckSummary.of(emptyList()),
+            readAllChecks = { commit?.allChecks(gitHub).orEmpty() },
+            ::toStatus,
+        )
+    }
+
+    private fun toStatus(checks: CheckSummary) =
         RepositoryStatus(
             branch = defaultBranchRef?.name,
-            checks = CheckSummary.of(defaultBranchRef?.target?.allChecks(gitHub).orEmpty()),
+            checks = checks,
             version = latestRelease?.tagName,
             pulls = pullRequests.totalCount,
             issues = issues.totalCount,

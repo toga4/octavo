@@ -50,20 +50,22 @@ class RepositoriesApiTest {
     fun readsStatuses() =
         runTest {
             val statuses =
-                api {
-                    if ("commit-a" in it) {
-                        """{"data": {"node": {"id": "commit-a", "statusCheckRollup":
+                buildMap {
+                    api {
+                        if ("commit-a" in it) {
+                            """{"data": {"node": {"id": "commit-a", "statusCheckRollup":
                         {"contexts": ${nodes(check("lint", "FAILURE"))}}}}}"""
-                    } else {
-                        statusesResponse(
-                            statusNode("a", check("build", "SUCCESS"), next = "cursor-1"),
-                            "null",
-                            // 空のリポジトリ
-                            """{"id": "b", "defaultBranchRef": null, "latestRelease": null,
+                        } else {
+                            statusesResponse(
+                                statusNode("a", check("build", "SUCCESS"), next = "cursor-1"),
+                                "null",
+                                // 空のリポジトリ
+                                """{"id": "b", "defaultBranchRef": null, "latestRelease": null,
                             "pullRequests": {"totalCount": 0}, "issues": {"totalCount": 0}}""",
-                        )
-                    }
-                }.statuses(listOf("a", "x", "b"))
+                            )
+                        }
+                    }.statuses(listOf("a", "x", "b"), known = emptySet(), onRead = ::putAll)
+                }
 
             assertEquals(
                 mapOf(
