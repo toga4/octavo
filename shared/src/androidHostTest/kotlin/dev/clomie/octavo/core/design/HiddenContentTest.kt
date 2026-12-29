@@ -35,7 +35,7 @@ class HiddenContentTest {
             }
             waitForIdle()
 
-            // Compose は、読み上げに渡さない部品にも、null ではなく空の情報を返す
+            // 読み上げが動いていないとき、Compose は、読み上げに渡さない部品に null ではなく空の情報を返す
             val provider = assertNotNull(view?.accessibilityNodeProvider)
             assertEquals("Shown", provider.createAccessibilityNodeInfo(idOf("Shown"))?.text?.toString())
             assertNull(provider.createAccessibilityNodeInfo(idOf("Hidden"))?.text)
