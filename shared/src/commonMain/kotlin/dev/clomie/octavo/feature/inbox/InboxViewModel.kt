@@ -20,7 +20,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -33,22 +32,22 @@ class InboxViewModel(
     private val swipes: JsonFile<InboxSwipes>,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(InboxUiState(swipes = swipes.state.value))
-    val state: StateFlow<InboxUiState> = mutableState.asStateFlow()
+    val state: StateFlow<InboxUiState>
+        field = MutableStateFlow(InboxUiState(swipes = swipes.state.value))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val changes =
-        InstantChanges(tasks, api::list) { inbox -> mutableState.update { it.copy(inbox = inbox) } }
+        InstantChanges(tasks, api::list) { inbox -> state.update { it.copy(inbox = inbox) } }
     private val done =
         PagedReader(tasks, { it.id }, { api.page(it, isDone = true) }, { state.value.done }) { list ->
-            mutableState.update { it.copy(done = list ?: UnreadList) }
+            state.update { it.copy(done = list ?: UnreadList) }
         }
     private val details =
         VisibleReader(
             tasks,
             chunkSize = 50,
             read = { ids -> api.details(state.value.shown.filter { it.id in ids }) },
-            onRead = { loaded -> mutableState.update { it.copy(details = it.details + loaded) } },
+            onRead = { loaded -> state.update { it.copy(details = it.details + loaded) } },
         )
 
     /** [details] より時間がかかるため、別に読み、状態のアイコンを待たせない */
@@ -57,7 +56,7 @@ class InboxViewModel(
             tasks,
             chunkSize = 25,
             read = { ids -> api.latest(state.value.shown.filter { it.id in ids }) },
-            onRead = { loaded -> mutableState.update { it.copy(latest = it.latest + loaded) } },
+            onRead = { loaded -> state.update { it.copy(latest = it.latest + loaded) } },
         )
 
     private var lastRead: Instant? = null
@@ -67,7 +66,7 @@ class InboxViewModel(
 
     init {
         viewModelScope.launch {
-            swipes.state.collect { chosen -> mutableState.update { it.copy(swipes = chosen) } }
+            swipes.state.collect { chosen -> state.update { it.copy(swipes = chosen) } }
         }
     }
 
@@ -96,7 +95,7 @@ class InboxViewModel(
             }
 
             is InboxAction.Selecting -> {
-                mutableState.update { it.select(action) }
+                state.update { it.select(action) }
             }
 
             is InboxAction.MarkRead -> {
@@ -124,7 +123,7 @@ class InboxViewModel(
     /** 完了にした通知の一覧は、開くたびに読み直す。取り消せる間のものも並ぶように、待たずに送る */
     private fun filter(filter: InboxFilter) {
         val opensDone = filter.box == InboxBox.Done && !state.value.isDone
-        mutableState.update { state ->
+        state.update { state ->
             // 選んだリポジトリの通知をすべて片付けても、持ち主のアイコンを見せる
             val repositories = filter.repositories.withOwners(state.shown.map { it.owner })
             state.copy(
@@ -144,7 +143,7 @@ class InboxViewModel(
                 inbox.copy(items = inbox.items.map { if (it.id == item.id) it.copy(isUnread = false) else it })
             }) { api.markRead(item.id) }
         }
-        mutableState.update { it.copy(selected = it.selected - ids) }
+        state.update { it.copy(selected = it.selected - ids) }
     }
 
     /** 一覧から消し、取り消せる時間が過ぎたら送る。続けて消したものは、まとめて取り消せる */
@@ -152,7 +151,7 @@ class InboxViewModel(
         val present = state.value.present.mapTo(mutableSetOf()) { it.id }
         val leaving = items.filter { it.id in present }
         if (leaving.isEmpty()) return
-        mutableState.update { state ->
+        state.update { state ->
             state.copy(leaving = state.leaving + leaving, selected = state.selected - leaving.map { it.id }.toSet())
         }
         waiting?.cancel()
@@ -165,7 +164,7 @@ class InboxViewModel(
 
     private fun undo() {
         waiting?.cancel()
-        mutableState.update { it.copy(leaving = emptyList()) }
+        state.update { it.copy(leaving = emptyList()) }
     }
 
     /** 消したものを、取り消せる時間を待たずに送る。画面を離れると取り消せず、アプリが止まることもある */
@@ -178,7 +177,7 @@ class InboxViewModel(
                 if (item == leaving.last() && state.value.isDone) tasks.readAlongside(onFailure = {}) { done.reload() }
             }
         }
-        mutableState.update { it.copy(leaving = it.leaving - leaving.toSet()) }
+        state.update { it.copy(leaving = it.leaving - leaving.toSet()) }
     }
 
     private companion object {

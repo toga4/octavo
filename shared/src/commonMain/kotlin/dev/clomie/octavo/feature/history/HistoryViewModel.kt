@@ -16,7 +16,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -28,15 +27,15 @@ class HistoryViewModel(
     private val api: HistoryApi,
     refApi: RefApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(HistoryUiState(place))
-    val state: StateFlow<HistoryUiState> = mutableState.asStateFlow()
+    val state: StateFlow<HistoryUiState>
+        field = MutableStateFlow(HistoryUiState(place))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val refs =
         ChoiceFinder(
             viewModelScope,
             search = { word -> refApi.all(place.repository, word) },
-            onShow = { found -> mutableState.update { it.copy(refs = found) } },
+            onShow = { found -> state.update { it.copy(refs = found) } },
         )
 
     /** 版ごとに作り直す。前の版の続きを読んでいる途中でも、続きの位置が混ざらない */
@@ -47,7 +46,7 @@ class HistoryViewModel(
             key = { it.id },
             load = { number -> pages.page(number) },
             shown = { state.value.list },
-            onShow = { list -> mutableState.update { it.copy(list = list) } },
+            onShow = { list -> state.update { it.copy(list = list) } },
         )
 
     private val checks =
@@ -55,7 +54,7 @@ class HistoryViewModel(
             tasks,
             chunkSize = 5,
             read = api::checks,
-            onRead = { read -> mutableState.update { it.copy(checks = it.checks + read) } },
+            onRead = { read -> state.update { it.copy(checks = it.checks + read) } },
         )
 
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す */
@@ -82,7 +81,7 @@ class HistoryViewModel(
         val next = place.copy(revision = ref.name)
         pages = pagesOf(next)
         reader.clear()
-        mutableState.update { it.copy(place = next, isTag = ref.isTag) }
+        state.update { it.copy(place = next, isTag = ref.isTag) }
         tasks.reload { reload() }
     }
 
@@ -99,7 +98,7 @@ class HistoryViewModel(
         return CursorPages { after ->
             val page = api.page(found, after)
             found = page.place
-            mutableState.update {
+            state.update {
                 val known = it.copy(defaultBranch = page.defaultBranch)
                 if (it.place == place) known.copy(place = page.place, isTag = page.isTag) else known
             }

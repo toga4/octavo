@@ -13,7 +13,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,17 +24,17 @@ class SearchViewModel(
     private val recent: JsonFile<RecentSearches>,
     queryApi: QueryApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SearchUiState(repository))
-    val state: StateFlow<SearchUiState> = mutableState.asStateFlow()
+    val state: StateFlow<SearchUiState>
+        field = MutableStateFlow(SearchUiState(repository))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val values =
-        QueryFinder(queryApi, viewModelScope) { found -> mutableState.update { it.copy(values = found) } }
+        QueryFinder(queryApi, viewModelScope) { found -> state.update { it.copy(values = found) } }
 
     init {
         viewModelScope.launch {
-            recent.state.collect { saved -> mutableState.update { it.copy(recent = saved.words) } }
+            recent.state.collect { saved -> state.update { it.copy(recent = saved.words) } }
         }
         search(words)
     }
@@ -43,7 +42,7 @@ class SearchViewModel(
     fun perform(action: SearchAction) =
         when (action) {
             is SearchAction.Search -> search(action.words)
-            is SearchAction.SetScope -> mutableState.update { it.copy(isInRepository = action.isInRepository) }
+            is SearchAction.SetScope -> state.update { it.copy(isInRepository = action.isInRepository) }
             is SearchAction.FindValues -> values.find(action.values, state.value.scope, action.word)
             is SearchAction.Forget -> tasks.runAlongside { recent.update { it.remove(action.words) } }
         }
@@ -51,7 +50,7 @@ class SearchViewModel(
     private fun search(text: String) {
         // 値の無い条件だけを書いて探すと、GitHub にあるすべてを並べてしまう
         val words = text.withoutUnfinished().trim()
-        mutableState.update { it.copy(words = words) }
+        state.update { it.copy(words = words) }
         if (words.isNotEmpty()) tasks.runAlongside { recent.update { it.add(words) } }
     }
 }

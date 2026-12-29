@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,10 +31,10 @@ class JobViewModel(
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(JobUiState(ref, lineDisplay = settings.state.value.logDisplay))
-    val state: StateFlow<JobUiState> = mutableState.asStateFlow()
+    val state: StateFlow<JobUiState>
+        field = MutableStateFlow(JobUiState(ref, lineDisplay = settings.state.value.logDisplay))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val finder =
         Finder(
             viewModelScope,
@@ -46,7 +45,7 @@ class JobViewModel(
                     .orEmpty()
             },
             current = { state.value.marks },
-            update = { change -> mutableState.update { it.show(change(it.marks)) } },
+            update = { change -> state.update { it.show(change(it.marks)) } },
             rest = {
                 state.value.foundLog
                     ?.errors
@@ -56,7 +55,7 @@ class JobViewModel(
 
     init {
         viewModelScope.launch {
-            settings.state.collect { display -> mutableState.update { it.copy(lineDisplay = display.logDisplay) } }
+            settings.state.collect { display -> state.update { it.copy(lineDisplay = display.logDisplay) } }
         }
     }
 
@@ -67,22 +66,22 @@ class JobViewModel(
 
     fun perform(action: JobAction) {
         when (action) {
-            is JobAction.ToggleStep -> mutableState.update { it.toggleStep(action.number) }
-            is JobAction.ToggleGroup -> mutableState.update { it.toggleGroup(action.heading) }
+            is JobAction.ToggleStep -> state.update { it.toggleStep(action.number) }
+            is JobAction.ToggleGroup -> state.update { it.toggleGroup(action.heading) }
             is JobAction.Find -> finder.perform(action.action)
             is JobAction.SelectLineDisplay -> selectLineDisplay(action.lineDisplay)
             JobAction.Rerun -> rerun()
-            JobAction.RunOpened -> mutableState.update { it.copy(isRerun = false) }
+            JobAction.RunOpened -> state.update { it.copy(isRerun = false) }
         }
     }
 
     private suspend fun reload() {
         val page = api.load(ref)
-        mutableState.update { it.show(page) }
+        state.update { it.show(page) }
         // 終わったジョブのログは変わらない
         if (page.job.state.isActive || state.value.log is LogState.Found) return
         val log = api.log(page.job)
-        mutableState.update { it.show(log) }
+        state.update { it.show(log) }
     }
 
     private fun selectLineDisplay(lineDisplay: LineDisplay) =
@@ -95,9 +94,9 @@ class JobViewModel(
             actionsApi.rerunJob(ref)
             reloadUntil({ state.value.page?.let { it.lastAttempt > before } == true }) {
                 val page = api.load(ref)
-                mutableState.update { it.show(page) }
+                state.update { it.show(page) }
             }
-            mutableState.update { it.copy(isRerun = true) }
+            state.update { it.copy(isRerun = true) }
         }
     }
 }

@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -20,14 +19,14 @@ class TimelineViewModel(
     private val api: TimelineApi,
     private val settings: JsonFile<DisplaySettings>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(TimelineUiState(order = settings.state.value.activityOrder))
-    val state: StateFlow<TimelineUiState> = mutableState.asStateFlow()
+    val state: StateFlow<TimelineUiState>
+        field = MutableStateFlow(TimelineUiState(order = settings.state.value.activityOrder))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     init {
         viewModelScope.launch {
-            settings.state.collect { display -> mutableState.update { it.copy(order = display.activityOrder) } }
+            settings.state.collect { display -> state.update { it.copy(order = display.activityOrder) } }
         }
     }
 
@@ -41,7 +40,7 @@ class TimelineViewModel(
 
     private suspend fun load() {
         val loaded = api.load(ref)
-        mutableState.update { it.copy(activities = loaded.activities, partialError = loaded.error) }
+        state.update { it.copy(activities = loaded.activities, partialError = loaded.error) }
     }
 }
 

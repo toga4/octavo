@@ -6,7 +6,6 @@ import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.Session
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.io.IOException
 
@@ -14,8 +13,8 @@ class LoginViewModel(
     private val deviceFlow: DeviceFlow,
     private val session: Session,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow<LoginUiState>(LoginUiState.Requesting)
-    val state: StateFlow<LoginUiState> = mutableState.asStateFlow()
+    val state: StateFlow<LoginUiState>
+        field = MutableStateFlow<LoginUiState>(LoginUiState.Requesting)
 
     init {
         start()
@@ -32,12 +31,12 @@ class LoginViewModel(
     }
 
     fun start() {
-        mutableState.value = LoginUiState.Requesting
+        state.value = LoginUiState.Requesting
         viewModelScope.launch {
-            mutableState.value =
+            state.value =
                 try {
                     val code = deviceFlow.requestCode()
-                    mutableState.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
+                    state.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
                     when (val answer = deviceFlow.awaitAnswer(code)) {
                         is DeviceFlow.Answer.Approved -> {
                             session.signIn(answer.credentials)

@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 利用者か organization の [owner] が持つ、Package の一覧 */
@@ -19,10 +18,10 @@ class PackagesViewModel(
     private val isOrganization: Boolean,
     private val api: PackagesApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PackagesUiState())
-    val state: StateFlow<PackagesUiState> = mutableState.asStateFlow()
+    val state: StateFlow<PackagesUiState>
+        field = MutableStateFlow(PackagesUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 種類を切り替えたときに、読み直さずに見せる */
     private var firstPages = emptyMap<PackageType, ListPage<PackageItem>>()
@@ -38,7 +37,7 @@ class PackagesViewModel(
             firstPages = api.firstPages(owner, isOrganization, asksScopes = byUser)
             val types = firstPages.filterValues { it.items.isNotEmpty() }.keys.toList()
             val before = state.value.type
-            mutableState.update { it.copy(types = types, type = before.takeIf(types::contains) ?: types.firstOrNull()) }
+            state.update { it.copy(types = types, type = before.takeIf(types::contains) ?: types.firstOrNull()) }
             if (state.value.type != before) reader.clear()
             reader.reload()
         }
@@ -48,7 +47,7 @@ class PackagesViewModel(
 
     fun showType(type: PackageType) {
         if (type == state.value.type) return
-        mutableState.update { it.copy(type = type) }
+        state.update { it.copy(type = type) }
         reader.clear()
         tasks.reload(reader::reload)
     }
@@ -58,7 +57,7 @@ class PackagesViewModel(
         return if (page == 1) firstPages.getValue(type) else api.page(owner, isOrganization, type, page)
     }
 
-    private fun show(list: PagedList<PackageItem>?) = mutableState.update { it.copy(list = list) }
+    private fun show(list: PagedList<PackageItem>?) = state.update { it.copy(list = list) }
 }
 
 data class PackagesUiState(

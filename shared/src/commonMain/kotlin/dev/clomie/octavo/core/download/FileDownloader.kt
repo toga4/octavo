@@ -8,7 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -31,10 +30,9 @@ class FileDownloader(
     private val service: DownloadService,
     private val scope: CoroutineScope,
 ) {
-    private val mutableStates = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
-
     /** 保存を頼んだファイルの状態。[RemoteFile.key] ごとに持つ */
-    val states: StateFlow<Map<String, DownloadState>> = mutableStates.asStateFlow()
+    val states: StateFlow<Map<String, DownloadState>>
+        field = MutableStateFlow<Map<String, DownloadState>>(emptyMap())
 
     /** [DownloadService] の番号 */
     private val ids = mutableMapOf<String, Long>()
@@ -74,14 +72,14 @@ class FileDownloader(
         while (states.value[key] is DownloadState.Running) {
             delay(INTERVAL)
             val state = service.stateOf(id)
-            mutableStates.update { if (it[key] is DownloadState.Running) it.with(key, state) else it }
+            states.update { if (it[key] is DownloadState.Running) it.with(key, state) else it }
         }
     }
 
     private fun show(
         key: String,
         state: DownloadState?,
-    ) = mutableStates.update { it.with(key, state) }
+    ) = states.update { it.with(key, state) }
 
     private fun Map<String, DownloadState>.with(
         key: String,

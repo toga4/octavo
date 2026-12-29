@@ -7,30 +7,29 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 検索の言葉で見つけたものの一覧。[D] は、画面に見えた行だけを後から読む項目である */
 class FoundViewModel<T : Any, D>(
     private val source: FoundSource<T, D>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(FoundUiState<T, D>())
-    val state: StateFlow<FoundUiState<T, D>> = mutableState.asStateFlow()
+    val state: StateFlow<FoundUiState<T, D>>
+        field = MutableStateFlow(FoundUiState<T, D>())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val reader =
         QueryReader(
             tasks,
             key = source::idOf,
             find = source::find,
-            onChange = { found -> mutableState.update { it.copy(found = found) } },
+            onChange = { found -> state.update { it.copy(found = found) } },
         )
     private val details =
         VisibleReader(
             tasks,
             source.detailChunk,
             source::details,
-            onRead = { read -> mutableState.update { it.copy(details = it.details + read) } },
+            onRead = { read -> state.update { it.copy(details = it.details + read) } },
         )
 
     fun search(query: String) = reader.search(query)

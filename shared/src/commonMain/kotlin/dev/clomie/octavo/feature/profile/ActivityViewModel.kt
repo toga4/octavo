@@ -7,7 +7,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 利用者の草のグラフと、月ごとの活動 */
@@ -15,10 +14,10 @@ class ActivityViewModel(
     private val login: String,
     private val api: ActivityApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(ActivityUiState())
-    val state: StateFlow<ActivityUiState> = mutableState.asStateFlow()
+    val state: StateFlow<ActivityUiState>
+        field = MutableStateFlow(ActivityUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 読んでいる途中の月 */
     private var reading: String? = null
@@ -32,13 +31,13 @@ class ActivityViewModel(
             }
 
             is ActivityAction.SelectDay -> {
-                mutableState.update {
+                state.update {
                     it.copy(day = action.day.takeIf { day -> day != it.day })
                 }
             }
 
             is ActivityAction.Toggle -> {
-                mutableState.update { it.copy(open = it.open.toggle(action.key)) }
+                state.update { it.copy(open = it.open.toggle(action.key)) }
             }
 
             ActivityAction.ReadMore -> {
@@ -49,14 +48,14 @@ class ActivityViewModel(
 
     private fun selectYear(year: Int?) {
         if (year == state.value.year) return
-        mutableState.update { it.copy(year = year, calendar = null, day = null, moreError = null) }
+        state.update { it.copy(year = year, calendar = null, day = null, moreError = null) }
         tasks.reload(::read)
     }
 
     private suspend fun read() {
         val found = api.calendar(login, state.value.year)
         val known = state.value.months
-        mutableState.update { state ->
+        state.update { state ->
             val years = (found.years + listOfNotNull(state.year)).distinct().sortedDescending()
             state.copy(calendar = found.calendar, years = years)
         }
@@ -72,11 +71,11 @@ class ActivityViewModel(
         val month = state.value.nextMonth ?: return
         if (reading == month.key) return
         reading = month.key
-        mutableState.update { it.copy(moreError = null) }
+        state.update { it.copy(moreError = null) }
         tasks.readAlongside(
             onFailure = { problem ->
                 reading = null
-                mutableState.update { it.copy(moreError = problem.message) }
+                state.update { it.copy(moreError = problem.message) }
             },
         ) {
             val activity = api.month(login, month)
@@ -86,7 +85,7 @@ class ActivityViewModel(
     }
 
     private fun keep(activity: MonthActivity) =
-        mutableState.update { it.copy(months = it.months + (activity.month.key to activity)) }
+        state.update { it.copy(months = it.months + (activity.month.key to activity)) }
 
     private fun Set<String>.toggle(key: String) = if (key in this) this - key else this + key
 }

@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -20,14 +19,14 @@ class RepositoryViewModel(
     private val api: RepositoryApi,
     private val pinned: JsonFile<PinnedRepositories>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RepositoryUiState(ref))
-    val state: StateFlow<RepositoryUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RepositoryUiState>
+        field = MutableStateFlow(RepositoryUiState(ref))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     init {
         viewModelScope.launch {
-            pinned.state.collect { saved -> mutableState.update { it.copy(pinned = saved) } }
+            pinned.state.collect { saved -> state.update { it.copy(pinned = saved) } }
         }
     }
 
@@ -35,7 +34,7 @@ class RepositoryViewModel(
     fun refresh() =
         tasks.load(isShown = false) {
             val head = api.head(ref)
-            mutableState.update { it.copy(head = head) }
+            state.update { it.copy(head = head) }
         }
 
     /** 一覧の上に固定するか、固定をやめる */
