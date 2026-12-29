@@ -12,8 +12,11 @@ internal fun moreItems(
     pull: Pull,
     state: PullUiState,
     onPerform: (PullAction) -> Unit,
+    /** 書きかけのレビューを送るか捨てる画面を開く */
+    onFinishReview: () -> Unit,
 ): List<MoreItem> =
-    pull.controls.moreItems { onPerform(PullAction.Control(it)) } +
+    listOfNotNull(MoreItem("Finish your review", Glyph.Reviewer, onFinishReview).takeIf { pull.hasPendingReview }) +
+        pull.controls.moreItems { onPerform(PullAction.Control(it)) } +
         listOfNotNull(
             MoreItem("Update branch", Glyph.Reload) { isOpen, onClose ->
                 ChoiceMenu(

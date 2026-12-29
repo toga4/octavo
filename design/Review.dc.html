@@ -11,8 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
 <style>
 body{margin:0}
-:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
-.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#007D40;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD;--wn:#E5A25A}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#007D40;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F;--wn:#8F5200}
 a{color:inherit;text-decoration:none}a:hover{color:inherit}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
@@ -34,21 +34,27 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <article style="display: flex; flex-direction: column; gap: 4px; padding: 8px 0 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 600">purge_sessions.go:63</div><pre style="margin: 0; padding: 4px 8px; border-radius: 6px; background: var(--ad); font-family: 'M PLUS 1 Code', monospace; font-size: 11px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere">log.Info("purged", "count", len(rows))</pre><div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5">消す前と後の両方で件数を残すと、途中で止まったときに追えます。</div></article>
 <article style="display: flex; flex-direction: column; gap: 4px; padding: 8px 0 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 600">schedule.yaml:12</div><pre style="margin: 0; padding: 4px 8px; border-radius: 6px; background: var(--ad); font-family: 'M PLUS 1 Code', monospace; font-size: 11px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere">cron: "0 6 * * *"</pre><div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5">朝 6 時は集計と重なるので、ずらせますか?</div></article>
 <article style="display: flex; flex-direction: column; gap: 4px; padding: 8px 0 10px; border-top: 1px solid var(--ln)"><div style="font-size: 12px; font-weight: 600">purge_sessions_test.go:17</div><pre style="margin: 0; padding: 4px 8px; border-radius: 6px; background: var(--ad); font-family: 'M PLUS 1 Code', monospace; font-size: 11px; line-height: 16px; white-space: pre-wrap; overflow-wrap: anywhere">expiresAt: now.Add(-time.Hour),</pre><div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5">期限ちょうどのセッションの扱いも、テストにほしいです。</div></article></sc-if>
+<sc-if value="{{pr.pending}}" hint-placeholder-val="{{false}}"><section style="border-top: 1px solid var(--ln)"><div style="display: flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--wn)"><span style="flex: 1">2 pending comments</span><button aria-label="Discard review" style="width: 40px; height: 40px; display: grid; place-items: center; color: var(--tx)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6.7h14M9.5 6.7V4.2h5v2.5M6.5 6.7l1 13.1h9l1-13.1M10.5 10.7v5.3M13.5 10.7v5.3"></path></svg></button></div>
+<div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5; margin-bottom: 10px">全体の方針には賛成です。消す件数だけ、もう少し話したいです。</div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px"><div style="font-size: 12px; font-weight: 600">purge_sessions.go:61–63</div><div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5">ここで失敗すると、残りのセッションが次の日まで残りませんか?</div></div>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px"><div style="font-size: 12px; font-weight: 600">schedule.yaml</div><div style="background: var(--mkb); border-radius: 3px 10px 10px 10px; padding: 5px 10px; font-size: 12.5px; line-height: 1.5">この設定を使う環境を、コメントに書いておきたいです。</div></div></section></sc-if>
 </div>
 <div style="padding: 8px 12px 14px; border-top: 1px solid var(--ln); flex-shrink: 0">
 <dc-import name="PillButton" label="{{send}}" kind="{{kind}}" off="{{off}}" hint-size="100%,42px"></dc-import>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["notes","empty"],"default":"notes"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["notes","empty","pending"],"default":"notes"},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":412,"height":915}}'>
 const PRS = {"notes": {"at": "api #321", "by": "hana-k", "d": "M1 3h1v1h-1zM1 5h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM3 2h1v1h-1zM3 4h1v1h-1zM3 5h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM5 5h1v1h-1z", "c": "#C4561F", "notes": 4, "back": "AskedNotes.dc.html"}, "empty": {"at": "web #80", "by": "ren-m", "d": "M2 1h1v1h-1zM2 2h1v1h-1zM2 3h1v1h-1zM2 4h1v1h-1zM3 1h1v1h-1zM3 4h1v1h-1zM4 1h1v1h-1zM4 2h1v1h-1zM4 3h1v1h-1zM4 4h1v1h-1z", "c": "#2F6FDB", "notes": 0, "back": "Asked.dc.html"}};
+// Web で書き始めて、まだ送っていないレビュー
+PRS.pending = { ...PRS.empty, pending: 2 };
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { k: 0, text: '' }; }
   renderVals() {
-    const { k, text } = this.state, pr = PRS[this.props.scene] || PRS.notes, L = [['Comment', 'M4 5.5h16V17h-9l-4 3.5V17H4z', 'var(--tx)'], ['Approve', 'M5 12l4.5 4.5L19 7', 'var(--adt)'], ['Request changes', 'M12 4.500v9M7.500 9h9M7.500 18.500h9', 'var(--dlt)']];
+    const { k, text } = this.state, pr = PRS[this.props.scene] || PRS.notes, count = pr.notes + (pr.pending || 0), L = [['Comment', 'M4 5.5h16V17h-9l-4 3.5V17H4z', 'var(--tx)'], ['Approve', 'M5 12l4.5 4.5L19 7', 'var(--adt)'], ['Request changes', 'M12 4.500v9M7.500 9h9M7.500 18.500h9', 'var(--dlt)']];
     // Approve だけは、何も書かなくても送れる
-    const off = k !== 1 && !pr.notes && !text.trim();
-    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', pr, text, type: (e) => this.setState({ text: e.target.value }), off, send: pr.notes ? `Submit ${pr.notes}` : 'Submit', kind: ['main', 'added', 'removed'][k],
+    const off = k !== 1 && !count && !text.trim();
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', pr, text, type: (e) => this.setState({ text: e.target.value }), off, send: count ? `Submit ${count}` : 'Submit', kind: ['main', 'added', 'removed'][k],
       kinds: L.map(([label, icon, c], i) => ({ label, icon, tint: c, on: k === i, pick: () => this.setState({ k: i }) })) };
   }
 }

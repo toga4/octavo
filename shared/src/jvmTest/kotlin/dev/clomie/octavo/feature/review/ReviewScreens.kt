@@ -14,7 +14,7 @@ class ReviewScreens {
         ReviewUiState(
             ref = ref,
             commit = "head",
-            author = Actor("hana-k", avatarUrl = null, isPerson = true),
+            target = ReviewTarget(ref, "pull-1", "head", Actor("hana-k", avatarUrl = null, isPerson = true)),
             notes =
                 listOf(
                     note(
@@ -41,6 +41,25 @@ class ReviewScreens {
     @Test
     fun empty() = render("review-empty", state.copy(notes = emptyList()))
 
+    /** Web で書き始めたレビュー。アプリで書いたコメントの下に並べる */
+    @Test
+    fun pending() = render("review-pending", state.copy(notes = state.notes.take(1), target = target(pending)))
+
+    /** 自分の PR では、結論を選べない */
+    @Test
+    fun pendingOnOwnPull() =
+        render(
+            "review-pending-own",
+            state.copy(target = target(pending.copy(text = "")).copy(isMine = true)),
+            darkTheme = false,
+        )
+
+    @Test
+    fun discarding() =
+        renderScreen("review-discard", interact = { tap("Discard review") }) {
+            ReviewScreen(state.copy(notes = emptyList(), target = target(pending)), {}, {})
+        }
+
     @Test
     fun outdated() =
         render(
@@ -54,6 +73,18 @@ class ReviewScreens {
         renderScreen("review-writing", interact = {
             press(FIELD_X, FIELD_Y)
         }) { ReviewScreen(state, {}, {}) }
+
+    private val pending =
+        PendingReview(
+            "review-1",
+            "全体の方針には賛成です。消す件数だけ、もう少し話したいです。",
+            listOf(
+                PendingComment("1", "PurgeSessions.kt:61–63", "ここで失敗すると、残りのセッションが次の日まで残りませんか?"),
+                PendingComment("2", "schedule.yaml", "この設定を使う環境を、コメントに書いておきたいです。"),
+            ),
+        )
+
+    private fun target(pending: PendingReview) = checkNotNull(state.target).copy(pending = pending)
 
     private fun render(
         name: String,

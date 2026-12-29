@@ -58,7 +58,7 @@ fun ReviewRoute(
     ReviewScreen(state, viewModel::perform, onClose, modifier)
 }
 
-/** ほかの人の PR に、結論と、差分へのコメントと、PR 全体へのコメントをまとめて送る */
+/** 結論と、差分へのコメントと、PR 全体へのコメントをまとめて送る。GitHub にある書きかけのレビューも、一緒に送るか捨てる */
 @Composable
 fun ReviewScreen(
     state: ReviewUiState,
@@ -77,14 +77,10 @@ fun ReviewScreen(
     val send = { onPerform(ReviewAction.Send(draft.text.toString())) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         Header(state, onClose)
-        state.progress.error?.let { ErrorRow(it, onRetry = null) }
-        SegmentedChoice(
-            Verdict.entries.map { Segment(it, it.label, it.glyph, it.color) },
-            state.verdict,
-            onSelect = { onPerform(ReviewAction.Choose(it)) },
-            Modifier.padding(horizontal = ScreenEdge),
-            isWide = true,
-        )
+        state.progress.error?.let { error ->
+            ErrorRow(error, onRetry = { onPerform(ReviewAction.Load) }.takeIf { state.target == null })
+        }
+        VerdictChoice(state, onChoose = { onPerform(ReviewAction.Choose(it)) })
         MentionBox(
             draft,
             state.people,
@@ -100,14 +96,7 @@ fun ReviewScreen(
                 Modifier.onFocusChanged { isWriting = it.isFocused },
             )
         }
-        LazyColumn(
-            contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            items(state.notes, key = { it.id }) { note ->
-                NoteItem(note, onRemove = { onPerform(ReviewAction.RemoveNote(note.id)) })
-            }
-        }
+        Comments(state, onPerform, Modifier.weight(1f))
         if (isWriting) {
             FormatBar(
                 draft,
@@ -122,7 +111,7 @@ fun ReviewScreen(
                 draft,
                 send,
                 Modifier.fillMaxWidth().padding(horizontal = ScreenEdge, vertical = 8.dp),
-            ) { Text(if (state.notes.isEmpty()) "Submit" else "Submit ${state.notes.size}") }
+            ) { Text(if (state.count == 0) "Submit" else "Submit ${state.count}") }
         }
     }
 }
@@ -145,12 +134,45 @@ private fun Header(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f),
         ) {
-            state.author?.let {
+            state.target?.author?.let {
                 Avatar(it, size = 16.dp)
                 Text(it.name, style = OctavoTheme.type.meta, color = subtle, maxLines = 1)
             }
         }
         GlyphButton(Glyph.Close, "Close", onClose)
+    }
+}
+
+/** 自分の PR には、GitHub が Comment だけを受け付ける */
+@Composable
+private fun VerdictChoice(
+    state: ReviewUiState,
+    onChoose: (Verdict) -> Unit,
+) {
+    val isMine = state.target?.isMine == true
+    SegmentedChoice(
+        Verdict.entries.map {
+            Segment(it, it.label, it.glyph, it.color, enabled = !isMine || it == Verdict.Comment)
+        },
+        state.verdict,
+        onChoose,
+        Modifier.padding(horizontal = ScreenEdge),
+        isWide = true,
+    )
+}
+
+/** 一緒に送るコメント。端末にあるものの下に、GitHub にあるものを並べる */
+@Composable
+private fun Comments(
+    state: ReviewUiState,
+    onPerform: (ReviewAction) -> Unit,
+    modifier: Modifier = Modifier,
+) = LazyColumn(modifier, contentPadding = PaddingValues(start = ScreenEdge, end = ScreenEdge, bottom = 12.dp)) {
+    items(state.sentNotes, key = { it.id }) { note ->
+        NoteItem(note, onRemove = { onPerform(ReviewAction.RemoveNote(note.id)) })
+    }
+    state.pending?.let {
+        pendingItems(it, !state.progress.isChanging, onDiscard = { onPerform(ReviewAction.Discard) })
     }
 }
 
@@ -164,7 +186,7 @@ private fun SendButton(
 ) {
     PillButton(
         onClick = onClick,
-        enabled = !state.progress.isChanging && state.reviewOf(draft.text.toString()).canSend,
+        enabled = !state.progress.isChanging && state.canSend(draft.text.toString()),
         color = state.verdict.color,
         contentColor = OctavoTheme.colors.background,
         modifier = modifier,

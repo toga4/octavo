@@ -87,3 +87,18 @@ fun NoteBubble(
 
 /** 自分のコメントの吹き出しの形 */
 internal val BubbleShape = RoundedCornerShape(topStart = 3.dp, topEnd = 10.dp, bottomEnd = 10.dp, bottomStart = 10.dp)
+
+/** GitHub にある、自分のコメントの吹き出し。[NoteBubble] から、端末にあるコメントだけの印とボタンを除いたもの */
+@Composable
+fun NoteText(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(
+    text,
+    style = OctavoTheme.type.body.copy(fontSize = 12.5.sp),
+    modifier =
+        modifier
+            .fillMaxWidth()
+            .background(OctavoTheme.colors.markBackground, BubbleShape)
+            .padding(horizontal = 10.dp, vertical = 7.5.dp),
+)
