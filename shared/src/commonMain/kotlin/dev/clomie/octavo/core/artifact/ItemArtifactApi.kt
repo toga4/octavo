@@ -39,7 +39,7 @@ class ItemArtifactApi(
                     item.artifactsPath,
                     item.anyCommit + mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
                 )
-            }.map { it.toArtifact(item) }.onEach { gitHub.titles.remember(it.ref.titleKey, it.name) }
+            }.map { it.toArtifact(item) }.onEach { gitHub.titles.remember(it.ref.url, it.name) }
         } catch (e: GitHubException.SignedOut) {
             throw e
         } catch (_: GitHubException) {
@@ -47,7 +47,7 @@ class ItemArtifactApi(
         }
 
     /** 一覧で読んだ、[ref] の名前 */
-    fun knownName(ref: ItemArtifactRef): String? = gitHub.titles[ref.titleKey]
+    fun knownName(ref: ItemArtifactRef): String? = gitHub.titles[ref.url]
 
     suspend fun load(ref: ItemArtifactRef): LoadedArtifact {
         // 応答には前の版の本文も並ぶ。使わないため、一番新しい版だけにする
@@ -88,9 +88,6 @@ class ItemArtifactApi(
                 put("context", "${item.repository}")
             },
         )
-
-    /** 題名を覚えるときの名前。PR の artifact は、[ItemArtifactRef.url] では見分けられない */
-    private val ItemArtifactRef.titleKey get() = "${item.url}/artifacts/$number"
 
     private val TrackedRef.artifactsPath: List<String>
         get() {

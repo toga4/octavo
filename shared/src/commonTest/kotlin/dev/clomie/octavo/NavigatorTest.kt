@@ -155,12 +155,34 @@ class NavigatorTest {
         assertEquals(listOf<NavKey>(commit, checks), backStack)
     }
 
-    /** URL から artifact を開いても、戻ると Issue が出る */
+    /** URL から artifact を開いても、戻ると、添えた先の Issue か PR が出る */
     @Test
-    fun opensArtifactOverIssue() {
-        navigator.open(GitHubLink.IssueArtifact(issue.ref, number = 2))
+    fun opensArtifactOverItem() {
+        listOf(issue.ref to issue, pull to Route.Pull(pull)).forEach { (item, below) ->
+            val ref = ItemArtifactRef(item, 2)
+            backStack.clear()
+            repeat(2) { navigator.open(GitHubLink.ItemArtifact(ref)) }
 
-        assertEquals(listOf<NavKey>(issue, Route.ItemArtifact(ItemArtifactRef(issue.ref, 2))), backStack)
+            assertEquals(listOf<NavKey>(below, Route.ItemArtifact(ref)), backStack)
+        }
+    }
+
+    /** タブを指すリンクは、別のタブに移った後でもう一度押しても、そのタブを見せる */
+    @Test
+    fun showsLinkedTabAgain() {
+        mapOf(
+            GitHubLink.Artifacts(pull) to PullView(PullTab.Overview),
+            GitHubLink.Diff(pull) to PullView(PullTab.Diff),
+            GitHubLink.Commits(pull) to PullView(PullTab.Diff, DiffPlace(showsCommits = true)),
+            GitHubLink.Commit(pull, "abc1234") to PullView(PullTab.Diff, DiffPlace(commit = "abc1234")),
+        ).forEach { (link, view) ->
+            backStack.clear()
+            repeat(2) { navigator.open(link) }
+
+            assertEquals(listOf<NavKey>(Route.Pull(pull, view)), backStack)
+            assertEquals(view, navigator.requestedView)
+            navigator.viewShown()
+        }
     }
 
     /** URL から CI の結果を開いても、戻るとコミットの差分が出る */

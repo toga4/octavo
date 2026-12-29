@@ -78,6 +78,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo.app/pull/42/files",
             "https://github.com/toga4/octavo.app/pull/42/changes#diff-0123abc",
             "https://github.com/toga4/octavo.app/pull/42/files/?w=1",
+            "https://github.com/toga4/octavo.app/pull/42/Files",
         ).forEach { assertEquals(GitHubLink.Diff(pull.ref), GitHubLink.find(it), it) }
     }
 
@@ -122,6 +123,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/checks",
             "https://github.com/toga4/octavo.app/pull/42/checks?check_run_id=159649110240",
+            "https://github.com/toga4/octavo.app/pull/42/Checks",
         ).forEach { assertEquals(GitHubLink.Checks(pull.ref), GitHubLink.find(it), it) }
     }
 
@@ -130,6 +132,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/commits",
             "https://github.com/toga4/octavo.app/pull/42/commits/",
+            "https://github.com/toga4/octavo.app/pull/42/Commits",
         ).forEach { assertEquals(GitHubLink.Commits(pull.ref), GitHubLink.find(it), it) }
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/commits/abc1234",
@@ -217,12 +220,27 @@ class GitHubLinkTest {
         ).forEach { assertEquals(GitHubLink.Issue(IssueRef("toga4", "octavo.app", 7)), GitHubLink.find(it), it) }
     }
 
+    /** 共有のボタンで送った URL を押すと、同じ artifact を開く */
     @Test
-    fun findsIssueArtifact() {
+    fun findsItemArtifact() {
+        listOf(IssueRef("toga4", "octavo.app", 7), pull.ref).forEach { item ->
+            val ref = ItemArtifactRef(item, 2)
+            listOf(ref.url, "${ref.url}/", "${ref.url}?a=1#top", ref.url.replace("artifacts", "Artifacts")).forEach {
+                assertEquals(GitHubLink.ItemArtifact(ref), GitHubLink.find(it), it)
+            }
+        }
         assertEquals(
-            GitHubLink.IssueArtifact(IssueRef("toga4", "octavo.app", 7), number = 2),
-            GitHubLink.find("https://github.com/toga4/octavo.app/issues/7/artifacts/2"),
+            GitHubLink.ItemArtifact(ItemArtifactRef(pull.ref, 2)),
+            GitHubLink.find("https://github.com/toga4/octavo.app/pull/42/artifacts/2"),
         )
+    }
+
+    @Test
+    fun findsArtifactsOfPull() {
+        listOf("artifacts", "artifacts/", "artifacts?a=1", "Artifacts").forEach {
+            val url = "https://github.com/toga4/octavo.app/pull/42/$it"
+            assertEquals(GitHubLink.Artifacts(pull.ref), GitHubLink.find(url), it)
+        }
     }
 
     @Test
@@ -363,6 +381,8 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo/commit/abc1234.patch",
             "https://github.com/toga4/octavo/pull/42/files/abc1234",
             "https://github.com/toga4/octavo/pull/99999999999",
+            "https://github.com/toga4/octavo/pull/42/artifacts/99999999999",
+            "https://github.com/toga4/octavo/pull/42/artifacts/new",
             "https://github.com/toga4/octavo/milestones",
             "https://github.com/toga4/octavo/actions/runs/51814407204/workflow",
             "https://github.com/toga4/octavo/actions/runs/99999999999999999999",

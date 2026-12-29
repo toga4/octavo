@@ -14,6 +14,8 @@ class ReceivedLinkTest {
             "pull/42/files/0123abc..abc1234",
             "pull/42/changes/0123abc..abc1234",
             "pull/42/checks",
+            "pull/42/artifacts",
+            "pull/42/artifacts/1",
             "pull/42/commits",
             "pull/42/commits/abc1234",
             "commit/abc1234",

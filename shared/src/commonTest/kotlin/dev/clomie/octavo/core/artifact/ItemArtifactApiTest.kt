@@ -159,13 +159,17 @@ class ItemArtifactApiTest {
             val unknown = artifactNode(5, "hologram", "知らない種類", "?")
 
             val urls =
-                listOf(link, unknown).map { node ->
-                    val loaded = api { respond(artifactDetail(node)) }.load(ItemArtifactRef(issue, 5))
+                listOf(link to issue, unknown to issue, unknown to pull).map { (node, item) ->
+                    val loaded = api { respond(artifactDetail(node)) }.load(ItemArtifactRef(item, 5))
                     assertIs<LoadedArtifact.Content.Outside>(loaded.content).url
                 }
 
             assertEquals(
-                listOf("https://example.com/doc", "https://github.com/toga4/octavo/issues/7/artifacts/5"),
+                listOf(
+                    "https://example.com/doc",
+                    "https://github.com/toga4/octavo/issues/7/artifacts/5",
+                    "https://github.com/toga4/octavo/pull/42/artifacts/5",
+                ),
                 urls,
             )
         }
