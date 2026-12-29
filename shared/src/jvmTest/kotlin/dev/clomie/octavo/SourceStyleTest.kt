@@ -45,6 +45,18 @@ class SourceStyleTest {
         assertEquals(emptyList(), users)
     }
 
+    /** GitHub の応答を待つアプリのテストで、項目が届く前に一覧を送ると、CI が混んでいるときに落ちる。届くまで待つ `scrollToOne` を使う */
+    @Test
+    fun waitsForItemsBeforeScrolling() {
+        val users =
+            File("src/commonTest")
+                .walk()
+                .filter { it.extension == "kt" && it.name != "Waiting.kt" && "performScrollToNode(" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), users)
+    }
+
     /** 本文の HTML を文字のまま受け取ると、画面を描くスレッドで組み立てることになる。応答を読むときに組み立てる `MarkdownHtml` で受け取る */
     @Test
     fun receivesBodyAsMarkdown() {

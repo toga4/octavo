@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.repository.repositorySummaryNode
 import dev.clomie.octavo.feature.people.peopleResponse
@@ -205,7 +204,7 @@ abstract class ProfileAppTest {
             container.openLink("https://github.com/hana-k")
             waitForOne(hasText("花田 花"))
 
-            onNode(isVerticalList()).performScrollToNode(hasText("Commits"))
+            scrollToOne(hasText("Commits"))
             // コミットの数の行。同じリポジトリの PR の行は、押すと中身を並べる
             onNode(hasText("hana-k/wrap") and hasText("5")).performScrollTo().performClick()
 
