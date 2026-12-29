@@ -859,6 +859,14 @@
    "title": "新しい PR を書く",
    "is_interactive": true
   },
+  "FileEdit.dc.html": {
+   "x": 18696,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "ファイルの行を直してコミットする",
+   "is_interactive": true
+  },
   "FileOutline.dc.html": {
    "x": 17220,
    "y": 11200,
@@ -1459,6 +1467,7 @@
   "RepoPullsState.dc.html",
   "RepoPullsOrder.dc.html",
   "PullNew.dc.html",
+  "FileEdit.dc.html",
   "RepoCode.dc.html",
   "RepoRefs.dc.html",
   "File.dc.html",

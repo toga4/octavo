@@ -309,7 +309,7 @@ class CodeViewModelTest : ViewModelTest() {
             heads[expression.removeSuffix("^{commit}")]
                 ?.let { JsonObject(mapOf("oid" to JsonPrimitive(it))) }
                 ?: JsonNull
-        } else if (expression.startsWith("refs/tags/")) {
+        } else if (expression.startsWith("refs/")) {
             if (expression == "refs/tags/v1") Json.parseToJsonElement("""{"name": "v1"}""") else JsonNull
         } else {
             places += expression

@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.find.occurrencesOf
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.LineRange
 import dev.clomie.octavo.core.github.fileBytes
 import dev.clomie.octavo.core.github.toLines
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,6 +30,10 @@ class OpenedFile(
     val bytes: Long,
     /** 文として読めなければ null */
     val code: SourceCode?,
+    /** [place] の版がブランチで、利用者がコミットできる */
+    val canCommit: Boolean = false,
+    /** [place] の版が、リポジトリの既定のブランチである */
+    val isDefaultBranch: Boolean = false,
 ) {
     /** 画像なら、その URL */
     val imageUrl: String? = if (isImagePath(place.path)) place.copy(revision = commit).rawUrl else null
@@ -44,6 +49,10 @@ class SourceCode(
 ) {
     /** いちばん長い行の、半角の文字数 */
     val maxColumns: Int = lines.maxOfOrNull { it.shownText().columns() } ?: 0
+
+    /** [range] の行の、元のコード */
+    fun sourceOf(range: LineRange): String =
+        lines.filterIndexed { index, _ -> index + 1 in range }.joinToString("\n") { it.source }
 
     /** [word] と書いてある所。場所は、1 から数えた行の番号である */
     fun search(word: String): List<Hit<Int>> =
@@ -76,7 +85,16 @@ class FileApi(
             text?.let {
                 withContext(computation) { readCode(found.place.path, it) }
             }
-        val file = OpenedFile(found.place, found.commit, found.isTag, bytes, code)
+        val file =
+            OpenedFile(
+                found.place,
+                found.commit,
+                found.isTag,
+                bytes,
+                code,
+                found.canCommit,
+                isDefaultBranch = found.place.revision == found.defaultBranch,
+            )
         last = file
         return Opened.File(file)
     }

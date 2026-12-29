@@ -35,7 +35,7 @@ class LoginViewModel(
         viewModelScope.launch {
             state.value =
                 try {
-                    val code = deviceFlow.requestCode()
+                    val code = deviceFlow.requestCode(session.extraScope)
                     state.value = LoginUiState.Waiting(code.userCode, code.verificationUri)
                     when (val answer = deviceFlow.awaitAnswer(code)) {
                         is DeviceFlow.Answer.Approved -> {
@@ -59,6 +59,8 @@ class LoginViewModel(
         }
     }
 }
+
+private val Session.extraScope: String? get() = (state.value as? Session.State.SignedIn)?.extraScope
 
 sealed interface LoginUiState {
     data object Requesting : LoginUiState

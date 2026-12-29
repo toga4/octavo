@@ -40,6 +40,38 @@ class FileScreens {
             ),
         )
 
+    /** 書き込めるリポジトリのブランチでは、選んだ行を直せる */
+    @Test
+    fun editable() = render("file-selected-editable", editable)
+
+    /** 選んだ行を直し、見ているブランチか、新しいブランチにコミットする */
+    @Test
+    fun editing() = render("file-edit", editable, edit = editing)
+
+    @Test
+    fun editingLight() =
+        render(
+            "file-edit-light",
+            editable,
+            darkTheme = false,
+            edit =
+                editing.copy(
+                    draft =
+                        editing.draft?.copy(
+                            place =
+                                place("shared/src/LineWrap.kt")
+                                    .copy(revision = "claude/line-number-width-of-long-files"),
+                            message = "折り返しの幅を直す",
+                        ),
+                    isNewBranch = false,
+                    progress = Progress(error = "This file has changed on main since you opened it"),
+                ),
+        )
+
+    /** 欄を広げると、ファイルを隠す */
+    @Test
+    fun editingExpanded() = render("file-edit-expanded", editable, edit = editing) { tap("Expand editor") }
+
     /** 名前を押して、定義と参照元を探した */
     @Test
     fun usages() = render("file-usages", withUsages)
@@ -179,11 +211,14 @@ class FileScreens {
         name: String,
         state: FileUiState,
         darkTheme: Boolean = true,
+        edit: LineEditUiState = LineEditUiState(),
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         FileScreen(
             state,
+            edit,
             onPerform = {},
+            onEdit = {},
             onReload = {},
             onBack = {},
             onOpenRepository = {},
@@ -196,6 +231,29 @@ class FileScreens {
             now = Instant.parse("2026-12-26T09:00:00Z"),
         )
     }
+
+    private val editable: FileUiState
+        get() {
+            val state = shown("shared/src/LineWrap.kt", CODE)
+            val file = checkNotNull(state.file)
+            return state.copy(
+                file = OpenedFile(file.place, file.commit, file.isTag, file.bytes, file.code, canCommit = true),
+                selection = LineRange(4, 6),
+            )
+        }
+
+    private val editing: LineEditUiState
+        get() =
+            LineEditUiState(
+                EditDraft(
+                    place("shared/src/LineWrap.kt"),
+                    LineRange(4, 6),
+                    before = "",
+                    text = CODE.lines().subList(3, 6).joinToString("\n"),
+                ),
+                SHA,
+                isNewBranch = true,
+            )
 
     private val found: FileUiState
         get() = shown("shared/src/commonMain/kotlin/dev/clomie/octavo/core/diff/LineWrap.kt", CODE).finding("columns")

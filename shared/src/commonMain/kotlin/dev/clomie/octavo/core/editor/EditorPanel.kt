@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.BackHandler
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -72,12 +76,53 @@ fun EditorField(
     modifier: Modifier = Modifier,
     label: String = "Comment",
     button: (@Composable () -> Unit)? = null,
+) = FramedField(
+    draft,
+    focus,
+    size,
+    OctavoTheme.type.body,
+    label,
+    modifier,
+    rememberLineContinuation(draft),
+    button = button,
+)
+
+/** コードを書く欄。書いたとおりに残るように、キーボードに文字を直させない */
+@Composable
+fun CodeField(
+    draft: TextFieldState,
+    focus: FocusRequester,
+    size: EditorSize,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) = FramedField(
+    draft,
+    focus,
+    size,
+    style,
+    label = "Code",
+    modifier,
+    keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false),
+)
+
+@Composable
+private fun FramedField(
+    draft: TextFieldState,
+    focus: FocusRequester,
+    size: EditorSize,
+    style: TextStyle,
+    label: String,
+    modifier: Modifier = Modifier,
+    inputTransformation: InputTransformation? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    button: (@Composable () -> Unit)? = null,
 ) {
     val colors = OctavoTheme.colors
     BasicTextField(
         state = draft,
-        inputTransformation = rememberLineContinuation(draft),
-        textStyle = OctavoTheme.type.body.copy(color = colors.text),
+        inputTransformation = inputTransformation,
+        keyboardOptions = keyboardOptions,
+        textStyle = style.copy(color = colors.text),
         cursorBrush = SolidColor(colors.mark),
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
         modifier =
@@ -97,9 +142,9 @@ fun EditorField(
             ) {
                 Box(Modifier.weight(1f, fill = size.isFixed).padding(end = 4.dp)) {
                     if (draft.text.isEmpty()) {
-                        Text(label, style = OctavoTheme.type.body, color = colors.subtle)
+                        Text(label, style = style, color = colors.subtle)
                     }
-                    Box(Modifier.centerField(OctavoTheme.type.body)) { field() }
+                    Box(Modifier.centerField(style)) { field() }
                 }
                 if (button != null) Box(Modifier.align(Alignment.End)) { button() }
             }

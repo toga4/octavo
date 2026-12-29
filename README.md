@@ -15,7 +15,7 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 - 端末への通知の配信
 - Mac で動くサーバーを経由した、開発ツールへの直接の送信
 - GitHub にあるリポジトリ・organization・利用者の設定を変える画面
-- コードの編集
+- 2 つ以上のファイルにまたがるコードの編集
 - Release の作成と編集
 - GitHub Actions のキャッシュ・ランナー・使用量の管理
 - Package の版を消す操作。間違えて消すと、戻せないことがある

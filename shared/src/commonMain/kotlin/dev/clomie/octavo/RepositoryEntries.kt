@@ -11,6 +11,7 @@ import dev.clomie.octavo.feature.code.CodeViewModel
 import dev.clomie.octavo.feature.file.FileRoute
 import dev.clomie.octavo.feature.file.FileStart
 import dev.clomie.octavo.feature.file.FileViewModel
+import dev.clomie.octavo.feature.file.LineEditViewModel
 import dev.clomie.octavo.feature.history.HistoryRoute
 import dev.clomie.octavo.feature.history.HistoryViewModel
 import dev.clomie.octavo.feature.issues.NewIssueViewModel
@@ -207,6 +208,7 @@ private fun FileEntry(
                     container.displaySettings,
                 )
             },
+        editViewModel = viewModel { LineEditViewModel(container.commitApi, container.editDrafts) },
         onBack = navigator::back,
         onOpenRepository = {
             navigator.openOrReturn(Route.Repository(route.place.repository, tab = RepositoryTab.Code))
@@ -215,6 +217,7 @@ private fun FileEntry(
         onOpenNext = { navigator.open(Route.File(it.place, it.commit, it.lines, it.isBlame, it.line, it.name)) },
         onOpenCommit = { repository, sha -> navigator.open(Route.RepositoryCommit(repository, sha)) },
         onOpenHistory = { navigator.open(Route.History(it)) },
+        onCreatePull = { base, head -> navigator.open(Route.NewPull(route.place.repository, base, head)) },
         onOpenInBrowser = container.platform::openInBrowser,
         onShare = container.platform::share,
         onCopy = container.platform::copyText,

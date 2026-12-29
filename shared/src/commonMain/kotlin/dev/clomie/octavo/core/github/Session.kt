@@ -86,7 +86,7 @@ class Session(
                 val current = state.value as? State.SignedIn ?: return@withLock null
                 if (current.token != token) return@withLock current.token
                 val renewed = current.credentials.refreshToken?.let { refresh(it) } ?: return@withLock null
-                state.value = State.SignedIn(renewed, current.needsScopes)
+                state.value = State.SignedIn(renewed, current.needsScopes, current.extraScope)
                 try {
                     store.write(renewed.encode())
                 } catch (_: IOException) {
@@ -102,10 +102,14 @@ class Session(
             State.SignedOut()
         }
 
-    /** 権限を足すためにログインし直すように、利用者に頼む。終わるまで待ち、ログインし直さなければ false を返す */
-    suspend fun addScopes(): Boolean {
+    /**
+     * 権限を足すためにログインし直すように、利用者に頼む。終わるまで待ち、ログインし直さなければ false を返す。
+     *
+     * [extra] は、普段のログインで頼む許可のほかに要るものである。
+     */
+    suspend fun addScopes(extra: String? = null): Boolean {
         val before = state.value as? State.SignedIn ?: return false
-        change { if (it === before) State.SignedIn(before.credentials, needsScopes = true) else it }
+        change { if (it === before) State.SignedIn(before.credentials, needsScopes = true, extra) else it }
         val after = state.first { it !is State.SignedIn || !it.needsScopes }
         return after is State.SignedIn && after.token != before.token
     }
@@ -148,6 +152,8 @@ class Session(
             internal val credentials: Credentials,
             /** 権限を足すために、ログインし直すのを待っている */
             val needsScopes: Boolean = false,
+            /** 普段のログインで頼む許可のほかに、足すもの */
+            val extraScope: String? = null,
         ) : State {
             internal val token get() = credentials.token
         }
