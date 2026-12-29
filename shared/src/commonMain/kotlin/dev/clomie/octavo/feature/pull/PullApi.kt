@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.github.ReviewNode
 import dev.clomie.octavo.core.github.ReviewRequestNode
 import dev.clomie.octavo.core.github.ReviewThreadNode
 import dev.clomie.octavo.core.github.Reviewer
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.allChecks
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
@@ -316,7 +317,7 @@ private class RepositoryNode(
     private val autoMergeAllowed: Boolean,
     val pullRequest: PullNode,
 ) {
-    val canMerge: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+    val canMerge: Boolean get() = viewerPermission in WRITERS
     val canTriage: Boolean get() = canMerge || viewerPermission == "TRIAGE"
 
     val autoMerge: AutoMerge?

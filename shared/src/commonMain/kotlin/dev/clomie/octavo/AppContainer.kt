@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.query.QueryApi
 import dev.clomie.octavo.core.reference.ReferenceApi
 import dev.clomie.octavo.core.relation.RelationApis
 import dev.clomie.octavo.core.release.ReleaseApi
+import dev.clomie.octavo.core.release.ReleaseChangesApi
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.settings.InboxSwipes
@@ -80,7 +81,8 @@ import dev.clomie.octavo.feature.pull.PullChoiceApis
 import dev.clomie.octavo.feature.pull.ReviewerApi
 import dev.clomie.octavo.feature.pulls.PullsApi
 import dev.clomie.octavo.feature.recheck.RecheckApi
-import dev.clomie.octavo.feature.release.ReleaseChangesApi
+import dev.clomie.octavo.feature.releaseeditor.ReleaseDrafts
+import dev.clomie.octavo.feature.releaseeditor.ReleaseEditorApi
 import dev.clomie.octavo.feature.releases.ReleasesApi
 import dev.clomie.octavo.feature.repositories.RepositoriesApi
 import dev.clomie.octavo.feature.repository.RepositoryApi
@@ -164,6 +166,7 @@ class AppContainer(
     val runApi = RunApi(gitHub)
     val releaseApi = ReleaseApi(gitHub)
     val releasesApi = ReleasesApi(gitHub)
+    val releaseEditorApi = ReleaseEditorApi(gitHub)
     val releaseChangesApi = ReleaseChangesApi(gitHub)
     val downloader = FileDownloader(gitHub, platform.downloadService, CoroutineScope(SupervisorJob() + background))
     val jobApi = JobApi(gitHub)
@@ -211,6 +214,7 @@ class AppContainer(
     val discussionDrafts = savedFile("discussion-drafts.json", DiscussionDrafts())
 
     val pullDrafts = savedFile("pull-drafts.json", PullDrafts())
+    val releaseDrafts = savedFile("release-drafts.json", ReleaseDrafts())
 
     /** ファイルを直している、書きかけの行 */
     val editDrafts = savedFile("edit-drafts.json", EditDrafts())

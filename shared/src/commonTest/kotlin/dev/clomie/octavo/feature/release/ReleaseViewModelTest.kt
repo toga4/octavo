@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.release.ASSETS
 import dev.clomie.octavo.core.release.ReleaseApi
+import dev.clomie.octavo.core.release.ReleaseChangesApi
 import dev.clomie.octavo.core.release.releaseResponse
 import dev.clomie.octavo.fakeRestGitHub
 import io.ktor.client.engine.mock.respond

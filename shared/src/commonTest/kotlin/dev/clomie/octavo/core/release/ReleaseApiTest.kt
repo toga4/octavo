@@ -10,7 +10,9 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ReleaseApiTest {
     private val repository = RepositoryRef("toga4", "octavo")
@@ -55,6 +57,17 @@ class ReleaseApiTest {
 
             assertEquals("2 番目の版", read?.title)
             assertEquals(listOf("octavo-ui-v2.zip", "octavo-ui-v2.tar.gz"), read?.sources?.map { it.file.name })
+        }
+
+    @Test
+    fun allowsEditingByWriter() =
+        runTest {
+            val ref = ReleaseRef(repository, "v0.1.202")
+            assertFalse(api().load(ref).canEdit)
+
+            release = releaseResponse(permission = "WRITE")
+
+            assertTrue(api().load(ref).canEdit)
         }
 
     @Test

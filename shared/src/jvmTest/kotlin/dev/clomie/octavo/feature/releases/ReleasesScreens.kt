@@ -30,6 +30,7 @@ class ReleasesScreens {
                     nextPage = null,
                 ),
             latest = TestRelease,
+            canWrite = true,
         )
 
     @Test
@@ -58,14 +59,21 @@ class ReleasesScreens {
     }
 
     @Test
-    fun empty() = render("releases-empty", ReleasesUiState(PagedList(emptyList(), nextPage = null)))
+    fun empty() = render("releases-empty", ReleasesUiState(PagedList(emptyList(), nextPage = null), canWrite = true))
 
     private fun item(
         tag: String,
         age: Duration,
         kind: ReleaseKind = ReleaseKind.Published,
         summary: String = "",
-    ) = ReleaseItem(ReleaseRef(TestRelease.ref.repository, tag), kind, summary, TestRelease.publishedAt - age, tag)
+    ) = ReleaseItem(
+        tag.hashCode().toLong(),
+        ReleaseRef(TestRelease.ref.repository, tag),
+        kind,
+        summary,
+        TestRelease.publishedAt - age,
+        tag,
+    )
 
     private fun render(
         name: String,
@@ -77,7 +85,7 @@ class ReleasesScreens {
             onPerform = {},
             onRefresh = {},
             onOpen = {},
-            onOpenInBrowser = {},
+            onEdit = {},
             markdownActions(),
             now = TestRelease.publishedAt + 4.minutes,
         )

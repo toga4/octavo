@@ -13,6 +13,7 @@ import kotlin.time.Instant
 /** 画面を描くときの見本 */
 val TestRelease =
     Release(
+        id = 7,
         ref = ReleaseRef(RepositoryRef("toga4", "octavo"), "v0.1.202"),
         title = "v0.1.202",
         kind = ReleaseKind.Latest,
@@ -45,4 +46,5 @@ val TestRelease =
                 canReact = true,
                 choices = ReactionKind.entries - ReactionKind.ThumbsDown - ReactionKind.Confused,
             ),
+        canEdit = true,
     )

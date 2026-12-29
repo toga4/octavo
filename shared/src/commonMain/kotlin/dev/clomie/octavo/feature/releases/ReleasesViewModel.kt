@@ -30,7 +30,12 @@ class ReleasesViewModel(
         field = MutableStateFlow(ReleasesUiState())
 
     private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
-    private val pages = CursorPages { after -> api.page(repository, after) }
+    private val pages =
+        CursorPages { after ->
+            val page = api.page(repository, after)
+            state.update { it.copy(canWrite = page.canWrite) }
+            page.releases
+        }
     private val reader =
         PagedReader(
             tasks,
@@ -84,6 +89,8 @@ data class ReleasesUiState(
     val releases: PagedList<ReleaseItem>? = null,
     /** 変更点とファイルを見せる、最新版 */
     val latest: Release? = null,
+    /** 利用者が Release を作れる */
+    val canWrite: Boolean = false,
     /** 端末に保存しているファイルの状態。[RemoteFile.key] ごとに持つ */
     val downloads: Map<String, DownloadState> = emptyMap(),
     val progress: Progress = Progress(),

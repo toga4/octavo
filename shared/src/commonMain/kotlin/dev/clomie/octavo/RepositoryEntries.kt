@@ -25,10 +25,6 @@ import dev.clomie.octavo.feature.overview.OverviewViewModel
 import dev.clomie.octavo.feature.projects.ProjectPlace
 import dev.clomie.octavo.feature.pulls.RepositoryPullsRoute
 import dev.clomie.octavo.feature.pulls.RepositoryPullsViewModel
-import dev.clomie.octavo.feature.release.ReleaseRoute
-import dev.clomie.octavo.feature.release.ReleaseViewModel
-import dev.clomie.octavo.feature.releases.ReleasesRoute
-import dev.clomie.octavo.feature.releases.ReleasesViewModel
 import dev.clomie.octavo.feature.repository.RepositoryRoute
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.repository.RepositoryViewModel
@@ -55,6 +51,7 @@ internal fun InRepositoryEntry(
     is Route.Branches -> BranchesEntry(route, container, navigator)
     is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
+    is Route.ReleaseEditor -> ReleaseEditorEntry(route, container, navigator)
     is Route.Run -> RunEntry(route, container, navigator)
     is Route.Job -> JobEntry(route, container, navigator)
 }
@@ -104,20 +101,7 @@ private fun RepositoryEntry(
             }
 
             RepositoryTab.Releases -> {
-                ReleasesRoute(
-                    viewModel {
-                        ReleasesViewModel(
-                            route.ref,
-                            container.releasesApi,
-                            container.releaseApi,
-                            container.downloader,
-                        )
-                    },
-                    onOpen = { navigator.open(Route.Release(it)) },
-                    onOpenInBrowser = container.platform::openInBrowser,
-                    onCopy = container.platform::copyText,
-                    markdownRenderers = container.markdownRenderers,
-                )
+                ReleasesTabEntry(route, container, navigator)
             }
 
             RepositoryTab.Projects -> {
@@ -286,30 +270,6 @@ private fun PullsTabEntry(
     onOpen = navigator::open,
     onCreate = { navigator.open(Route.NewPull(route.ref)) },
 )
-
-@Composable
-private fun ReleaseEntry(
-    route: Route.Release,
-    container: AppContainer,
-    navigator: Navigator,
-) {
-    ReleaseRoute(
-        viewModel =
-            viewModel {
-                ReleaseViewModel(route.ref, container.releaseApi, container.releaseChangesApi, container.downloader)
-            },
-        onBack = navigator::back,
-        onOpenRepository = {
-            navigator.openOrReturn(Route.Repository(route.ref.repository, tab = RepositoryTab.Releases))
-        },
-        onOpenCommit = { navigator.open(Route.RepositoryCommit(route.ref.repository, it)) },
-        onOpenChanges = { previous -> navigator.open(Route.Comparison(route.ref.repository, previous, route.ref.tag)) },
-        onOpenInBrowser = container.platform::openInBrowser,
-        onShare = container.platform::share,
-        onCopy = container.platform::copyText,
-        markdownRenderers = container.markdownRenderers,
-    )
-}
 
 @Composable
 private fun RunEntry(

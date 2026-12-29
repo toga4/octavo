@@ -274,6 +274,20 @@ sealed interface Route : NavKey {
         override val repository get() = ref.repository
     }
 
+    /** Release を書く画面 */
+    @Serializable
+    data class ReleaseEditor(
+        override val repository: RepositoryRef,
+        /** 書き換える Release の番号。null なら、新しく作る */
+        val id: Long? = null,
+        /** [id] があれば、GitHub から読み終えるまで見せる */
+        val tag: String? = null,
+        /** 新しいタグを付けるブランチ */
+        val target: String? = null,
+        val title: String? = null,
+        val body: String? = null,
+    ) : InRepository
+
     /** GitHub Actions の 1 回の実行 */
     @Serializable
     data class Run(

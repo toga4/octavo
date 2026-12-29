@@ -1,7 +1,8 @@
-package dev.clomie.octavo.feature.release
+package dev.clomie.octavo.core.release
 
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.ReleaseRef
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
@@ -13,19 +14,24 @@ data class ReleaseChanges(
     val commits: Int,
 )
 
+/** 前の版のタグ。無ければ null */
+data class PreviousTags(
+    /** 正式な版から見た、前の版。試しの版を飛ばす */
+    private val release: String?,
+    /** 試しの版から見た、前の版 */
+    private val prerelease: String?,
+) {
+    fun of(isPrerelease: Boolean): String? = if (isPrerelease) prerelease else release
+}
+
 class ReleaseChangesApi(
     private val gitHub: GitHubClient,
 ) {
     /** [ref] と、その前の版を比べる。前の版が無いか、新しいものから数えて [RECENT] 件より古ければ null */
     suspend fun load(ref: ReleaseRef): ReleaseChanges? {
-        val recent =
-            gitHub
-                .graphql<RecentData>(RECENT_QUERY) {
-                    put("owner", ref.repository.owner)
-                    put("repo", ref.repository.name)
-                }.complete()
-                .repository.releases.nodes
-        val previous = recent.previousOf(ref.tag) ?: return null
+        val published = published(ref.repository)
+        val release = published.find { it.tagName == ref.tag } ?: return null
+        val previous = published.before(ref.tag).of(release.isPrerelease) ?: return null
         val comparison =
             gitHub
                 .graphql<CompareData>(COMPARE_QUERY) {
@@ -39,13 +45,29 @@ class ReleaseChangesApi(
         return ReleaseChanges(previous, comparison.aheadBy)
     }
 
-    /** 正式な版は、試しの版を飛ばして、前の正式な版と比べる */
-    private fun List<RecentNode>.previousOf(tag: String): String? {
-        val published = filter { !it.isDraft }
-        val index = published.indexOfFirst { it.tagName == tag }
-        if (index < 0) return null
-        return published.drop(index + 1).firstOrNull { published[index].isPrerelease || !it.isPrerelease }?.tagName
+    /** [isPublished] が false なら、[ref] をこれから公開する版として、公開しているもの全部から選ぶ */
+    suspend fun previous(
+        ref: ReleaseRef,
+        isPublished: Boolean,
+    ): PreviousTags {
+        val published = published(ref.repository)
+        return if (isPublished) published.before(ref.tag) else published.toPreviousTags()
     }
+
+    /** 公開している Release。新しいものから順に並べる */
+    private suspend fun published(repository: RepositoryRef): List<RecentNode> =
+        gitHub
+            .graphql<RecentData>(RECENT_QUERY) {
+                put("owner", repository.owner)
+                put("repo", repository.name)
+            }.complete()
+            .repository.releases.nodes
+            .filter { !it.isDraft }
+
+    private fun List<RecentNode>.before(tag: String) = dropWhile { it.tagName != tag }.drop(1).toPreviousTags()
+
+    private fun List<RecentNode>.toPreviousTags() =
+        PreviousTags(release = firstOrNull { !it.isPrerelease }?.tagName, prerelease = firstOrNull()?.tagName)
 
     @Serializable
     private class RecentData(

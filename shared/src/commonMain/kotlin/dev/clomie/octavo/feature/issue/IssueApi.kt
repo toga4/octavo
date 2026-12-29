@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.graphql
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.issue.IssueStatus
@@ -184,7 +185,7 @@ private class RepositoryNode(
     private val viewerPermission: String? = null,
     val issue: IssueNode,
 ) {
-    val canWrite: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+    val canWrite: Boolean get() = viewerPermission in WRITERS
 }
 
 @Serializable

@@ -33,7 +33,7 @@ internal fun parseNewPull(url: String): GitHubLink? {
 }
 
 /** URL の `?` の後ろにある [name] の値。無いか、空なら null */
-private fun String.queryValue(name: String): String? =
+internal fun String.queryValue(name: String): String? =
     split('&')
         .firstOrNull { it.startsWith("$name=") }
         ?.substringAfter('=')

@@ -5,29 +5,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.clomie.octavo.core.code.BranchName
 import dev.clomie.octavo.core.code.BranchRow
+import dev.clomie.octavo.core.code.RefButton
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.code.RefLabel
 import dev.clomie.octavo.core.design.ChoicePills
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
-import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Segment
 import dev.clomie.octavo.core.design.SegmentedChoice
@@ -39,7 +32,6 @@ import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickMenu
 import dev.clomie.octavo.core.post.NewItemActions
 import dev.clomie.octavo.core.post.NewItemEditor
 import dev.clomie.octavo.core.post.NewItemLayout
@@ -164,7 +156,6 @@ private fun Branches(
     )
 }
 
-/** 選んでいるブランチ。押すと、選び直す一覧を開く */
 @Composable
 private fun BranchButton(
     /** 選ぶまでは null */
@@ -174,35 +165,13 @@ private fun BranchButton(
     onFind: (String) -> Unit,
     onPick: (String) -> Unit,
     modifier: Modifier = Modifier,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-    val color = if (name == null) OctavoTheme.colors.subtle else OctavoTheme.colors.accent
-    Box(modifier) {
-        BranchName(
-            name ?: FIND_BRANCH,
-            color,
-            Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = description, role = Role.DropdownList) { isOpen = true }
-                .heightIn(min = 30.dp),
-        ) { MenuMark(tint = color) }
-        PickMenu(
-            isOpen,
-            Pick(
-                picked = listOfNotNull(name?.let { RefChoice(it, isTag = false) }),
-                choices,
-                onFind,
-                onPick = {
-                    isOpen = false
-                    onPick(it.name)
-                },
-            ),
-            hint = FIND_BRANCH,
-            width = 288.dp,
-            onClose = { isOpen = false },
-        ) { RefLabel(it, Modifier.weight(1f)) }
-    }
-}
+) = RefButton(
+    name,
+    hint = "Find a branch",
+    description,
+    Pick(listOfNotNull(name?.let { RefChoice(it, isTag = false) }), choices, onFind, onPick = { onPick(it.name) }),
+    modifier,
+) { RefLabel(it, Modifier.weight(1f)) }
 
 /** 取り込むコミットの数か、PR を作れない理由 */
 @Composable
@@ -251,5 +220,3 @@ private fun TemplatePills(
         Modifier.padding(bottom = 8.dp),
     )
 }
-
-private const val FIND_BRANCH = "Find a branch"

@@ -15,6 +15,8 @@ import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 data class Release(
+    /** REST API が Release を見分ける番号 */
+    val id: Long,
     val ref: ReleaseRef,
     /** 付けた名前。名前が無いか、タグと同じ内容なら、タグ */
     val title: String,
@@ -30,6 +32,8 @@ data class Release(
     /** GitHub がタグから作る、ソースコードのファイル */
     val sources: List<ReleaseFile>,
     val reactions: Reactions,
+    /** 利用者が書き換えられる */
+    val canEdit: Boolean = false,
 )
 
 enum class ReleaseKind {
@@ -89,9 +93,11 @@ internal class ReleaseNode(
     fun toRelease(
         repository: RepositoryRef,
         assets: List<AssetNode>,
+        canEdit: Boolean,
     ): Release {
         val ref = ReleaseRef(repository, tagName)
         return Release(
+            id = databaseId,
             ref = ref,
             title = releaseTitle(name, tagName),
             kind = ReleaseKind.of(isDraft, isPrerelease, isLatest),
@@ -104,6 +110,7 @@ internal class ReleaseNode(
             files = assets.map { it.toFile(repository) }.sortedByDescending { it.name.endsWith(".apk") },
             sources = ref.sources(),
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
+            canEdit = canEdit,
         )
     }
 
