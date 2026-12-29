@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -56,7 +57,9 @@ class FileScreenTest {
     private val place = CodePlace(RepositoryRef("toga4", "octavo"), "main", "a.kt")
     private val code = SourceCode(SourceLine.readAll("a.kt", List(400) { "line ${it + 1}" }), hasDefinitions = true)
     private var state by mutableStateOf(FileUiState(place).show(OpenedFile(place, "c0ffee", isTag = false, 9, code)))
+    private var edit by mutableStateOf(LineEditUiState())
     private val performed = mutableListOf<FileAction>()
+    private val edited = mutableListOf<LineEditAction>()
     private val copied = mutableListOf<String>()
     private val shared = mutableListOf<SharedLink>()
     private val commits = mutableListOf<String>()
@@ -339,14 +342,38 @@ class FileScreenTest {
         return Rect(first.left, first.top, last.right, last.bottom).translate(node.positionInRoot)
     }
 
+    /** 直している間は、別の行を押しても選ばない。欄を広げて戻しても、書いた文を残す */
+    @Test
+    fun keepsEditedLines() =
+        runComposeUiTest {
+            state = state.copy(selection = LineRange(2))
+            edit = LineEditUiState(EditDraft(place, LineRange(2), before = "line 2"), "c0ffee")
+            show()
+            waitForOne(hasText("line 5"))
+
+            onNodeWithText("line 5").performClick()
+            onNodeWithContentDescription("Code").performTextInput("!")
+            onNodeWithContentDescription("Expand editor").performClick()
+            waitForOne(hasContentDescription("Collapse editor"))
+            onNodeWithText("line 5").assertDoesNotExist()
+            onNodeWithContentDescription("Collapse editor").performClick()
+            waitForOne(hasText("line 5"))
+
+            onNodeWithText("line 2!").assertExists()
+            assertEquals(LineEditAction.Write("line 2!", ""), edited.last())
+            assertTrue(performed.none { it is FileAction.SelectLine })
+        }
+
     private fun ComposeUiTest.show(initialHeading: String? = null) =
         setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 OctavoTheme(darkTheme = true) {
                     FileScreen(
                         state,
+                        edit,
                         // 見えている行は、送るのが止まってから少し後に届く。ここでは確かめない
                         onPerform = { if (it !is FileAction.ShowLines) performed += it },
+                        onEdit = { edited += it },
                         onReload = {},
                         onBack = {},
                         onOpenRepository = {},
