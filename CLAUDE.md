@@ -129,7 +129,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテスト
 - `shared/src/androidDeviceTest`: WebView や、数式を描く JavaScript の環境のように、Robolectric では確かめられない部品のテスト。CI の `smoke` がエミュレータで動かす
 - `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は成果物の `screens` に置く
-- R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では必ず動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke-` で始まるものにある画像を見てから、auto-merge を予約する
+- R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では必ず動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke` にある画像を見てから、auto-merge を予約する
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 - テストの GitHub (`testEngine`) は、GraphQL の問い合わせを GitHub のスキーマと照らし、GitHub が断る形ならテストを失敗させる。問い合わせと mutation を足したら、それを送るテストを書く
 - GitHub への書き込みを本物で試すときは、持ち主が用意した非公開の試験用リポジトリだけに送る。ほかの人のものには送らない。`jvmTest` に使い捨てのテストを置き、`MockEngine` から `gh api -i` を呼ぶと、アプリの API のコードをそのまま使える。終わったら、テストを消す

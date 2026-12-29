@@ -173,34 +173,21 @@ jobs:
 
   # R8 で最適化した APK は Robolectric のテストを通らないため、エミュレータで起動する。
   # Robolectric が動かさない WebView のテストも、ここで動かす。
-  # 時間がかかるため、PR では、端末でしか分からないファイルを変えたときと、smoke ラベルの付いたときだけ動かす
-  emulator:
+  # 時間がかかるため、PR では、端末でしか分からないファイルを変えたときと、smoke ラベルの付いたときだけ動かす。
+  # エミュレータごとのジョブに分けて、結果を別のジョブでまとめると、まとめるジョブが始まるまでの間、
+  # ラベルを付ける前に飛ばした smoke の成功が残り、確かめる前にマージできてしまう
+  smoke:
     if: >-
       github.event_name == 'push' ||
       needs.build.outputs.needs-smoke == 'true'
     needs:
       - build
-    strategy:
-      # 片方だけの誤りかどうかが分かるように、もう片方も最後まで動かす
-      fail-fast: false
-      matrix:
-        include:
-          # 対応する一番古い版。このエミュレータの WebView は古いままで、端末のように Play から更新できない。
-          # 図・数式・HTML の artifact は動かないため、WebView を使わないテストだけを動かす
-          - api-level: "31"
-            target: google_apis
-            tests: dev.clomie.octavo.core.design
-          # HTML の artifact を閉じ込める仕組みは、WebView 152 から使える。
-          # 37.2 のエミュレータの WebView は 149 であるため、157 の入った Android 38 の beta を使う
-          - api-level: "38.0-beta2"
-            target: google_apis_ps16k
-            tests: dev.clomie.octavo
     # 古い CI の確認が長引いても、新しい版より後に公開しないように取り消す
     concurrency:
-      group: emulator-${{ matrix.api-level }}-${{ github.ref }}
+      group: smoke-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -224,39 +211,35 @@ jobs:
           sudo rm -r /usr/share/dotnet
       - uses: ReactiveCircus/android-emulator-runner@v2.38.0
         with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
+          # HTML の artifact を閉じ込める仕組みは、WebView 152 から使える。
+          # 37.2 のエミュレータの WebView は 149 であるため、157 の入った Android 38 の beta を使う
+          api-level: "38.0-beta2"
+          target: google_apis_ps16k
           arch: x86_64
           # 指定しないと 4 GB になり、OS が、テストの途中で WebView の描画用プロセスを止める
           ram-size: 8192M
           disk-size: 2048M
           emulator-boot-timeout: 420
-          script: bash .github/scripts/smoke.sh ${{ matrix.tests }}
+          script: bash .github/scripts/smoke.sh smoke/38
+      # 対応する一番古い版。このエミュレータの WebView は古いままで、端末のように Play から更新できない。
+      # 図・数式・HTML の artifact は動かないため、そのテストだけを除く
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        # 片方だけの誤りかどうかが分かるように、上の確認が失敗しても動かす
+        if: ${{ !cancelled() }}
+        with:
+          api-level: "31"
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 2048M
+          emulator-boot-timeout: 420
+          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact,dev.clomie.octavo.core.markdown
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
-          name: smoke-${{ matrix.api-level }}
+          name: smoke
           path: smoke/
           retention-days: 14
-
-  # main の ruleset が必須にしている名前で、すべてのエミュレータの結果をまとめる。
-  # emulator が失敗したときに飛ばすと、GitHub は成功として扱うため、その場合も動かして失敗させる
-  smoke:
-    if: >-
-      !cancelled() && (
-        github.event_name == 'push' ||
-        needs.build.outputs.needs-smoke == 'true'
-      )
-    needs:
-      - build
-      - emulator
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - run: test "$RESULT" = success
-        env:
-          RESULT: ${{ needs.emulator.result }}
 
   # リポジトリに書き込めるジョブを、アプリを組み立てるジョブと署名鍵を読むジョブから分ける
   release:
