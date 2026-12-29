@@ -73,10 +73,10 @@ class FoundCommits(
     override suspend fun details(ids: List<String>) = history.checks(ids)
 
     private fun queryOf(count: Int): String {
-        val arguments = (0..<count).joinToString { "${'$'}url$it: URI!" }
+        val arguments = (0..<count).joinToString { $$"$url$$it: URI!" }
         val commits =
             (0..<count).joinToString(" ") {
-                "commit$it: resource(url: ${'$'}url$it) { ... on Commit { ${CommitItemNode.FIELDS} } }"
+                $$"commit$$it: resource(url: $url$$it) { ... on Commit { $${CommitItemNode.FIELDS} } }"
             }
         return "query($arguments) { $commits }"
     }

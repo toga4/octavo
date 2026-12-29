@@ -37,11 +37,11 @@ class LabelApi(
     }
 
     private companion object {
-        const val LABELS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                labels(first: 100, after: ${'$'}after, orderBy: {field: NAME, direction: ASC}) {
-                  ${Nodes.PAGE_INFO} nodes { ${LabelNode.NODE_FIELDS} }
+        const val LABELS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                labels(first: 100, after: $after, orderBy: {field: NAME, direction: ASC}) {
+                  $${Nodes.PAGE_INFO} nodes { $${LabelNode.NODE_FIELDS} }
                 }
               }
             }

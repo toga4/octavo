@@ -151,12 +151,12 @@ class ReviewApi(
     private companion object {
         const val PAGE_SIZE = 100
 
-        const val PULL_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
+        const val PULL_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
                   id headRefOid
-                  author { ${ActorNode.FIELDS} }
+                  author { $${ActorNode.FIELDS} }
                   reviews(first: 1, states: PENDING) { totalCount }
                 }
               }

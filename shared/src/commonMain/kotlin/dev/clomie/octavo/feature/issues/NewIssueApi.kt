@@ -61,9 +61,9 @@ class NewIssueApi(
             .repository
 
     private companion object {
-        const val REPOSITORY_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val REPOSITORY_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) {
                 id isBlankIssuesEnabled
                 issueTemplates { name title body }
               }

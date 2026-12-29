@@ -41,15 +41,15 @@ class PullHistoryApi(
             .repository.pullRequest
 
     private companion object {
-        const val COMMITS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) {
+        const val COMMITS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) {
                   headRefOid
-                  commits(first: 100, after: ${'$'}after) {
-                    ${Nodes.PAGE_INFO}
+                  commits(first: 100, after: $after) {
+                    $${Nodes.PAGE_INFO}
                     nodes {
-                      commit { ${CommitItemNode.FIELDS} }
+                      commit { $${CommitItemNode.FIELDS} }
                     }
                   }
                 }

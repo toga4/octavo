@@ -91,23 +91,23 @@ class ProjectsApi(
     }
 
     private companion object {
-        const val PROJECTS = """
-            projectsV2(first: 50, after: ${'$'}after, query: ${'$'}query, orderBy: {field: UPDATED_AT, direction: DESC}) {
-              ${Nodes.PAGE_INFO}
+        const val PROJECTS = $$"""
+            projectsV2(first: 50, after: $after, query: $query, orderBy: {field: UPDATED_AT, direction: DESC}) {
+              $${Nodes.PAGE_INFO}
               nodes {
                 id number title shortDescription closed public updatedAt items { totalCount }
-                owner { ${ProjectOwnerNode.FIELDS} }
+                owner { $${ProjectOwnerNode.FIELDS} }
               }
             }
         """
-        const val OWNER_QUERY = """
-            query(${'$'}login: String!, ${'$'}query: String!, ${'$'}after: String) {
-              place: repositoryOwner(login: ${'$'}login) { ... on ProjectV2Owner { $PROJECTS } }
+        const val OWNER_QUERY = $$"""
+            query($login: String!, $query: String!, $after: String) {
+              place: repositoryOwner(login: $login) { ... on ProjectV2Owner { $$PROJECTS } }
             }
         """
-        const val REPOSITORY_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}query: String!, ${'$'}after: String) {
-              place: repository(owner: ${'$'}owner, name: ${'$'}repo) { $PROJECTS }
+        const val REPOSITORY_QUERY = $$"""
+            query($owner: String!, $repo: String!, $query: String!, $after: String) {
+              place: repository(owner: $owner, name: $repo) { $$PROJECTS }
             }
         """
     }

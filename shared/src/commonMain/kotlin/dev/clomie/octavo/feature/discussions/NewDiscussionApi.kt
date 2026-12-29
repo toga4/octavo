@@ -47,9 +47,9 @@ class NewDiscussionApi(
     }
 
     private companion object {
-        const val TARGET_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { id }
+        const val TARGET_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) { id }
             }
         """
     }

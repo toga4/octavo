@@ -162,22 +162,22 @@ internal class ComparisonApi(
             .repository
 
     private companion object {
-        const val BASE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                pullRequest(number: ${'$'}number) { baseRefOid }
+        const val BASE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                pullRequest(number: $number) { baseRefOid }
               }
             }
         """
-        const val ENDS_QUERY = """
+        const val ENDS_QUERY = $$"""
             query(
-              ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}before: String!, ${'$'}after: String!,
-              ${'$'}number: Int!, ${'$'}hasPull: Boolean!
+              $owner: String!, $repo: String!, $before: String!, $after: String!,
+              $number: Int!, $hasPull: Boolean!
             ) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                before: object(expression: ${'$'}before) { ... on Commit { oid messageHeadline } }
-                after: object(expression: ${'$'}after) { ... on Commit { oid messageHeadline } }
-                pullRequest(number: ${'$'}number) @include(if: ${'$'}hasPull) { baseRefOid }
+              repository(owner: $owner, name: $repo) {
+                before: object(expression: $before) { ... on Commit { oid messageHeadline } }
+                after: object(expression: $after) { ... on Commit { oid messageHeadline } }
+                pullRequest(number: $number) @include(if: $hasPull) { baseRefOid }
               }
             }
         """

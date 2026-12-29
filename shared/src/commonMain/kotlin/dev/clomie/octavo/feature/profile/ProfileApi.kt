@@ -96,18 +96,18 @@ class ProfileApi(
         const val ORGANIZATION_REPOSITORY = ".github"
         const val ORGANIZATION_README = "profile/README.md"
         const val VIEWER_QUERY = "query { viewer { __typename ${OwnerNode.USER_FIELDS} } }"
-        const val OWNER_QUERY = """
-            query(${'$'}login: String!) {
-              repositoryOwner(login: ${'$'}login) {
+        const val OWNER_QUERY = $$"""
+            query($login: String!) {
+              repositoryOwner(login: $login) {
                 __typename
-                ... on User { ${OwnerNode.USER_FIELDS} }
-                ... on Organization { ${OwnerNode.ORGANIZATION_FIELDS} }
+                ... on User { $${OwnerNode.USER_FIELDS} }
+                ... on Organization { $${OwnerNode.ORGANIZATION_FIELDS} }
               }
             }
         """
-        const val HEAD_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { isPrivate defaultBranchRef { target { oid } } }
+        const val HEAD_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) { isPrivate defaultBranchRef { target { oid } } }
             }
         """
     }

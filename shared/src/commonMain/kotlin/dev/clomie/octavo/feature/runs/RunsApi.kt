@@ -112,11 +112,11 @@ class RunsApi(
     private val RepositoryRef.actionsPath get() = listOf("repos", owner, name, "actions")
 
     private companion object {
-        const val PEOPLE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                assignableUsers(first: 20, query: ${'$'}word) {
-                  ${Nodes.PAGE_INFO} nodes { ${ActorNode.USER_FIELDS} }
+        const val PEOPLE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
+                assignableUsers(first: 20, query: $word) {
+                  $${Nodes.PAGE_INFO} nodes { $${ActorNode.USER_FIELDS} }
                 }
               }
             }

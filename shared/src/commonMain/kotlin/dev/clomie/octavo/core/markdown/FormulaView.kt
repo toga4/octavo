@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -146,15 +145,12 @@ private fun FormulaImage(
     )
 }
 
-private fun FormulaResult.Drawn.toUrl(color: Color): String {
-    val hex = "#" + (color.toArgb() and RGB_MASK).toString(radix = 16).padStart(6, '0')
-    return "data:image/svg+xml;base64," + Base64.encode(svg.replace("currentColor", hex).encodeToByteArray())
-}
+private fun FormulaResult.Drawn.toUrl(color: Color): String =
+    "data:image/svg+xml;base64," + Base64.encode(svg.replace("currentColor", color.toCss()).encodeToByteArray())
 
 /** 数式の書体は小文字が低いため、GitHub の Web と同じく、小文字の高さが文とそろうように大きくする */
 private const val SCALE = 1.15f
 
 /** 文の中の数式の幅の上限 (em)。画面の幅に収まらない数式は、途中で切れるため、縮める */
 private const val MAX_INLINE_WIDTH = 26f
-private const val RGB_MASK = 0xFFFFFF
 private val PlaceholderHeight = 40.dp

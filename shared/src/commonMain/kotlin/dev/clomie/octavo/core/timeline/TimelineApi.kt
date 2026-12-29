@@ -126,14 +126,14 @@ class TimelineApi(
         val types = types.associateBy { it.name }
 
         val text =
-            """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}after: String) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                item: $item(number: ${'$'}number) {
-                  $others
-                  timelineItems($range: ${'$'}after, itemTypes: [${types.joinToString { it.filter }}]) {
-                    $pageInfo
-                    nodes { __typename ${types.joinToString(" ") { it.selection }} }
+            $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+              repository(owner: $owner, name: $repo) {
+                item: $$item(number: $number) {
+                  $$others
+                  timelineItems($$range: $after, itemTypes: [$${types.joinToString { it.filter }}]) {
+                    $$pageInfo
+                    nodes { __typename $${types.joinToString(" ") { it.selection }} }
                   }
                 }
               }

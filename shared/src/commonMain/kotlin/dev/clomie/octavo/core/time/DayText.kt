@@ -26,7 +26,14 @@ fun LocalDate.toDateText(): String = format(DateFormat)
 fun LocalDate.toFullDateText(): String = "${toDateText()}, $year"
 
 /** 時と分 */
-fun LocalTime.toMinuteText(): String = "$hour:${"$minute".padStart(2, '0')}"
+fun LocalTime.toMinuteText(): String = format(MinuteFormat)
+
+private val MinuteFormat =
+    LocalTime.Format {
+        hour(Padding.NONE)
+        char(':')
+        minute()
+    }
 
 private val DateFormat =
     LocalDate.Format {

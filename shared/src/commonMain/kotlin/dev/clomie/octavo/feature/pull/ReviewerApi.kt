@@ -114,21 +114,21 @@ class ReviewerApi(
     private val Actor.restLogin get() = if (isPerson) name else "$name[bot]"
 
     private companion object {
-        const val CANDIDATES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                collaborators(first: 20, query: ${'$'}word) { ${Nodes.PAGE_INFO} nodes { ${ActorNode.USER_FIELDS} } }
+        const val CANDIDATES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
+                collaborators(first: 20, query: $word) { $${Nodes.PAGE_INFO} nodes { $${ActorNode.USER_FIELDS} } }
                 owner {
                   ... on Organization {
-                    teams(first: 10, query: ${'$'}word) {
-                      ${Nodes.PAGE_INFO} nodes { __typename combinedSlug name avatarUrl(size: 64) }
+                    teams(first: 10, query: $word) {
+                      $${Nodes.PAGE_INFO} nodes { __typename combinedSlug name avatarUrl(size: 64) }
                     }
                   }
                 }
-                pullRequest(number: ${'$'}number) {
-                  author { ${ActorNode.FIELDS} }
-                  suggestedReviewerActors(first: 10, query: ${'$'}word) {
-                    ${Nodes.PAGE_INFO} nodes { reviewer { ${ActorNode.PERSON_FIELDS} } }
+                pullRequest(number: $number) {
+                  author { $${ActorNode.FIELDS} }
+                  suggestedReviewerActors(first: 10, query: $word) {
+                    $${Nodes.PAGE_INFO} nodes { reviewer { $${ActorNode.PERSON_FIELDS} } }
                   }
                 }
               }

@@ -40,10 +40,10 @@ class ActivityApi(
             .toActivity(login, month)
 
     private companion object {
-        const val CALENDAR_QUERY = """
-            query(${'$'}login: String!, ${'$'}from: DateTime, ${'$'}to: DateTime) {
-              user(login: ${'$'}login) {
-                contributionsCollection(from: ${'$'}from, to: ${'$'}to) {
+        const val CALENDAR_QUERY = $$"""
+            query($login: String!, $from: DateTime, $to: DateTime) {
+              user(login: $login) {
+                contributionsCollection(from: $from, to: $to) {
                   contributionYears
                   contributionCalendar {
                     totalContributions
@@ -53,10 +53,10 @@ class ActivityApi(
               }
             }
         """
-        const val MONTH_QUERY = """
-            query(${'$'}login: String!, ${'$'}from: DateTime!, ${'$'}to: DateTime!) {
-              user(login: ${'$'}login) {
-                contributionsCollection(from: ${'$'}from, to: ${'$'}to) { ${ActivityNode.FIELDS} }
+        const val MONTH_QUERY = $$"""
+            query($login: String!, $from: DateTime!, $to: DateTime!) {
+              user(login: $login) {
+                contributionsCollection(from: $from, to: $to) { $${ActivityNode.FIELDS} }
               }
             }
         """

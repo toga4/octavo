@@ -138,9 +138,9 @@ class InboxApi(
     )
 
     companion object {
-        private const val DISCUSSION_QUERY = """
-            query(${'$'}query: String!) {
-              search(type: DISCUSSION, query: ${'$'}query, first: 10) { nodes { ... on Discussion { title url } } }
+        private const val DISCUSSION_QUERY = $$"""
+            query($query: String!) {
+              search(type: DISCUSSION, query: $query, first: 10) { nodes { ... on Discussion { title url } } }
             }
         """
 

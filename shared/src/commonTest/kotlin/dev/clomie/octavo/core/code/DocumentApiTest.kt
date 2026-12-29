@@ -190,8 +190,8 @@ class DocumentApiTest {
 
     private companion object {
         /** GitHub が見本の文書から作った HTML */
-        val PAGE =
-            """<div id="file" class="md" data-path="samples/README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">見本の文書</h1><a id="user-content-見本の文書" class="anchor" aria-label="Permalink: 見本の文書" href="#見本の文書"><svg class="octicon"><path d="m0 0"></path></svg></a></div>
+        const val PAGE =
+            $$"""<div id="file" class="md" data-path="samples/README.md"><article class="markdown-body entry-content container-lg" itemprop="text"><div class="markdown-heading" dir="auto"><h1 class="heading-element" dir="auto">見本の文書</h1><a id="user-content-見本の文書" class="anchor" aria-label="Permalink: 見本の文書" href="#見本の文書"><svg class="octicon"><path d="m0 0"></path></svg></a></div>
 <p dir="auto">アプリで <a href="images">フォルダー</a> と <a href="./more.md#%E7%B6%9A%E3%81%8D">別の文書</a> と <a href="/README.md">根のファイル</a> へのリンクを確かめる。
 <a href="#%E5%9B%B3%E3%81%A8%E6%95%B0%E5%BC%8F">ページの中</a> と <a href="https://example.com/a?b=c#d" rel="nofollow">外</a> へのリンクもある。</p>
 <p dir="auto"><a target="_blank" rel="noopener noreferrer" href="images/sample.png"><img src="images/sample.png" alt="見本の画像" style="max-width: 100%;"></a></p>
@@ -220,10 +220,10 @@ class DocumentApiTest {
   </span>
 </section>
 
-<p dir="auto">文の中の <math-renderer class="js-inline-math" style="display: inline-block" data-run-id="0123abcd">${'$'}a^2 + b^2${'$'}</math-renderer> と、1 行の数式を見せる。</p>
-<p dir="auto"><math-renderer class="js-display-math" style="display: block" data-run-id="0123abcd">${'$'}${'$'}
+<p dir="auto">文の中の <math-renderer class="js-inline-math" style="display: inline-block" data-run-id="0123abcd">$a^2 + b^2$</math-renderer> と、1 行の数式を見せる。</p>
+<p dir="auto"><math-renderer class="js-display-math" style="display: block" data-run-id="0123abcd">$$
 \int_0^1 x,dx
-${'$'}${'$'}</math-renderer></p>
+$$</math-renderer></p>
 <div class="highlight highlight-source-kotlin notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="val answer = 42"><pre><span class="pl-k">val</span> answer <span class="pl-k">=</span> <span class="pl-c1">42</span></pre></div>
 <ul class="contains-task-list">
 <li class="task-list-item"><input type="checkbox" id="" disabled="" class="task-list-item-checkbox" aria-label="Completed task" checked=""> 済んだこと</li>

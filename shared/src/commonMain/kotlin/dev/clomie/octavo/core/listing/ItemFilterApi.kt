@@ -42,11 +42,11 @@ class ItemFilterApi(
             .map { ActorChoice(it.toActor(), it.displayName) }
 
     private companion object {
-        const val PEOPLE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                mentionableUsers(first: 20, query: ${'$'}word) {
-                  ${Nodes.PAGE_INFO} nodes { ${ActorNode.USER_FIELDS} }
+        const val PEOPLE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $word: String!) {
+              repository(owner: $owner, name: $repo) {
+                mentionableUsers(first: 20, query: $word) {
+                  $${Nodes.PAGE_INFO} nodes { $${ActorNode.USER_FIELDS} }
                 }
               }
             }

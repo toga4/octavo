@@ -34,15 +34,15 @@ class RelatedPullApi(
     }
 
     private companion object {
-        const val CANDIDATES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}search: String!, ${'$'}hasWord: Boolean!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val CANDIDATES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $search: String!, $hasWord: Boolean!) {
+              repository(owner: $owner, name: $repo) {
                 pullRequests(first: 50, orderBy: {field: CREATED_AT, direction: DESC}) {
-                  ${Nodes.PAGE_INFO} nodes { ${RelatedPullNode.FIELDS} }
+                  $${Nodes.PAGE_INFO} nodes { $${RelatedPullNode.FIELDS} }
                 }
               }
-              search(query: ${'$'}search, type: ISSUE_ADVANCED, first: 30) @include(if: ${'$'}hasWord) {
-                ${Nodes.PAGE_INFO} nodes { ... on PullRequest { ${RelatedPullNode.FIELDS} } }
+              search(query: $search, type: ISSUE_ADVANCED, first: 30) @include(if: $hasWord) {
+                $${Nodes.PAGE_INFO} nodes { ... on PullRequest { $${RelatedPullNode.FIELDS} } }
               }
             }
         """

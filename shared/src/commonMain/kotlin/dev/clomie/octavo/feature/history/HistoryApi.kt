@@ -97,27 +97,27 @@ class HistoryApi(
             .repository
 
     private companion object {
-        const val HISTORY_QUERY = """
+        const val HISTORY_QUERY = $$"""
             query(
-              ${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!, ${'$'}tag: String!,
-              ${'$'}path: String, ${'$'}after: String
+              $owner: String!, $repo: String!, $commit: String!, $tag: String!,
+              $path: String, $after: String
             ) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+              repository(owner: $owner, name: $repo) {
                 defaultBranchRef { name }
-                tag: ref(qualifiedName: ${'$'}tag) { name }
-                object(expression: ${'$'}commit) {
+                tag: ref(qualifiedName: $tag) { name }
+                object(expression: $commit) {
                   ... on Commit {
-                    history(first: ${PagedReader.PAGE_SIZE}, path: ${'$'}path, after: ${'$'}after) {
-                      ${Nodes.PAGE_INFO}
-                      nodes { ${CommitItemNode.FIELDS} }
+                    history(first: $${PagedReader.PAGE_SIZE}, path: $path, after: $after) {
+                      $${Nodes.PAGE_INFO}
+                      nodes { $${CommitItemNode.FIELDS} }
                     }
                   }
                 }
               }
             }
         """
-        const val CHECKS_QUERY = """
-            query(${'$'}ids: [ID!]!) { nodes(ids: ${'$'}ids) { ... on Commit { ${CheckedCommitNode.FIELDS} } } }
+        const val CHECKS_QUERY = $$"""
+            query($ids: [ID!]!) { nodes(ids: $ids) { ... on Commit { $${CheckedCommitNode.FIELDS} } } }
         """
     }
 }

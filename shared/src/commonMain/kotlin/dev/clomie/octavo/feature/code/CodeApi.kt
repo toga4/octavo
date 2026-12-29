@@ -82,11 +82,11 @@ class CodeApi(
         commit: String,
         paths: List<String>,
     ): Map<String, List<CodeEntry>> {
-        val arguments = paths.indices.joinToString("") { ", ${'$'}place$it: String!" }
-        val objects = paths.indices.joinToString(" ") { "folder$it: object(expression: ${'$'}place$it) { $FOLDER }" }
+        val arguments = paths.indices.joinToString("") { $$", $place$$it: String!" }
+        val objects = paths.indices.joinToString(" ") { $$"folder$$it: object(expression: $place$$it) { $$FOLDER }" }
         val query =
-            "query(${'$'}owner: String!, ${'$'}repo: String!$arguments) { " +
-                "repository(owner: ${'$'}owner, name: ${'$'}repo) { $objects } }"
+            $$"query($owner: String!, $repo: String!$$arguments) { " +
+                $$"repository(owner: $owner, name: $repo) { $$objects } }"
         val found =
             gitHub
                 .graphql<FoldersData>(query) {

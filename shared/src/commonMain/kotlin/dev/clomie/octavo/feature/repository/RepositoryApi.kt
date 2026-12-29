@@ -40,10 +40,10 @@ class RepositoryApi(
     }
 
     private companion object {
-        const val HEAD_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                name owner { ${ActorNode.FIELDS} } viewerPermission isArchived
+        const val HEAD_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) {
+                name owner { $${ActorNode.FIELDS} } viewerPermission isArchived
                 issues(states: OPEN) { totalCount } pullRequests(states: OPEN) { totalCount }
                 hasProjectsEnabled hasDiscussionsEnabled discussions(states: OPEN) { totalCount }
               }

@@ -62,10 +62,10 @@ class IssueTypeApi(
     }
 
     private companion object {
-        const val TYPES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                issueTypes(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueTypeNode.FIELDS} } }
+        const val TYPES_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) {
+                issueTypes(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueTypeNode.FIELDS} } }
               }
             }
         """

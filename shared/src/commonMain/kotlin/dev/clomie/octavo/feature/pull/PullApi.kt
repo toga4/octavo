@@ -240,35 +240,35 @@ class PullApi(
     ) = gitHub.toggleTask(body, shown, index)
 
     private companion object {
-        const val PULL_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val PULL_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
                 viewerPermission viewerDefaultMergeMethod
                 mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed autoMergeAllowed
-                pullRequest(number: ${'$'}number) {
+                pullRequest(number: $number) {
                   mergeStateStatus isInMergeQueue isMergeQueueEnabled viewerCanMergeAsAdmin
                   viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod }
                   approvals: latestOpinionatedReviews(first: 100, writersOnly: true) {
-                    ${Nodes.PAGE_INFO} nodes { state }
+                    $${Nodes.PAGE_INFO} nodes { state }
                   }
-                  baseRef { ${BaseRefNode.FIELDS} }
+                  baseRef { $${BaseRefNode.FIELDS} }
                   id title bodyHTML state isDraft createdAt additions deletions changedFiles
                   headRef { id } headRepository { id viewerPermission } viewerCanUpdateBranch viewerCanDeleteHeadRef
                   headRefName headRefOid baseRefName reviewDecision viewerCanUpdate viewerDidAuthor
-                  ${ReactionGroupNode.FIELDS}
-                  author { ${ActorNode.FIELDS} }
-                  ${Reviewer.FIELDS}
-                  ${ReviewThreadNode.FIELDS}
-                  ${Attributes.FIELDS}
-                  ${ItemControls.FIELDS}
+                  $${ReactionGroupNode.FIELDS}
+                  author { $${ActorNode.FIELDS} }
+                  $${Reviewer.FIELDS}
+                  $${ReviewThreadNode.FIELDS}
+                  $${Attributes.FIELDS}
+                  $${ItemControls.FIELDS}
                   closingIssuesReferences(first: 100) {
-                    ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} }
+                    $${Nodes.PAGE_INFO} nodes { $${RelatedIssueNode.FIELDS} }
                   }
                   manuallyLinkedIssues: closingIssuesReferences(first: 100, userLinkedOnly: true) {
-                    ${Nodes.PAGE_INFO} nodes { id }
+                    $${Nodes.PAGE_INFO} nodes { id }
                   }
                   commits { totalCount }
-                  lastCommit: commits(last: 1) { ${CommitNode.FIELDS_WITH_REQUIRED} }
+                  lastCommit: commits(last: 1) { $${CommitNode.FIELDS_WITH_REQUIRED} }
                 }
               }
             }

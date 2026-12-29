@@ -155,25 +155,25 @@ class ProjectItemApi(
             fieldValues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${ProjectValueNode.FIELDS} } }
         """
         const val ENTRIES = "projectItems(first: 20) { ${Nodes.PAGE_INFO} nodes { $ENTRY } }"
-        const val ENTRIES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                issueOrPullRequest(number: ${'$'}number) {
-                  ... on Issue { $ENTRIES }
-                  ... on PullRequest { $ENTRIES }
+        const val ENTRIES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                issueOrPullRequest(number: $number) {
+                  ... on Issue { $$ENTRIES }
+                  ... on PullRequest { $$ENTRIES }
                 }
               }
             }
         """
-        const val FOUND = """
+        const val FOUND = $$"""
             projectsV2(
-              first: 20, query: ${'$'}query, minPermissionLevel: WRITE, orderBy: {field: UPDATED_AT, direction: DESC}
-            ) { ${Nodes.PAGE_INFO} nodes { $TARGET } }
+              first: 20, query: $query, minPermissionLevel: WRITE, orderBy: {field: UPDATED_AT, direction: DESC}
+            ) { $${Nodes.PAGE_INFO} nodes { $$TARGET } }
         """
-        const val CANDIDATES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}query: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { $FOUND owner { ... on ProjectV2Owner { $FOUND } } }
-              viewer { $FOUND }
+        const val CANDIDATES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $query: String!) {
+              repository(owner: $owner, name: $repo) { $$FOUND owner { ... on ProjectV2Owner { $$FOUND } } }
+              viewer { $$FOUND }
             }
         """
     }

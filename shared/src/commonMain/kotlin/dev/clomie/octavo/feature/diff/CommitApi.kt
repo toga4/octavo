@@ -76,17 +76,17 @@ internal class CommitApi(
 
     private companion object {
         /** 短い番号でも読めるように、`oid` ではなく `expression` で探す */
-        const val COMMIT_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(expression: ${'$'}commit) {
+        const val COMMIT_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(expression: $commit) {
                   ... on Commit {
-                    ${CheckedCommitNode.FIELDS}
+                    $${CheckedCommitNode.FIELDS}
                     messageHeadline messageBodyHTML committedDate
-                    author { ${GitActorNode.FIELDS} }
-                    parents(first: 10) { ${Nodes.PAGE_INFO} nodes { oid messageHeadline } }
+                    author { $${GitActorNode.FIELDS} }
+                    parents(first: 10) { $${Nodes.PAGE_INFO} nodes { oid messageHeadline } }
                     associatedPullRequests(first: 10) {
-                      ${Nodes.PAGE_INFO}
+                      $${Nodes.PAGE_INFO}
                       nodes { number title state isDraft repository { name owner { login } } }
                     }
                   }
