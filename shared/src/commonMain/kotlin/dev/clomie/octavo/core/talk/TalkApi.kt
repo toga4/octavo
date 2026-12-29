@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.talk
 
+import dev.clomie.octavo.core.commit.CommitApi
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
@@ -25,6 +26,7 @@ class TalkApi(
     private val gitHub: GitHubClient,
 ) {
     val sources = SourceApi(gitHub)
+    val suggestions = SuggestionApi(gitHub, CommitApi(gitHub))
 
     /** コードへのコメントと PR 全体へのコメントを、最後に書き込みがあった会話から順に返す */
     suspend fun load(ref: PullRequestRef): TalkList =
@@ -32,7 +34,8 @@ class TalkApi(
             val firstThreads = async { page<ThreadNode>(ref, "reviewThreads", ThreadNode.FIELDS) }
             val threads =
                 async {
-                    all(ref, "reviewThreads", ThreadNode.FIELDS, firstThreads.await()).map { async { toTalk(it) } }
+                    val first = firstThreads.await()
+                    all(ref, "reviewThreads", ThreadNode.FIELDS, first).map { async { toTalk(it, first.canCommit) } }
                 }
             val comments = async { posts(ref, "comments", PostNode.FIELDS, EditableBody.Kind.Comment) }
             val reviews = async { posts(ref, "reviews", PostNode.FIELDS_IN_REVIEW, EditableBody.Kind.Review) }
@@ -77,7 +80,7 @@ class TalkApi(
         kind: EditableBody.Kind,
     ): List<Talk> =
         all<PostNode>(ref, list, fields, page(ref, list, fields))
-            .filter { it.bodyHTML.isNotBlank() && !it.isMinimized }
+            .filter { it.body.isNotEmpty() && !it.isMinimized }
             .map { Talk(it.id, listOf(it.toPost(kind))) }
 
     private suspend inline fun <reified T> all(
@@ -95,7 +98,7 @@ class TalkApi(
     ): PullList<T> =
         pull(
             ref,
-            $$"headRefOid list: $$list(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { $$fields } }",
+            $$"headRefOid state viewerCanEditFiles isInMergeQueue list: $$list(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { $$fields } }",
             $$", $after: String",
         ) { put("after", after) }
 
@@ -121,7 +124,11 @@ class TalkApi(
             }.complete()
             .repository.pullRequest
 
-    private suspend fun toTalk(thread: ThreadNode): Talk {
+    private suspend fun toTalk(
+        thread: ThreadNode,
+        /** 利用者が、PR のブランチにコミットできる */
+        canCommit: Boolean,
+    ): Talk {
         val comments =
             thread.comments.all { after ->
                 gitHub
@@ -138,6 +145,7 @@ class TalkApi(
             isResolved = thread.isResolved,
             canReply = thread.viewerCanReply,
             canResolve = if (thread.isResolved) thread.viewerCanUnresolve else thread.viewerCanResolve,
+            canApply = canCommit && thread.isOnCurrentLines && !thread.isResolved,
         )
     }
 
@@ -170,8 +178,13 @@ private class RepositoryNode<T>(
 @Serializable
 private class PullList<T>(
     val headRefOid: String,
+    private val state: String = "",
+    private val viewerCanEditFiles: Boolean = false,
+    private val isInMergeQueue: Boolean = false,
     val list: Nodes<T>,
-)
+) {
+    val canCommit: Boolean get() = state == "OPEN" && viewerCanEditFiles && !isInMergeQueue
+}
 
 @Serializable
 private class PullId(
@@ -196,7 +209,9 @@ private class ThreadNode(
     val viewerCanResolve: Boolean,
     val viewerCanUnresolve: Boolean,
     val path: String,
-    val diffSide: String,
+    private val diffSide: String,
+    private val startDiffSide: String? = null,
+    private val isOutdated: Boolean = false,
     /** 今の差分での行番号。後の変更で行が無くなっていれば null */
     val line: Int? = null,
     val originalStartLine: Int? = null,
@@ -204,6 +219,10 @@ private class ThreadNode(
     val originalLine: Int? = null,
     val comments: Nodes<PostNode>,
 ) {
+    /** 今の PR にある行を指している。消した行と、後の変更で変わった行への提案は、取り込めない */
+    val isOnCurrentLines: Boolean
+        get() = line != null && !isOutdated && diffSide == "RIGHT" && startDiffSide != "LEFT"
+
     fun toPlace(diffHunk: String?): TalkPlace {
         val side = if (diffSide == "LEFT") DiffSide.Before else DiffSide.After
         val lines = originalLine?.let { minOf(originalStartLine ?: it, it)..it }
@@ -218,7 +237,7 @@ private class ThreadNode(
     companion object {
         const val FIELDS =
             "id isResolved viewerCanReply viewerCanResolve viewerCanUnresolve " +
-                "path diffSide line originalStartLine originalLine " +
+                "path diffSide startDiffSide isOutdated line originalStartLine originalLine " +
                 "comments(first: 100) { ${Nodes.PAGE_INFO} nodes { ${PostNode.FIELDS_IN_THREAD} } }"
     }
 }

@@ -226,7 +226,7 @@ private fun ConfirmButton(
             // 1 行に収まらなければ、base の名前を次の行に送り、マージの方法と行き先の両方を見せる
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                 Text(method.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("into ${pull.base}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(pull.mergeTarget, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (look == MergeLook.Allowed) {
@@ -254,6 +254,13 @@ private fun ConfirmButton(
         }
     }
 }
+
+/** 何を、どこにマージするか。stack では、下にある PR もまとめてマージする */
+private val Pull.mergeTarget: String
+    get() {
+        val count = stack?.downstack.orEmpty().size + 1
+        return if (count == 1) "into $mergeBase" else "$count pull requests into $mergeBase"
+    }
 
 /** 「∨」と、区切りの線の幅 */
 private val MenuWidth = 43.dp

@@ -6,8 +6,8 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.path
+import dev.clomie.octavo.core.markdown.DocumentHtml
 import dev.clomie.octavo.core.markdown.MarkdownBlock
-import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.Reactions
 import kotlinx.serialization.SerialName
@@ -82,7 +82,7 @@ internal class ReleaseNode(
     private val publishedAt: Instant? = null,
     private val author: ActorNode? = null,
     private val tagCommit: CommitNode? = null,
-    private val descriptionHTML: String? = null,
+    @SerialName("descriptionHTML") private val description: DocumentHtml? = null,
     private val viewerCanReact: Boolean,
     private val reactionGroups: List<ReactionGroupNode>? = null,
 ) {
@@ -99,7 +99,7 @@ internal class ReleaseNode(
             publishedAt = publishedAt ?: createdAt,
             sha = tagCommit?.oid,
             // GitHub が作る説明は、参照の前に題名を書いている。GitHub の Web も、Release では置き換えない
-            body = readMarkdown(descriptionHTML.orEmpty(), expandsReferences = false),
+            body = description.orEmpty(),
             // 端末にインストールできるものを、先に見せる
             files = assets.map { it.toFile(repository) }.sortedByDescending { it.name.endsWith(".apk") },
             sources = ref.sources(),

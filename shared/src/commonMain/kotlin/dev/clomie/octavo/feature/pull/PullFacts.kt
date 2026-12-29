@@ -66,6 +66,7 @@ internal fun PullFacts(
     val editing = rememberFactEditing()
     PullChecksLine(pull, onClick = onOpenChecks)
     EditableFactLines(facts, editing)
+    pull.stack?.let { StackLines(it, pull.ref, onOpen) }
     RelatedLines(pull.closingIssues) { issue ->
         RelatedLine(issue.title, issue.ref, pull.ref, onClick = { onOpen(issue.ref) }, relation = "Closes") {
             IssueStatusIcon(issue.status)

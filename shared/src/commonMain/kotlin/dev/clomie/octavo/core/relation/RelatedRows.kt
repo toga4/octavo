@@ -125,23 +125,31 @@ fun <T> RelatedLines(
     // 残りが 1 件なら、「1 more」の行と同じ高さで並べられる
     val shown = if (isOpen || items.size <= MAX_LINES + 1) items else items.take(MAX_LINES)
     shown.forEach { line(it) }
-    if (shown.size < items.size) {
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { isOpen = true }
-                    .heightIn(min = 35.dp)
-                    // アイコンの右の、題名の左端にそろえる
-                    .padding(start = 27.dp),
-        ) {
-            Text(
-                "${items.size - shown.size} more",
-                style = OctavoTheme.type.body,
-                color = OctavoTheme.colors.subtle,
-            )
-        }
+    if (shown.size < items.size) MoreLine(items.size - shown.size, onClick = { isOpen = true })
+}
+
+/** 省いた [count] 件を開く行 */
+@Composable
+fun MoreLine(
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 35.dp)
+                // アイコンの右の、題名の左端にそろえる
+                .padding(start = 27.dp),
+    ) {
+        Text(
+            "$count more",
+            style = OctavoTheme.type.body,
+            color = OctavoTheme.colors.subtle,
+        )
     }
 }
 

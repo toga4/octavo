@@ -24,6 +24,8 @@ data class Talk(
     val canReply: Boolean = false,
     /** 解決済みにしたり、未解決に戻したりできる */
     val canResolve: Boolean = false,
+    /** コメントで提案された変更を、PR のブランチにコミットできる */
+    val canApply: Boolean = false,
 ) {
     val isUnresolved: Boolean get() = place != null && !isResolved
 

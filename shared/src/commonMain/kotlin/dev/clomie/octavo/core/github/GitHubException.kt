@@ -27,7 +27,10 @@ sealed class GitHubException(
     ) : GitHubException(message)
 
     /** 頼んだことをする権限が、トークンに無い。アプリが頼む権限を増やす前に、ログインしていた */
-    class MissingScope : Refused("More access is needed on GitHub")
+    class MissingScope(
+        /** 普段のログインでは頼まない許可が足りないときの、その名前 */
+        val scope: String? = null,
+    ) : Refused("More access is needed on GitHub")
 
     /** GitHub が、頼んだことを受け付けたが、待っている間に終えなかった。後から終わることがある */
     class Unfinished : GitHubException("GitHub is still processing this")

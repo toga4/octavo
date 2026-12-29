@@ -17,11 +17,13 @@ import coil3.SingletonImageLoader
 import dev.clomie.octavo.core.artifact.WebViewPageRenderer
 import dev.clomie.octavo.core.formula.SandboxScriptEngine
 import dev.clomie.octavo.core.github.EncryptedTokenStore
+import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.TokenStore
 import dev.clomie.octavo.core.markdown.WebViewDiagramRenderer
 import dev.clomie.octavo.core.settings.AppTheme
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
+import okhttp3.Dispatcher
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 
@@ -33,7 +35,11 @@ class AndroidPlatform(
             .getPackageInfo(context.packageName, 0)
             .versionName
             .orEmpty()
-    override val httpEngine: HttpClientEngine = OkHttp.create()
+    override val httpEngine: HttpClientEngine =
+        OkHttp.create {
+            // OkHttp の既定は 5 で、GitHubClient が送ってよいと決めた要求まで待たせる
+            config { dispatcher(Dispatcher().apply { maxRequestsPerHost = GitHubClient.MAX_CONCURRENT_REQUESTS }) }
+        }
     override val tokenStore: TokenStore = EncryptedTokenStore.withKeystore(context)
     override val fileSystem = FileSystem.SYSTEM
     override val downloadService = AndroidDownloadService(context)

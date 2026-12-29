@@ -9,9 +9,10 @@ import dev.clomie.octavo.core.github.ItemAnchor
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.markdown.MarkdownBlock
-import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
 import dev.clomie.octavo.core.reaction.Reactions
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -55,7 +56,7 @@ class PostNode(
     val id: String,
     private val author: ActorNode? = null,
     private val createdAt: Instant,
-    val bodyHTML: String,
+    @SerialName("bodyHTML") val body: MarkdownHtml,
     /** GitHub が畳んで見せるコメント */
     val isMinimized: Boolean,
     private val viewerCanUpdate: Boolean,
@@ -75,7 +76,7 @@ class PostNode(
         Post(
             author = author?.toActor() ?: Actor.Ghost,
             createdAt = createdAt,
-            body = readMarkdown(bodyHTML),
+            body = body,
             reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
             editableBody = if (viewerCanUpdate) EditableBody(kind, id) else null,
             deletable = if (viewerCanDelete) kind.toDeletable(id) else null,

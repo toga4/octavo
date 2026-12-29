@@ -1,7 +1,11 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
+import dev.clomie.octavo.core.github.PullRequestRef
+import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.put
 
 /** マージの方法 */
 enum class MergeMethod {
@@ -53,6 +57,33 @@ internal data class BranchGuard(
         ) : Source
     }
 }
+
+/** [branch] に掛かる条件。読めなくても概要は使えるため、読めた分だけを返す */
+internal suspend fun GitHubClient.readBase(
+    ref: PullRequestRef,
+    branch: String,
+): BaseRefNode? =
+    graphql<BaseData>(BASE_QUERY) {
+        put("owner", ref.owner)
+        put("repo", ref.repo)
+        put("branch", "refs/heads/$branch")
+    }.readable.repository.ref
+
+private const val BASE_QUERY = $$"""
+    query($owner: String!, $repo: String!, $branch: String!) {
+      repository(owner: $owner, name: $repo) { ref(qualifiedName: $branch) { $${BaseRefNode.FIELDS} } }
+    }
+"""
+
+@Serializable
+private class BaseData(
+    val repository: BaseRepository,
+)
+
+@Serializable
+private class BaseRepository(
+    val ref: BaseRefNode? = null,
+)
 
 /** GraphQL の `baseRef` から、ブランチに掛かる条件を読む形。問い合わせには [FIELDS] を使う */
 @Serializable

@@ -346,6 +346,7 @@ class RunViewModelTest : ViewModelTest() {
                     .single()
                     .state,
             )
+            assertEquals(CodePlace(TestRun.repository, "7be20d1", ".github/workflows/ci.yaml"), state.run.file)
             assertEquals(
                 listOf("definition 7be20d1:.github/workflows/ci.yaml"),
                 requests.filter { it.startsWith("definition") },

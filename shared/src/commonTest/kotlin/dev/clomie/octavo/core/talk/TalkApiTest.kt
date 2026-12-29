@@ -18,6 +18,9 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 class TalkApiTest {
+    /** PR の状態と、書き込めるかを決める項目 */
+    private var pull = ""
+
     @Test
     fun sortsEveryKindByLastPost() =
         runTest {
@@ -167,7 +170,7 @@ class TalkApiTest {
                         "list: reviews" in body -> reviews
                         else -> return@fakeGitHub replies()
                     }
-                """{"data": {"repository": {"pullRequest": {"headRefOid": "head", "list": $list}}}}"""
+                """{"data": {"repository": {"pullRequest": {$pull"headRefOid": "head", "list": $list}}}}"""
             }
         val loaded = TalkApi(gitHub).load(PullRequestRef("toga4", "octavo", 42))
         assertEquals("head", loaded.headCommit)
@@ -198,6 +201,27 @@ class TalkApiTest {
                 listOf("open", "done", "comment").map { talks.getValue(it).canResolve },
             )
             assertEquals(listOf(false, true), talks.getValue("open").posts.map { it.isPending })
+        }
+
+    /** PR のブランチに書き込めて、今の PR にある行への、解決していない提案だけを取り込める */
+    @Test
+    fun tellsApplicableSuggestions() =
+        runTest {
+            val comments = nodes(threadComment("提案"))
+            val threads =
+                nodes(
+                    thread("open", comments = comments),
+                    thread("done", comments = comments, isResolved = true),
+                    thread("removed", comments = comments, side = "LEFT"),
+                    thread("outdated", """"line": 2, "originalLine": 2, "isOutdated": true""", comments),
+                    thread("mixed", """"line": 2, "startDiffSide": "LEFT", "originalLine": 2""", comments),
+                )
+
+            assertEquals(emptyList(), load(threads = threads).filter { it.canApply })
+            pull = """"state": "OPEN", "viewerCanEditFiles": true, "isInMergeQueue": false, """
+            assertEquals(listOf("open"), load(threads = threads).filter { it.canApply }.map { it.id })
+            pull = """"state": "MERGED", "viewerCanEditFiles": true, "isInMergeQueue": false, """
+            assertEquals(emptyList(), load(threads = threads).filter { it.canApply })
         }
 
     @Test

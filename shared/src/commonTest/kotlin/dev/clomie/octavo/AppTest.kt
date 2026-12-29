@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.core.actions.jobResponse
@@ -381,11 +380,10 @@ abstract class AppTest {
             waitForIdle()
 
             // 小さい画面では、会話の数と会話が同時に入らない
-            val list = onNode(isVerticalList())
-            list.performScrollToNode(hasText("定数にしませんか?"))
+            scrollToOne(hasText("定数にしませんか?"))
             onNodeWithText("Resolve").performScrollTo().performClick()
             waitForOne(hasText("Activity") and !hasText("1"))
-            list.performScrollToIndex(0)
+            onNode(isVerticalList()).performScrollToIndex(0)
             waitForOne(hasText("Unresolved 0"))
         }
 

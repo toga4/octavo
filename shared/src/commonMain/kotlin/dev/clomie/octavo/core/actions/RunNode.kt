@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.actions
 
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.CodePlace
+import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.UserNode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -29,13 +31,12 @@ class RunNode(
 ) {
     val state: RunState get() = RunState.of(status, conclusion)
 
-    /** 実行したワークフローのファイルを指す、`コミット:パス` の形の Git の式。ファイルから始めたものでなければ null */
-    val definition: String?
-        get() =
-            path?.takeIf { it.startsWith(".github/workflows/") && '@' !in it }?.let {
-                // このイベントだけは、PR のコミットではなく、既定のブランチのファイルを使う
-                "${if (event == "pull_request_target") "HEAD" else sha}:$it"
-            }
+    /** [repository] にある、実行したワークフローのファイル。ファイルから始めたものでなければ null */
+    fun file(repository: RepositoryRef): CodePlace? =
+        path?.takeIf { it.startsWith(".github/workflows/") && '@' !in it }?.let {
+            // このイベントだけは、PR のコミットではなく、既定のブランチのファイルを使う
+            CodePlace(repository, sha.takeUnless { event == "pull_request_target" }, it)
+        }
 
     fun toActor(): Actor = actor?.toActor() ?: Actor.Ghost
 }

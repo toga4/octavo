@@ -60,6 +60,9 @@ class PullsScreenTest {
 
     private var refreshed = 0
 
+    /** 画面に見えていると伝わった PR */
+    private var visible = emptyList<String>()
+
     private fun ComposeUiTest.showPulls() =
         setContent {
             OctavoTheme {
@@ -67,6 +70,7 @@ class PullsScreenTest {
                     state,
                     onRefresh = { refreshed++ },
                     onChangeFilter = { state = state.copy(filter = it(state.filter)) },
+                    onShow = { visible = it },
                     onOpenPull = {},
                     home = HomeActions(onSearch = {}, onOpenSettings = {}),
                     Modifier.size(412.dp, 800.dp),
@@ -101,6 +105,36 @@ class PullsScreenTest {
 
             assertTrue(exists("案件 41"))
             assertFalse(exists("案件 2"))
+        }
+
+    /** 見せている種類の、画面に入った行だけを伝える。スライドの途中で隣の種類が見えても、戻ったら元の種類を伝える */
+    @Test
+    fun tellsVisibleRowsOfSelectedList() =
+        runComposeUiTest {
+            showPulls()
+            waitForIdle()
+            assertEquals("1", visible.first())
+            assertTrue(visible.size < 60, "画面に無い行も伝えた")
+
+            onRoot().performTouchInput { swipeLeft() }
+            waitForIdle()
+            assertEquals(listOf("101", "102"), visible)
+
+            onRoot().performTouchInput { swipeRight() }
+            waitForIdle()
+            assertEquals("1", visible.first())
+        }
+
+    /** 並ぶものが無いときの案内は、PR ではない */
+    @Test
+    fun tellsNoRowsOfEmptyList() =
+        runComposeUiTest {
+            state = PullsUiState(lists = PullLists(mine = emptyList(), requested = emptyList()))
+            showPulls()
+
+            waitForIdle()
+
+            assertEquals(emptyList(), visible)
         }
 
     /** 一覧の先頭から引き下げると更新する。横のスライドでは更新しない */

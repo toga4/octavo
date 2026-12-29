@@ -27,6 +27,7 @@ import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.Reviewer
 import dev.clomie.octavo.core.markdown.MarkdownActions
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.ReactionRow
@@ -54,6 +55,8 @@ fun PostItem(
     more: List<MoreItem> = emptyList(),
     /** 別の変更を送っていて、終わるまで消せない */
     isChanging: Boolean = false,
+    /** 本文の変更の提案を取り込むボタン。取り込めなければ null */
+    suggestionButton: (@Composable (MarkdownBlock.Suggestion) -> Unit)? = null,
     /** リアクションの前に並べる札 */
     leading: @Composable () -> Unit = {},
     buttons: @Composable () -> Unit = {},
@@ -101,6 +104,7 @@ fun PostItem(
                 post.body,
                 actions,
                 onToggleTask = onToggleTask.takeIf { post.editableBody != null },
+                suggestionButton = suggestionButton,
             )
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
                 ReactionRow(post.reactions, onSetReaction, Modifier.weight(1f), leading)

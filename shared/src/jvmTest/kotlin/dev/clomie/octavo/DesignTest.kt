@@ -112,7 +112,9 @@ class DesignTest {
                 setOf("MenuChip", "StateBadge") to
                     Regex("""min-height: 30px;[^>]*border-radius: 15px(?:(?!</button>|</a>)[\s\S])*M6 9l6 6 6-6"""),
                 setOf("ViewButton") to Regex("""font: 600 13px(?:(?!</button>|</a>)[\s\S])*M6 9l6 6 6-6"""),
-                setOf("PostCorner") to Regex("""aria-label="(?:Edit|Comment actions)""""),
+                // 選んだ行のバーにも、大きさの違う Edit のボタンがある
+                setOf("PostCorner") to
+                    Regex("""aria-label="(?:Edit" style="width: 36px|Comment actions")"""),
                 setOf("ToggleChip") to
                     Regex(
                         """<button (?=[^>]*(?:aria-pressed|role="switch"))[^>]*min-height: 30px[^>]*border-radius: 15px""",

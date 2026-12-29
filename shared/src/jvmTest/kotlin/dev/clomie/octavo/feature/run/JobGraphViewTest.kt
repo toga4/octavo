@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.TestRun
 import dev.clomie.octavo.core.design.OctavoTheme
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.JobRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,6 +162,24 @@ class JobGraphViewTest {
             assertEquals(listOf<RunPage>(RunPage.JobLog(JobRef(TestRun, 1))), opened)
             onAllNodesWithContentDescription("View as list").assertCountEquals(0)
         }
+
+    /** ファイルから始めたものでない実行では、ブラウザで開く */
+    @Test
+    fun opensWorkflowFile() =
+        runComposeUiTest {
+            show("name: CI", "build")
+            openWorkflowFile()
+            val file = CodePlace(TestRun.repository, "7be20d1", ".github/workflows/ci.yaml")
+            runOnIdle { state = state.copy(run = state.run?.copy(file = file)) }
+            openWorkflowFile()
+
+            assertEquals(listOf(RunPage.Web("${TestRun.url}/workflow"), RunPage.File(file, lines = null)), opened)
+        }
+
+    private fun ComposeUiTest.openWorkflowFile() {
+        onNodeWithContentDescription("More").performClick()
+        onNodeWithText("Workflow file").performClick()
+    }
 
     private fun ComposeUiTest.show(
         file: String,

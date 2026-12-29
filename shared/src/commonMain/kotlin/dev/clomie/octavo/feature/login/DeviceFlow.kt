@@ -19,9 +19,10 @@ import kotlin.time.Duration.Companion.seconds
 class DeviceFlow(
     private val oauth: OAuthClient,
 ) {
-    /** GitHub の画面に入力するコードを受け取る */
-    suspend fun requestCode(): DeviceCode {
-        val body = oauth.post("https://github.com/login/device/code", "scope" to SCOPES)
+    /** GitHub の画面に入力するコードを受け取る。[extraScope] があれば、普段の許可に足して頼む */
+    suspend fun requestCode(extraScope: String? = null): DeviceCode {
+        val scopes = listOfNotNull(SCOPES, extraScope).joinToString(" ")
+        val body = oauth.post("https://github.com/login/device/code", "scope" to scopes)
         return readingResponse { GitHubJson.decodeFromString(body) }
     }
 

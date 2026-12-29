@@ -15,6 +15,8 @@ import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.project.sampleProjects
+import dev.clomie.octavo.core.relation.RelatedPull
+import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.task.Progress
@@ -178,6 +180,69 @@ class PullScreens {
             opened = OpenedSource(mine.editableBody!!, text),
         )
     }
+
+    /** stack の途中にある PR。上にあるものから並べる */
+    @Test
+    fun stacked() = render("pull-stacked", green.copy(base = "wrap-lines", stack = stack(position = 2)))
+
+    /** 多ければ、この PR の前後だけを見せる。マージを確かめるときに、一緒にマージする PR の数を見せる */
+    @Test
+    fun mergingStack() =
+        render(
+            "pull-stacked-merging",
+            green.copy(base = "scroll-lines", stack = stack(position = 4)),
+            merging = Merging(Merging.Step.Confirming),
+        )
+
+    @Test
+    fun blockedByStack() {
+        val stack = stack(position = 2, bottom = PullState.Draft)
+        val blocker = MergeBlocker.Downstack(listOf(stack.pulls.first().pull))
+        render(
+            "pull-stacked-blocked",
+            green.copy(
+                base = "wrap-lines",
+                stack = stack,
+                merge = MergeStatus(listOf(blocker), canBypass = false, MergeMethod.Squash),
+            ),
+            darkTheme = false,
+            merging = Merging(Merging.Step.Explaining),
+        )
+    }
+
+    private fun stack(
+        position: Int,
+        bottom: PullState = PullState.Merged,
+    ): PullStack {
+        val titles =
+            listOf("長い行を折り返す", "長い行の見せ方を選べるようにする", "行番号を左端に残す", "横送りの位置を覚える", "既定を設定で選ぶ")
+        val pulls =
+            titles.take(position + 1).mapIndexed { index, title ->
+                val state = if (index == 0) bottom else PullState.Open
+                // 見せる PR (42) の前後に、番号を続ける
+                val ref = draft.ref.copy(number = draft.ref.number + index + 1 - position)
+                val pull = RelatedPull("$index", ref, title, state)
+                StackedPull(index + 1, pull, canMerge = state != PullState.Draft)
+            }
+        return PullStack("main", position, pulls)
+    }
+
+    /** 提案された変更を、もう一度押して確かめてから取り込む */
+    @Test
+    fun suggestion() =
+        render("pull-suggestion", draft, tab = PullTab.Activity, talks = listOf(TalkSamples.suggestion)) {
+            tap("Commit suggestion")
+        }
+
+    @Test
+    fun suggestionLight() =
+        render(
+            "pull-suggestion-light",
+            draft,
+            darkTheme = false,
+            tab = PullTab.Activity,
+            talks = listOf(TalkSamples.suggestion),
+        )
 
     /** もう一度押して確かめてから消す */
     @Test
@@ -474,6 +539,7 @@ class PullScreens {
         tab: PullTab = PullTab.Overview,
         isLoaded: Boolean = true,
         anchor: ItemAnchor? = null,
+        talks: List<Talk> = TalkSamples.talks,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
@@ -489,7 +555,7 @@ class PullScreens {
                     progress = Progress(isLoading = !isLoaded),
                     knownTitle = pull.title,
                 ),
-            talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
+            talks = TalkUiState(pull.ref, talks, opened = opened),
             timeline = timeline,
             timelineActions =
                 TimelineActions(

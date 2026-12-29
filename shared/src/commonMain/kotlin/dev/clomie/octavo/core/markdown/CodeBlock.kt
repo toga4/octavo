@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.markdown
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -62,6 +64,10 @@ internal fun CodeBlock(
                     LineDisplay.Wrap -> WrappedCode(code, style, actions.find)
                 }
             }
+        }
+        if (code.suggestion != null && actions.suggestionButton != null) {
+            HorizontalDivider(color = colors.line)
+            Box(Modifier.align(Alignment.End)) { actions.suggestionButton(code.suggestion) }
         }
     }
 }

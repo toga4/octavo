@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.bodyResponse
 import dev.clomie.octavo.core.github.taskHtml
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.tasks
 import dev.clomie.octavo.core.mention.PeopleApi
 import dev.clomie.octavo.core.post.Post
@@ -329,6 +330,32 @@ class TalkViewModelTest : ViewModelTest() {
             ?.reactions
             ?.items
 
+    /** 提案を取り込んだら、会話を解決済みにして読み直す。断られたら、解決済みにしない */
+    @Test
+    fun resolvesAppliedSuggestion() =
+        runTest {
+            replies += "提案"
+            lines["thread"] = 2
+            val viewModel = viewModel()
+            val talk =
+                viewModel
+                    .load()
+                    .talks!!
+                    .single { it.id == "thread" }
+
+            viewModel
+                .perform(TalkAction.ApplySuggestion(talk, talk.posts.first(), MarkdownBlock.Suggestion("old", "別の提案")))
+            val failed = viewModel.state.first { it.progress.error != null && !it.progress.isChanging }
+            assertEquals("Outdated suggestions cannot be applied", failed.progress.error)
+            assertEquals(emptyList(), sent)
+
+            viewModel
+                .perform(TalkAction.ApplySuggestion(talk, talk.posts.first(), MarkdownBlock.Suggestion("old", "new")))
+            val _ = viewModel.state.first { it.changeCount == 2 }
+            assertEquals(listOf(true, false), sent.map { "createCommitOnBranch" in it })
+            assertContains(sent.last(), "resolveReviewThread")
+        }
+
     /** 書き換えた文を保存すると、画面を読み直し、入力欄を閉じる */
     @Test
     fun savesEditedText() =
@@ -357,6 +384,7 @@ class TalkViewModelTest : ViewModelTest() {
                 if (isOffline) throw IOException("接続できない")
                 if ("mentionableUsers" in body) return@fakeGitHub MENTIONABLE
                 if ("participants" in body) return@fakeGitHub RELATED
+                answerSuggestion(body)?.let { return@fakeGitHub it }
                 if ("mutation" in body) {
                     sent += body
                     val text = Body.find(body)?.groupValues?.get(1)
@@ -387,6 +415,21 @@ class TalkViewModelTest : ViewModelTest() {
         return TalkViewModel(PullRequestRef("toga4", "octavo", 42), TalkApi(gitHub), PeopleApi(gitHub))
     }
 
+    /** 提案の取り込みで読み書きするもの */
+    private fun answerSuggestion(body: String): String? =
+        when {
+            "comment: node" in body -> SUGGESTION
+
+            "latest: object" in body -> TIP
+
+            // ファイルの中身は、GraphQL を使わずに読む
+            body.isEmpty() -> "old\nold\n"
+
+            "createCommitOnBranch" in body -> COMMITTED.also { sent += body }
+
+            else -> null
+        }
+
     private fun comment() =
         """{"id": "a", "createdAt": "2026-01-01T00:00:00Z", "bodyHTML": "${taskHtml(markdown).replace("\"", "\\\"")}",
             "isMinimized": false, "viewerCanUpdate": true, "viewerCanDelete": true, "viewerDidAuthor": true, "viewerCanReact": true}"""
@@ -414,6 +457,17 @@ class TalkViewModelTest : ViewModelTest() {
             """{"data": {"viewer": {"login": "me"},
                 "repository": {"item": {"__typename": "PullRequest",
                     "author": {"login": "hana-k"}, "participants": {"nodes": []}}}}}"""
+        const val SUGGESTION =
+            """{"data": {
+              "thread": {"path": "a.kt", "startLine": 2, "line": 2, "isOutdated": false,
+                "pullRequest": {"headRefOid": "head", "headRefName": "fix",
+                  "headRepository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}}}},
+              "comment": {"body": "```suggestion\nnew\n```", "viewerDidAuthor": true, "author": null}
+            }}"""
+        const val COMMITTED = """{"data": {"result": {"commit": {"oid": "c0ffee2"}}}}"""
+        const val TIP =
+            """{"data": {"repository": {"ref": {"target": {"oid": "head"}},
+              "read": {"oid": "blob-1"}, "latest": {"oid": "blob-1"}}}}"""
         val Mutation = Regex("(add|remove)Reaction")
         val Body = Regex(""""body":"([^"]*)"""")
     }

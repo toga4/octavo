@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.talk
 
 import dev.clomie.octavo.core.github.DeletableComment
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.post.SourceAction
@@ -18,6 +19,13 @@ sealed interface TalkAction {
     data class SetResolved(
         val id: String,
         val isResolved: Boolean,
+    ) : TalkAction
+
+    /** [talk] の [post] にある [suggestion] を、PR のブランチにコミットする */
+    data class ApplySuggestion(
+        val talk: Talk,
+        val post: Post,
+        val suggestion: MarkdownBlock.Suggestion,
     ) : TalkAction
 
     /** コメント [subjectId] に、自分の [kind] を付けるか、外す */

@@ -72,6 +72,7 @@ class TalkViewModel(
         when (action) {
             is TalkAction.ToggleTask -> posts.toggleTask(action.post, action.index)
             is TalkAction.SetResolved -> setResolved(action.id, action.isResolved)
+            is TalkAction.ApplySuggestion -> apply(action)
             is TalkAction.SetReaction -> posts.setReaction(action.subjectId, action.kind, action.isOn)
             is TalkAction.Delete -> posts.delete(action.comment)
             is TalkAction.Send -> send(action.to, action.text)
@@ -87,6 +88,14 @@ class TalkViewModel(
     ) = change({ talks -> talks.map { if (it.id == id) it.copy(isResolved = isResolved) else it } }) {
         api.setResolved(id, isResolved)
     }
+
+    /** 取り込んだら、GitHub の Web と同じく、会話を解決済みにする */
+    private fun apply(action: TalkAction.ApplySuggestion) =
+        tasks.change {
+            api.suggestions.apply(action.talk.id, action.post.id, action.suggestion)
+            if (action.talk.canResolve) api.setResolved(action.talk.id, isResolved = true)
+            changes.reload()
+        }
 
     /** GitHub の応答を待たずに、会話を [transform] で変えて見せる */
     private fun change(

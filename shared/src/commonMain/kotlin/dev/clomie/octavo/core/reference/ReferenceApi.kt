@@ -10,11 +10,13 @@ import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
-import dev.clomie.octavo.core.issue.issueStatuses
+import dev.clomie.octavo.core.issue.issueStatusesOf
 import dev.clomie.octavo.core.issue.look
 import dev.clomie.octavo.core.markdown.MarkdownReference
 import dev.clomie.octavo.core.markdown.ReferenceReader
 import dev.clomie.octavo.core.markdown.ReferencedItem
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
 
 /** 本文が参照する Issue と PR の、題名と状態を読む */
@@ -29,19 +31,17 @@ class ReferenceApi(
             emptyMap()
         }
 
+    /** どれが Issue かは、読むまで分からない。題名を待たずに細かい状態も読めるように、すべての参照について並べて問い合わせる */
     private suspend fun readAtOnce(references: List<MarkdownReference>): Map<MarkdownReference, ReferencedItem> =
-        toItems(gitHub.readItems(references, FIELDS))
-
-    private suspend fun toItems(nodes: Map<MarkdownReference, ItemNode>): Map<MarkdownReference, ReferencedItem> {
-        val issues = nodes.values.filter { it.issueState != null }.map { it.id }
-        val statuses = if (issues.isEmpty()) emptyMap() else gitHub.issueStatuses(issues)
-        nodes.forEach { (reference, node) -> gitHub.titles.remember(node.refAt(reference).url, node.title) }
-        return nodes.mapValues { (_, node) -> node.toItem(statuses[node.id]) }
-    }
+        coroutineScope {
+            val statuses = async { gitHub.issueStatusesOf(references) }
+            val nodes = gitHub.readItems<ItemNode>(references, FIELDS)
+            nodes.forEach { (reference, node) -> gitHub.titles.remember(node.refAt(reference).url, node.title) }
+            nodes.mapValues { (reference, node) -> node.toItem(statuses.await()[reference]) }
+        }
 
     @Serializable
     private class ItemNode(
-        val id: String,
         val title: String,
         val issueState: String? = null,
         private val stateReason: String? = null,
@@ -73,7 +73,7 @@ class ReferenceApi(
 
         /** Issue と PR の `state` は型が違い、同じ名前では問い合わせられない */
         const val FIELDS =
-            "... on Issue { id title issueState: state stateReason(enableDuplicate: true) } " +
-                "... on PullRequest { id title pullState: state isDraft }"
+            "... on Issue { title issueState: state stateReason(enableDuplicate: true) } " +
+                "... on PullRequest { title pullState: state isDraft }"
     }
 }
