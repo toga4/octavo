@@ -53,6 +53,7 @@ class DiffViewModelTest : ViewModelTest() {
     private var viewStatus = HttpStatusCode.OK
     private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
     private var viewedPaths = emptySet<String>()
+
     private var initialTarget: DiffPosition? = null
 
     /** PR の最新のコミット */

@@ -65,6 +65,22 @@ class DiffScreens {
     @Test
     fun scroll() = render("diff-scroll", state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)))
 
+    /** 空白だけの変更があるときは、右下に、隠すボタンを出す */
+    @Test
+    fun whitespace() =
+        render("diff-whitespace", DiffSamples.state(DiffSamples.indentedFiles).copy(hasSpaceChanges = true))
+
+    @Test
+    fun whitespaceHidden() =
+        render(
+            "diff-whitespace-hidden",
+            DiffSamples.state(DiffSamples.indentedFiles.map { it.withoutSpaceChanges() }).copy(
+                hasSpaceChanges = true,
+                display = DisplaySettings(hidesWhitespace = true),
+            ),
+            darkTheme = false,
+        )
+
     /** 変えた画像・足した画像・消した画像と、画像でないバイナリ */
     @Test
     fun images() {

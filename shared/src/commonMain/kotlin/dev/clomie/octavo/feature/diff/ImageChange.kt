@@ -48,7 +48,7 @@ private fun DiffFile.imageChange(
     after = if (change == DiffFile.Change.Removed) null else CodePlace(repository, headCommit, path),
 )
 
-/** 文の差分が無いファイル。画像なら、変更の前と後を見せる */
+/** 並べる行が無いファイル。画像なら、変更の前と後を見せる */
 @Composable
 internal fun FileWithoutLines(
     state: DiffUiState,
@@ -56,10 +56,10 @@ internal fun FileWithoutLines(
     actions: RowActions,
 ) {
     val image = state.imageChangeOf(file)
-    if (image == null) {
-        BrowserRow("Large or binary file") { actions.onOpenInBrowser(state.subject.url) }
-    } else {
-        ImageChangeRow(image, actions.markdown)
+    when {
+        file.isSpaceOnly -> SpaceOnlyRow()
+        image != null -> ImageChangeRow(image, actions.markdown)
+        else -> BrowserRow("Large or binary file") { actions.onOpenInBrowser(state.subject.url) }
     }
 }
 
@@ -88,3 +88,13 @@ private fun LabeledImage(
     Text(label, style = OctavoTheme.type.label, color = color)
     ImagesBlock(MarkdownBlock.Images(listOf(MarkdownImage(place.rawUrl, "$label: ${place.name}"))), actions)
 }
+
+/** 空白だけの変更を隠したため、変えた行が残らなかった。言葉は GitHub の Web と同じ */
+@Composable
+private fun SpaceOnlyRow() =
+    Text(
+        "Whitespace-only changes",
+        style = OctavoTheme.type.body,
+        color = OctavoTheme.colors.subtle,
+        modifier = Modifier.padding(horizontal = ScreenEdge, vertical = 10.dp),
+    )

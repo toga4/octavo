@@ -32,6 +32,8 @@ data class DiffUiState(
     /** PR の差分を比べた、マージする先のブランチ。読むまでは null */
     val base: String? = null,
     val files: List<DiffFileState> = emptyList(),
+    /** 隠せる、空白だけの変更がある */
+    val hasSpaceChanges: Boolean = false,
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,
     /** GitHub が返せる数の上限に達し、[files] に含まれないファイルがあることがある */
@@ -93,6 +95,17 @@ data class DiffUiState(
         get() = selection?.let { find(it.path)?.content?.anchorOf(it) }
 
     fun find(path: String): DiffFileState? = files.find { it.file.path == path }
+
+    /** ファイルごとの行を、[rows] に入れ替える。折りたたみと印は保つ */
+    internal fun replaceRows(rows: List<DiffFileState>): DiffUiState {
+        val byPath = rows.associateBy { it.file.path }
+        val replaced =
+            files.map { old ->
+                val new = byPath[old.file.path] ?: return@map old
+                old.copy(file = new.file, content = new.content, loadingGap = null)
+            }
+        return copy(files = replaced, selection = null)
+    }
 
     /** [path] のファイルの状態を [transform] で変える */
     fun update(

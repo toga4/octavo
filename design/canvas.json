@@ -1450,6 +1450,14 @@
    "h": 915,
    "title": "前回のレビューの後の変更",
    "is_interactive": true
+  },
+  "DiffSpaces.dc.html": {
+   "x": 9264,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "空白だけの変更を隠した差分",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1495,6 +1503,7 @@
   "DiffMoved.dc.html",
   "DiffImages.dc.html",
   "DiffSince.dc.html",
+  "DiffSpaces.dc.html",
   "MainQuiet.dc.html",
   "MainStale.dc.html",
   "Body.dc.html",

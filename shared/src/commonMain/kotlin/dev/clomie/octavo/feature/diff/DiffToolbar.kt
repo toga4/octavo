@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -48,11 +49,13 @@ internal fun DiffToolbar(
     onOpenPanel: (DiffPanel) -> Unit,
     onOpenReview: () -> Unit,
     onShowTalks: (Boolean) -> Unit,
+    onHideWhitespace: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Toolbar(modifier) {
         FilesButton(state.viewedCount, onClick = { onOpenPanel(DiffPanel.Files) })
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+        if (state.hasSpaceChanges) WhitespaceButton(state.display.hidesWhitespace, onHideWhitespace)
         TalksButton(unresolvedCount, state.display.showsTalks, onShowTalks)
         // 自分の PR へのコメントはコピーして使い、ほかの人の PR へのコメントはレビューとして送る
         when (state.isMine) {
@@ -99,11 +102,13 @@ internal fun CommitToolbar(
     state: DiffUiState,
     listState: DiffListState,
     onOpenFiles: () -> Unit,
+    onHideWhitespace: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Toolbar(modifier) {
         FilesButton(state.viewedCount, onClick = onOpenFiles)
         LineDisplayButton(listState.lineDisplay, onChange = { listState.lineDisplay = it })
+        if (state.hasSpaceChanges) WhitespaceButton(state.display.hidesWhitespace, onHideWhitespace)
     }
 }
 
@@ -172,6 +177,27 @@ private fun FilesButton(
         GlyphIcon(Glyph.Files, "Files", size = 16.dp)
         Text(viewedCount, style = OctavoTheme.type.label.copy(fontWeight = FontWeight.Medium))
     }
+}
+
+/** 空白だけの変更を、隠すか見せる。隠していることを、斜線の付いた薄いアイコンで示す */
+@Composable
+private fun WhitespaceButton(
+    isHidden: Boolean,
+    onHide: (Boolean) -> Unit,
+) = Box(
+    contentAlignment = Alignment.Center,
+    modifier =
+        Modifier
+            .clip(CircleShape)
+            .toggleable(isHidden, role = Role.Switch, onValueChange = onHide)
+            .size(40.dp),
+) {
+    GlyphIcon(
+        if (isHidden) Glyph.SpaceOff else Glyph.Space,
+        "Hide whitespace",
+        size = 16.dp,
+        tint = if (isHidden) OctavoTheme.colors.subtle else OctavoTheme.colors.text,
+    )
 }
 
 /** 差分の中の会話を、見せるか隠す。隠していても、未解決の数は見せる */

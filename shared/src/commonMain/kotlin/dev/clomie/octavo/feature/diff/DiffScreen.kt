@@ -212,11 +212,13 @@ private fun BoxScope.FloatingActions(
         FindMover(find)
         return
     }
+    val onHideWhitespace = { isHidden: Boolean -> onPerform(DiffAction.HideWhitespace(isHidden)) }
     if (!state.canComment) {
         CommitToolbar(
             state,
             listState,
             onOpenFiles = { onOpenPanel(DiffPanel.Files) },
+            onHideWhitespace,
             Modifier.align(Alignment.BottomEnd),
         )
         return
@@ -228,6 +230,7 @@ private fun BoxScope.FloatingActions(
         onOpenPanel,
         onOpenReview = { onOpenReview(state.headCommit) },
         onShowTalks = { onPerform(DiffAction.ShowTalks(it)) },
+        onHideWhitespace,
         Modifier.align(Alignment.BottomEnd),
     )
 }

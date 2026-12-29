@@ -267,7 +267,7 @@ private fun LazyListScope.fileContent(
             }
         }
     }
-    if (file.file.hunks == null) {
+    if (file.file.hasNoLines) {
         item(key = "none:$path", contentType = "none") {
             DisableSelection { FileWithoutLines(state, file.file, actions) }
         }

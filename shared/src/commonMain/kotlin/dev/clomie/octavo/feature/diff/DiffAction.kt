@@ -51,19 +51,27 @@ sealed interface DiffAction {
         val place: RowPlace?,
     ) : DiffAction
 
+    /** 見せ方の設定を変える。次に開いた差分でも使う */
+    sealed interface Display : DiffAction
+
     data class SetCodeSize(
         val size: Int,
-    ) : DiffAction
+    ) : Display
 
     /** 差分の中の会話を、見せるか隠す */
     data class ShowTalks(
         val isShown: Boolean,
-    ) : DiffAction
+    ) : Display
+
+    /** 空白だけの変更を、隠すか見せる */
+    data class HideWhitespace(
+        val isHidden: Boolean,
+    ) : Display
 
     /** ファイルの一覧を、ディレクトリのツリーで見せるか、1 段のリストで見せる */
     data class ShowFileTree(
         val isShown: Boolean,
-    ) : DiffAction
+    ) : Display
 }
 
 /** 自分のコメントの操作 */

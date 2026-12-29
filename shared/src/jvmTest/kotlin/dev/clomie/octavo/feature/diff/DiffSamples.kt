@@ -138,6 +138,38 @@ object DiffSamples {
             ),
         )
 
+    /** 途中の行を if で囲んだファイルと、字下げだけを直したファイル */
+    val indentedFiles: List<DiffFile> =
+        listOf(
+            file(
+                "app/src/ui/diff/DiffList.kt",
+                6,
+                4,
+                """
+                @@ -40,9 +40,11 @@
+                 internal fun DiffList(files: List<DiffFile>, onOpen: (DiffFile) -> Unit) {
+                -    LazyColumn {
+                -        items(files) { file ->
+                -            FileHeader(file, onOpen)
+                -        }
+                +    if (files.isNotEmpty()) {
+                +        LazyColumn {
+                +            items(files) { file ->
+                +                FileHeader(file, onOpen)
+                +            }
+                +        }
+                     }
+                 }
+                """.trimIndent(),
+            ),
+            file(
+                "app/src/ui/diff/DiffGutter.kt",
+                2,
+                2,
+                "@@ -3,2 +3,2 @@\n-  val width = 4\n-  val color = Red\n+    val width = 4\n+    val color = Red",
+            ),
+        )
+
     val binaryFiles: List<DiffFile> =
         listOf(
             file("assets/logo.png", 0, 0, null),

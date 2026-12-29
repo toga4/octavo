@@ -40,7 +40,7 @@ internal sealed interface DiffSection {
             get() =
                 when {
                     !isOpen -> 1
-                    state.file.hunks == null -> 2 + detachedCount
+                    state.file.hasNoLines -> 2 + detachedCount
                     else -> 1 + detachedCount + state.content.rows.size
                 }
 

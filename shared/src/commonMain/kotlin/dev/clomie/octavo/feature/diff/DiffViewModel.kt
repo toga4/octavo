@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,7 +66,10 @@ class DiffViewModel(
 
     init {
         viewModelScope.launch {
-            settings.state.collect { display -> state.update { it.copy(display = display) } }
+            settings.state.collectLatest { display ->
+                state.update { it.copy(display = display) }
+                showWhitespace(display.hidesWhitespace)
+            }
         }
         load()
     }
@@ -108,18 +112,8 @@ class DiffViewModel(
                 top = action.place
             }
 
-            is DiffAction.SetCodeSize -> {
-                setCodeSize(action.size)
-            }
-
-            is DiffAction.ShowTalks -> {
-                tasks.runAlongside { settings.update { it.copy(showsTalks = action.isShown) } }
-            }
-
-            is DiffAction.ShowFileTree -> {
-                tasks.runAlongside {
-                    settings.update { it.copy(showsFileTree = action.isShown) }
-                }
+            is DiffAction.Display -> {
+                changeDisplay(action)
             }
 
             is NoteAction -> {
@@ -149,7 +143,8 @@ class DiffViewModel(
                         is DiffSubject.Range -> api.load(subject)
                         is DiffSubject.Comparison -> api.load(subject)
                     }
-                val next = withContext(computation) { LoadedDiff(diff) }
+                val hidesWhitespace = settings.state.value.hidesWhitespace
+                val next = withContext(computation) { LoadedDiff(diff, hidesWhitespace) }
                 loaded = next
                 state.update {
                     it.copy(
@@ -162,6 +157,7 @@ class DiffViewModel(
                         commit = diff.commit,
                         comparison = diff.comparison,
                         files = next.initialFiles,
+                        hasSpaceChanges = next.hasSpaceChanges,
                         omittedFiles = diff.omittedFiles,
                         isCut = diff.isCut,
                         openKinds = initialKinds(diff.files),
@@ -170,9 +166,25 @@ class DiffViewModel(
                 }
                 finder.refresh()
             }
+            // 読んでいる間に切り替えていれば、最後に選んだ見せ方にする
+            showWhitespace(settings.state.value.hidesWhitespace)
             awaitedAction?.let(::perform)
             awaitedAction = null
         }
+
+    /** 空白だけの変更を [isHidden] で隠すか見せる。差分は読み直さない */
+    private suspend fun showWhitespace(isHidden: Boolean) {
+        fun outdated() = loaded?.takeIf { it.hidesWhitespace != isHidden }
+        if (outdated() == null) return
+        viewedChanges.withLock {
+            // 待っている間に差分を読み直していれば、もう変える必要が無いことがある
+            val shown = outdated() ?: return@withLock
+            val next = withContext(computation) { shown.with(isHidden) }
+            loaded = next
+            state.update { it.replaceRows(next.initialFiles) }
+            finder.refresh()
+        }
+    }
 
     private fun show(action: DiffAction) {
         if (loaded == null) {
@@ -240,9 +252,17 @@ class DiffViewModel(
         return withContext(computation) { DiffContent(path, lines) }
     }
 
-    private fun setCodeSize(size: Int) {
-        if (settings.state.value.withCodeSize(size) == settings.state.value) return
-        tasks.runAlongside { settings.update { it.withCodeSize(size) } }
+    private fun changeDisplay(action: DiffAction.Display) {
+        val change = { display: DisplaySettings ->
+            when (action) {
+                is DiffAction.SetCodeSize -> display.withCodeSize(action.size)
+                is DiffAction.ShowTalks -> display.copy(showsTalks = action.isShown)
+                is DiffAction.HideWhitespace -> display.copy(hidesWhitespace = action.isHidden)
+                is DiffAction.ShowFileTree -> display.copy(showsFileTree = action.isShown)
+            }
+        }
+        if (change(settings.state.value) == settings.state.value) return
+        tasks.runAlongside { settings.update(change) }
     }
 
     private fun updateFile(

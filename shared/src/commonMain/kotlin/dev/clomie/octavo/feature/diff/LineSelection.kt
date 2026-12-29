@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
+import dev.clomie.octavo.core.diff.textIn
 import dev.clomie.octavo.core.notes.NoteAnchor
 
 /**
@@ -106,7 +107,7 @@ internal fun DiffRowList.anchorOf(selection: LineSelection): NoteAnchor? {
     val selected = indicesOf(selection)?.mapNotNull { rows[it] as? DiffRow.Line } ?: return null
     val side = if (selected.any { it.side == DiffSide.After }) DiffSide.After else DiffSide.Before
     val lines = selected.numberedIn(side)
-    return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.text })
+    return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.textIn(side) })
 }
 
 /** 変更前か変更後の片方の版での行番号を付けた行 */

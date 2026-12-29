@@ -23,3 +23,6 @@ data class DiffPosition(
 
 /** [side] の版での行番号。その版に無い行では null */
 fun DiffLine.numberIn(side: DiffSide): Int? = if (side == DiffSide.After) newNumber else oldNumber
+
+/** [side] の版での文 */
+fun DiffLine.textIn(side: DiffSide): String = if (side == DiffSide.After) text else oldText

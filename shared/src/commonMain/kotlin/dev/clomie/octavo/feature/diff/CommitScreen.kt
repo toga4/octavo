@@ -146,7 +146,13 @@ fun CommitScreen(
                     if (find != null && state.found.isOpen) {
                         FindMover(find)
                     } else {
-                        CommitToolbar(state, listState, onOpenFiles, Modifier.align(Alignment.BottomEnd))
+                        CommitToolbar(
+                            state,
+                            listState,
+                            onOpenFiles,
+                            onHideWhitespace = { onPerform(DiffAction.HideWhitespace(it)) },
+                            Modifier.align(Alignment.BottomEnd),
+                        )
                     }
                 }
             }

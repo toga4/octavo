@@ -12,6 +12,8 @@ data class DisplaySettings(
     val codeSize: Int = 11,
     /** 差分の中に、PR の会話を見せる */
     val showsTalks: Boolean = true,
+    /** 差分の、空白だけの変更を隠す。最後に選んだ見せ方を、次に開いた差分でも使う */
+    val hidesWhitespace: Boolean = false,
     /** 差分のファイルを、ディレクトリのツリーで見せる。最後に選んだ見せ方を、次に開いた差分でも使う */
     val showsFileTree: Boolean = true,
     /** Actions のログの、長い行の見せ方。最後に選んだものを、次に開いたログでも使う */
