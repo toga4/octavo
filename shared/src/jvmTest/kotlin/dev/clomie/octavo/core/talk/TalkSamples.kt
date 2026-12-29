@@ -95,6 +95,41 @@ internal object TalkSamples {
             ),
         ).sortedByDescending { it.updatedAt }
 
+    /** 変更の提案の付いた会話 */
+    val suggestion =
+        Talk(
+            id = "suggestion",
+            posts =
+                listOf(
+                    post(
+                        hana,
+                        5.minutes,
+                        "<p>1 つの式にまとめませんか?</p>" +
+                            suggested(
+                                removed = listOf("    var columns = 0", "    for (char in this) columns += char.width"),
+                                added = listOf("    val columns = sumOf { it.width }"),
+                            ),
+                    ),
+                ),
+            place = place("LineWrap.kt", 5..6, "    var columns = 0", "    for (char in this) columns += char.width"),
+            canReply = true,
+            canResolve = true,
+            canApply = true,
+        )
+
+    /** GitHub が、変更の提案から作る HTML */
+    private fun suggested(
+        removed: List<String>,
+        added: List<String>,
+    ): String {
+        fun rows(
+            lines: List<String>,
+            kind: String,
+        ) = lines.joinToString("") { """<tr><td class="blob-num"></td><td class="blob-code-$kind">$it</td></tr>""" }
+        return """<div class="js-suggested-changes-blob"><table>""" +
+            rows(removed, "deletion") + rows(added, "addition") + "</table></div>"
+    }
+
     /** 差分の見本 (`DiffSamples`) の行に付いた会話 */
     val inDiff =
         listOf(

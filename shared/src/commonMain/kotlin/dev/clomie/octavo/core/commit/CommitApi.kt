@@ -27,6 +27,8 @@ class CommitApi(
         branch: String,
         /** コミットの文の 1 行目 */
         headline: String,
+        /** コミットの文の、2 行目より後ろ */
+        body: String = "",
     ): String {
         val place = edit.place
         val repository =
@@ -41,10 +43,11 @@ class CommitApi(
                 .repository
         val tip = repository.ref?.target?.oid ?: throw GitHubException.Refused("The branch $branch was not found")
         val blob = repository.read?.oid
-        if (blob == null || blob != repository.latest?.oid) {
+        val current = blob?.takeIf { it == repository.latest?.oid }?.let { textOf(place.repository, it) }
+        if (current == null || edit.shown?.let { current.hasLines(edit.lines, it) } == false) {
             throw GitHubException.Refused("This file has changed on $branch since you opened it")
         }
-        val text = textOf(place.repository, blob).replaceLines(edit.lines, edit.text)
+        val text = current.replaceLines(edit.lines, edit.replacement)
         val committed =
             gitHub.mutate<CommittedNode>(
                 "createCommitOnBranch",
@@ -56,7 +59,10 @@ class CommitApi(
                     put("branchName", branch)
                 }
                 put("expectedHeadOid", tip)
-                putJsonObject("message") { put("headline", headline) }
+                putJsonObject("message") {
+                    put("headline", headline)
+                    put("body", body)
+                }
                 putJsonObject("fileChanges") {
                     putJsonArray("additions") {
                         addJsonObject {

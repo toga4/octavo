@@ -15,6 +15,7 @@ import dev.clomie.octavo.core.github.SourceText
 import dev.clomie.octavo.core.pick.Choices
 import dev.clomie.octavo.core.post.OpenedSource
 import dev.clomie.octavo.core.project.sampleProjects
+import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.task.Progress
@@ -178,6 +179,23 @@ class PullScreens {
             opened = OpenedSource(mine.editableBody!!, text),
         )
     }
+
+    /** 提案された変更を、もう一度押して確かめてから取り込む */
+    @Test
+    fun suggestion() =
+        render("pull-suggestion", draft, tab = PullTab.Activity, talks = listOf(TalkSamples.suggestion)) {
+            tap("Commit suggestion")
+        }
+
+    @Test
+    fun suggestionLight() =
+        render(
+            "pull-suggestion-light",
+            draft,
+            darkTheme = false,
+            tab = PullTab.Activity,
+            talks = listOf(TalkSamples.suggestion),
+        )
 
     /** もう一度押して確かめてから消す */
     @Test
@@ -474,6 +492,7 @@ class PullScreens {
         tab: PullTab = PullTab.Overview,
         isLoaded: Boolean = true,
         anchor: ItemAnchor? = null,
+        talks: List<Talk> = TalkSamples.talks,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         PullScreen(
@@ -489,7 +508,7 @@ class PullScreens {
                     progress = Progress(isLoading = !isLoaded),
                     knownTitle = pull.title,
                 ),
-            talks = TalkUiState(pull.ref, TalkSamples.talks, opened = opened),
+            talks = TalkUiState(pull.ref, talks, opened = opened),
             timeline = timeline,
             timelineActions =
                 TimelineActions(

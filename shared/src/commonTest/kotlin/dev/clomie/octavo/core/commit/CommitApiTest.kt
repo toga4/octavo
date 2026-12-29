@@ -29,7 +29,7 @@ import kotlin.test.assertFailsWith
 
 class CommitApiTest {
     private val octavo = RepositoryRef("toga4", "octavo")
-    private val edit = LineEdit(CodePlace(octavo, "main", "src/a.kt"), "c0ffee", LineRange(2), "B")
+    private val edit = LineEdit(CodePlace(octavo, "main", "src/a.kt"), "c0ffee", LineRange(2), listOf("B"))
     private var file = "a\r\nb\r\n".encodeToByteArray()
     private var latest = "blob-1"
     private var branches = emptyList<String>()

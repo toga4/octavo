@@ -45,6 +45,7 @@ import dev.clomie.octavo.core.github.PartialCount
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
 import dev.clomie.octavo.core.issue.IssueStatus
+import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.mention.Person
 import dev.clomie.octavo.core.post.Post
@@ -56,6 +57,7 @@ import dev.clomie.octavo.core.settings.ActivityOrder
 import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkAction
 import dev.clomie.octavo.core.talk.TalkPlace
+import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.timeline.Activity
@@ -115,6 +117,29 @@ class PullTalksTest {
 
             onNodeWithText("Reply", index = 1).performClick()
             assertEquals("", fieldText())
+        }
+
+    /** 提案された変更は、確かめてから取り込む。取り込めない会話では、変更だけを見せる */
+    @Test
+    fun appliesSuggestion() =
+        runComposeUiTest {
+            val talk = TalkSamples.suggestion
+            state = state.copy(talks = listOf(talk.copy(canApply = false)))
+            showTalks()
+            onNodeWithText("Commit suggestion").assertDoesNotExist()
+
+            state = state.copy(talks = listOf(talk))
+            onNodeWithText("Commit suggestion").performClick()
+            assertEquals(emptyList(), performed)
+            onNodeWithText("Commit changes").performClick()
+
+            val post = talk.posts.single()
+            val suggestion =
+                MarkdownBlock.Suggestion(
+                    before = "    var columns = 0\n    for (char in this) columns += char.width",
+                    after = "    val columns = sumOf { it.width }",
+                )
+            assertEquals(listOf<TalkAction>(TalkAction.ApplySuggestion(talk, post, suggestion)), performed)
         }
 
     /** 出来事を読み終えるまでは、会話も見せない。読めなくても、会話は見せる */

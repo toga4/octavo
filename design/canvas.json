@@ -1003,6 +1003,14 @@
    "title": "行へのリンクから開いた差分",
    "is_interactive": true
   },
+  "TalkSuggestion.dc.html": {
+   "x": 7380,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "提案された変更を取り込む PR",
+   "is_interactive": true
+  },
   "TopBar.dc.html": {
    "x": 0,
    "y": 0,
@@ -1409,6 +1417,7 @@
   "Talk.dc.html",
   "TalkFolded.dc.html",
   "TalkLinked.dc.html",
+  "TalkSuggestion.dc.html",
   "DiffLinked.dc.html",
   "MainQuiet.dc.html",
   "MainStale.dc.html",
