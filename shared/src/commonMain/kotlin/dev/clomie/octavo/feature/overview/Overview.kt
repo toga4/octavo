@@ -64,6 +64,7 @@ data class OverviewDetails(
     val checks: CheckSummary? = null,
     /** 既定のブランチのコミットの数 */
     val commits: Int? = null,
+    val branches: Int? = null,
     /** すべての Release の数 */
     val releases: Int? = null,
 )

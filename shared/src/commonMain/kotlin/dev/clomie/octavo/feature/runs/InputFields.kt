@@ -1,6 +1,5 @@
 package dev.clomie.octavo.feature.runs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -21,29 +20,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import dev.clomie.octavo.core.design.BoxShape
 import dev.clomie.octavo.core.design.ChoicePill
-import dev.clomie.octavo.core.design.MenuMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TextBox
-import dev.clomie.octavo.core.design.box
-import dev.clomie.octavo.core.listing.ChoiceLabel
+import dev.clomie.octavo.core.listing.PickButton
 import dev.clomie.octavo.core.pick.Choices
-import dev.clomie.octavo.core.pick.MeasuredBox
 import dev.clomie.octavo.core.pick.NameChoice
-import dev.clomie.octavo.core.pick.Pick
-import dev.clomie.octavo.core.pick.PickMenu
 import kotlinx.coroutines.flow.drop
 
 /** ワークフローが決めた入力欄を、種類に合った部品で見せる */
@@ -155,65 +146,6 @@ private fun PickInput(
     onWrite: (String) -> Unit,
 ) = Labeled(input) {
     PickButton(value.ifEmpty { null }?.let(::NameChoice), choices, input.label, onFind, onPick = { onWrite(it.name) })
-}
-
-/** 名前の付いた欄を押すと、検索欄のある一覧を開く */
-@Composable
-internal fun PickField(
-    value: NameChoice,
-    choices: Choices<NameChoice>,
-    name: String,
-    onFind: (String) -> Unit,
-    onPick: (NameChoice) -> Unit,
-) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Text(name, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle)
-    PickButton(value, choices, name, onFind, onPick)
-}
-
-@Composable
-private fun PickButton(
-    value: NameChoice?,
-    choices: Choices<NameChoice>,
-    name: String,
-    onFind: (String) -> Unit,
-    onPick: (NameChoice) -> Unit,
-) {
-    var isOpen by remember { mutableStateOf(false) }
-    MeasuredBox { width ->
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier =
-                Modifier
-                    .clip(BoxShape)
-                    .clickable(onClickLabel = "Choose $name", role = Role.DropdownList) { isOpen = true }
-                    .box(),
-        ) {
-            Text(
-                value?.name.orEmpty(),
-                style = OctavoTheme.type.body,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                modifier = Modifier.weight(1f),
-            )
-            MenuMark()
-        }
-        PickMenu(
-            isOpen,
-            Pick(
-                picked = listOfNotNull(value),
-                choices = choices,
-                onFind = onFind,
-                onPick = {
-                    isOpen = false
-                    onPick(it)
-                },
-            ),
-            hint = name,
-            width,
-            onClose = { isOpen = false },
-        ) { ChoiceLabel(it.name) }
-    }
 }
 
 @Composable

@@ -135,6 +135,7 @@ internal class ReleaseNode(
 @Serializable
 internal class ReleasesNode(
     val releases: CountNode? = null,
+    val refs: CountNode? = null,
 )
 
 /** REST API の、ライセンスのファイル */

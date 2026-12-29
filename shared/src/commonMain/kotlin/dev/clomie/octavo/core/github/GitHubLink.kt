@@ -142,6 +142,12 @@ sealed interface GitHubLink {
         val place: CodePlace,
     ) : InRepository
 
+    /** ブランチの一覧 */
+    data class Branches(
+        val repository: RepositoryRef,
+        val view: BranchView = BranchView.All,
+    ) : InRepository
+
     /** ファイルかフォルダーを変えたコミットの一覧 */
     data class History(
         val place: CodePlace,

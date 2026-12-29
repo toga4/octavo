@@ -49,6 +49,7 @@ class OverviewApi(
         return OverviewDetails(
             checks = data.commit?.let { CheckSummary.of(it.allChecks(gitHub)) },
             commits = data.counted?.history?.totalCount,
+            branches = data.repository?.refs?.totalCount,
             releases = data.repository?.releases?.totalCount,
         )
     }
@@ -80,7 +81,7 @@ class OverviewApi(
         /** 最新のコミットは、[OVERVIEW_QUERY] で読んだものを指す。読み直すと、間に push があったときに、別のコミットになる */
         const val DETAILS_QUERY = $$"""
             query($owner: String!, $repo: String!, $commit: ID!) {
-              repository(owner: $owner, name: $repo) { releases { totalCount } }
+              repository(owner: $owner, name: $repo) { releases { totalCount } refs(refPrefix: "refs/heads/") { totalCount } }
               commit: node(id: $commit) { ... on Commit { $${CheckedCommitNode.FIELDS} } }
               counted: node(id: $commit) { ... on Commit { history { totalCount } } }
             }

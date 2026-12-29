@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.runs
 
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.REST_PAGE_SIZE
 import dev.clomie.octavo.core.github.RepositoryRef
@@ -41,7 +42,7 @@ class DispatchApi(
                 .graphql<FilesData>(FILES_QUERY) {
                     put("owner", repository.owner)
                     put("repo", repository.name)
-                    put("at", "${branch?.let { "refs/heads/$it" } ?: "HEAD"}:.github/workflows")
+                    put("at", "${branch?.let { BRANCH_PREFIX + it } ?: "HEAD"}:.github/workflows")
                 }.complete()
                 .repository
         val files = data.`object`?.entries.orEmpty()

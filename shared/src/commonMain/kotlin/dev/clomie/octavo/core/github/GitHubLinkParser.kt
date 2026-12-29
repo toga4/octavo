@@ -18,6 +18,7 @@ private val Parsers: List<(String) -> GitHubLink?> =
         ::parseRun,
         ::parseRuns,
         ::parseListing,
+        ::parseBranches,
         ::parseRelease,
         ::parseCode,
         ::parseHistory,
@@ -103,6 +104,13 @@ private fun parseListing(url: String): GitHubLink? {
     return GitHubLink.Listing(RepositoryRef(owner, repo), kind)
 }
 
+/** 並べるものを書かない URL では、GitHub の Web は、分けた一覧をまとめて見せる */
+private fun parseBranches(url: String): GitHubLink? {
+    val (owner, repo, path) = BranchesUrl.matchEntire(url)?.destructured ?: return null
+    val view = BranchView.entries.firstOrNull { it.path == path.lowercase() } ?: BranchView.All
+    return GitHubLink.Branches(RepositoryRef(owner, repo), view)
+}
+
 private fun parseRelease(url: String): GitHubLink? {
     val (owner, repo, tag) = ReleaseUrl.matchEntire(url)?.destructured ?: return null
     return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeUrl() ?: return null))
@@ -145,6 +153,12 @@ private val ListingUrl =
     Regex(
         """https?://(?:www\.)?github\.com/(?!(?:orgs|users)/)([\w-]+)/([\w.-]+)/""" +
             """(issues|pulls|releases|discussions|projects)/?(?:#.*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+private val BranchesUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/branches(?:/(all|yours|active|stale))?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

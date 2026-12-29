@@ -118,6 +118,7 @@ class RepositoryFindTest {
                 onStar = {},
                 onOpenFile = { _, _ -> },
                 onOpenHistory = {},
+                onOpenBranches = {},
                 onOpenRelease = {},
                 holdFind,
                 actions,

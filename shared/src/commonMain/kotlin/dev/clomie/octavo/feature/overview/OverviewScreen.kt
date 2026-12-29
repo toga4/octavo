@@ -71,6 +71,7 @@ fun OverviewRoute(
     /** 見ている版のファイルを、その版が指すコミットで開く */
     onOpenFile: (CodePlace, commit: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
+    onOpenBranches: () -> Unit,
     onOpenRelease: (ReleaseRef) -> Unit,
     onCopy: (String) -> Unit,
     /** README の中を探す操作を、上のバーに渡す */
@@ -95,6 +96,7 @@ fun OverviewRoute(
         viewModel::setStarred,
         onOpenFile,
         onOpenHistory,
+        onOpenBranches,
         onOpenRelease,
         holdFind,
         actions,
@@ -111,6 +113,7 @@ fun OverviewScreen(
     onStar: (Boolean) -> Unit,
     onOpenFile: (CodePlace, commit: String) -> Unit,
     onOpenHistory: (CodePlace) -> Unit,
+    onOpenBranches: () -> Unit,
     onOpenRelease: (ReleaseRef) -> Unit,
     /** README の中を探す操作を、上のバーに渡す */
     holdFind: @Composable (FindControl) -> Unit,
@@ -162,6 +165,7 @@ fun OverviewScreen(
                     state.details,
                     now,
                     onOpenHistory = { onOpenHistory(latest.root) },
+                    onOpenBranches,
                     onOpenRelease,
                     openFile,
                 )

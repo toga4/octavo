@@ -52,6 +52,7 @@ internal fun InRepositoryEntry(
     is Route.Comparison -> ComparisonEntry(route, container, navigator)
     is Route.NewPull -> NewPullEntry(route, container, navigator)
     is Route.File -> FileEntry(route, container, navigator)
+    is Route.Branches -> BranchesEntry(route, container, navigator)
     is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
     is Route.Run -> RunEntry(route, container, navigator)
@@ -159,6 +160,7 @@ private fun OverviewTabEntry(
     viewModel { OverviewViewModel(route.ref, container.overviewApi, container.documentApi) },
     onOpenFile = { place, commit -> navigator.open(Route.File(place, commit)) },
     onOpenHistory = { navigator.open(Route.History(it)) },
+    onOpenBranches = { navigator.open(Route.Branches(route.ref)) },
     onOpenRelease = { navigator.open(Route.Release(it)) },
     onCopy = container.platform::copyText,
     holdFind = holdFind,

@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.newpull
 
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -164,7 +165,6 @@ class NewPullApi(
     }
 
     private companion object {
-        const val BRANCH_PREFIX = "refs/heads/"
         const val PAGE_SIZE = 100
 
         const val TARGET_QUERY = $$"""

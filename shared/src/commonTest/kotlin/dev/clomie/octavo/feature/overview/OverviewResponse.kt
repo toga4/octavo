@@ -31,7 +31,7 @@ internal fun overviewResponse(
 /** 後から読むもの */
 internal fun overviewDetailsResponse(commit: String = "c0ffee"): String =
     """{"data": {
-      "repository": {"releases": {"totalCount": 97}},
+      "repository": {"releases": {"totalCount": 97}, "refs": {"totalCount": 12}},
       "commit": {"id": "C_$commit",
         "statusCheckRollup": {"contexts": ${nodes(job("lint"))}}},
       "counted": {"history": {"totalCount": 560}}}}"""
