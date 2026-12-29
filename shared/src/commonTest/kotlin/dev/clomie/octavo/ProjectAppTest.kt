@@ -63,7 +63,7 @@ abstract class ProjectAppTest {
             showApp(container)
             container.openLink("https://github.com/orgs/nagi/projects/4/views/2")
             waitForOne(hasText("More access is needed on GitHub"))
-            onNodeWithText("ABCD-1234").assertDoesNotExist()
+            waitForNone(hasText("ABCD-1234"))
 
             onNodeWithText("More access is needed on GitHub").performClick()
             waitForOne(hasText("ABCD-1234"))
@@ -125,7 +125,7 @@ abstract class ProjectAppTest {
 
             onNodeWithText("下書き 30").performClick()
             waitForOne(hasContentDescription("Title"))
-            onNodeWithText("下書き 30").assertDoesNotExist()
+            waitForNone(hasText("下書き 30"))
             onNodeWithContentDescription("Cancel").performClick()
 
             waitForOne(hasText("下書き 30"))

@@ -173,7 +173,9 @@ jobs:
 
   # R8 で最適化した APK は Robolectric のテストを通らないため、エミュレータで起動する。
   # Robolectric が動かさない WebView のテストも、ここで動かす。
-  # 時間がかかるため、PR では、端末でしか分からないファイルを変えたときと、smoke ラベルの付いたときだけ動かす
+  # 時間がかかるため、PR では、端末でしか分からないファイルを変えたときと、smoke ラベルの付いたときだけ動かす。
+  # エミュレータごとのジョブに分けて、結果を別のジョブでまとめると、まとめるジョブが始まるまでの間、
+  # ラベルを付ける前に飛ばした smoke の成功が残り、確かめる前にマージできてしまう
   smoke:
     if: >-
       github.event_name == 'push' ||
@@ -185,7 +187,7 @@ jobs:
       group: smoke-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -218,7 +220,20 @@ jobs:
           ram-size: 8192M
           disk-size: 2048M
           emulator-boot-timeout: 420
-          script: bash .github/scripts/smoke.sh
+          script: bash .github/scripts/smoke.sh smoke/38
+      # 対応する一番古い版。このエミュレータの WebView は古いままで、端末のように Play から更新できない。
+      # 図・数式・HTML の artifact は動かないため、そのテストだけを除く
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        # 片方だけの誤りかどうかが分かるように、上の確認が失敗しても動かす
+        if: ${{ !cancelled() }}
+        with:
+          api-level: "31"
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 2048M
+          emulator-boot-timeout: 420
+          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact,dev.clomie.octavo.core.markdown
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

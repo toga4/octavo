@@ -104,7 +104,7 @@ abstract class ProfileAppTest {
             answer = """{"access_token": "token-2"}"""
 
             waitForOne(hasText("Following"))
-            onNodeWithText("ABCD-1234").assertDoesNotExist()
+            waitForNone(hasText("ABCD-1234"))
             assertEquals("token-2", platform.tokenStore.credentials?.token)
         }
 
@@ -119,7 +119,7 @@ abstract class ProfileAppTest {
             onNodeWithContentDescription("Close").performClick()
 
             waitForOne(hasText("More access is needed on GitHub"))
-            onNodeWithText("ABCD-1234").assertDoesNotExist()
+            waitForNone(hasText("ABCD-1234"))
             waitForOne(hasText("Follow"))
             assertEquals("token-1", platform.tokenStore.token)
         }
@@ -169,7 +169,7 @@ abstract class ProfileAppTest {
 
             onNodeWithContentDescription("Profile").performClick()
             waitForOne(hasText("花田 花"))
-            onNodeWithContentDescription("Back").assertDoesNotExist()
+            waitForNone(hasContentDescription("Back"))
             onNodeWithContentDescription("Settings").performClick()
 
             waitForOne(hasText("Sign out"))

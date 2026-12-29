@@ -100,7 +100,7 @@ abstract class AppTest {
             waitForCondition { platform.tokenStore.credentials?.token == "token-2" }
 
             waitForOne(hasContentDescription("Profile"))
-            onNodeWithText("Copy and open GitHub").assertDoesNotExist()
+            waitForNone(hasText("Copy and open GitHub"))
             assertEquals("refresh-2", platform.tokenStore.credentials?.refreshToken)
         }
 
@@ -228,7 +228,7 @@ abstract class AppTest {
             onNodeWithText("abc1234 の題名").performClick()
             waitForOne(hasText("1/1"))
             waitForOne(hasText("    val hanging = 2"))
-            onNodeWithContentDescription("Viewed").assertDoesNotExist()
+            waitForNone(hasContentDescription("Viewed"))
 
             onNodeWithText("Overview").performClick()
             waitForOne(hasText("本文の文章"))
@@ -306,7 +306,7 @@ abstract class AppTest {
             waitForOne(hasContentDescription("Copied"))
 
             onNodeWithContentDescription("Include failed checks").performClick()
-            onNodeWithContentDescription("Copied").assertDoesNotExist()
+            waitForNone(hasContentDescription("Copied"))
             onNodeWithText("Copy 1").performClick()
             assertEquals(NOTE_MESSAGE, platform.copied.last())
             onNodeWithContentDescription("Close").performClick()
@@ -332,7 +332,7 @@ abstract class AppTest {
             // 差分でも、行の下に同じ会話を見せる
             waitForOne(hasText("定数にしませんか?"))
             onNodeWithText("DiffLine.kt", substring = true).performClick()
-            onNodeWithText("    val hanging = 2").assertDoesNotExist()
+            waitForNone(hasText("    val hanging = 2"))
             onNodeWithContentDescription("Back").performClick()
             waitForOne(hasText("Comments 1"))
             waitForOne(hasText("定数にしませんか?"))
@@ -657,7 +657,7 @@ abstract class AppTest {
             onNodeWithContentDescription("Issues").performClick()
 
             onNodeWithContentDescription("New issue").performClick()
-            onNodeWithContentDescription("Pull requests").assertDoesNotExist()
+            waitForNone(hasContentDescription("Pull requests"))
             onNodeWithText("Find a repository").performClick()
             waitForOne(hasText("toga4/octavo"))
             onNodeWithText("toga4/octavo").performClick()
@@ -690,7 +690,7 @@ abstract class AppTest {
             onNodeWithText("一覧を足す").performClick()
             waitForOne(hasText("In progress"))
             // 下のタブは、一覧だけに出す
-            onNodeWithContentDescription("Pull requests").assertDoesNotExist()
+            waitForNone(hasContentDescription("Pull requests"))
             onNodeWithContentDescription("Back").performClick()
             waitForOne(hasContentDescription("In review"))
             onNodeWithContentDescription("Pull requests").performClick()
@@ -739,7 +739,7 @@ abstract class AppTest {
             onNodeWithContentDescription("Back").performClick()
 
             waitForOne(hasText("PullRequest 42"))
-            onNodeWithContentDescription("Unread").assertDoesNotExist()
+            waitForNone(hasContentDescription("Unread"))
         }
 
     @Test

@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.platform
 
 import android.content.Intent
+import android.os.Build
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,13 +41,24 @@ class AndroidPlatformTest {
         }
     }
 
+    /** Android 12 までは、コピーしても OS が何も見せない */
+    @Test
+    fun tellsCopied() {
+        ShadowToast.reset()
+
+        AndroidPlatform(context).copyText("a")
+
+        val expected = "Copied".takeIf { Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU }
+        assertEquals(expected, ShadowToast.getTextOfLatestToast())
+    }
+
     /** 送るのは URL だけにし、題名は共有シートにだけ見せる */
     @Test
     fun sharesUrl() {
         AndroidPlatform(context).share(SharedLink("https://github.com/toga4/octavo/pull/42", "行を直す #42"))
 
         val chooser = shadowOf(context).nextStartedActivity
-        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        val sent = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         assertEquals(Intent.ACTION_SEND, sent?.action)
         assertEquals("https://github.com/toga4/octavo/pull/42", sent?.getStringExtra(Intent.EXTRA_TEXT))
