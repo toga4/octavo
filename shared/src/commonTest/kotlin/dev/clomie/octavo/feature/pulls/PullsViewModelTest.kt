@@ -8,15 +8,22 @@ import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.found
+import dev.clomie.octavo.sentIds
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class PullsViewModelTest : ViewModelTest() {
     private var lists = """{"data": {"search": ${found(ITEM)}}}"""
+
+    /** 状態を問い合わせた PR の ID */
+    private val requested = mutableListOf<String>()
     private var statuses = CompletableDeferred("""{"data": {"nodes": [$STATUS]}}""")
     private var owner = """{"data": {"repositoryOwner": {"__typename": "Organization", "login": "nagi"}}}"""
 
@@ -31,9 +38,30 @@ class PullsViewModelTest : ViewModelTest() {
             val listed = viewModel.state.first { it.lists != null }
             assertEquals(emptyMap(), listed.statuses)
 
+            viewModel.show(listOf("a"))
             statuses.complete(response)
-            val loaded = viewModel.state.first { !it.progress.isLoading }
+            val loaded = viewModel.state.first { it.statuses.isNotEmpty() }
             assertEquals(setOf("a"), loaded.statuses.keys)
+        }
+
+    /** 状態は GitHub が計算に時間をかけるため、画面に見えていない PR の分は読まない */
+    @Test
+    fun readsStatusesOfVisibleRowsOnly() =
+        runTest {
+            lists = """{"data": {"search": ${found(ITEM, ITEM.replace("\"a\"", "\"b\""))}}}"""
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            advanceUntilIdle()
+            assertEquals(emptyList(), requested)
+
+            viewModel.show(listOf("b"))
+            advanceUntilIdle()
+            assertEquals(listOf("b"), requested)
+
+            // 読み直すと、見えている行の状態も新しくする
+            viewModel.refresh(byUser = true)
+            advanceUntilIdle()
+            assertEquals(listOf("b", "b"), requested)
         }
 
     @Test
@@ -95,6 +123,7 @@ class PullsViewModelTest : ViewModelTest() {
         runTest {
             owner = """{"errors": [{"message": "rate limited"}]}"""
             val viewModel = viewModel(RepositoryFilter(listOf(RepositoryScope("nagi"))))
+            viewModel.show(listOf("a"))
             viewModel.refresh(byUser = false)
 
             val state = viewModel.state.first { !it.progress.isLoading && it.statuses.isNotEmpty() }
@@ -109,7 +138,7 @@ class PullsViewModelTest : ViewModelTest() {
                 when {
                     "search(" in body -> lists
                     "repositoryOwner(" in body -> owner
-                    else -> statuses.await()
+                    else -> statuses.await().also { requested += body.sentIds() }
                 }
             }
         return PullsViewModel(

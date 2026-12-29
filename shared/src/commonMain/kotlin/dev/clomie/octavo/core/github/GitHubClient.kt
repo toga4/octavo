@@ -27,6 +27,7 @@ import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
@@ -38,9 +39,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okio.Buffer
 
-/** api.github.com を、ログイン中の利用者として呼ぶ */
+/** api.github.com を、ログイン中の利用者として呼ぶ。応答は大きいことがあるため、画面を描くスレッドではなく、[engine] のスレッドで読む */
 class GitHubClient(
-    engine: HttpClientEngine,
+    private val engine: HttpClientEngine,
     private val session: Session,
 ) {
     /** 読んだものの題名 */
@@ -85,24 +86,25 @@ class GitHubClient(
         deserializer: DeserializationStrategy<T>,
         /** 普段のログインでは頼まない許可が要るときの、その名前 */
         scope: String? = null,
-    ): GraphQlResponse<T> {
-        val body =
-            buildJsonObject {
-                put("query", query)
-                put("variables", variables)
+    ): GraphQlResponse<T> =
+        withContext(engine.dispatcher) {
+            val body =
+                buildJsonObject {
+                    put("query", query)
+                    put("variables", variables)
+                }
+            val response =
+                send(HttpMethod.Post, listOf("graphql"), scope) {
+                    contentType(ContentType.Application.Json)
+                    setBody(body.toString())
+                }
+            val envelope = readingResponse { GitHubJson.decodeFromString<Envelope>(response) }
+            try {
+                GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), envelope.errors)
+            } catch (e: IllegalArgumentException) {
+                throw envelope.errors.firstOrNull()?.toException() ?: GitHubException.Unreadable(e)
             }
-        val response =
-            send(HttpMethod.Post, listOf("graphql"), scope) {
-                contentType(ContentType.Application.Json)
-                setBody(body.toString())
-            }
-        val envelope = readingResponse { GitHubJson.decodeFromString<Envelope>(response) }
-        try {
-            return GraphQlResponse(GitHubJson.decodeFromJsonElement(deserializer, envelope.data), envelope.errors)
-        } catch (e: IllegalArgumentException) {
-            throw envelope.errors.firstOrNull()?.toException() ?: GitHubException.Unreadable(e)
         }
-    }
 
     /** 権限が足りないために [request] が失敗したら、利用者に許可を足してもらうまで待ち、もう 1 回だけ送る */
     suspend fun <T> askingScopes(request: suspend () -> T): T =
@@ -128,14 +130,15 @@ class GitHubClient(
         accept: String = JSON,
         /** 読むのに要る許可。アプリが頼む許可を増やす前からのログインに無いことがあるものだけを渡す */
         scope: String? = null,
-    ): T {
-        val response =
-            send(HttpMethod.Get, path, scope) {
-                query.forEach { (name, value) -> parameter(name, value) }
-                headers[HttpHeaders.Accept] = accept
-            }
-        return readingResponse { GitHubJson.decodeFromString(deserializer, response) }
-    }
+    ): T =
+        withContext(engine.dispatcher) {
+            val response =
+                send(HttpMethod.Get, path, scope) {
+                    query.forEach { (name, value) -> parameter(name, value) }
+                    headers[HttpHeaders.Accept] = accept
+                }
+            readingResponse { GitHubJson.decodeFromString(deserializer, response) }
+        }
 
     /** REST API が [accept] の形式で返す中身を、文字に直さずに返す */
     suspend fun read(
@@ -304,7 +307,7 @@ class GitHubClient(
     /**
      * 同時に送る要求の数を絞る。
      *
-     * OkHttp は同じホストへの同時の要求を 5 つまでにして、残りを待たせる。
+     * OkHttp も、同じホストへの同時の要求を決まった数までにして、残りを待たせる。
      * 待つ時間を [HttpTimeout] の時間切れに数えないように、要求を [http] に渡す前に、ここで順番を待つ。
      */
     private val permits = Semaphore(MAX_CONCURRENT_REQUESTS)
@@ -371,7 +374,14 @@ class GitHubClient(
         const val HTML = "application/vnd.github.html+json"
         private const val CONNECT_TIMEOUT_MILLIS = 10_000L
         private const val REQUEST_TIMEOUT_MILLIS = 30_000L
-        private const val MAX_CONCURRENT_REQUESTS = 5
+
+        /**
+         * 同時に送る要求の数の上限。
+         *
+         * 1 つの画面を開くときと、一覧の見えている行の状態を分けて読むときに、待たせずに送れる数にする。
+         * GitHub は、同時の要求が 100 を超えると断る。
+         */
+        const val MAX_CONCURRENT_REQUESTS = 16
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
         private const val MAX_API_REDIRECTS = 3
         private const val API_HOST = "api.github.com"

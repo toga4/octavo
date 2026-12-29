@@ -31,8 +31,8 @@ import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.LabelNode
 import dev.clomie.octavo.core.markdown.MarkdownBlock
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.markdown.MarkdownTask
-import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.project.ItemProjects
 import dev.clomie.octavo.core.project.ProjectItemApi
 import dev.clomie.octavo.core.reaction.ReactionGroupNode
@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.relation.RelatedIssue
 import dev.clomie.octavo.core.relation.RelatedIssueNode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
 import kotlin.time.Instant
@@ -365,7 +366,7 @@ private class PullNode(
     val baseRef: BaseRefNode? = null,
     val id: String,
     val title: String,
-    val bodyHTML: String,
+    @SerialName("bodyHTML") val body: MarkdownHtml,
     val state: String,
     val isDraft: Boolean,
     val createdAt: Instant,
@@ -422,7 +423,7 @@ private class PullNode(
         id = id,
         ref = ref,
         title = title,
-        body = readMarkdown(bodyHTML),
+        body = body,
         reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
         state = PullState.of(state, isDraft),
         author = author?.toActor() ?: Actor.Ghost,

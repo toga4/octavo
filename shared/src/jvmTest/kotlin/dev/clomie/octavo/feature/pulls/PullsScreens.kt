@@ -38,7 +38,7 @@ class PullsScreens {
     @Test
     fun swiping() =
         stage(
-            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, home, now = now) },
+            content = { PullsScreen(state.copy(notes = notes), {}, {}, {}, {}, home, now = now) },
         ) {
             advance(100)
             drag(fromX = 330f, toX = 206f, y = 366f)
@@ -63,7 +63,7 @@ class PullsScreens {
             interact = {
                 tap("Filter by organization and repository")
             },
-        ) { PullsScreen(filtered, {}, {}, {}, home, now = now) }
+        ) { PullsScreen(filtered, {}, {}, {}, {}, home, now = now) }
 
     private fun render(
         name: String,
@@ -75,6 +75,7 @@ class PullsScreens {
             state.copy(notes = notes),
             onRefresh = {},
             onChangeFilter = {},
+            onShow = {},
             onOpenPull = {},
             home = home,
             initialTab = initialTab,

@@ -20,7 +20,7 @@ import dev.clomie.octavo.core.item.ItemControlApi
 import dev.clomie.octavo.core.item.ItemControls
 import dev.clomie.octavo.core.item.LockReason
 import dev.clomie.octavo.core.label.LabelNode
-import dev.clomie.octavo.core.markdown.readMarkdown
+import dev.clomie.octavo.core.markdown.MarkdownHtml
 import dev.clomie.octavo.core.post.Post
 import dev.clomie.octavo.core.post.SourceApi
 import dev.clomie.octavo.core.post.addComment
@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.relation.RelatedIssueNode
 import dev.clomie.octavo.core.relation.RelatedPullNode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.put
@@ -192,7 +193,7 @@ private class IssueNode(
     val title: String,
     val state: String,
     val stateReason: String? = null,
-    val bodyHTML: String,
+    @SerialName("bodyHTML") val body: MarkdownHtml,
     val createdAt: Instant,
     val viewerCanUpdate: Boolean,
     val viewerCanClose: Boolean,
@@ -238,7 +239,7 @@ private class IssueNode(
                 Post(
                     author = author?.toActor() ?: Actor.Ghost,
                     createdAt = createdAt,
-                    body = readMarkdown(bodyHTML),
+                    body = body,
                     reactions = ReactionGroupNode.toReactions(id, viewerCanReact, reactionGroups),
                     editableBody = if (viewerCanUpdate) EditableBody(EditableBody.Kind.Issue, id) else null,
                 ),

@@ -3,6 +3,7 @@ package dev.clomie.octavo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.performScrollToNode
 
 /**
  * 待つのをあきらめるまでの時間。
@@ -23,6 +24,22 @@ fun ComposeUiTest.waitForOne(matcher: SemanticsMatcher) =
 fun ComposeUiTest.waitForNone(matcher: SemanticsMatcher) =
     waitForCondition("${matcher.description} に合う部品が無い") {
         onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty()
+    }
+
+/**
+ * 縦に送る一覧を、[matcher] に合う項目まで送る。
+ *
+ * 一覧の後ろの項目は、初めの項目が出た後に届くことがある。届いていなければ、届くまで待つ。
+ */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.scrollToOne(matcher: SemanticsMatcher) =
+    waitForCondition("${matcher.description} に合う項目が、縦に送る一覧にある") {
+        try {
+            onNode(isVerticalList()).performScrollToNode(matcher)
+            true
+        } catch (_: AssertionError) {
+            false
+        }
     }
 
 @OptIn(ExperimentalTestApi::class)
