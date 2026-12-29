@@ -96,5 +96,7 @@ private fun moreItems(
     onOpen: (RunPage) -> Unit,
 ) = listOfNotNull(
     MoreItem("Force cancel", Glyph.Stop) { onPerform(RunAction.Cancel(isForced = true)) }.takeIf { run.state.isActive },
-    MoreItem("Workflow file", Glyph.File) { onOpen(RunPage.Web("${run.ref.url}/workflow")) },
+    MoreItem("Workflow file", Glyph.File) {
+        onOpen(run.file?.let { RunPage.File(it, lines = null) } ?: RunPage.Web("${run.ref.url}/workflow"))
+    },
 )
