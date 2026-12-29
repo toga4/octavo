@@ -143,6 +143,7 @@ private fun Description(
                 onOpenChecks,
                 onOpenTalk,
                 onShowReviewers = { scope.launch { scroll.animateScrollTo(0) } },
+                onOpenItem,
                 onOpenInBrowser,
             )
         }

@@ -20,6 +20,9 @@ internal fun pullResponse(
     merge: MergeAnswer = MergeAnswer(),
     /** 自分が書き始めて、まだ送っていないレビューの数 */
     pendingReviews: Int = 0,
+    stack: String = "null",
+    /** stack の中の位置 */
+    position: Int = 0,
 ): String {
     val path = errorField?.let { """, "path": ["repository", "pullRequest", "$it"]""" }.orEmpty()
     val errors = error?.let { """, "errors": [{"message": "$it"$path}]""" }.orEmpty()
@@ -34,6 +37,10 @@ internal fun pullResponse(
           "viewerCanEnableAutoMerge": ${merge.canChangeAutoMerge && merge.autoMergeMethod == null},
           "viewerCanDisableAutoMerge": ${merge.canChangeAutoMerge && merge.autoMergeMethod != null},
           "autoMergeRequest": ${merge.autoMergeMethod?.let { """{"mergeMethod": "$it"}""" }},
+          "stackAutoMergeRequest": ${(merge.stackAutoMergeMethod ?: merge.autoMergeMethod)?.let {
+        """{"mergeMethod": "$it"}"""
+    }},
+          "stackEntry": ${"""{"position": $position}""".takeIf { stack != "null" }}, "stack": $stack,
           "viewerCanMergeAsAdmin": ${merge.canMergeAsAdmin}, "approvals": ${nodes(*merge.approvals())},
           "baseRef": {"rules": ${nodes(*merge.rules.toTypedArray())}, "branchProtectionRule": ${merge.protection},
             "refUpdateRule": ${merge.updateRule}},
@@ -54,6 +61,19 @@ internal fun pullResponse(
     """
 }
 
+/** stack に並ぶ PR。[state] は `mergeStateStatus` である */
+internal fun stackEntry(
+    position: Int,
+    state: String = "CLEAN",
+    isDraft: Boolean = false,
+    isMerged: Boolean = false,
+) = """{"position": $position, "merging": {"mergeStateStatus": "$state"}, "pullRequest": {
+    "id": "stacked-$position", "number": ${40 + position}, "title": "$position 番目", "isDraft": $isDraft,
+    "state": "${if (isMerged) "MERGED" else "OPEN"}",
+    "repository": {"name": "octavo", "owner": {"__typename": "User", "login": "toga4"}}}}"""
+
+internal fun stack(vararg entries: String) = """{"baseRefName": "main", "entries": ${nodes(*entries)}}"""
+
 /** 概要の問い合わせへの応答のうち、マージできるかにかかわる項目 */
 internal class MergeAnswer(
     val state: String = "CLEAN",
@@ -67,6 +87,8 @@ internal class MergeAnswer(
     val canChangeAutoMerge: Boolean = allowsAutoMerge,
     /** 予約したときの方法。null なら、予約していない */
     val autoMergeMethod: String? = null,
+    /** stack の上にある PR から予約したときの方法 */
+    val stackAutoMergeMethod: String? = null,
     private val approvalCount: Int = 0,
     private val unresolvedCount: Int = 0,
     val rules: List<String> = emptyList(),

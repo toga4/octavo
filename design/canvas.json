@@ -243,6 +243,14 @@
    "title": "マージの方法を選ぶ",
    "is_interactive": true
   },
+  "StStack.dc.html": {
+   "x": 7872,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "重ねた PR のマージを確かめる (stacked PR)",
+   "is_interactive": true
+  },
   "Talk.dc.html": {
    "x": 2460,
    "y": 1400,
@@ -1414,6 +1422,7 @@
   "StAutoOn.dc.html",
   "StAutoOff.dc.html",
   "StWays.dc.html",
+  "StStack.dc.html",
   "Talk.dc.html",
   "TalkFolded.dc.html",
   "TalkLinked.dc.html",

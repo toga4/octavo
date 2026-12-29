@@ -63,7 +63,7 @@ sealed interface RunPage {
         val position: DiffPosition,
     ) : RunPage
 
-    /** 実行したコミットの時点のファイル */
+    /** リポジトリのファイル */
     data class File(
         val place: CodePlace,
         val lines: LineRange?,

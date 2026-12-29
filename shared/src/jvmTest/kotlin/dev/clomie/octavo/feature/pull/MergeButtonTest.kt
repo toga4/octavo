@@ -97,7 +97,7 @@ class MergeButtonTest {
                 if (merging.step == Merging.Step.Confirming) {
                     MergeConfirmation(pull, merging, isChanging = false, onPerform)
                 } else {
-                    Box { MergeReasons(pull, merging, onPerform, {}, {}, {}, {}) }
+                    Box { MergeReasons(pull, merging, onPerform, {}, {}, {}, {}, {}) }
                 }
             }
         }

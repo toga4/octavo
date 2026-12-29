@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.pull
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckResults
 import dev.clomie.octavo.core.github.PartialCount
+import dev.clomie.octavo.core.relation.RelatedPull
 
 /** Open の PR を、見ている人がマージできるか */
 data class MergeStatus(
@@ -41,6 +42,11 @@ sealed interface MergeBlocker {
     data object Queued : MergeBlocker
 
     data object Conflict : MergeBlocker
+
+    /** stack の下にある PR が、マージできない */
+    data class Downstack(
+        val pulls: List<RelatedPull>,
+    ) : MergeBlocker
 
     /** 必須のチェックの失敗 */
     data class FailedChecks(
@@ -105,6 +111,8 @@ internal class MergeFacts(
     checks: List<CheckNode>,
     private val guards: List<BranchGuard>,
     methods: Methods,
+    /** 一緒にマージする、stack の下にある PR */
+    private val downstack: List<StackedPull> = emptyList(),
 ) {
     data class Reviews(
         /** GraphQL の `reviewDecision`。承認が要らなければ null */
@@ -123,7 +131,7 @@ internal class MergeFacts(
         val isDecidedByQueue: Boolean,
     )
 
-    private val isAllowed = state in AllowedStates
+    private val isAllowed = mergeableIn(state) == true
 
     private val allowedMethods =
         guards.fold(methods.allowed) { allowed, guard -> allowed intersect guard.allowedMethods }
@@ -145,14 +153,28 @@ internal class MergeFacts(
     /** マージを止めている理由。無ければ、マージできる */
     fun holds(): List<Hold> =
         when {
-            isInQueue -> listOf(Hold(MergeBlocker.Queued, null))
-            state == "UNKNOWN" -> listOf(Hold(MergeBlocker.Checking, null))
-            isAllowed -> listOfNotNull(methodHold())
-            else -> knownHolds().ifEmpty { listOf(otherHold()) }
+            isInQueue -> {
+                listOf(Hold(MergeBlocker.Queued, null))
+            }
+
+            mergeableIn(state) == null || downstack.any { it.canMerge == null } -> {
+                listOf(
+                    Hold(MergeBlocker.Checking, null),
+                )
+            }
+
+            isAllowed -> {
+                listOfNotNull(downstack.toHold(), methodHold())
+            }
+
+            else -> {
+                knownHolds().ifEmpty { listOf(otherHold()) }
+            }
         }
 
     private fun knownHolds(): List<Hold> =
         listOfNotNull(
+            downstack.toHold(),
             Hold(MergeBlocker.Conflict, null).takeIf { state == "DIRTY" },
             failedChecksHold(),
             waitingChecksHold(),
@@ -237,9 +259,15 @@ internal class MergeFacts(
         if (sources.isEmpty()) return null
         return Hold(blocker(sources.map { it.source.name }.distinct()), sources)
     }
-
-    private companion object {
-        /** UNSTABLE は、必須ではないチェックだけが失敗しているか、終わっていない */
-        val AllowedStates = setOf("CLEAN", "HAS_HOOKS", "UNSTABLE")
-    }
 }
+
+private fun List<StackedPull>.toHold(): Hold? {
+    val blocked = filter { it.canMerge == false }.map { it.pull }
+    return if (blocked.isEmpty()) null else Hold(MergeBlocker.Downstack(blocked), null)
+}
+
+/** GraphQL の `mergeStateStatus` が [state] の PR を、マージできるか。GitHub の答えが出ていなければ null */
+internal fun mergeableIn(state: String): Boolean? = if (state == "UNKNOWN") null else state in AllowedStates
+
+/** UNSTABLE は、必須ではないチェックだけが失敗しているか、終わっていない */
+private val AllowedStates = setOf("CLEAN", "HAS_HOOKS", "UNSTABLE")

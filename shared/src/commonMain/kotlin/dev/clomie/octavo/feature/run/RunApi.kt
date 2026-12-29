@@ -6,6 +6,7 @@ import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.actions.jobs
 import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -46,8 +47,8 @@ data class Run(
     /** この回が始まった時刻 */
     val startedAt: Instant,
     val jobs: List<Job>,
-    /** ワークフローのファイルを指す、`コミット:パス` の形の Git の式。無ければ null */
-    val definition: String? = null,
+    /** 実行したときのワークフローのファイル。無ければ null */
+    val file: CodePlace? = null,
 ) {
     /** 最後の回が終わっていて、動かし直せる */
     val canRerun: Boolean get() = !state.isActive && attempt == lastAttempt
@@ -129,7 +130,7 @@ class RunApi(
                 branch = run.branch,
                 startedAt = run.startedAt,
                 jobs = jobs.await(),
-                definition = run.definition,
+                file = run.file(ref.repository),
             ).also { gitHub.titles.remember(ref.url, it.title) }
         }
 
@@ -162,13 +163,13 @@ class RunApi(
 
     /** [run] のワークフローのファイルに書いた、ジョブの依存。ファイルが無いか、図にするものが無ければ null を返す */
     suspend fun plan(run: Run): JobPlan? {
-        val definition = run.definition ?: return null
+        val file = run.file ?: return null
         val text =
             gitHub
                 .graphql<DefinitionData>(DEFINITION_QUERY) {
-                    put("owner", run.ref.repository.owner)
-                    put("repo", run.ref.repository.name)
-                    put("at", definition)
+                    put("owner", file.repository.owner)
+                    put("repo", file.repository.name)
+                    put("at", "${file.revision ?: "HEAD"}:${file.path}")
                 }.complete()
                 .repository.`object`
                 ?.text

@@ -92,11 +92,16 @@ data class Pull(
     val merge: MergeStatus? = null,
     /** base のブランチの更新を、ルールが禁止している */
     val isBaseFrozen: Boolean = false,
+    /** ほかの PR に重ねていなければ null */
+    val stack: PullStack? = null,
     /** 読めない項目があったときの、GitHub の説明 */
     val error: String? = null,
 ) {
     /** マージも閉じてもいない */
     val isOpen: Boolean get() = state == PullState.Draft || state == PullState.Open
+
+    /** マージの結果が入るブランチ。stack の上にある PR では、[base] ではなく、一番下の PR のマージ先になる */
+    val mergeBase: String get() = stack?.base ?: base
 
     /** 本文を変えられないときは null */
     val editableBody: EditableBody? get() = if (canUpdate) EditableBody(EditableBody.Kind.Pull, id) else null
@@ -149,12 +154,13 @@ class PullApi(
         val repository = response.readable.repository
         val node = repository.pullRequest
         val checks = node.lastCommit.allChecks(gitHub, node.id)
-        val facts = repository.toMergeFacts(checks)
         val pull = node.toPull(ref, CheckSummary.of(checks))
+        val base = if (pull.mergeBase == pull.base) node.baseRef else gitHub.readBase(ref, pull.mergeBase)
+        val facts = repository.toMergeFacts(checks, base, pull.stack?.downstack.orEmpty())
         val canMerge = pull.state == PullState.Open && repository.canMerge
         return pull.copy(
-            merge = if (canMerge) mergeStatus(ref, repository, facts) else null,
-            isBaseFrozen = facts.isBaseFrozen && pull.isOpen,
+            merge = if (canMerge) mergeStatus(pull, repository, facts) else null,
+            isBaseFrozen = facts.isBaseFrozen && pull.isOpen && pull.mergeBase == pull.base,
             canSetReviewers = repository.canTriage && pull.isOpen,
             // GitHub は、PR の Milestone を変えられるかを返さない
             attributes = pull.attributes.copy(canSetMilestone = repository.canTriage),
@@ -177,14 +183,17 @@ class PullApi(
     }
 
     private suspend fun mergeStatus(
-        ref: PullRequestRef,
+        pull: Pull,
         repository: RepositoryNode,
         facts: MergeFacts,
     ): MergeStatus {
         val holds = facts.holds()
         return MergeStatus(
             blockers = holds.map { it.blocker },
-            canBypass = gitHub.canBypass(ref, holds, repository.pullRequest.viewerCanMergeAsAdmin),
+            // stack では、一番下の PR だけが、ルールを bypass してマージできる
+            canBypass =
+                pull.stack?.downstack.isNullOrEmpty() &&
+                    gitHub.canBypass(pull.ref, holds, repository.pullRequest.viewerCanMergeAsAdmin),
             method = facts.method,
             methods = facts.methods,
             autoMerge = repository.autoMerge,
@@ -251,6 +260,8 @@ class PullApi(
                 pullRequest(number: $number) {
                   mergeStateStatus isInMergeQueue isMergeQueueEnabled viewerCanMergeAsAdmin
                   viewerCanEnableAutoMerge viewerCanDisableAutoMerge autoMergeRequest { mergeMethod }
+                  stackAutoMergeRequest: autoMergeRequest(includeStack: true) { mergeMethod }
+                  $${StackNode.FIELDS}
                   approvals: latestOpinionatedReviews(first: 100, writersOnly: true) {
                     $${Nodes.PAGE_INFO} nodes { state }
                   }
@@ -316,6 +327,16 @@ private class RepositoryNode(
                     AutoMerge(true, pullRequest.viewerCanDisableAutoMerge, MergeMethod.of(request.mergeMethod))
                 }
 
+                // stack の上にある PR からの予約は、この PR からは取り消せない
+                pullRequest.stackAutoMergeRequest != null -> {
+                    AutoMerge(true, canChange = false, MergeMethod.of(pullRequest.stackAutoMergeRequest.mergeMethod))
+                }
+
+                // 下にある PR もまとめて予約することになるが、そのことを見せる所が無い
+                pullRequest.toStack()?.downstack?.isNotEmpty() == true -> {
+                    null
+                }
+
                 // すぐにマージできる PR には、GitHub が予約を受け付けない
                 autoMergeAllowed && pullRequest.viewerCanEnableAutoMerge -> {
                     AutoMerge(false)
@@ -327,30 +348,35 @@ private class RepositoryNode(
             }
         }
 
-    fun toMergeFacts(checks: List<CheckNode>) =
-        MergeFacts(
-            state = pullRequest.mergeStateStatus,
-            isInQueue = pullRequest.isInMergeQueue,
-            reviews =
-                MergeFacts.Reviews(
-                    decision = pullRequest.reviewDecision,
-                    approvals = pullRequest.approvals?.count { it.state == "APPROVED" }?.value ?: 0,
-                    unresolvedThreads = ReviewThreadNode.countUnresolved(pullRequest.reviewThreads),
-                ),
-            checks = checks,
-            guards = pullRequest.baseRef?.guards(isAdmin = viewerPermission == "ADMIN").orEmpty(),
-            methods =
-                MergeFacts.Methods(
-                    allowed =
-                        setOfNotNull(
-                            MergeMethod.Merge.takeIf { mergeCommitAllowed },
-                            MergeMethod.Squash.takeIf { squashMergeAllowed },
-                            MergeMethod.Rebase.takeIf { rebaseMergeAllowed },
-                        ),
-                    preferred = MergeMethod.of(viewerDefaultMergeMethod) ?: MergeMethod.Merge,
-                    isDecidedByQueue = pullRequest.isMergeQueueEnabled,
-                ),
-        )
+    /** [base] は、ルールを決めるブランチである */
+    fun toMergeFacts(
+        checks: List<CheckNode>,
+        base: BaseRefNode?,
+        downstack: List<StackedPull>,
+    ) = MergeFacts(
+        state = pullRequest.mergeStateStatus,
+        isInQueue = pullRequest.isInMergeQueue,
+        reviews =
+            MergeFacts.Reviews(
+                decision = pullRequest.reviewDecision,
+                approvals = pullRequest.approvals?.count { it.state == "APPROVED" }?.value ?: 0,
+                unresolvedThreads = ReviewThreadNode.countUnresolved(pullRequest.reviewThreads),
+            ),
+        checks = checks,
+        guards = base?.guards(isAdmin = viewerPermission == "ADMIN").orEmpty(),
+        methods =
+            MergeFacts.Methods(
+                allowed =
+                    setOfNotNull(
+                        MergeMethod.Merge.takeIf { mergeCommitAllowed },
+                        MergeMethod.Squash.takeIf { squashMergeAllowed },
+                        MergeMethod.Rebase.takeIf { rebaseMergeAllowed },
+                    ),
+                preferred = MergeMethod.of(viewerDefaultMergeMethod) ?: MergeMethod.Merge,
+                isDecidedByQueue = pullRequest.isMergeQueueEnabled,
+            ),
+        downstack = downstack,
+    )
 }
 
 @Serializable
@@ -362,6 +388,10 @@ private class PullNode(
     val viewerCanEnableAutoMerge: Boolean,
     val viewerCanDisableAutoMerge: Boolean,
     val autoMergeRequest: AutoMergeNode? = null,
+    /** stack の、上にある PR からの予約も含む */
+    val stackAutoMergeRequest: AutoMergeNode? = null,
+    private val stack: StackNode? = null,
+    private val stackEntry: StackNode.PositionNode? = null,
     val approvals: Nodes<ReviewNode>? = null,
     val baseRef: BaseRefNode? = null,
     val id: String,
@@ -406,6 +436,8 @@ private class PullNode(
     val commits: Count,
     val lastCommit: Last<CommitNode>,
 ) {
+    fun toStack(): PullStack? = stackEntry?.let { stack?.toStack(it.position) }
+
     /** 開いている PR のブランチを消すと、GitHub が PR を閉じる。そのため、消すのは終わった PR だけにする */
     private fun headBranch(isOpen: Boolean) =
         HeadBranch(
@@ -464,6 +496,7 @@ private class PullNode(
         isMine = viewerDidAuthor,
         hasPendingReview = pendingReviews.totalCount > 0,
         headCommit = headRefOid,
+        stack = toStack(),
     )
 }
 

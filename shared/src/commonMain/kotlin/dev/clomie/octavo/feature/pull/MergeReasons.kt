@@ -24,6 +24,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.SwitchMark
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
+import dev.clomie.octavo.core.design.glyph
+import dev.clomie.octavo.core.github.ItemRef
 import io.ktor.http.encodeURLParameter
 
 /** 理由を押したときに移る場所 */
@@ -37,6 +39,10 @@ internal sealed interface ReasonPlace {
 
     /** 場所を移らずに、base の新しい変更を取り込む */
     data object Update : ReasonPlace
+
+    data class Item(
+        val ref: ItemRef,
+    ) : ReasonPlace
 
     /** アプリに対応する画面が無い、GitHub のページ */
     data class Page(
@@ -69,6 +75,16 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
             Reason(Glyph.Warning, "Merge conflicts", ReasonPlace.Page("${pull.ref.url}/conflicts"))
         }
 
+        is MergeBlocker.Downstack -> {
+            val first = pulls.first()
+            Reason(
+                first.state.glyph,
+                "Blocked by a downstack pull request",
+                ReasonPlace.Item(first.ref),
+                detail = "#${first.ref.number} ${first.title}",
+            )
+        }
+
         is MergeBlocker.FailedChecks -> {
             Reason(Glyph.Passed, names.joinToString(), ReasonPlace.Checks)
         }
@@ -82,11 +98,7 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
 
         is MergeBlocker.Approvals -> {
-            Reason(
-                Glyph.Reviewer,
-                if (given < required) "Approvals $given/$required" else "Review required",
-                ReasonPlace.Reviewers,
-            )
+            Reason(Glyph.Reviewer, text, ReasonPlace.Reviewers)
         }
 
         is MergeBlocker.Conversations -> {
@@ -98,7 +110,7 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
 
         is MergeBlocker.FrozenBase -> {
-            Reason(Glyph.Forbidden, "${pull.base} can't be updated", pull.rulesPage, rules.joinToString())
+            Reason(Glyph.Forbidden, "${pull.mergeBase} can't be updated", pull.rulesPage, rules.joinToString())
         }
 
         is MergeBlocker.OtherRules -> {
@@ -110,6 +122,9 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
     }
 }
+
+private val MergeBlocker.Approvals.text: String
+    get() = if (given < required) "Approvals $given/$required" else "Review required"
 
 private fun Pull.behindReason(page: ReasonPlace): Reason {
     val text = "Out of date with $base"
@@ -123,7 +138,7 @@ private fun Pull.behindReason(page: ReasonPlace): Reason {
 /** base のブランチに掛かるルールの一覧 */
 private val Pull.rulesPage: ReasonPlace
     get() {
-        val branch = "refs/heads/$base".encodeURLParameter()
+        val branch = "refs/heads/$mergeBase".encodeURLParameter()
         return ReasonPlace.Page("https://github.com/${ref.owner}/${ref.repo}/rules?ref=$branch")
     }
 
@@ -136,6 +151,7 @@ internal fun BoxScope.MergeReasons(
     onOpenChecks: () -> Unit,
     onOpenTalk: () -> Unit,
     onShowReviewers: () -> Unit,
+    onOpenItem: (ItemRef) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -153,6 +169,7 @@ internal fun BoxScope.MergeReasons(
                         ReasonPlace.Talk -> onOpenTalk()
                         ReasonPlace.Reviewers -> onShowReviewers()
                         ReasonPlace.Update -> onPerform(BranchAction.Update(UpdateMethod.Merge))
+                        is ReasonPlace.Item -> onOpenItem(reason.place.ref)
                         is ReasonPlace.Page -> onOpenInBrowser(reason.place.url)
                     }
                 },
