@@ -1,7 +1,7 @@
 # Octavo
 
 GitHub を手元で読み書きするための、自分用の Android アプリ。
-GitHub の公式モバイルアプリを置き換えることを目指し、欲しい機能から順に足していく。
+Issue を書いてから PR をマージするまでの、普段の開発の流れの途中で、ブラウザに移らずに済むことを目指す。
 
 Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコードにする。
 動作を確かめるのは Android だけで、iOS は将来の対象とする。
@@ -14,7 +14,6 @@ Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコ
 
 - 端末への通知の配信
 - Mac で動くサーバーを経由した、開発ツールへの直接の送信
-- 前回見た後の変更だけを表示する機能
 - GitHub にあるリポジトリ・organization・利用者の設定を変える画面
 - コードの編集
 - Release の作成と編集

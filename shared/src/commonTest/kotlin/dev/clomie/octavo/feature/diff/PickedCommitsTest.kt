@@ -5,6 +5,8 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PullRequestRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class PickedCommitsTest {
@@ -57,6 +59,52 @@ class PickedCommitsTest {
         val range = PickedCommits(all, range = null).rangeOf(all[1], all[1])
 
         assertEquals(DiffSubject.Commit(pull.repository, "c3aaaa", pull), range.subjectIn(pull))
+    }
+
+    /** GitHub の Web と同じく、前回のレビューのコミットと先端のコミットを比べる */
+    @Test
+    fun picksChangesSinceReview() {
+        val since = checkNotNull(PickedCommits(all, range = null, reviewed = "c2aaaa").sinceReview)
+        val range = checkNotNull(since.range)
+        assertEquals(2, since.commits)
+        assertEquals("https://github.com/toga4/octavo/pull/42/files/c2aaaa..c4aaaa", range.subjectIn(pull).url)
+
+        val picked = PickedCommits(all, range, reviewed = "c2aaaa")
+        assertTrue(picked.isSinceReview)
+        assertEquals(listOf("c4aaaa", "c3aaaa"), picked.picked.map { it.sha })
+    }
+
+    /** base を取り込んだだけのコミットは、1 つのコミットとして見せると、base の変更をすべて含む */
+    @Test
+    fun comparesEvenOneCommitSinceReview() {
+        val since = checkNotNull(PickedCommits(all, range = null, reviewed = "c3aaaa").sinceReview)
+        val range = CommitRange("c4aaaa", previous = "c3aaaa")
+
+        assertEquals(1, since.commits)
+        assertEquals(range, since.range)
+        assertEquals(DiffSubject.Range(pull, range), range.subjectIn(pull))
+        assertEquals(null, PickedCommits(all, range).older)
+    }
+
+    /** rebase や force push で PR から外れたコミットとも比べる */
+    @Test
+    fun comparesWithReplacedCommit() {
+        val since = checkNotNull(PickedCommits(all, range = null, reviewed = "gone").sinceReview)
+
+        assertEquals(4, since.commits)
+        assertEquals(CommitRange("c4aaaa", "c1aaaa", previous = "gone"), since.range)
+    }
+
+    @Test
+    fun hasNothingNewAfterReviewingLatest() {
+        val commits = PickedCommits(all, range = null, reviewed = "c4aaaa")
+
+        assertEquals(0, commits.sinceReview?.commits)
+        assertEquals(null, commits.sinceReview?.range)
+        // すべての変更を見ているときと、見分ける
+        assertFalse(commits.isSinceReview)
+        assertEquals(null, PickedCommits(all, range = null).sinceReview)
+        assertEquals(null, PickedCommits(all = null, range = null, reviewed = "c4aaaa").sinceReview)
     }
 
     /** リンクの短い番号でも見つける。force push で PR から外れたコミットは、位置を見せない */

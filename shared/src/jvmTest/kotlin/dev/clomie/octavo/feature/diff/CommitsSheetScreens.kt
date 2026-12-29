@@ -27,6 +27,18 @@ class CommitsSheetScreens {
     @Test
     fun range() = render("commits-range-light", loaded, CommitSamples.picker(0, 1).commits.range, darkTheme = false)
 
+    /** 前回のレビューの後の変更を見ている */
+    @Test
+    fun sinceReview() {
+        val state = loaded.copy(reviewed = CommitSamples.commits[2].sha)
+        val since = PickedCommits(state.commits, range = null, state.reviewed).sinceReview
+        render("commits-since-review", state, since?.range)
+    }
+
+    /** 前回のレビューの後に、変更が無い */
+    @Test
+    fun nothingNew() = render("commits-nothing-new", loaded.copy(reviewed = CommitSamples.SHA), darkTheme = false)
+
     @Test
     fun failed() = render("commits-failed", CommitsUiState(DiffSamples.ref, progress = Progress(error = "通信に失敗した")))
 
@@ -55,10 +67,34 @@ class CommitsSheetScreens {
             assertEquals(listOf<CommitRange?>(range), picked)
         }
 
-    private fun ComposeUiTest.show() =
+    @Test
+    fun picksSinceReview() =
+        runComposeUiTest {
+            show(loaded.copy(reviewed = CommitSamples.commits[1].sha))
+
+            onNodeWithText("Changes since your last review").performClick()
+
+            assertEquals(
+                listOf<CommitRange?>(CommitRange(CommitSamples.SHA, previous = "c93f5a81d0e6b47be20d")),
+                picked,
+            )
+        }
+
+    /** 選ぶと、すべての変更を見せてしまう */
+    @Test
+    fun doesNotPickNothing() =
+        runComposeUiTest {
+            show(loaded.copy(reviewed = CommitSamples.SHA))
+
+            onNodeWithText("Changes since your last review").performClick()
+
+            assertEquals(emptyList(), picked)
+        }
+
+    private fun ComposeUiTest.show(state: CommitsUiState = loaded) =
         setContent {
             OctavoTheme {
-                CommitsSheet(loaded, range = null, onRetry = {}, onPick = { picked += it }, onClose = {})
+                CommitsSheet(state, range = null, onRetry = {}, onPick = { picked += it }, onClose = {})
             }
         }
 

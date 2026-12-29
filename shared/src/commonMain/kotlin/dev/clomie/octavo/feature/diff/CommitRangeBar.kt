@@ -87,6 +87,10 @@ private fun StepButton(
 private fun PickedCommits.title(): String =
     when {
         range == null -> "All changes"
+        isSinceReview -> SINCE_REVIEW
         range.isSingle -> picked.firstOrNull()?.title ?: range.newest.shortCommit()
         else -> countText(picked.size, "commit")
     }
+
+/** GitHub の Web と同じ言葉 */
+internal const val SINCE_REVIEW = "Changes since your last review"

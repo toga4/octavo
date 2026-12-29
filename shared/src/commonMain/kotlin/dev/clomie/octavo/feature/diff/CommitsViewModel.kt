@@ -30,8 +30,8 @@ class CommitsViewModel(
     /** [byUser] が false のときは、表示中の一覧を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.commits == null) {
-            val commits = api.load(ref).commits
-            state.update { it.copy(commits = commits) }
+            val history = api.load(ref)
+            state.update { it.copy(commits = history.commits, reviewed = history.reviewedCommit) }
         }
 }
 
@@ -39,5 +39,7 @@ data class CommitsUiState(
     val ref: PullRequestRef,
     /** 新しい順のコミット。まだ読んでいなければ null */
     val commits: List<Commit>? = null,
+    /** 見ている人が、前回のレビューで見たコミット。レビューしていなければ null */
+    val reviewed: String? = null,
     val progress: Progress = Progress(),
 )
