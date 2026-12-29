@@ -192,6 +192,8 @@ class AppContainer(
         )
     val deviceFlow = DeviceFlow(oauth)
 
+    /** [savedFile] で作ったもの。ほかのプロパティより先に用意する */
+    private val savedFiles = mutableListOf<JsonFile<*>>()
     val displaySettings = savedFile("display.json", DisplaySettings())
     val inboxSwipes = savedFile("inbox-swipes.json", InboxSwipes())
     val notes = savedFile("notes.json", Notes())
@@ -223,6 +225,7 @@ class AppContainer(
         name: String,
         default: T,
     ) = JsonFile(platform.fileSystem, platform.dataDirectory, name, serializer<T>(), default, background)
+        .also { savedFiles += it }
 
     private val mutableLinks = Channel<GitHubLink>(Channel.CONFLATED)
 
@@ -231,16 +234,7 @@ class AppContainer(
 
     /** 端末に保存したものを読む。ログインの状態が分かると画面が出るため、最後に読む */
     suspend fun restore() {
-        displaySettings.load()
-        inboxSwipes.load()
-        notes.load()
-        reviewDrafts.load()
-        issueDraft.load()
-        repositoryDrafts.load()
-        pullFilter.load()
-        issueFilter.load()
-        pinnedRepositories.load()
-        recentSearches.load()
+        savedFiles.forEach { it.load() }
         session.restore()
     }
 
