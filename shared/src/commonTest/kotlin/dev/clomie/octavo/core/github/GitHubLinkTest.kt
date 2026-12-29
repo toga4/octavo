@@ -78,6 +78,7 @@ class GitHubLinkTest {
             "https://github.com/toga4/octavo.app/pull/42/files",
             "https://github.com/toga4/octavo.app/pull/42/changes#diff-0123abc",
             "https://github.com/toga4/octavo.app/pull/42/files/?w=1",
+            "https://github.com/toga4/octavo.app/pull/42/Files",
         ).forEach { assertEquals(GitHubLink.Diff(pull.ref), GitHubLink.find(it), it) }
     }
 
@@ -122,6 +123,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/checks",
             "https://github.com/toga4/octavo.app/pull/42/checks?check_run_id=159649110240",
+            "https://github.com/toga4/octavo.app/pull/42/Checks",
         ).forEach { assertEquals(GitHubLink.Checks(pull.ref), GitHubLink.find(it), it) }
     }
 
@@ -130,6 +132,7 @@ class GitHubLinkTest {
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/commits",
             "https://github.com/toga4/octavo.app/pull/42/commits/",
+            "https://github.com/toga4/octavo.app/pull/42/Commits",
         ).forEach { assertEquals(GitHubLink.Commits(pull.ref), GitHubLink.find(it), it) }
         listOf(
             "https://github.com/toga4/octavo.app/pull/42/commits/abc1234",
