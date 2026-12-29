@@ -35,6 +35,7 @@ opened() {
 }
 if [[ $(opened https://github.com/toga4/octavo) != *dev.clomie.octavo/.MainActivity* ]]; then exit 1; fi
 if [[ $(opened https://github.com/pricing) == *dev.clomie.octavo* ]]; then exit 1; fi
+adb shell am start -W -n dev.clomie.octavo/.MainActivity
 
 test_package=dev.clomie.octavo.shared.test
 adb install -t "$(find device-tests -name '*.apk')"

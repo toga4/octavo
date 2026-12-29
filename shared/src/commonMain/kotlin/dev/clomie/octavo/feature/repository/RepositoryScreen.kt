@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.BrowserNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphButton
@@ -72,6 +73,7 @@ fun RepositoryRoute(
     onBack: () -> Unit,
     onSearch: (RepositoryTab) -> Unit,
     onShare: (SharedLink) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (RepositoryTab, RepositoryHead?, holdFind: @Composable (FindControl) -> Unit) -> Unit,
 ) {
@@ -84,6 +86,7 @@ fun RepositoryRoute(
         onBack,
         onSearch,
         onShare,
+        onOpenInBrowser,
         modifier,
         tab,
         content,
@@ -103,6 +106,7 @@ fun RepositoryScreen(
     onBack: () -> Unit,
     onSearch: (RepositoryTab) -> Unit,
     onShare: (SharedLink) -> Unit,
+    onOpenInBrowser: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** 初めに見せるタブ */
     initialTab: RepositoryTab = RepositoryTab.Overview,
@@ -117,6 +121,11 @@ fun RepositoryScreen(
             FindBar(find)
         } else {
             Bar(state, tabs.selected, onTogglePin, onBack, onSearch, onShare)
+        }
+        if (state.isMissing) {
+            // GitHub の案内のページは、URL だけではリポジトリと見分けられない
+            BrowserNotice("No repository with this name", { onOpenInBrowser(tabs.selected.urlIn(state.ref)) })
+            return@Column
         }
         TabStrip(
             tabs = shown.map { TabItem(it, it.label, state.head?.count(it), reservesCount = it in CountedTabs) },

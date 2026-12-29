@@ -361,6 +361,7 @@ class GitHubLinkTest {
             // 利用者のページと URL の形が同じ、案内のページ
             "https://github.com/pricing",
             "https://github.com/education",
+            "https://github.com/password_reset/0123abc",
             "https://github.com/toga4?tab=sponsoring",
             "https://github.com/toga4?tab=repositories&q=octavo",
             "https://github.com/orgs/nagi/teams",

@@ -9,14 +9,19 @@ import kotlin.test.assertEquals
 
 /** マニフェストの `LinkActivity` が受け取る、github.com の URL */
 class ReceivedLinkTest {
-    private val groups =
+    /** github.com の URL を受け取る activity */
+    private val receivers =
         DocumentBuilderFactory
             .newInstance()
             .newDocumentBuilder()
             .parse(File("../androidApp/src/main/AndroidManifest.xml"))
-            .getElementsByTagName("uri-relative-filter-group")
+            .getElementsByTagName("activity")
             .elements()
-            .map { Group(it) }
+            .filter { activity ->
+                activity.getElementsByTagName("data").elements().any { it.getAttribute("android:host") == "github.com" }
+            }
+    private val groups =
+        receivers.flatMap { it.getElementsByTagName("uri-relative-filter-group").elements() }.map(::Group)
 
     /** ブラウザで見ているページを受け取らないと、そこから PR などへ移るたびに、ブラウザからアプリに切り替わる */
     @Test
@@ -33,6 +38,10 @@ class ReceivedLinkTest {
 
         assertEquals(emptyList(), pages.filterNot(::receives))
     }
+
+    /** Chrome は、今のページと移動先を受け取る activity の名前を比べるため、2 つに分けると、ブラウザに留まらない */
+    @Test
+    fun receivesWithSingleActivity() = assertEquals(1, receivers.size)
 
     /** ほかのサイトが開いたログインの途中でアプリに切り替わると、元のサイトに戻れなくなる */
     @Test

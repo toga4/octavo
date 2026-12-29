@@ -28,15 +28,15 @@ data class RepositoryHead(
 class RepositoryApi(
     private val gitHub: GitHubClient,
 ) {
-    suspend fun head(ref: RepositoryRef): RepositoryHead {
-        val node =
-            gitHub
-                .graphql<HeadData>(HEAD_QUERY) {
-                    put("owner", ref.owner)
-                    put("repo", ref.name)
-                }.complete()
-                .repository
-        return node.toHead()
+    /** [ref] の見出し。無いか、利用者に見えないリポジトリなら null を返す */
+    suspend fun head(ref: RepositoryRef): RepositoryHead? {
+        val response =
+            gitHub.graphql<HeadData>(HEAD_QUERY) {
+                put("owner", ref.owner)
+                put("repo", ref.name)
+            }
+        if (response.errors.any { it.type == "NOT_FOUND" && it.field == "repository" }) return null
+        return response.complete().repository?.toHead()
     }
 
     private companion object {
@@ -54,7 +54,7 @@ class RepositoryApi(
 
 @Serializable
 private class HeadData(
-    val repository: HeadNode,
+    val repository: HeadNode? = null,
 )
 
 @Serializable

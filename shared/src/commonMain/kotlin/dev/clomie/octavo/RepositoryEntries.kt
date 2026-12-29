@@ -69,6 +69,7 @@ private fun RepositoryEntry(
         onBack = navigator::back,
         onSearch = { navigator.open(Route.Search(route.ref, it.searched)) },
         onShare = container.platform::share,
+        onOpenInBrowser = container.platform::openInBrowser,
     ) { tab, head, holdFind ->
         when (tab) {
             RepositoryTab.Overview -> {
