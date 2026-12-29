@@ -71,7 +71,7 @@ internal fun PullFacts(
             IssueStatusIcon(issue.status)
         }
     }
-    ItemArtifactLines(pull.artifacts, onOpenArtifact)
+    ItemArtifactLines(pull.artifacts, onOpenArtifact, headCommit = pull.headCommit)
     AddFactLine(facts, editing)
 }
 

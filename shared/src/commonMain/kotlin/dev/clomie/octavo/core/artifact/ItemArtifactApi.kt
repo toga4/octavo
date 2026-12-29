@@ -29,14 +29,15 @@ class ItemArtifactApi(
     /**
      * [item] に添えたもの。public preview の API なので、読めなければ空にし、[item] は見られるようにする。
      *
-     * PR では、今の先頭のコミットに合う版と、コミットに結び付いていない版だけを GitHub が返す。
+     * PR では、コミットを指定しないと、今の先頭のコミットに合う版と、コミットに結び付いていない版だけを GitHub が返す。
+     * push する前に添えたものも見られるように、結び付いたコミットに関わらず、それぞれの一番新しい版を読む。
      */
     suspend fun list(item: TrackedRef): List<ItemArtifact> =
         try {
             allPages { page ->
                 gitHub.get<List<ArtifactNode>>(
                     item.artifactsPath,
-                    mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
+                    item.anyCommit + mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"),
                 )
             }.map { it.toArtifact(item) }.onEach { gitHub.titles.remember(it.ref.titleKey, it.name) }
         } catch (e: GitHubException.SignedOut) {
@@ -101,6 +102,13 @@ class ItemArtifactApi(
             return repository.path(kind, "$number", "artifacts")
         }
 
+    private val TrackedRef.anyCommit: Map<String, String>
+        get() =
+            when (this) {
+                is IssueRef -> emptyMap()
+                is PullRequestRef -> mapOf("commit_oid" to "all")
+            }
+
     @Serializable
     private class DetailNode(
         val artifact: ArtifactNode,
@@ -117,6 +125,8 @@ class ItemArtifactApi(
         private val creator: PersonNode? = null,
         @SerialName("updated_by_actor") private val editor: PersonNode? = null,
         @SerialName("updated_at") private val updatedAt: Instant,
+        /** PR の artifact にだけある */
+        @SerialName("commit_oid") private val commit: String? = null,
     ) {
         fun toArtifact(item: TrackedRef) =
             ItemArtifact(
@@ -125,6 +135,7 @@ class ItemArtifactApi(
                 kind,
                 (editor ?: creator)?.toActor() ?: Actor.Ghost,
                 updatedAt,
+                commit,
             )
 
         private val kind: ItemArtifact.Kind

@@ -52,8 +52,13 @@ class PullScreens {
     @Test
     fun projects() = render("pull-projects", draft.copy(projects = sampleProjects))
 
+    /** 今の先頭のコミット・前のコミット・コミットに結び付けずに添えたもの */
     @Test
-    fun artifacts() = render("pull-artifacts", draft.copy(artifacts = sampleArtifacts(draft.ref)), darkTheme = false)
+    fun artifacts() {
+        val (document, link, page) = sampleArtifacts(draft.ref)
+        val artifacts = listOf(document.copy(commit = draft.headCommit), page.copy(commit = "old"), link)
+        render("pull-artifacts", draft.copy(artifacts = artifacts), darkTheme = false)
+    }
 
     /** 本文の中を探している間は、下のボタンを隠す */
     @Test
