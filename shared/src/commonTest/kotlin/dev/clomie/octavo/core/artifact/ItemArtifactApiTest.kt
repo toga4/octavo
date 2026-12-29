@@ -56,6 +56,24 @@ class ItemArtifactApiTest {
             assertEquals(listOf("/repos/toga4/octavo/issues/7/artifacts"), asked)
         }
 
+    /** コミットを指定しないと、GitHub は、push する前に添えたものを返さない */
+    @Test
+    fun readsArtifactsOfEveryCommit() =
+        runTest {
+            val old = artifactNode(1, "embedded_html", "報告", "<p>1</p>", commit = "old")
+            val current = artifactNode(2, "generic", "設計", "# 設計", commit = "head")
+            val unbound = artifactNode(3, "generic", "計画", "# 計画")
+            val (gitHub) =
+                fakeRestGitHub { request, _ ->
+                    val isAll = request.url.parameters["commit_oid"] == "all"
+                    respond((if (isAll) listOf(old, current, unbound) else listOf(current, unbound)).toString())
+                }
+
+            val artifacts = ItemArtifactApi(gitHub).list(pull)
+
+            assertEquals(listOf("報告" to "old", "設計" to "head", "計画" to null), artifacts.map { it.name to it.commit })
+        }
+
     /** リンクの中身には、だれでも好きな文を書ける */
     @Test
     fun opensOnlyWebLinks() =

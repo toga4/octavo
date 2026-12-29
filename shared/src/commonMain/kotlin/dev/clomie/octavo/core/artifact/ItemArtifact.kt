@@ -12,6 +12,8 @@ data class ItemArtifact(
     /** 最後に書き換えた人 */
     val editor: Actor,
     val updatedAt: Instant,
+    /** 結び付いているコミット。結び付けずに添えたものと、Issue に添えたものでは null */
+    val commit: String? = null,
 ) {
     sealed interface Kind {
         /** Markdown の文書か計画 */

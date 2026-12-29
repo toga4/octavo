@@ -17,6 +17,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.ItemArtifactRef
+import dev.clomie.octavo.core.listing.SubtleText
 import dev.clomie.octavo.core.relation.RelatedLines
 
 /** Issue か PR に添えたもの。押すと、リンクは先のページを、ほかは [onOpen] で中身を開く */
@@ -25,6 +26,8 @@ fun ItemArtifactLines(
     artifacts: List<ItemArtifact>,
     onOpen: (ItemArtifactRef) -> Unit,
     modifier: Modifier = Modifier,
+    /** 今の先頭のコミット。Issue には無い */
+    headCommit: String? = null,
 ) = RelatedLines(artifacts, modifier) { artifact ->
     val uriHandler = LocalUriHandler.current
     val link = artifact.kind as? ItemArtifact.Kind.Link
@@ -46,6 +49,7 @@ fun ItemArtifactLines(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (artifact.commit != null && artifact.commit != headCommit) SubtleText("Outdated")
     }
 }
 
