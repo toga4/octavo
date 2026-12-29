@@ -12,6 +12,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -34,9 +35,10 @@ class HiddenContentTest {
             }
             waitForIdle()
 
+            // Compose は、読み上げに渡さない部品にも、null ではなく空の情報を返す
             val provider = assertNotNull(view?.accessibilityNodeProvider)
-            assertNotNull(provider.createAccessibilityNodeInfo(idOf("Shown")))
-            assertNull(provider.createAccessibilityNodeInfo(idOf("Hidden")))
+            assertEquals("Shown", provider.createAccessibilityNodeInfo(idOf("Shown"))?.text?.toString())
+            assertNull(provider.createAccessibilityNodeInfo(idOf("Hidden"))?.text)
         }
 
     private fun ComposeUiTest.idOf(text: String) = onNodeWithText(text).fetchSemanticsNode().id
