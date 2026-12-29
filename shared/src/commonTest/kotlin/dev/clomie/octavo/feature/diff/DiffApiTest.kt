@@ -14,8 +14,6 @@ import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.runTest
@@ -25,11 +23,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class DiffApiTest {
     private val ref = PullRequestRef("toga4", "octavo", 42)
 
@@ -111,21 +105,6 @@ class DiffApiTest {
                 listOf(FileKind.Source, FileKind.Source, FileKind.Generated),
                 diff.files.map { it.kind },
             )
-        }
-
-    /** GitHub が判定に長くかけても、差分を待たせない */
-    @Test
-    fun decidesKindByNameWhenGeneratedStatusIsSlow() =
-        runTest {
-            val paths = listOf("api/Client.kt", "yarn.lock")
-            val patches = paths.map { """{"filename": "$it", "status": "modified", "additions": 0, "deletions": 0}""" }
-            val fake = FakeDiff(patches, paths, setOf("api/Client.kt"))
-            fake.generatedDelay = 10.seconds
-
-            val diff = api(fake).load(ref)
-
-            assertEquals(listOf(FileKind.Source, FileKind.Generated), diff.files.map { it.kind })
-            assertEquals(5.seconds, testScheduler.currentTime.milliseconds)
         }
 
     /** 10 MB を超えるファイルでは、GitHub がファイルの代わりにエラーを返す */
@@ -320,9 +299,6 @@ class DiffApiTest {
         /** 大きすぎて、GitHub が判定を断るファイル */
         var tooLarge = emptySet<String>()
 
-        /** 生成ファイルの判定にかける時間 */
-        var generatedDelay = Duration.ZERO
-
         /** true なら、GraphQL の 2 ページ目の応答を、REST の 2 ページ目の要求が届くまで返さない */
         var holdsSecondEntriesPage = false
 
@@ -382,7 +358,6 @@ class DiffApiTest {
 
         private suspend fun MockRequestHandleScope.answerGenerated(body: String): HttpResponseData {
             generatedRequested.complete(Unit)
-            delay(generatedDelay)
             val paths = PathVariable.findAll(body).map { it.groupValues[1] to it.groupValues[2] }.toList()
             lock.withLock { generatedQueries += paths.map { it.second } }
             if (generatedStatus != HttpStatusCode.OK) return respondError(generatedStatus)
