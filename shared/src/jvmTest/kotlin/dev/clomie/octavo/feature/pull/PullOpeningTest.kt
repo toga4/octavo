@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.onNodeWithText
@@ -58,7 +59,7 @@ class PullOpeningTest {
     fun hidesTabsUntilTitleIsKnown() =
         runComposeUiTest {
             showPull()
-            onNodeWithText("Overview").assertDoesNotExist()
+            onNodeWithText("Overview").assertIsNotDisplayed()
 
             state = state.copy(pull = pull)
             onNodeWithText("Overview").assertIsDisplayed()
@@ -88,15 +89,15 @@ class PullOpeningTest {
             onNodeWithText("Overview").assertIsDisplayed()
         }
 
-    /** 場所を空けるための見本を、読み上げや操作の対象にしない */
+    /** 場所を空けるための見本を見せない。読み上げの対象にならないことは、`HiddenContentTest` が確かめる */
     @Test
     fun hidesSamples() =
         runComposeUiTest {
             state = PullUiState(ref, knownTitle = TITLE)
             showPull()
 
-            onNodeWithText("Open").assertDoesNotExist()
-            onNodeWithText("main").assertDoesNotExist()
+            onNodeWithText("Open").assertIsNotDisplayed()
+            onNodeWithText("main").assertIsNotDisplayed()
         }
 
     /** 各タブの、左上の位置 */

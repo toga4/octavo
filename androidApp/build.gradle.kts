@@ -75,7 +75,7 @@ dependencies {
 /** APK に入る依存が、同じ版でライセンスの一覧に載っていることを確かめる。一覧は shared の依存から作る */
 abstract class CheckLicenses : DefaultTask() {
     @get:Input
-    abstract val root: Property<ResolvedComponentResult>
+    abstract val resolution: Property<ResolutionResult>
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NONE)
@@ -91,18 +91,13 @@ abstract class CheckLicenses : DefaultTask() {
         check(missing.isEmpty()) { "ライセンスの一覧に無い依存が APK に入る。shared の依存に書く: $missing" }
     }
 
-    private fun modules(): List<ModuleComponentIdentifier> {
-        val found = mutableSetOf(root.get())
-        val queue = ArrayDeque(found)
-        while (queue.isNotEmpty()) {
-            val next = queue.removeFirst().dependencies.filterIsInstance<ResolvedDependencyResult>()
-            queue += next.map { it.selected }.filter(found::add)
-        }
-        return found
+    private fun modules(): List<ModuleComponentIdentifier> =
+        resolution
+            .get()
+            .allComponents
             .mapNotNull { it.id as? ModuleComponentIdentifier }
             // 版の衝突を避けるためだけにあり、中身が無い
             .filterNot { it.version.startsWith("9999.0-empty") }
-    }
 }
 
 val checkLicenses =
@@ -112,5 +107,5 @@ val checkLicenses =
     }
 
 androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
-    checkLicenses.configure { root = variant.runtimeConfiguration.incoming.resolutionResult.rootComponent }
+    checkLicenses.configure { resolution = variant.runtimeConfiguration.incoming.resolutionResult }
 }

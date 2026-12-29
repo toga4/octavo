@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.visible
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -149,7 +150,7 @@ private fun TabButton(
                 style = style,
                 color = if (isSelected) colors.text else colors.subtle,
             )
-            if (tab.reservesCount) Text(label("00"), Modifier.reservingSpace(), style = style)
+            if (tab.reservesCount) Text(label("00"), Modifier.visible(false), style = style)
         }
         if (tab.glyph != null) GlyphIcon(tab.glyph, null, size = 13.dp, tint = count.color, strokeWidth = 2.4f)
         if (tab.count != null && isCountApart) Text(tab.count.toShortCount(), style = style.merge(count))

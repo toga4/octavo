@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.visible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -21,7 +22,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.roundToInt
 
@@ -175,8 +175,7 @@ fun CollapsingHeader(
     val folding = if (shape() == HeaderShape.Whole) Modifier.nestedScroll(state) else Modifier
     // 題名を隠していれば、その高さが後から決まっても、下のものは動かない
     val showsRest = isHeadingKnown || state.isHeadingHidden || shape() != HeaderShape.Whole
-    // 置かないだけでは、読み上げの対象に残る
-    val rest = if (showsRest) Modifier else Modifier.clearAndSetSemantics {}
+    val rest = Modifier.visible(showsRest)
     Layout(
         contents =
             listOf(
@@ -204,13 +203,13 @@ fun CollapsingHeader(
         val height = (constraints.maxHeight - contentTop).coerceAtLeast(0)
         val contentPlaced = contents.single().measure(constraints.copy(minHeight = height, maxHeight = height))
         layout(constraints.maxWidth, constraints.maxHeight) {
-            if (showsRest) contentPlaced.place(0, contentTop)
+            contentPlaced.place(0, contentTop)
             if (current == HeaderShape.Whole) {
                 headingPlaced.place(0, state.headingTop)
                 barPlaced.place(0, state.barTop)
             }
             if (current == HeaderShape.Bar) barPlaced.place(0, 0)
-            if (showsRest && current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
+            if (current != HeaderShape.Hidden) tabsPlaced.place(0, tabsTop)
         }
     }
 }

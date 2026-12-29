@@ -36,6 +36,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okio.Buffer
 
 /** api.github.com を、ログイン中の利用者として呼ぶ */
 class GitHubClient(
@@ -234,9 +235,8 @@ class GitHubClient(
                             response.bodyAsChannel().readTail(maxBytes)
                         }
                     }
-            val text = tail.toByteArray().decodeToString()
             val isCut = start > 0 || tail.isCut
-            return FileTail((if (isCut) text.substringAfter('\n', "") else text).removePrefix(BOM), isCut)
+            return FileTail((if (isCut) tail.text.substringAfter('\n', "") else tail.text).removePrefix(BOM), isCut)
         } catch (e: IOException) {
             // 時間切れの例外は、署名つきの URL を文に含む
             throw GitHubException.Offline(IOException("Can't download the file (${e::class.simpleName})"))
@@ -272,7 +272,7 @@ class GitHubClient(
     /** 範囲を指定した問い合わせの応答。範囲を無視した転送先は、ファイル全体を [whole] に残す */
     private class Probe(
         val size: Long? = null,
-        val whole: TailBuffer? = null,
+        val whole: Tail? = null,
     )
 
     private class Reply(
@@ -404,14 +404,25 @@ private fun failUnlessSuccess(
     }
 }
 
-private suspend fun ByteReadChannel.readTail(maxBytes: Int): TailBuffer {
-    val tail = TailBuffer(maxBytes)
+/** 後ろの [maxBytes] バイトまでを残しながら、最後まで読む */
+private suspend fun ByteReadChannel.readTail(maxBytes: Int): Tail {
+    val tail = Buffer()
     val chunk = ByteArray(CHUNK_BYTES)
+    var isCut = false
     while (true) {
         val count = readAvailable(chunk)
-        if (count < 0) return tail
-        tail.append(chunk, count)
+        if (count < 0) return Tail(tail.readUtf8(), isCut)
+        tail.write(chunk, 0, count)
+        if (tail.size > maxBytes) {
+            tail.skip(tail.size - maxBytes)
+            isCut = true
+        }
     }
 }
+
+private class Tail(
+    val text: String,
+    val isCut: Boolean,
+)
 
 private const val CHUNK_BYTES = 8192
