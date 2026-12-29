@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -98,8 +99,8 @@ internal class ComparisonApi(
                 .graphql<BranchesData>(BRANCHES_QUERY) {
                     put("owner", subject.repository.owner)
                     put("repo", subject.repository.name)
-                    put("before", "refs/heads/${subject.before}")
-                    put("after", "refs/heads/${subject.after}")
+                    put("before", BRANCH_PREFIX + subject.before)
+                    put("after", BRANCH_PREFIX + subject.after)
                 }.complete()
                 .repository
         return node.before != null && node.after != null

@@ -9,6 +9,7 @@ import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.github.BranchView
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
@@ -62,6 +63,7 @@ class RouteTest {
             Route.Commits(pull),
             Route.Commit(pull, "abc1234"),
             Route.Commit(pull, "abc1234", DiffPosition("a.kt", line = 3)),
+            Route.Branches(run.repository, BranchView.Stale),
             Route.History(CodePlace(run.repository, "main", "src")),
             Route.RepositoryCommit(run.repository, "abc1234"),
             Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
@@ -152,6 +154,7 @@ class RouteTest {
         val names =
             listOf("Pulls", "Pull", "Diff", "Checks", "Talk", "Review", "Recheck", "Commits", "Commit") +
                 listOf(
+                    "Branches",
                     "History",
                     "RepositoryCommit",
                     "CommitChecks",

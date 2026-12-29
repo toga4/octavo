@@ -130,8 +130,8 @@ internal class HistoryNode(
 )
 
 @Serializable
-internal class ReleasesData(
-    val repository: ReleasesNode? = null,
+internal class CountsData(
+    val repository: CountsNode? = null,
 )
 
 @Serializable
@@ -141,8 +141,9 @@ internal class ReleaseNode(
 )
 
 @Serializable
-internal class ReleasesNode(
+internal class CountsNode(
     val releases: CountNode? = null,
+    val refs: CountNode? = null,
 )
 
 /** REST API の、ライセンスのファイル */

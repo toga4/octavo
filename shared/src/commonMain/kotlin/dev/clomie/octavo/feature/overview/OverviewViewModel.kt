@@ -76,8 +76,8 @@ class OverviewViewModel(
                 showDetails { it.copy(commits = count) }
             },
             {
-                val count = api.releaseCount(repository)
-                showDetails { it.copy(releases = count) }
+                val counts = api.counts(repository)
+                showDetails { it.copy(branches = counts?.refs?.totalCount, releases = counts?.releases?.totalCount) }
             },
             { readReadme(commit) },
         )

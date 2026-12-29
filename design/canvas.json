@@ -1386,6 +1386,30 @@
    "h": 150,
    "title": "Package の一覧 (PackageList)",
    "page": "parts"
+  },
+  "Branches.dc.html": {
+   "x": 984,
+   "y": 19600,
+   "w": 412,
+   "h": 915,
+   "title": "ブランチの一覧",
+   "is_interactive": true
+  },
+  "BranchesMenu.dc.html": {
+   "x": 1476,
+   "y": 19600,
+   "w": 412,
+   "h": 915,
+   "title": "ブランチを消す",
+   "is_interactive": true
+  },
+  "BranchesNew.dc.html": {
+   "x": 1968,
+   "y": 19600,
+   "w": 412,
+   "h": 915,
+   "title": "ブランチを作る",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1551,6 +1575,9 @@
   "ProjectDraft.dc.html",
   "Package.dc.html",
   "ProfilePackages.dc.html",
+  "Branches.dc.html",
+  "BranchesMenu.dc.html",
+  "BranchesNew.dc.html",
   "ProjectList.dc.html",
   "PackageList.dc.html"
  ],

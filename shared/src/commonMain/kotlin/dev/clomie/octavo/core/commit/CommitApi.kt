@@ -1,5 +1,7 @@
 package dev.clomie.octavo.core.commit
 
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
+import dev.clomie.octavo.core.code.RefApi
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -91,11 +93,7 @@ class CommitApi(
                 .repository
         val used = node.refs.nodes.map { it.name }
         val name = generateSequence(1) { it + 1 }.map { "$prefix$it" }.first { it !in used }
-        gitHub.mutate("createRef") {
-            put("repositoryId", node.id)
-            put("name", BRANCH_PREFIX + name)
-            put("oid", commit)
-        }
+        RefApi(gitHub).create(node.id, name, commit)
         return name
     }
 
@@ -119,8 +117,6 @@ class CommitApi(
     }
 
     private companion object {
-        const val BRANCH_PREFIX = "refs/heads/"
-
         /** ワークフローのファイルを変えるコミットだけに要る許可 */
         const val WORKFLOW_SCOPE = "workflow"
 

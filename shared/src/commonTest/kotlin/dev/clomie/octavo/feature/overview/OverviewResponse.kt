@@ -34,7 +34,7 @@ internal fun overviewDetailsResponse(
     next: String? = null,
 ): String =
     """{"data": {
-      "repository": {"releases": {"totalCount": 97}},
+      "repository": {"releases": {"totalCount": 97}, "refs": {"totalCount": 12}},
       "commit": {"id": "C_$commit", "history": {"totalCount": 560},
         "statusCheckRollup": {"contexts": ${nodes(job("lint"), next = next)}}}}}"""
 

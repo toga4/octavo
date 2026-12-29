@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ブランチの一覧</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#007D40;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="width: 412px; height: 915px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); color: var(--tx); font-family: Roboto, 'Noto Sans JP', sans-serif; font-size: 13px; line-height: 1.45; position: relative; overflow: hidden">
+
+<header style="flex-shrink: 0">
+<dc-import name="TopBar" back="RepoOverview.dc.html" title="Branches" note="octavo" buttons="{{topButtons}}" hint-size="100%,40px"></dc-import>
+<div style="display: flex; align-items: center; min-height: 42px; box-sizing: border-box; padding: 6px 4px 6px 12px; border-bottom: 1px solid var(--ln)"><div style="flex: 1; min-width: 0; position: relative"><dc-import name="ViewButton" label="{{view.label}}" says="Branch views" press="{{view.toggle}}" hint-size="110px,30px"></dc-import><sc-if value="{{view.open}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; top: 32px; z-index: 4; min-width: 150px"><dc-import name="ChoiceMenu" says="Branch views" items="{{view.all}}" hint-size="150px,170px"></dc-import></div></sc-if></div><button aria-label="Search branches" style="width: 38px; height: 30px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 6h16l-6 7.5v6.5l-4-2v-4.5z"></path></svg></button></div>
+</header>
+<div style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{branches}}" as="b" hint-placeholder-count="7">
+<div style="position: relative; display: flex; align-items: center; border-bottom: 1px solid var(--ln)"><a href="RepoCode.dc.html" style="flex: 1; min-width: 0; display: flex; gap: 9px; padding: 8px 0 8px 12px"><span style="width: 18px; height: 18px; border-radius: 50%; background: var(--rs); font-size: 9px; font-weight: 600; display: grid; place-items: center; flex-shrink: 0">{{b.mark}}</span><span style="flex: 1; min-width: 0"><span style="display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600">{{b.name}}</span><span style="display: flex; align-items: center; gap: 9px; margin-top: 2px; font-size: 11.5px; color: var(--sub)"><sc-if value="{{b.main}}" hint-placeholder-val="{{false}}"><span>Default</span></sc-if><sc-if value="{{b.other}}" hint-placeholder-val="{{true}}"><span aria-label="{{b.ahead}} commits ahead" style="display: flex; align-items: center; gap: 3px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 20V5M6 11l6-6 6 6"></path></svg>{{b.ahead}}</span><span aria-label="{{b.behind}} commits behind" style="display: flex; align-items: center; gap: 3px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 4v15M6 13l6 6 6-6"></path></svg>{{b.behind}}</span></sc-if><sc-if value="{{b.pull}}" hint-placeholder-val="{{true}}"><span aria-label="{{b.state}} pull request #{{b.pull}}" style="display: flex; align-items: center; gap: 3px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="{{b.color}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{b.icon}}"></path></svg>#{{b.pull}}</span></sc-if><span style="flex: 1"></span><span>{{b.time}}</span></span></span></a><button aria-label="Branch menu for {{b.name}}" onClick="{{b.menu}}" style="width: 40px; height: 40px; margin-right: 2px; display: grid; place-items: center; color: var(--sub)"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 5.5v.01M12 12v.01M12 18.5v.01"></path></svg></button>
+<sc-if value="{{b.open}}" hint-placeholder-val="{{false}}"><div style="position: absolute; right: 8px; top: 44px; z-index: 4; min-width: 170px"><dc-import name="ChoiceMenu" says="Branch menu" note="{{b.note}}" items="{{b.items}}" hint-size="170px,130px"></dc-import></div></sc-if></div>
+</sc-for>
+</div>
+<sc-if value="{{overlay}}" hint-placeholder-val="{{false}}"><button onClick="{{close}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 3; cursor: default; background: {{dim}}"></button></sc-if>
+<sc-if value="{{creating}}" hint-placeholder-val="{{false}}"><section aria-label="New branch" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 4px 12px 14px; border-radius: 14px 14px 0 0; background: var(--rs); display: grid; gap: 10px">
+<div style="display: flex; align-items: center"><span style="flex: 1; font-size: 14px; font-weight: 600">New branch</span><button onClick="{{close}}" aria-label="Cancel" style="width: 40px; height: 40px; margin-right: -12px; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+<input aria-label="Branch name" placeholder="Branch name" onInput="{{write}}" style="width: 100%; min-height: 40px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--ln); border-radius: 8px; background: var(--bg); color: var(--tx); font: 400 13px/1.45 Roboto, 'Noto Sans JP', sans-serif">
+<div style="display: grid; gap: 4px"><span style="font-size: 11.5px; color: var(--sub)">Source</span><button aria-label="Choose Source" style="min-height: 40px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--ln); border-radius: 8px; background: var(--bg); display: flex; align-items: center; gap: 8px; text-align: left"><span style="flex: 1">main</span><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg></button></div>
+<dc-import name="PillButton" label="Create branch" icon="M7 8.5v7M7 8.5A2.25 2.25 0 1 0 7 4a2.25 2.25 0 0 0 0 4.5zM7 20a2.25 2.25 0 1 0 0-4.5A2.25 2.25 0 0 0 7 20zM17 8.5A2.25 2.25 0 1 0 17 4a2.25 2.25 0 0 0 0 4.5zM17 8.5c0 3.5-3 4-5 4.3-2 .3-5 .7-5 2.7" off="{{unnamed}}" press="{{close}}" hint-size="100%,42px"></dc-import>
+</section></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"scene":{"editor":"enum","options":["list","menu","new"],"default":"list"},"$preview":{"width":412,"height":915}}'>
+// 既定のブランチを先頭に、最後のコミットが新しいものから順に並べる。矢印は、既定のブランチに無いコミットの数と、足りないコミットの数
+const PULLS = {
+  Draft: ['M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 11.5v.01M18 6v.01', 'var(--sub)'],
+  Open: ['M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75V9a3 3 0 0 0-3-3h-3.5M13.5 3.5L11 6l2.5 2.5', 'var(--adt)'],
+  Merged: ['M7 8.5v7M7 8.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM7 20a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM17 14.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM7 8.5c0 2.5 3 3.75 7.75 3.75', 'var(--ty)'],
+  Closed: ['M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75v-3.5M15 3.25l6 6M21 3.25l-6 6', 'var(--dlt)'],
+};
+// 名前・時刻・書いた人・進んだ数・遅れた数・PR の番号・PR の状態
+const BRANCHES = [['main', '20m', 'toga4'], ['line-number-width', '40m', 'toga4', 1, 0], ['keep-scroll-position-when-switching-tabs', '5h', 'toga4', 3, 4, 45, 'Draft'], ['wrap-lines', '2d', 'hana-k', 5, 21, 41, 'Merged'], ['line-display', '3d', 'toga4', 12, 21, 42, 'Open'], ['try-canvas', '4mo', 'hana-k', 0, 1204]];
+const VIEWS = { 'All branches': () => true, Yours: ([name, , who]) => name !== 'main' && who === 'toga4', Active: ([name, time]) => name !== 'main' && !time.endsWith('mo'), Stale: ([, time]) => time.endsWith('mo') };
+class Component extends DCLogic {
+  state = {};
+  renderVals() {
+    const st = this.state, scene = this.props.scene, set = (next) => () => this.setState(next), view = st.view ?? 'All branches';
+    const menu = st.menu ?? (scene === 'menu' ? 'line-number-width' : ''), asking = st.asking ?? '', creating = st.creating ?? scene === 'new', gone = st.gone ?? [];
+    const closed = { menu: '', asking: '', views: false, creating: false };
+    // 開いている PR のあるブランチを消すと、GitHub がその PR を閉じるため、消す行を出さない
+    const items = (name, ahead, pull, state) => name === asking
+      ? [{ label: 'Delete branch', icon: 'M5 6.7h14M9.5 6.7V4.2h5v2.5M6.5 6.7l1 13.1h9l1-13.1M10.5 10.7v5.3M13.5 10.7v5.3', tint: 'var(--dlt)', ink: 'var(--dlt)', go: set({ ...closed, gone: [...gone, name] }) }]
+      : [pull && { label: `Pull request #${pull}`, icon: PULLS[state][0], go: set(closed) }, ahead && !['Open', 'Draft'].includes(state) && { label: 'New pull request', icon: PULLS.Open[0], go: set(closed) }, { label: 'Copy branch name', icon: 'M9 9h11v11H9zM5 15H4V4h11v1', go: set(closed) }, name !== 'main' && !['Open', 'Draft'].includes(state) && { label: 'Delete branch', icon: 'M5 6.7h14M9.5 6.7V4.2h5v2.5M6.5 6.7l1 13.1h9l1-13.1M10.5 10.7v5.3M13.5 10.7v5.3', tint: 'var(--dlt)', ink: 'var(--dlt)', line: true, more: true, go: set({ menu: name, asking: name }) }];
+    const branches = BRANCHES.filter((b) => VIEWS[view](b) && !gone.includes(b[0])).map(([name, time, who, ahead, behind, pull, state]) => ({ name, time, mark: who[0].toUpperCase(), main: name === 'main', other: name !== 'main', ahead: String(ahead), behind: String(behind), pull, state, icon: pull && PULLS[state][0], color: pull && PULLS[state][1], open: menu === name, menu: set({ ...closed, menu: name }), note: name === asking ? (ahead && state !== 'Merged' ? `This branch has ${ahead === 1 ? "1 commit that isn't" : `${ahead} commits that aren't`} in main.` : 'The branch will be gone from GitHub.') : undefined, items: items(name, ahead, pull, state) }));
+    return { themeClass: this.props.theme === 'light' ? 'lt' : 'dk', topButtons: [{ glyph: 'Add', says: 'New branch', press: set({ ...closed, creating: true }) }, 'Share'], branches, creating, unnamed: !st.name, write: (e) => this.setState({ name: e.target.value.trim() }), close: set(closed), overlay: !!menu || creating || !!st.views, dim: creating ? 'rgba(0,0,0,.45)' : 'transparent',
+      view: { label: view, open: !!st.views, toggle: set({ ...closed, views: !st.views }), all: Object.keys(VIEWS).map((label) => ({ label, on: label === view, go: set({ ...closed, view: label }) })) } };
+  }
+}
+</script>
+</body>
+</html>

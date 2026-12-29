@@ -56,15 +56,14 @@ class OverviewApi(
             ?.history
             ?.totalCount
 
-    suspend fun releaseCount(repository: RepositoryRef): Int? =
+    /** ブランチと Release の数。読めなければ null */
+    internal suspend fun counts(repository: RepositoryRef): CountsNode? =
         gitHub
-            .graphql<ReleasesData>(RELEASES_QUERY) {
+            .graphql<CountsData>(COUNTS_QUERY) {
                 put("owner", repository.owner)
                 put("repo", repository.name)
             }.readable
             .repository
-            ?.releases
-            ?.totalCount
 
     /**
      * コミットの多い人。とても大きいリポジトリでは、GitHub が一覧を返さず、失敗する。
@@ -97,9 +96,9 @@ class OverviewApi(
         const val HISTORY_QUERY = $$"""
             query($commit: ID!) { commit: node(id: $commit) { ... on Commit { history { totalCount } } } }
         """
-        const val RELEASES_QUERY = $$"""
+        const val COUNTS_QUERY = $$"""
             query($owner: String!, $repo: String!) {
-              repository(owner: $owner, name: $repo) { releases { totalCount } }
+              repository(owner: $owner, name: $repo) { releases { totalCount } refs(refPrefix: "refs/heads/") { totalCount } }
             }
         """
     }

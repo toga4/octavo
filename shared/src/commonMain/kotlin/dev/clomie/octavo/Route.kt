@@ -7,6 +7,7 @@ import dev.clomie.octavo.core.code.CodeHit
 import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.diff.DiffPosition
+import dev.clomie.octavo.core.github.BranchView
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.IssueRef
@@ -250,6 +251,13 @@ sealed interface Route : NavKey {
     ) : InRepository {
         override val repository get() = place.repository
     }
+
+    @Serializable
+    data class Branches(
+        override val repository: RepositoryRef,
+        /** 初めに並べるもの */
+        val view: BranchView = BranchView.All,
+    ) : InRepository
 
     /** ファイルかフォルダーを変えたコミットの一覧 */
     @Serializable

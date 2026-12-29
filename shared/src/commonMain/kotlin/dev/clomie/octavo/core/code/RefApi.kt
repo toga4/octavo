@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.graphql
+import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.pick.Choice
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
@@ -17,6 +18,9 @@ data class RefChoice(
 
     override fun matches(word: String) = name.contains(word, ignoreCase = true)
 }
+
+/** GitHub の API がブランチを指すときに、名前の前に付けるもの */
+const val BRANCH_PREFIX = "refs/heads/"
 
 /** リポジトリのブランチとタグ */
 class RefApi(
@@ -35,6 +39,20 @@ class RefApi(
     ): List<RefChoice> =
         branches(repository, word).map { RefChoice(it, isTag = false) } +
             read(repository, word, TAGS_QUERY).map { RefChoice(it.name, isTag = true) }
+
+    /** [commit] を先端にした新しいブランチを作る。[repositoryId] は、作るリポジトリの ID である */
+    suspend fun create(
+        repositoryId: String,
+        branch: String,
+        commit: String,
+    ) = gitHub.mutate("createRef") {
+        put("repositoryId", repositoryId)
+        put("name", BRANCH_PREFIX + branch)
+        put("oid", commit)
+    }
+
+    /** [refId] は、消すブランチの ID である */
+    suspend fun delete(refId: String) = gitHub.mutate("deleteRef") { put("refId", refId) }
 
     private suspend fun read(
         repository: RepositoryRef,
