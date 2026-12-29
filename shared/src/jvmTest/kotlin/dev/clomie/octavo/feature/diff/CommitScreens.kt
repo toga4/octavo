@@ -36,6 +36,10 @@ class CommitScreens {
     @Test
     fun range() = render("commit-range", CommitSamples.range(), picker = CommitSamples.picker(0, 1))
 
+    /** 前回のレビューの後の変更を見ている */
+    @Test
+    fun sinceReview() = render("commit-since-review", CommitSamples.range(), picker = CommitSamples.sinceReview)
+
     /** 変えたファイルの無い、マージのコミット */
     @Test
     fun merge() {

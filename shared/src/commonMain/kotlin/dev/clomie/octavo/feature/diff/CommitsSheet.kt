@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.design.LoadingRow
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.text.countText
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -50,11 +51,21 @@ internal fun CommitsSheet(
     onClose: () -> Unit,
     now: Instant = Clock.System.now(),
 ) = BottomSheet(onClose) {
-    val commits = PickedCommits(state.commits, range)
+    val commits = PickedCommits(state.commits, range, state.reviewed)
     // まとめて選ぶ範囲の、先に決めた端
     var end by remember { mutableStateOf<Commit?>(null) }
-    AllRow(isPicked = range == null && end == null, hint = hintOf(state, end), onClick = { onPick(null) })
+    RangeRow("All changes", isPicked = range == null && end == null, hintOf(state, end), onClick = { onPick(null) })
     HorizontalDivider(color = OctavoTheme.colors.line)
+    commits.sinceReview?.let { since ->
+        RangeRow(
+            SINCE_REVIEW,
+            isPicked = commits.isSinceReview && end == null,
+            hint = if (since.range == null) "No new commits" else countText(since.commits, "commit"),
+            onClick = { onPick(since.range) },
+            enabled = since.range != null,
+        )
+        HorizontalDivider(color = OctavoTheme.colors.line)
+    }
     state.progress.error?.let { ErrorRow(it, onRetry) }
     if (state.commits == null && state.progress.isLoading) LoadingRow()
     LazyColumn(
@@ -62,7 +73,8 @@ internal fun CommitsSheet(
         modifier = Modifier.weight(1f, fill = false),
     ) {
         items(state.commits.orEmpty(), key = { it.sha }) { commit ->
-            val isPicked = if (end == null) commit in commits.picked else commit == end
+            val isPicked =
+                if (end == null) !commits.isSinceReview && commit in commits.picked else commit == end
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PickedMark(isPicked)
                 CommitRow(
@@ -89,25 +101,34 @@ private fun hintOf(
         else -> ""
     }
 
+/** 決まった範囲を選ぶ行 */
 @Composable
-private fun AllRow(
+private fun RangeRow(
+    name: String,
     isPicked: Boolean,
     hint: String,
     onClick: () -> Unit,
+    enabled: Boolean = true,
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
     modifier =
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 46.dp)
             .padding(end = ScreenEdge),
 ) {
     PickedMark(isPicked)
     val type = OctavoTheme.type
-    Text("All changes", style = type.body.copy(fontWeight = FontWeight.Medium), modifier = Modifier.weight(1f))
-    Text(hint, style = type.meta, color = OctavoTheme.colors.subtle)
+    val colors = OctavoTheme.colors
+    Text(
+        name,
+        style = type.body.copy(fontWeight = FontWeight.Medium),
+        color = if (enabled) colors.text else colors.subtle,
+        modifier = Modifier.weight(1f),
+    )
+    Text(hint, style = type.meta, color = colors.subtle)
 }
 
 /** 選んでいない行でも、題名の左端をそろえる */

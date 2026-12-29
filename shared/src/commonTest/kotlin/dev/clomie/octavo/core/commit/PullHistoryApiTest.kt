@@ -28,6 +28,16 @@ class PullHistoryApiTest {
             assertEquals("c の題名", commits.first().title)
         }
 
+    @Test
+    fun readsReviewedCommit() =
+        runTest {
+            val reviewed = fakeGitHub { commitsResponse(commitNode("a"), commitNode("b"), reviewed = "a") }
+            val unreviewed = fakeGitHub { commitsResponse(commitNode("a")) }
+
+            assertEquals("a", PullHistoryApi(reviewed).load(ref).reviewedCommit)
+            assertEquals(null, PullHistoryApi(unreviewed).load(ref).reviewedCommit)
+        }
+
     /** 作者のメールアドレスが GitHub の利用者のものでなければ、コミットに書かれた名前を見せる */
     @Test
     fun readsAuthors() =

@@ -12,6 +12,8 @@ class PullHistory(
     val headCommit: String,
     /** 新しい順 */
     val commits: List<Commit>,
+    /** 見ている人が最後に送ったレビューの、そのときの先端のコミット。レビューしていなければ null */
+    val reviewedCommit: String? = null,
 ) {
     /** [commit] より後のコミットが 1 つだけなら、そのコミット */
     fun onlyCommitAfter(commit: String?): String? =
@@ -24,7 +26,11 @@ class PullHistoryApi(
     suspend fun load(ref: PullRequestRef): PullHistory {
         val pull = page(ref, after = null)
         val commits = pull.commits.all { after -> page(ref, after).commits }
-        return PullHistory(pull.headRefOid, commits.map { it.commit.toCommit() }.asReversed())
+        return PullHistory(
+            pull.headRefOid,
+            commits.map { it.commit.toCommit() }.asReversed(),
+            pull.viewerLatestReview?.commit?.oid,
+        )
     }
 
     private suspend fun page(
@@ -46,6 +52,7 @@ class PullHistoryApi(
               repository(owner: $owner, name: $repo) {
                 pullRequest(number: $number) {
                   headRefOid
+                  viewerLatestReview { commit { oid } }
                   commits(first: 100, after: $after) {
                     $${Nodes.PAGE_INFO}
                     nodes {
@@ -73,6 +80,17 @@ private class CommitsRepository(
 private class CommitsPull(
     val headRefOid: String,
     val commits: Nodes<PullCommitNode>,
+    val viewerLatestReview: ReviewedNode? = null,
+)
+
+@Serializable
+private class ReviewedNode(
+    val commit: ReviewedCommitNode? = null,
+)
+
+@Serializable
+private class ReviewedCommitNode(
+    val oid: String,
 )
 
 @Serializable

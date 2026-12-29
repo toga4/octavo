@@ -110,6 +110,14 @@ internal object CommitSamples {
     /** すべての変更を見ている */
     val wholePull get() = CommitPicker(PickedCommits(commits, range = null), onChoose = {}, onPick = {})
 
+    /** 前回のレビューの後の、2 つのコミットの変更を見ている */
+    val sinceReview: CommitPicker
+        get() {
+            val reviewed = commits[2].sha
+            val range = PickedCommits(commits, range = null, reviewed).sinceReview?.range
+            return CommitPicker(PickedCommits(commits, range, reviewed), onChoose = {}, onPick = {})
+        }
+
     /** 新しい方から [first] 番目と [last] 番目までを見ている */
 
     fun picker(

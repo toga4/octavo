@@ -12,8 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.clomie.octavo.core.commit.Commit
 import dev.clomie.octavo.core.diff.DiffPlace
 import dev.clomie.octavo.core.find.HeaderFrame
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -52,9 +53,11 @@ fun DiffRoute(
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
     // 差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
     LaunchedEffect(commitsViewModel, talks.headCommit) { commitsViewModel.show(talks.headCommit) }
+    // レビューを送って戻ると、前回のレビューのコミットが変わる
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { commitsViewModel.refresh(byUser = false) }
     val picking = rememberRangeState(place)
     LaunchedEffect(place) { place?.let(picking::show) }
-    val picker = picking.pickerOf(commits.commits)
+    val picker = picking.pickerOf(commits)
     val shown = picking.range
     val viewModel = viewModelOf(shown.subjectIn(pull))
     ShowPlace(place, isReady = place?.range == shown, viewModel::perform, onShowPlace)
@@ -178,8 +181,12 @@ private class RangeState(
         isChoosing = false
     }
 
-    fun pickerOf(commits: List<Commit>?) =
-        CommitPicker(PickedCommits(commits, range), onChoose = { isChoosing = true }, onPick = ::pick)
+    fun pickerOf(commits: CommitsUiState) =
+        CommitPicker(
+            PickedCommits(commits.commits, range, commits.reviewed),
+            onChoose = { isChoosing = true },
+            onPick = ::pick,
+        )
 }
 
 @Composable
