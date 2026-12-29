@@ -11,6 +11,8 @@ data class DiffLine(
     val text: String,
     /** ファイルの最後の行で、行末に改行が無いときに false */
     val hasNewline: Boolean = true,
+    /** 変更前の文。空白だけの変更を隠して 1 行にまとめると、変更後の文の [text] と違う */
+    val oldText: String = text,
 ) {
     enum class Kind { Context, Added, Removed }
 }

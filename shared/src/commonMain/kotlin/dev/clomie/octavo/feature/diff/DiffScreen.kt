@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.talk.TalkUiState
 import kotlin.time.Clock
 import kotlin.time.Instant
 
+/** PR の差分。すべての変更か、選んだコミットの変更を見せる */
 @Composable
 fun DiffScreen(
     state: DiffUiState,
@@ -52,7 +53,10 @@ fun DiffScreen(
     onOpenPage: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    /** 会話の文でできる操作 */
     markdownActions: MarkdownActions,
+    /** 見出しに見せる、コミットの文でできる操作 */
+    commitActions: MarkdownActions,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) {
@@ -83,11 +87,12 @@ fun DiffScreen(
     val find = rememberFindControl(state, onPerform)
     frame(shape, find) {
         Column(modifier.fillMaxSize()) {
-            state.progress.error?.let { ErrorRow(it, onReload) }
-            talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
+            // すべての変更を見ているときは、ファイルと一緒に送り、差分を広く見せる
+            if (state.subject !is DiffSubject.Pull && shape != HeaderShape.Hidden) CommitRangeBar(picker)
+            Errors(state, talks, onReload, onReloadTalks)
             // 入力欄を広げている間は、差分を隠す。見ていた位置は listState に残る
             if (shape != HeaderShape.Hidden) {
-                LoadingBox(state.progress.isLoading, Modifier.weight(1f)) {
+                LoadingBox(state.progress.isLoading && !state.showsOnlyCommit, Modifier.weight(1f)) {
                     DiffList(
                         state,
                         talks,
@@ -101,6 +106,7 @@ fun DiffScreen(
                         onOpenInBrowser,
                         onCopy,
                         markdownActions,
+                        commitActions,
                         now,
                     )
                     if (anchor == null && writing.to == null) {
@@ -113,6 +119,18 @@ fun DiffScreen(
             }
         }
     }
+}
+
+/** 差分と会話を読めなかったことを見せる。会話は、見せる差分でだけ伝える */
+@Composable
+private fun Errors(
+    state: DiffUiState,
+    talks: TalkUiState,
+    onReload: () -> Unit,
+    onReloadTalks: () -> Unit,
+) {
+    state.progress.error?.let { ErrorRow(it, onReload) }
+    if (state.canComment) talks.progress.error?.let { ErrorRow(it, onReloadTalks) }
 }
 
 /** 自分のコメントの、書きかけの文。選ぶ行を変えても残し、コメントを保存できてから空にする */
@@ -146,6 +164,7 @@ private fun DiffList(
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
+    commitActions: MarkdownActions,
     now: Instant,
 ) {
     val codeStyle = rememberCodeMetrics(state.display.codeSize).style
@@ -164,7 +183,13 @@ private fun DiffList(
         talkSlot = { talk, showsCode, place ->
             TalkBubble(talk, showsCode, codeStyle, writing::start, onPerformTalk, markdownActions, now, place)
         },
-    ) { CommitRangeBar(picker) }
+    ) {
+        when (state.subject) {
+            is DiffSubject.Commit -> CommitHeading(state, isInPull = true, onOpenPage, onCopy, commitActions, now)
+            is DiffSubject.Range -> RangeHeading(state, picker)
+            is DiffSubject.Pull, is DiffSubject.Comparison -> CommitRangeBar(picker)
+        }
+    }
 }
 
 /** 差分の上に浮かせる操作。入力欄を開いている間は、書いている行が外れたり隠れたりしないように見せない */
@@ -179,11 +204,23 @@ private fun BoxScope.FloatingActions(
     onOpenPanel: (DiffPanel) -> Unit,
     onOpenReview: (commit: String) -> Unit,
 ) {
-    if (state.isOlderThan(talks.headCommit) && !state.progress.isLoading) {
+    // 選んだコミットの変更は、push があっても変わらない
+    if (state.subject is DiffSubject.Pull && state.isOlderThan(talks.headCommit) && !state.progress.isLoading) {
         NewCommitButton(onReload, Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
     }
     if (find != null && state.found.isOpen) {
         FindMover(find)
+        return
+    }
+    val onHideWhitespace = { isHidden: Boolean -> onPerform(DiffAction.HideWhitespace(isHidden)) }
+    if (!state.canComment) {
+        CommitToolbar(
+            state,
+            listState,
+            onOpenFiles = { onOpenPanel(DiffPanel.Files) },
+            onHideWhitespace,
+            Modifier.align(Alignment.BottomEnd),
+        )
         return
     }
     DiffToolbar(
@@ -193,6 +230,7 @@ private fun BoxScope.FloatingActions(
         onOpenPanel,
         onOpenReview = { onOpenReview(state.headCommit) },
         onShowTalks = { onPerform(DiffAction.ShowTalks(it)) },
+        onHideWhitespace,
         Modifier.align(Alignment.BottomEnd),
     )
 }

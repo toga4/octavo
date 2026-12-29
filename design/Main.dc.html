@@ -31,15 +31,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <div style="flex-shrink: 0; padding: 0 12px; border-bottom: 1px solid var(--ln); background: var(--bg)"><dc-import name="TabStrip" tabs="{{tabs}}" hint-size="100%,42px"></dc-import></div>
 <sc-if value="{{stale}}" hint-placeholder-val="{{false}}"><button onClick="{{renew}}" style="position: absolute; left: 50%; top: 182px; transform: translateX(-50%); z-index: 4; min-height: 34px; padding: 0 15px 0 12px; border-radius: 17px; display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; background: var(--tx); color: var(--bg); box-shadow: 0 6px 20px rgba(0,0,0,.45); white-space: nowrap"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M19 12.5a7 7 0 1 1-2-4.9M19 4.5v4.5h-4.5"></path></svg>New commits</button></sc-if>
 <div style="flex: 1; min-height: 0; overflow-y: auto">
-<div style="display: flex; align-items: center; flex-shrink: 0; background: var(--sf); border-bottom: 1px solid var(--ln)"><a href="Commits.dc.html" style="flex: 1; min-width: 0; min-height: 38px; box-sizing: border-box; padding: 4px 12px; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"></path></svg><span style="font-size: 12.5px; font-weight: 600">All changes</span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg><span style="font-size: 11.5px; color: var(--sub)">4 commits</span></a></div>
+<div style="display: flex; align-items: center; flex-shrink: 0; background: var(--sf); border-bottom: 1px solid var(--ln)"><a href="Commits.dc.html" style="flex: 1; min-width: 0; min-height: 38px; box-sizing: border-box; padding: 4px 12px; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"></path></svg><span style="font-size: 12.5px; font-weight: 600">{{shownRange.title}}</span><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 9l6 6 6-6"></path></svg><span style="font-size: 11.5px; color: var(--sub)">{{shownRange.place}}</span></a></div>
+<sc-if value="{{shownRange.commits}}" hint-placeholder-val="{{false}}"><div style="margin: 8px 4px; padding: 3px 8px; border-radius: 10px; background: var(--sf)"><sc-for list="{{shownRange.commits}}" as="c" hint-placeholder-count="2"><a href="CommitInPull.dc.html" style="display: flex; align-items: center; gap: 11px; min-height: 35px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM3 12h5.5M15.5 12H21"></path></svg><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.title}}</span><span style="font-size: 11.5px; color: var(--sub)">{{c.sha}}</span></a></sc-for></div></sc-if>
 <sc-for list="{{files}}" as="f" hint-placeholder-count="3">
 <section style="border-bottom: 1px solid var(--ln)">
 <div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; background: var(--sf)">
 <button onClick="{{f.fold}}" aria-expanded="{{f.open}}" style="flex: 1; min-width: 0; min-height: 34px; padding: 0 0 0 12px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 12.5px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{f.mark}}"></path></svg><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 600; color: {{f.nameColor}}">{{f.name}}</span> <span style="font-size: 11.5px; color: var(--sub)">{{f.dir}}</span></span></button>
-<sc-if value="{{f.counted}}" hint-placeholder-val="{{true}}"><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; padding-left: 8px; white-space: nowrap"><span style="color: var(--adt)">+{{f.plus}}</span> <span style="color: var(--dlt)">−{{f.minus}}</span></span></sc-if>
-<sc-if value="{{f.left}}" hint-placeholder-val="{{false}}"><span aria-label="Unresolved conversations: {{f.left}}" style="padding-left: 9px; display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>{{f.left}}</span></sc-if><button onClick="{{f.view}}" aria-pressed="{{f.viewed}}" aria-label="Mark as viewed" style="width: 42px; height: 34px; display: grid; place-items: center"><span style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 5px; border: 1.5px solid var(--sub); background: {{f.boxFill}}; color: {{f.tick}}; display: grid; place-items: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg></span></button>
+<sc-if value="{{f.counted}}" hint-placeholder-val="{{true}}"><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; padding: 0 {{f.edge}} 0 8px; white-space: nowrap"><span style="color: var(--adt)">+{{f.plus}}</span> <span style="color: var(--dlt)">−{{f.minus}}</span></span></sc-if>
+<sc-if value="{{f.left}}" hint-placeholder-val="{{false}}"><span aria-label="Unresolved conversations: {{f.left}}" style="padding-left: 9px; display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>{{f.left}}</span></sc-if><sc-if value="{{f.markable}}" hint-placeholder-val="{{true}}"><button onClick="{{f.view}}" aria-pressed="{{f.viewed}}" aria-label="Mark as viewed" style="width: 42px; height: 34px; display: grid; place-items: center"><span style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 5px; border: 1.5px solid var(--sub); background: {{f.boxFill}}; color: {{f.tick}}; display: grid; place-items: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg></span></button></sc-if>
 </div>
 <sc-if value="{{f.open}}" hint-placeholder-val="{{true}}">
+<sc-if value="{{f.only}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 12px; font-size: 13px; color: var(--sub)">Whitespace-only changes</div></sc-if>
 <sc-if value="{{f.images}}" hint-placeholder-val="{{false}}"><div style="display: flex; gap: 12px; padding: 8px 12px"><sc-for list="{{f.images}}" as="m" hint-placeholder-count="2"><div style="flex: 1; min-width: 0"><div style="padding-bottom: 5px; font-size: 12.5px; font-weight: 500; color: {{m.c}}">{{m.label}}</div><svg role="img" aria-label="{{m.label}}: {{f.name}}" width="100%" viewBox="0 0 160 100" style="display: block; border-radius: 4px"><rect width="160" height="100" fill="{{m.sky}}"></rect><circle cx="{{m.x}}" cy="34" r="13" fill="#EEF2F5"></circle><path d="M0 100V78l42-30 34 24 30-20 54 34v14z" fill="{{m.hill}}"></path></svg></div></sc-for></div></sc-if>
 <div style="overflow-x: {{ox}}; padding: {{f.space}}">
 <div style="width: {{innerW}}; min-width: 100%">
@@ -105,6 +107,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <nav aria-label="Diff tools" style="position: absolute; right: 8px; bottom: 12px; z-index: 3; display: flex; align-items: center; font-size: 12.5px; padding: 3px; border-radius: 23px; background: var(--rs); box-shadow: 0 8px 24px rgba(0,0,0,.35)">
 <a href="Files.dc.html" style="min-height: 40px; padding: 0 10px 0 13px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3.2v13a2 2 0 0 0 2 2h4M5 8.2h6M14 5.2h6v6h-6zM14 15.2h6v5h-6z"></path></svg>{{progress}}</a>
 <button onClick="{{toggleWrap}}" aria-label="{{wrapLabel}}" style="min-height: 40px; padding: 0 12px 0 10px; display: flex; align-items: center; gap: 6px; font-weight: 500"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{wrapIcon}}"></path></svg></button>
+<sc-if value="{{spaceBar}}" hint-placeholder-val="{{false}}"><button onClick="{{spaceBar.go}}" aria-pressed="{{spaceBar.on}}" aria-label="Hide whitespace" style="width: 40px; min-height: 40px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{spaceBar.c}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{spaceBar.icon}}"></path></svg></button></sc-if>
 <button onClick="{{talkBar.go}}" aria-pressed="{{talkBar.on}}" aria-label="Show conversations" style="min-height: 40px; padding: 0 12px 0 8px; display: flex; align-items: center; gap: 5px; font-weight: 500; color: {{talkBar.tx}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{talkBar.c}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="{{talkBar.icon}}"></path></svg>{{talkBar.n}}</button>
 <a href="{{pr.send}}" style="box-shadow: inset 0 0 0 1.5px {{sendEdge}}; min-height: 40px; padding: 0 15px; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-weight: 600; background: {{sendBg}}; color: {{sendTx}}; gap: 6px; white-space: nowrap">{{sendLabel}}</a>
 </nav>
@@ -112,12 +115,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-if value="{{choosing}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" aria-label="Close" style="position: absolute; inset: 0; z-index: 5; background: rgba(0,0,0,.45)"></a>
 <div role="dialog" aria-label="Choose commits" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; padding-bottom: 20px; border-radius: 14px 14px 0 0; background: var(--rs)">
 <a href="Main.dc.html" style="display: flex; align-items: center; min-height: 46px; padding-right: 12px; border-bottom: 1px solid var(--ln)"><span style="width: 42px; box-sizing: border-box; padding-left: 14px; display: flex"><svg role="img" aria-label="Selected" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg></span><span style="flex: 1; font-weight: 500">All changes</span><span style="font-size: 11.5px; color: var(--sub)">Long press to select a range</span></a>
-<a href="CommitInPull.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 12px 0 42px; border-bottom: 1px solid var(--ln)"><span style="flex: 1; font-weight: 500">Changes since your last review</span><span style="font-size: 11.5px; color: var(--sub)">2 commits</span></a>
+<a href="DiffSince.dc.html" style="display: flex; align-items: center; min-height: 46px; padding: 0 12px 0 42px; border-bottom: 1px solid var(--ln)"><span style="flex: 1; font-weight: 500">Changes since your last review</span><span style="font-size: 11.5px; color: var(--sub)">2 commits</span></a>
 <sc-for list="{{commits}}" as="c" hint-placeholder-count="4"><a href="CommitInPull.dc.html" style="display: block; padding: 8px 12px 8px 42px; border-bottom: 1px solid var(--ln)"><span style="display: block; font-weight: 500">{{c.title}}</span><span style="display: flex; align-items: center; gap: 9px; padding-top: 2px; font-size: 11.5px; color: var(--sub)"><span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{c.c}}" d="{{c.d}}"></path></svg>{{c.by}}</span><span style="font-family: 'M PLUS 1 Code', monospace">{{c.sha}}</span><span style="font-family: 'M PLUS 1 Code', monospace">{{c.change}}</span><span style="flex: 1; text-align: right">{{c.time}}</span></span></a></sc-for>
 </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked","moved","images"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked","moved","images","since","space"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
 // リンクが指していた行
 const LINKED = { f: 'a', a: 2, b: 6 };
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
@@ -206,6 +209,21 @@ const IMAGES = [
   { id: 'q', name: 'home.png', dir: 'assets/screens', plus: 0, minus: 0, rows: [], images: [AFTER] },
   { id: 'r', name: 'old-logo.png', dir: 'assets', plus: 0, minus: 0, rows: [], images: [BEFORE] }
 ];
+// 途中の行を if で囲んだ差分と、空白だけの変更を隠した差分
+const WRAPPED = [
+  [40, ' ', 'internal fun DiffList(files: List<DiffFile>) {'],
+  [41, '-', '    LazyColumn {'], [42, '-', '        items(files) { file ->'], [43, '-', '            FileHeader(file)'], [44, '-', '        }'],
+  [41, '+', '    if (files.isNotEmpty()) {'], [42, '+', '        LazyColumn {'], [43, '+', '            items(files) { file ->'], [44, '+', '                FileHeader(file)'], [45, '+', '            }'], [46, '+', '        }'],
+  [47, ' ', '    }'], [48, ' ', '}']
+];
+const SPACED = [
+  { id: 'w', name: 'DiffList.kt', dir: 'ui/diff', plus: 6, minus: 4, rows: WRAPPED },
+  { id: 'x', name: 'DiffGutter.kt', dir: 'ui/diff', plus: 2, minus: 2, rows: [[3, '-', '  val width = 4'], [4, '-', '  val color = Red'], [3, '+', '    val width = 4'], [4, '+', '    val color = Red']] }
+];
+const TIDY = [
+  { ...SPACED[0], plus: 2, minus: 0, rows: [WRAPPED[0], WRAPPED[5], ...[6, 7, 8].map((i) => [WRAPPED[i][0], ' ', WRAPPED[i][2]]), WRAPPED[9], [46, ' ', '        }'], ...WRAPPED.slice(11)] },
+  { ...SPACED[1], plus: 0, minus: 0, rows: [], only: true }
+];
 const E = [
   [12, ' ', 'export function IssueList({ query }: Props) {'], [13, ' ', '  const { rows, loading } = useIssues(query);'],
   [14, '-', '  if (loading) return <Spinner />;'], [14, '+', '  if (loading) return <Skeleton rows={PAGE_SIZE} />;'],
@@ -250,16 +268,18 @@ const spot = (lines, word, at) => {
 };
 PRS.moved = { ...PRS.mine, files: MOVED, plus: 10, minus: 9 };
 PRS.images = { ...PRS.mine, files: IMAGES, plus: 0, minus: 0 };
+PRS.space = { ...PRS.mine, files: SPACED, tidy: TIDY };
+PRS.since = { ...PRS.asked, files: PRS.asked.files.slice(0, 1), send: 'Review.dc.html', rest: [], range: { title: 'Changes since your last review', place: '4/4', commits: [{ title: '読み込み中の行の数をそろえる', sha: 'e08b51c' }] } };
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
     return {
-      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true, m: true, n: true, p: true, q: true, r: true },
+      wrap: null, viewed: this.props.pr === 'asked' || this.props.pr === 'since' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true, m: true, n: true, p: true, q: true, r: true, w: true, x: true },
       sel: compose ? { f: 'a', a: 9, b: 11 } : null,
       pick: this.props.start === 'pick' ? { f: 'a', i: 11, k: 6, t: 'rowColor' } : null,
       draft: this.props.start === 'pick' ? '選んだ行でも、追加か削除かが分かるように ' : compose ? '色の決定とタップの処理は、行ごとの Modifier に切り出して。' : '',
       word: this.props.find === 'yes' ? 'line' : null, at: 0,
-      notes: compose || this.props.pr === 'asked' ? [] : [{ id: 1, f: 'a', a: 17, b: 17, text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' }]
+      notes: this.props.pr === 'since' ? [{ id: 1, f: 'e', a: 3, b: 3, text: 'PAGE_SIZE より少ないときは、行が余って見えませんか?' }] : compose || this.props.pr === 'asked' ? [] : [{ id: 1, f: 'a', a: 17, b: 17, text: 'hanging.ch は文字の幅から毎行計算しているはず。スクロール中に重くならないか測って。' }]
     };
   }
   range(rows, a, b) {
@@ -269,7 +289,8 @@ class Component extends DCLogic {
   renderVals() {
     const st = { ...this.first(), ...this.state }, set = (o) => this.setState(o);
     const wrap = st.wrap ?? (this.props.longLines ?? 'wrap') === 'wrap';
-    const sel = st.sel, pick = st.pick, pr = PRS[this.props.pr] || PRS.mine;
+    const whole = PRS[this.props.pr] || PRS.mine, tidy = !!whole.tidy && (st.tidy ?? true);
+    const sel = st.sel, pick = st.pick, pr = tidy ? { ...whole, files: whole.tidy } : whole;
     const clear = () => set({ pick: null });
     // 端のつまみを引いた先の行まで、範囲を広げるか縮める
     const drag = (edge, rows) => (e) => {
@@ -290,7 +311,7 @@ class Component extends DCLogic {
     const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
       return {
-        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, images: f.images, counted: !f.images, space: f.images ? '0' : '2px 0 4px', open: !!st.open[f.id] && (f.rows.length > 0 || !!f.images), mark: st.open[f.id] && (f.rows.length > 0 || f.images) ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, images: f.images, only: !!f.only && !!st.open[f.id], counted: !f.images && !f.only, markable: !pr.range, edge: pr.range ? '12px' : '0', space: f.images ? '0' : '2px 0 4px', open: !!st.open[f.id] && (f.rows.length > 0 || !!f.images || !!f.only), mark: st.open[f.id] && (f.rows.length > 0 || f.images || f.only) ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
         nameColor: viewed ? 'var(--sub)' : 'var(--tx)', boxLine: 'var(--sub)',
         boxFill: viewed ? 'var(--sub)' : 'transparent', tick: viewed ? 'var(--bg)' : 'transparent',
         fold: () => set({ open: { ...st.open, [f.id]: !st.open[f.id] } }),
@@ -326,13 +347,14 @@ class Component extends DCLogic {
       finding: st.word !== null, find: st.word ?? '', look: (t) => set({ word: t, at: 0 }), unlook: () => set({ word: null }),
       hits: st.word ? { at: found.all && st.at + 1, all: found.all, move: (n) => set({ at: (st.at + n + found.all) % (found.all || 1) }) } : null,
       talkBar: { on: shows, n: left, go: () => set({ shows: !shows }), tx: shows ? 'var(--tx)' : 'var(--sub)', c: !shows ? 'var(--sub)' : left ? 'var(--dlt)' : 'var(--adt)', icon: shows ? 'M4 5.5h16V17h-9l-4 3.5V17H4z' : 'M9 5.5h11V17h-1M15.5 17H11l-4 3.5V17H4V5.5M3 3l18 18' },
+      spaceBar: whole.tidy ? { on: tidy, go: () => set({ tidy: !tidy, sel: null }), c: tidy ? 'var(--sub)' : 'var(--tx)', icon: tidy ? 'M13 4.8v4.7M13 14v6.8M17 4.8v8.7M17 18v2.8M19 4.8h-8M7 6.6a4.5 4.5 0 0 0 2.5 7.2H13M3 3.4l18 18' : 'M13 4.8v16M17 4.8v16M19 4.8H9.5a4.5 4.5 0 0 0 0 9H13' } : null,
       choosing: this.props.commits === 'open', commits: COMMITS.map(([title, by, sha, change, time]) => ({ title, by, sha, change, time, ...AV[by] })),
       tabs: tabsOf(1, left, pr.total, (i) => ({ href: [pr.overview, '#', pr.activity][i] })),
       files, pr: { ...pr, av: AV[pr.by] }, stale: st.stale ?? this.props.stale === 'yes', renew: () => set({ stale: false }), themeClass: this.props.theme === 'light' ? 'lt' : 'dk',
       ws: wrap ? 'pre-wrap' : 'pre', ox: wrap ? 'visible' : 'auto', innerW: wrap ? 'auto' : 'max-content',
       wrapLabel: wrap ? 'Scroll long lines' : 'Wrap long lines',
       wrapIcon: wrap ? 'M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4' : 'M4 5h16M4 11h13a3 3 0 0 1 0 6h-4M15 14l-2.5 3 2.5 3M4 17h4',
-      toggleWrap: () => set({ wrap: !wrap }), progress: done + '/' + pr.total, cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
+      toggleWrap: () => set({ wrap: !wrap }), progress: pr.range ? pr.files.length : done + '/' + pr.total, shownRange: pr.range || { title: 'All changes', place: '4 commits' }, cs: (this.props.codeSize ?? 11) + 'px', lh: Math.round((this.props.codeSize ?? 11) * 1.45) + 'px',
       composing: !!sel, idle: !sel && st.word === null, draft: st.draft, type: (e) => set({ draft: e.target.value }),
       selLabel: sel ? this.range(cur.rows, sel.a, sel.b) : '',
       stop: (e) => e.stopPropagation(), word: pick ? pick.t : '', insert: () => set({ draft: st.draft + pick.t + ' ', pick: null }),

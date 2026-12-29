@@ -18,27 +18,36 @@ class CommitScreens {
     @Test
     fun light() = render("commit-light", state, darkTheme = false)
 
-    /** PR の中で開いたときは、その PR の行を省き、題名を、見るコミットを選ぶ行に見せる */
+    /** PR の中で開いたときは、その PR の行を省き、題名を、見るコミットを選ぶ行に見せる。先端のコミットには、コメントを書ける */
     @Test
     fun inPull() =
-        render(
+        renderInPull(
             "commit-in-pull",
-            state.inPull().copy(commit = CommitSamples.detail.copy(checks = CheckSummary(emptyList(), 0, 9))),
-            picker = CommitSamples.picker(0),
+            state.inPull().copy(
+                commit = CommitSamples.detail.copy(checks = CheckSummary(emptyList(), 0, 9)),
+                isAtHead = true,
+                isMine = true,
+            ),
+            CommitSamples.picker(0),
         )
 
     /** 題名が長いときは、見るコミットを選ぶ行を 2 行にする */
     @Test
     fun longTitleInPull() =
-        render("commit-in-pull-long", state.inPull(), darkTheme = false, picker = CommitSamples.picker(3))
+        renderInPull("commit-in-pull-long", state.inPull(), CommitSamples.picker(3), darkTheme = false)
 
     /** 続いた 2 つのコミットの変更 */
     @Test
-    fun range() = render("commit-range", CommitSamples.range(), picker = CommitSamples.picker(0, 1))
+    fun range() = renderInPull("commit-range", CommitSamples.range(), CommitSamples.picker(1, 2))
 
-    /** 前回のレビューの後の変更を見ている */
+    /** 前回のレビューの後の変更を見ている。PR の先端までの変更なので、会話を見せ、コメントを書ける */
     @Test
-    fun sinceReview() = render("commit-since-review", CommitSamples.range(), picker = CommitSamples.sinceReview)
+    fun sinceReview() =
+        renderInPull(
+            "commit-since-review",
+            CommitSamples.range().copy(isAtHead = true, isMine = false, notes = DiffSamples.notes),
+            CommitSamples.sinceReview,
+        )
 
     /** 変えたファイルの無い、マージのコミット */
     @Test
@@ -134,7 +143,6 @@ class CommitScreens {
         name: String,
         state: DiffUiState,
         darkTheme: Boolean = true,
-        picker: CommitPicker? = null,
     ) = renderScreen(name, darkTheme) {
         CommitScreen(
             state,
@@ -145,23 +153,34 @@ class CommitScreens {
             onOpenFiles = {},
             markdownActions = remember { markdownActions() },
             now = TalkSamples.now,
-            picker = picker,
-            frame = { shape, find, content ->
-                if (picker == null) {
-                    CommitFrame(
-                        state,
-                        find,
-                        onBack = {},
-                        onOpen = {},
-                        onShare = {},
-                        onCopy = {},
-                        onCreatePull = {},
-                        content,
-                    )
-                } else {
-                    PlainFrame(shape, find, content)
-                }
+            frame = { _, find, content ->
+                CommitFrame(
+                    state,
+                    find,
+                    onBack = {},
+                    onOpen = {},
+                    onShare = {},
+                    onCopy = {},
+                    onCreatePull = {},
+                    content,
+                )
             },
+        )
+    }
+
+    /** PR の中で、見るコミットを選んだ */
+    private fun renderInPull(
+        name: String,
+        state: DiffUiState,
+        picker: CommitPicker,
+        darkTheme: Boolean = true,
+    ) = renderScreen(name, darkTheme) {
+        DiffStage(
+            state,
+            DiffSamples.talks(TalkSamples.inDiff),
+            onPerform = {},
+            now = TalkSamples.now,
+            picker = picker,
         )
     }
 }

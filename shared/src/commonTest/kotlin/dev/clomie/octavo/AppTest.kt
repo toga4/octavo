@@ -515,6 +515,7 @@ abstract class AppTest {
             when {
                 request.url.encodedPath.endsWith("/files") -> respond(PATCHES)
                 request.url.encodedPath.endsWith("/commits/abc1234") -> respond(COMMIT)
+                "headRefOid viewerDidAuthor" in body -> respond(ENTRIES)
                 "messageHeadline" in body -> respond(commitsResponse(commitNode("abc1234")))
                 request.url.encodedPath.endsWith("/annotations") -> respond(ANNOTATIONS)
                 "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))

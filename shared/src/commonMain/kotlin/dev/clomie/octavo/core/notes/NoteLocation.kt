@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.notes
 
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.numberIn
+import dev.clomie.octavo.core.diff.textIn
 import kotlin.math.abs
 
 /**
@@ -16,9 +17,9 @@ fun Note.findIn(lines: List<DiffLine>): IntRange? {
     val starts =
         (0..lines.size - code.size).filter { start ->
             // 最初の行が合う所だけを調べる。省いた所をまたぐ並びは、続いた行ではない
-            lines[start].text == code.first() &&
+            lines[start].textIn(side) == code.first() &&
                 lines.numberAt(start + last, this) - lines.numberAt(start, this) == last &&
-                (1..last).all { lines[start + it].text == code[it] }
+                (1..last).all { lines[start + it].textIn(side) == code[it] }
         }
     val start =
         if (code.hasWord()) {

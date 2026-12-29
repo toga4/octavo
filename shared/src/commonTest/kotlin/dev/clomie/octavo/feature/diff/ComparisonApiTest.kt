@@ -218,6 +218,27 @@ class ComparisonApiTest {
             assertEquals(listOf("Mine.kt"), gitHub.load(push).files.map { it.path })
         }
 
+    /** PR の先端までの変更なら、行番号が PR の差分と同じになる */
+    @Test
+    fun tellsWhetherRangeReachesHead() =
+        runTest {
+            val gitHub = FakeComparison()
+            gitHub.trees["old1"] = emptyList()
+            gitHub.trees["new1"] = emptyList()
+            gitHub.sides["base1...old1"] = side()
+            gitHub.sides["base1...new1"] = side()
+            gitHub.sides["base1...new"] = side(commits = listOf("new1"))
+            val ranges =
+                listOf(CommitRange("new", oldest = "middle", previous = "old"), CommitRange("new", oldest = "first"))
+
+            val reached = ranges.map { range -> gitHub.load { it.load(DiffSubject.Range(pull, range)) } }
+            gitHub.head = "newer"
+            val behind = ranges.map { range -> gitHub.load { it.load(DiffSubject.Range(pull, range)) } }
+
+            assertEquals(listOf(true, true, false, false), (reached + behind).map { it.isAtHead })
+            assertEquals(setOf<Boolean?>(false), (reached + behind).map { it.isMine }.toSet())
+        }
+
     /** 途中で切れた一覧と比べると、切れた後ろのファイルが、消えたか足したように見える */
     @Test
     fun comparesOnlyListedRange() =
@@ -300,6 +321,9 @@ class ComparisonApiTest {
         var isGenerated = false
         var areBranches = false
 
+        /** PR の先端のコミット */
+        var head = "new1"
+
         suspend fun load(subject: DiffSubject.Comparison): Diff = load { it.load(subject) }
 
         suspend fun load(read: suspend (DiffApi) -> Diff): Diff {
@@ -359,16 +383,18 @@ class ComparisonApiTest {
                 }
 
                 "before: object" !in body -> {
-                    """{"data": {"repository": {"pullRequest": {"baseRefOid": "base1"}}}}"""
+                    """{"data": {"repository": {"pullRequest": ${pullEnds()}}}}"""
                 }
 
                 else -> {
-                    val pull = if (""""hasPull":true""" in body) """, "pullRequest": {"baseRefOid": "base1"}""" else ""
+                    val pull = if (""""hasPull":true""" in body) """, "pullRequest": ${pullEnds()}""" else ""
                     """{"data": {"repository": {
                         "before": {"oid": "old1", "messageHeadline": "old1 の題名"},
                         "after": {"oid": "new1", "messageHeadline": "new1 の題名"}$pull}}}"""
                 }
             }
+
+        private fun pullEnds() = """{"baseRefOid": "base1", "headRefOid": "$head", "viewerDidAuthor": false}"""
 
         private companion object {
             val BlobVariable = Regex(""""f(\d+)":"([^"]+)"""")

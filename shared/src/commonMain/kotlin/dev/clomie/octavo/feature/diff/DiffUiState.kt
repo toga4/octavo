@@ -21,8 +21,10 @@ data class DiffUiState(
     val display: DisplaySettings = DisplaySettings(),
     /** 差分を読む前は、一覧などで読んだ題名。読んでいなければ空 */
     val title: String = "",
-    /** 自分が作った PR か。差分を読むまでは null */
+    /** 自分が作った PR か。差分を読むまでと、PR の外の差分では null */
     val isMine: Boolean? = null,
+    /** PR の先端のコミットまでの変更で、変更後の行番号が、PR 全体の差分と同じになる */
+    val isAtHead: Boolean = false,
     /** 見せている差分の、先端のコミット */
     val headCommit: String = "",
     /** 見せている差分を比べた、元のコミット */
@@ -30,6 +32,8 @@ data class DiffUiState(
     /** PR の差分を比べた、マージする先のブランチ。読むまでは null */
     val base: String? = null,
     val files: List<DiffFileState> = emptyList(),
+    /** 隠せる、空白だけの変更がある */
+    val hasSpaceChanges: Boolean = false,
     val openKinds: Set<FileKind> = emptySet(),
     val omittedFiles: Int = 0,
     /** GitHub が返せる数の上限に達し、[files] に含まれないファイルがあることがある */
@@ -56,13 +60,18 @@ data class DiffUiState(
     /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
     internal val showsOnlyTitle: Boolean get() = headCommit.isEmpty() && title.isNotEmpty()
 
-    /**
-     * 確認済みの印とコメントを付けられるか。
-     *
-     * GitHub の確認済みの印は、PR 全体の差分にしか無い。
-     * コメントは PR 全体の差分での行に付けるため、行番号の違う、途中のコミットの差分では書かせない。
-     */
+    /** まだ読んでいないため、見出しにコミットの題名だけを見せる。PR 全体の差分では、題名を PR の見出しに見せる */
+    internal val showsOnlyCommit: Boolean get() = showsOnlyTitle && subject !is DiffSubject.Pull
+
+    /** 確認済みの印を付けられるか。GitHub の印は、PR 全体の差分にしか無い */
     val canMark: Boolean get() = subject is DiffSubject.Pull
+
+    /**
+     * 会話を見せ、コメントを書けるか。
+     *
+     * コメントは PR 全体の差分での行に付けるため、行番号の違う、途中のコミットまでの差分では書かせない。
+     */
+    val canComment: Boolean get() = canMark || (isAtHead && subject.commentedPull != null)
 
     /** 確認済みのファイルの数と、全体の数。印を付けられなければ、全体の数だけ */
     val viewedCount: String get() = if (canMark) "${files.count { it.isViewed }}/${files.size}" else "${files.size}"
@@ -86,6 +95,17 @@ data class DiffUiState(
         get() = selection?.let { find(it.path)?.content?.anchorOf(it) }
 
     fun find(path: String): DiffFileState? = files.find { it.file.path == path }
+
+    /** ファイルごとの行を、[rows] に入れ替える。折りたたみと印は保つ */
+    internal fun replaceRows(rows: List<DiffFileState>): DiffUiState {
+        val byPath = rows.associateBy { it.file.path }
+        val replaced =
+            files.map { old ->
+                val new = byPath[old.file.path] ?: return@map old
+                old.copy(file = new.file, content = new.content, loadingGap = null)
+            }
+        return copy(files = replaced, selection = null)
+    }
 
     /** [path] のファイルの状態を [transform] で変える */
     fun update(
@@ -112,20 +132,8 @@ data class DiffUiState(
 
     fun toggle(kind: FileKind) = copy(openKinds = if (kind in openKinds) openKinds - kind else openKinds + kind)
 
-    /** 行を選ぶ。選んだ行と、省いた所をまたがない行なら、間の行も含めて範囲を広げ、またぐ行なら選び直す */
-    fun select(
-        path: String,
-        row: DiffRow.Line,
-    ) = copy(selection = find(path)?.select(row, selection) ?: selection)
-
     /** コメントを保存できたため、選んだ行を外し、書きかけの文を空にするよう伝える */
     fun noteSaved() = copy(selection = null, isNoteSaved = true)
-
-    /** 選んだ範囲の [edge] を、行 [to] まで動かす。動かせなければ、そのままにする */
-    fun moveSelection(
-        edge: SelectionEdge,
-        to: String,
-    ) = copy(selection = selection?.let { find(it.path)?.move(it, edge, to) } ?: selection)
 }
 
 data class DiffFileState(

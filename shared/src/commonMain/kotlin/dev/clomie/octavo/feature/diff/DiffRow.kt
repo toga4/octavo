@@ -90,7 +90,7 @@ class DiffRows(
     private val hunks = file.hunks.orEmpty()
     private val syntax = Syntax.of(file.path)
     private val hunkRows = hunks.map(::rowsOf)
-    private val hasTail = !file.isWhole && hunks.isNotEmpty() && !hunks.last().reachesEnd()
+    private val hasTail = !file.isWhole && hunks.isNotEmpty() && hunks.last().newEnd - 1 != file.lastLine
 
     /**
      * [content] は変更後のファイルの行で、まだ読んでいなければ null を渡す。
@@ -171,13 +171,6 @@ class DiffRows(
                 isMoved,
             )
         }
-    }
-
-    /** 変わっていない行が差分の決まりの 3 行より少なければ、ファイルの終わりまで含んでいる */
-    private fun Hunk.reachesEnd() = lines.takeLastWhile { it.kind == DiffLine.Kind.Context }.size < CONTEXT_LINES
-
-    private companion object {
-        const val CONTEXT_LINES = 3
     }
 }
 

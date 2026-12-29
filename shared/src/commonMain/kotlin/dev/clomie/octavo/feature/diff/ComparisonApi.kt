@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
-import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -60,19 +59,11 @@ internal class ComparisonApi(
         val (pull, range) = subject
         val previous = range.previous
         if (previous == null) {
-            return loadSinceFork(DiffSubject.Comparison(pull.repository, baseOf(pull), range.newest))
+            val ends = gitHub.pullEnds(pull)
+            return loadSinceFork(DiffSubject.Comparison(pull.repository, ends.base, range.newest)).within(ends)
         }
         return loadDirect(DiffSubject.Comparison(pull.repository, previous, range.newest, isDirect = true, pull))
     }
-
-    private suspend fun baseOf(pull: PullRequestRef): String =
-        gitHub
-            .graphql<BaseData>(BASE_QUERY) {
-                put("owner", pull.owner)
-                put("repo", pull.repo)
-                put("number", pull.number)
-            }.complete()
-            .repository.pullRequest.baseRefOid
 
     /** 2 つが分かれた所から、後の版までの変更 */
     private suspend fun loadSinceFork(subject: DiffSubject.Comparison): Diff {
@@ -130,7 +121,7 @@ internal class ComparisonApi(
             val before = ends.before?.toCompared() ?: ComparedCommit(subject.before, title = "")
             val after = ends.after?.toCompared() ?: ComparedCommit(subject.after, title = "")
             val touched =
-                async { ends.pullRequest?.let { pathsChangedSince(it.baseRefOid, repository, before, after) } }
+                async { ends.pullRequest?.let { pathsChangedSince(it.base, repository, before, after) } }
             val changes = directComparison.changes(repository, before.sha, after.sha)
             val inPull = touched.await()?.let { paths -> changes.files.filter { it.isIn(paths) } } ?: changes.files
             val shown = inPull.take(MAX_FILES)
@@ -147,7 +138,8 @@ internal class ComparisonApi(
                 title = "",
                 headCommit = after.sha,
                 baseCommit = before.sha,
-                isMine = null,
+                isMine = ends.pullRequest?.isMine,
+                isAtHead = ends.pullRequest?.head == after.sha,
                 comparison = ComparisonDetail(listOf(after, before), excludesBase = inPull.size < changes.files.size),
                 files = files.map { it.copy(kind = FileKind.of(it.path, isGenerated = it.path in generated)) },
                 viewedPaths = emptySet(),
@@ -189,13 +181,6 @@ internal class ComparisonApi(
             .repository
 
     private companion object {
-        const val BASE_QUERY = $$"""
-            query($owner: String!, $repo: String!, $number: Int!) {
-              repository(owner: $owner, name: $repo) {
-                pullRequest(number: $number) { baseRefOid }
-              }
-            }
-        """
         const val BRANCHES_QUERY = $$"""
             query($owner: String!, $repo: String!, $before: String!, $after: String!) {
               repository(owner: $owner, name: $repo) {
@@ -212,7 +197,7 @@ internal class ComparisonApi(
               repository(owner: $owner, name: $repo) {
                 before: object(expression: $before) { ... on Commit { oid messageHeadline } }
                 after: object(expression: $after) { ... on Commit { oid messageHeadline } }
-                pullRequest(number: $number) @include(if: $hasPull) { baseRefOid }
+                pullRequest(number: $number) @include(if: $hasPull) { $${PullEnds.FIELDS} }
               }
             }
         """
@@ -260,16 +245,6 @@ internal class ComparedCommitNode(
 }
 
 @Serializable
-private class BaseData(
-    val repository: BaseRepository,
-)
-
-@Serializable
-private class BaseRepository(
-    val pullRequest: BaseNode,
-)
-
-@Serializable
 private class BranchesData(
     val repository: BranchesNode,
 )
@@ -294,7 +269,7 @@ private class EndsData(
 private class EndsNode(
     val before: EndNode? = null,
     val after: EndNode? = null,
-    val pullRequest: BaseNode? = null,
+    val pullRequest: PullEnds? = null,
 )
 
 @Serializable
@@ -304,8 +279,3 @@ private class EndNode(
 ) {
     fun toCompared() = ComparedCommit(oid, messageHeadline)
 }
-
-@Serializable
-private class BaseNode(
-    val baseRefOid: String,
-)

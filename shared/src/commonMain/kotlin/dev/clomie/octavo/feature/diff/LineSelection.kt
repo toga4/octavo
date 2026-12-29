@@ -3,6 +3,7 @@ package dev.clomie.octavo.feature.diff
 import dev.clomie.octavo.core.diff.DiffAnchor
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.diff.numberIn
+import dev.clomie.octavo.core.diff.textIn
 import dev.clomie.octavo.core.notes.NoteAnchor
 
 /**
@@ -98,12 +99,15 @@ private fun List<DiffRow>.linesAround(index: Int): IntRange {
     return first..last
 }
 
+/** この行だけに付けるコメントの、行番号の版 */
+internal val DiffRow.Line.side: DiffSide get() = if (line.newNumber == null) DiffSide.Before else DiffSide.After
+
 /** 選んだ行を、コメントの場所に直す。変更後の行を 1 つでも含むなら、変更後の行番号で示す */
 internal fun DiffRowList.anchorOf(selection: LineSelection): NoteAnchor? {
     val selected = indicesOf(selection)?.mapNotNull { rows[it] as? DiffRow.Line } ?: return null
-    val side = if (selected.any { it.line.newNumber != null }) DiffSide.After else DiffSide.Before
+    val side = if (selected.any { it.side == DiffSide.After }) DiffSide.After else DiffSide.Before
     val lines = selected.numberedIn(side)
-    return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.text })
+    return NoteAnchor(side, lines.first().number, lines.last().number, lines.map { it.row.line.textIn(side) })
 }
 
 /** 変更前か変更後の片方の版での行番号を付けた行 */

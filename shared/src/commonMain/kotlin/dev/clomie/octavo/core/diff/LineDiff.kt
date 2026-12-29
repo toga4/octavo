@@ -24,11 +24,14 @@ fun diffTexts(
         oldNext = oldIndex + 1
         newNext = newIndex + 1
     }
-    return lines.toHunks()
+    return lines.toHunks(oldStart = 1, newStart = 1)
 }
 
-/** 変わった行の近くだけを残し、近い所どうしは 1 つにまとめる */
-private fun List<DiffLine>.toHunks(): List<Hunk> {
+/** 変わった行の近くだけを残し、近い所どうしは 1 つにまとめる。[oldStart] と [newStart] は、初めの行の番号 */
+internal fun List<DiffLine>.toHunks(
+    oldStart: Int,
+    newStart: Int,
+): List<Hunk> {
     val ranges = mutableListOf<IntRange>()
     forEachIndexed { index, line ->
         if (line.kind == DiffLine.Kind.Context) return@forEachIndexed
@@ -43,8 +46,8 @@ private fun List<DiffLine>.toHunks(): List<Hunk> {
     return ranges.map { range ->
         val above = subList(0, range.first)
         Hunk(
-            oldStart = above.count { it.oldNumber != null } + 1,
-            newStart = above.count { it.newNumber != null } + 1,
+            oldStart = above.count { it.oldNumber != null } + oldStart,
+            newStart = above.count { it.newNumber != null } + newStart,
             lines = slice(range),
         )
     }

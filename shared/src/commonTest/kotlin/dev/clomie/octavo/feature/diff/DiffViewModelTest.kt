@@ -53,6 +53,7 @@ class DiffViewModelTest : ViewModelTest() {
     private var viewStatus = HttpStatusCode.OK
     private var viewAnswer = """{"data": {"markFileAsViewed": {}}}"""
     private var viewedPaths = emptySet<String>()
+
     private var initialTarget: DiffPosition? = null
 
     /** PR の最新のコミット */
@@ -116,14 +117,10 @@ class DiffViewModelTest : ViewModelTest() {
             )
         }
 
-    /** 途中のコミットの差分には、行番号の違う PR 全体へのコメントを見せず、行を押しても選ばない */
+    /** 途中のコミットの差分では、行番号が PR 全体の差分と違うため、行を押しても選ばない */
     @Test
-    fun showsCommitWithoutNotes() =
+    fun selectsNothingInMiddleCommit() =
         runTest {
-            notes.update {
-                it.add(ref, "head", "src/Line.kt", NoteAnchor(DiffSide.After, 50, 50, listOf("line 50")), "直して")
-            }
-
             val viewModel =
                 viewModel(listOf("src/Line.kt"), DiffSubject.Commit(ref.repository, sha = "abc1234", pull = ref))
             val state = viewModel.loaded()
@@ -135,8 +132,8 @@ class DiffViewModelTest : ViewModelTest() {
             viewModel.perform(NoteAction.SelectLine("src/Line.kt", row))
 
             assertEquals("行の色を切り出す", state.title)
-            assertEquals(emptyList(), viewModel.state.value.notes)
             assertNull(viewModel.state.value.selection)
+            assertFalse(state.canComment)
             assertFalse(state.canMark)
             assertEquals("1", state.viewedCount)
             assertEquals("https://github.com/toga4/octavo/pull/42/commits/abc1234", state.subject.url)

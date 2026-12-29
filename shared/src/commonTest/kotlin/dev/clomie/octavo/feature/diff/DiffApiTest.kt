@@ -1,6 +1,7 @@
 package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.FakeTokenStore
+import dev.clomie.octavo.Records
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
@@ -224,6 +225,49 @@ class DiffApiTest {
             )
             assertEquals("hana-k", diff.commit?.author?.name)
             assertContains(requests, "/repos/toga4/octavo/commits/abc1234?per_page=100&page=1")
+        }
+
+    /** PR の先端のコミットなら、行番号が PR の差分と同じになる。PR の外で開いたコミットでは、PR を調べない */
+    @Test
+    fun tellsWhetherCommitIsHead() =
+        runTest {
+            val asked = Records<String>()
+            var head = "abc1234"
+            val engine =
+                testEngine { request ->
+                    val body = request.body.toByteArray().decodeToString()
+                    when {
+                        "/commits/" in request.url.encodedPath -> {
+                            respond(commitFilesResponse("abc1234", "Title", PATCHES.first()))
+                        }
+
+                        "viewerDidAuthor" in body -> {
+                            asked += body
+                            val ends = """{"baseRefOid": "base", "headRefOid": "$head", "viewerDidAuthor": true}"""
+                            respond("""{"data": {"repository": {"pullRequest": $ends}}}""")
+                        }
+
+                        "isGenerated" in body -> {
+                            respond("""{"data": {"repository": {"object": {}}}}""")
+                        }
+
+                        else -> {
+                            respond(commitResponse())
+                        }
+                    }
+                }
+            val api = DiffApi(GitHubClient(engine, session()))
+
+            val atHead = api.load(ref.repository, "abc1234", ref)
+            head = "newer"
+            val behind = api.load(ref.repository, "abc1234", ref)
+            assertEquals(listOf(true, false), listOf(atHead, behind).map { it.isAtHead })
+            assertEquals(listOf<Boolean?>(true, true), listOf(atHead, behind).map { it.isMine })
+            assertEquals(2, asked.all.size)
+
+            val alone = api.load(ref.repository, "abc1234")
+            assertEquals(false to null, alone.isAtHead to alone.isMine)
+            assertEquals(2, asked.all.size)
         }
 
     /** 見出しに見せることを GitHub が返せなくても、差分は見せる */

@@ -70,6 +70,7 @@ internal fun DiffFilesPanel(
     val noteCounts =
         state.notes
             .unhanded()
+            .filter { state.canCommentOn(it.side) }
             .groupingBy { it.path }
             .eachCount()
     Column(

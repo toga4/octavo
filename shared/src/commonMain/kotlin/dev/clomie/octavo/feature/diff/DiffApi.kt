@@ -1,7 +1,9 @@
 package dev.clomie.octavo.feature.diff
 
+import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.Hunk
+import dev.clomie.octavo.core.diff.withoutSpaceChanges
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -28,8 +30,10 @@ data class Diff(
     val baseCommit: String? = null,
     /** PR をマージする先のブランチ。PR の差分でだけ使う */
     val base: String? = null,
-    /** 自分が作った PR。1 つのコミットの差分では null */
+    /** 自分が作った PR。PR の外の差分では null */
     val isMine: Boolean?,
+    /** PR の先端のコミットまでの変更で、変更後の行番号が、PR 全体の差分と同じになる */
+    val isAtHead: Boolean = false,
     /** 1 つのコミットの差分で、見出しに見せること。PR の差分と、GitHub が返せなかったときは null */
     val commit: CommitDetail? = null,
     /** 2 つの版の比較で、見出しに見せること。ほかの差分では null */
@@ -53,6 +57,10 @@ data class DiffFile(
     val change: Change,
     /** 大きすぎるファイルとバイナリでは、GitHub が差分を返さないため null になる */
     val hunks: List<Hunk>?,
+    /** 変更後のファイルの、最後の行の番号。差分がファイルの終わりを含まなければ null */
+    val lastLine: Int? = hunks?.lastOrNull()?.takeIf { it.reachesEnd() }?.let { it.newEnd - 1 },
+    /** 空白だけの変更を隠したため、変えた行が残らなかった */
+    val isSpaceOnly: Boolean = false,
 ) {
     val name: String get() = path.substringAfterLast('/')
     val directory: String get() = path.substringBeforeLast('/', "")
@@ -60,9 +68,30 @@ data class DiffFile(
     /** 差分がファイルの全体を含む */
     val isWhole: Boolean get() = change == Change.Added || change == Change.Removed
 
+    /** 行の代わりに、1 行の説明か画像を見せる */
+    val hasNoLines: Boolean get() = hunks == null || isSpaceOnly
+
+    /** 空白だけの変更を隠したもの。隠す行が無ければ、同じものを返す */
+    fun withoutSpaceChanges(): DiffFile {
+        val rest = hunks?.withoutSpaceChanges() ?: return this
+        if (rest === hunks) return this
+        val lines = rest.flatMap { it.lines }
+        return copy(
+            hunks = rest,
+            additions = lines.count { it.kind == DiffLine.Kind.Added },
+            deletions = lines.count { it.kind == DiffLine.Kind.Removed },
+            isSpaceOnly = rest.isEmpty(),
+        )
+    }
+
     /** ファイルに加えた変更の種類 */
     enum class Change { Added, Removed, Moved, Modified }
 }
+
+/** 変わっていない行が差分の決まりの 3 行より少なければ、ファイルの終わりまで含んでいる */
+private fun Hunk.reachesEnd() = lines.takeLastWhile { it.kind == DiffLine.Kind.Context }.size < CONTEXT_LINES
+
+private const val CONTEXT_LINES = 3
 
 class DiffApi(
     private val gitHub: GitHubClient,
@@ -92,6 +121,7 @@ class DiffApi(
                 baseCommit = if (shown.any { it.hasOldImage }) forkPoint(ref.repository, pull) else pull.baseRefOid,
                 base = pull.baseRefName,
                 isMine = pull.viewerDidAuthor,
+                isAtHead = true,
                 files = shown,
                 viewedPaths = entries.filter { it.viewerViewedState == "VIEWED" }.mapTo(mutableSetOf()) { it.path },
                 omittedFiles = (pull.changedFiles - shown.size).coerceAtLeast(0),
@@ -117,8 +147,11 @@ class DiffApi(
     suspend fun load(
         repository: RepositoryRef,
         commit: String,
+        /** PR のコミットの一覧から開いたときの、その PR */
+        inPull: PullRequestRef? = null,
     ): Diff =
         coroutineScope {
+            val ends = async { inPull?.let { gitHub.pullEnds(it) } }
             val detail = async { commits.detail(repository, commit) }
             val first = commitPage(repository, commit, page = 1)
             val patches = first.files.toMutableList()
@@ -132,7 +165,8 @@ class DiffApi(
                 title = first.commit.title,
                 headCommit = first.sha,
                 baseCommit = first.parents.firstOrNull()?.sha,
-                isMine = null,
+                isMine = ends.await()?.isMine,
+                isAtHead = ends.await()?.head == first.sha,
                 commit = detail.await(),
                 files = generatedFiles.toFiles(repository, first.sha, parent, patches),
                 viewedPaths = emptySet(),
