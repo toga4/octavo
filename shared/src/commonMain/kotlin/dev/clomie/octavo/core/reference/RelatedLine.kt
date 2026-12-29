@@ -25,7 +25,8 @@ fun RelatedLine(
     title: String,
     ref: ItemRef,
     current: ItemRef,
-    onClick: () -> Unit,
+    /** null なら、押せない */
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     minHeight: Dp = 35.dp,
     gap: Dp = 11.dp,
@@ -40,7 +41,7 @@ fun RelatedLine(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClick = onClick)
+                .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                 .heightIn(min = minHeight)
                 .then(modifier),
     ) {
