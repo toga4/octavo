@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.diff.CodeSnippet
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.notes.NoteBubble
 import dev.clomie.octavo.core.talk.Talk
@@ -23,6 +24,8 @@ internal class RowActions(
     val onPerform: (DiffAction) -> Unit,
     val onOpenInBrowser: (String) -> Unit,
     val talkSlot: TalkSlot,
+    /** 変えた画像を見せるために使う */
+    val markdown: MarkdownActions,
 ) {
     fun removeNote(id: Int) = onPerform(NoteAction.Remove(id))
 }

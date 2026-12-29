@@ -36,11 +36,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <section style="border-bottom: 1px solid var(--ln)">
 <div style="position: sticky; top: 0; z-index: 2; display: flex; align-items: center; background: var(--sf)">
 <button onClick="{{f.fold}}" aria-expanded="{{f.open}}" style="flex: 1; min-width: 0; min-height: 34px; padding: 0 0 0 12px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 12.5px"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="{{f.mark}}"></path></svg><span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="font-weight: 600; color: {{f.nameColor}}">{{f.name}}</span> <span style="font-size: 11.5px; color: var(--sub)">{{f.dir}}</span></span></button>
-<span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; padding-left: 8px; white-space: nowrap"><span style="color: var(--adt)">+{{f.plus}}</span> <span style="color: var(--dlt)">−{{f.minus}}</span></span>
+<sc-if value="{{f.counted}}" hint-placeholder-val="{{true}}"><span style="font-family: 'M PLUS 1 Code', monospace; font-size: 11.5px; padding-left: 8px; white-space: nowrap"><span style="color: var(--adt)">+{{f.plus}}</span> <span style="color: var(--dlt)">−{{f.minus}}</span></span></sc-if>
 <sc-if value="{{f.left}}" hint-placeholder-val="{{false}}"><span aria-label="Unresolved conversations: {{f.left}}" style="padding-left: 9px; display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--dlt)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 5.5h16V17h-9l-4 3.5V17H4z"></path></svg>{{f.left}}</span></sc-if><button onClick="{{f.view}}" aria-pressed="{{f.viewed}}" aria-label="Mark as viewed" style="width: 42px; height: 34px; display: grid; place-items: center"><span style="width: 17px; height: 17px; box-sizing: border-box; border-radius: 5px; border: 1.5px solid var(--sub); background: {{f.boxFill}}; color: {{f.tick}}; display: grid; place-items: center"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l4.5 4.5L19 7"></path></svg></span></button>
 </div>
 <sc-if value="{{f.open}}" hint-placeholder-val="{{true}}">
-<div style="overflow-x: {{ox}}; padding: 2px 0 4px">
+<sc-if value="{{f.images}}" hint-placeholder-val="{{false}}"><div style="display: flex; gap: 12px; padding: 8px 12px"><sc-for list="{{f.images}}" as="m" hint-placeholder-count="2"><div style="flex: 1; min-width: 0"><div style="padding-bottom: 5px; font-size: 12.5px; font-weight: 500; color: {{m.c}}">{{m.label}}</div><svg role="img" aria-label="{{m.label}}: {{f.name}}" width="100%" viewBox="0 0 160 100" style="display: block; border-radius: 4px"><rect width="160" height="100" fill="{{m.sky}}"></rect><circle cx="{{m.x}}" cy="34" r="13" fill="#EEF2F5"></circle><path d="M0 100V78l42-30 34 24 30-20 54 34v14z" fill="{{m.hill}}"></path></svg></div></sc-for></div></sc-if>
+<div style="overflow-x: {{ox}}; padding: {{f.space}}">
 <div style="width: {{innerW}}; min-width: 100%">
 <sc-for list="{{f.rows}}" as="r" hint-placeholder-count="12">
 <sc-if value="{{r.isCode}}" hint-placeholder-val="{{true}}"><div data-row="{{r.id}}" onClick="{{r.tap}}" style="position: relative; display: flex; width: 100%; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: {{r.bg}}; font-family: 'M PLUS 1 Code', monospace; font-size: {{cs}}; line-height: {{lh}}">
@@ -116,7 +117,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </div></sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"longLines":{"editor":"enum","options":["wrap","scroll"],"default":"wrap"},"codeSize":{"editor":"range","min":9,"max":14,"step":1,"unit":"px","default":11},"pr":{"editor":"enum","options":["mine","asked","moved","images"],"default":"mine"},"talks":{"editor":"enum","options":["show","hide"],"default":"show"},"stale":{"editor":"enum","options":["no","yes"],"default":"no"},"commits":{"editor":"enum","options":["closed","open"],"default":"closed"},"start":{"editor":null,"default":"read"},"find":{"editor":"enum","options":["no","yes"],"default":"no"},"linked":{"editor":"enum","options":["no","yes"],"default":"no"},"$preview":{"width":412,"height":915}}'>
 // リンクが指していた行
 const LINKED = { f: 'a', a: 2, b: 6 };
 const LEAF = (t) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(t);
@@ -179,6 +180,32 @@ const FILES = [
   { id: 'b', name: 'DisplaySettings.kt', dir: 'settings', plus: 3, minus: 1, rows: B },
   { id: 'd', name: 'SettingsStore.kt', dir: 'settings', plus: 1, minus: 1, rows: D }
 ];
+// 移しただけの行は、4 つ目の値を true にする
+const FROM = [
+  [40, ' ', '    }'], [41, ' ', '}'],
+  [42, '-', '/** 行番号。桁の数に合わせて、幅をそろえる */', true], [43, '-', '@Composable', true],
+  [44, '-', 'private fun LineNumber(line: DiffLine, digits: Int) {'], [45, '-', '    val width = digits * CodeStyle.charWidth'],
+  [46, '-', '    Text(line.label, Modifier.width(width), CodeStyle, Palette.subtle)', true],
+  [47, '-', '    Text(line.kind.sign, color = Palette.of(line.kind))', true], [48, '-', '    Spacer(Modifier.width(4.dp))', true], [49, '-', '}', true], [50, '-', '', true],
+  [42, ' ', 'private fun rowColor(kind: LineKind, selected: Boolean): Color = when {'], [43, ' ', '    selected -> Palette.mark'], [44, ' ', '    kind == LineKind.Added -> Palette.added']
+];
+const TO = [
+  [1, '+', 'internal object Gutter {'], [2, '+', '    /** 行番号。桁の数に合わせて、幅をそろえる */', true], [3, '+', '    @Composable', true],
+  [4, '+', '    fun LineNumber(line: DiffLine, digits: Int) {'], [5, '+', '        val width = (digits + 1) * CodeStyle.charWidth'],
+  [6, '+', '        Text(line.label, Modifier.width(width), CodeStyle, Palette.subtle)', true],
+  [7, '+', '        Text(line.kind.sign, color = Palette.of(line.kind))', true], [8, '+', '        Spacer(Modifier.width(4.dp))', true], [9, '+', '    }', true], [10, '+', '}']
+];
+const MOVED = [
+  { id: 'm', name: 'DiffLine.kt', dir: 'ui/diff', plus: 0, minus: 9, rows: FROM },
+  { id: 'n', name: 'Gutter.kt', dir: 'ui/diff', plus: 10, minus: 0, rows: TO }
+];
+const BEFORE = { label: 'Deleted', c: 'var(--dlt)', sky: '#5B7FA6', hill: '#33506E', x: 118 };
+const AFTER = { label: 'Added', c: 'var(--adt)', sky: '#7A6BA8', hill: '#43386B', x: 46 };
+const IMAGES = [
+  { id: 'p', name: 'logo.png', dir: 'assets', plus: 0, minus: 0, rows: [], images: [BEFORE, AFTER] },
+  { id: 'q', name: 'home.png', dir: 'assets/screens', plus: 0, minus: 0, rows: [], images: [AFTER] },
+  { id: 'r', name: 'old-logo.png', dir: 'assets', plus: 0, minus: 0, rows: [], images: [BEFORE] }
+];
 const E = [
   [12, ' ', 'export function IssueList({ query }: Props) {'], [13, ' ', '  const { rows, loading } = useIssues(query);'],
   [14, '-', '  if (loading) return <Spinner />;'], [14, '+', '  if (loading) return <Skeleton rows={PAGE_SIZE} />;'],
@@ -221,11 +248,13 @@ const spot = (lines, word, at) => {
   });
   return { rows, all: n };
 };
+PRS.moved = { ...PRS.mine, files: MOVED, plus: 10, minus: 9 };
+PRS.images = { ...PRS.mine, files: IMAGES, plus: 0, minus: 0 };
 class Component extends DCLogic {
   first() {
     const compose = this.props.start === 'compose' || this.props.start === 'pick';
     return {
-      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true },
+      wrap: null, viewed: this.props.pr === 'asked' ? {} : { s: true }, open: { a: true, b: true, d: true, e: true, g: true, h: true, m: true, n: true, p: true, q: true, r: true },
       sel: compose ? { f: 'a', a: 9, b: 11 } : null,
       pick: this.props.start === 'pick' ? { f: 'a', i: 11, k: 6, t: 'rowColor' } : null,
       draft: this.props.start === 'pick' ? '選んだ行でも、追加か削除かが分かるように ' : compose ? '色の決定とタップの処理は、行ごとの Modifier に切り出して。' : '',
@@ -261,16 +290,16 @@ class Component extends DCLogic {
     const files = pr.files.map((f) => {
       const viewed = !!st.viewed[f.id];
       return {
-        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, open: !!st.open[f.id] && f.rows.length > 0, mark: st.open[f.id] && f.rows.length > 0 ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
+        name: f.name, dir: f.dir, plus: f.plus, minus: f.minus, viewed, images: f.images, counted: !f.images, space: f.images ? '0' : '2px 0 4px', open: !!st.open[f.id] && (f.rows.length > 0 || !!f.images), mark: st.open[f.id] && (f.rows.length > 0 || f.images) ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6',
         nameColor: viewed ? 'var(--sub)' : 'var(--tx)', boxLine: 'var(--sub)',
         boxFill: viewed ? 'var(--sub)' : 'transparent', tick: viewed ? 'var(--bg)' : 'transparent',
         fold: () => set({ open: { ...st.open, [f.id]: !st.open[f.id] } }),
         view: () => set({ viewed: { ...st.viewed, [f.id]: !viewed }, open: { ...st.open, [f.id]: viewed } }),
         left: talks.filter((k) => k.f === f.id && k.left).length,
-        rows: [...talks.filter((k) => shows && k.f === f.id && k.i === undefined).map((k) => ({ talks: [{ ...k, inset: '8px' }], notes: [] })), ...f.rows.map(([no, sign, text], i) => {
+        rows: [...talks.filter((k) => shows && k.f === f.id && k.i === undefined).map((k) => ({ talks: [{ ...k, inset: '8px' }], notes: [] })), ...f.rows.map(([no, sign, text, moved], i) => {
           const on = sel && sel.f === f.id && i >= sel.a && i <= sel.b;
           const ind = text.length - text.trimStart().length;
-          const hunk = sign === '@', base = sign === '+' ? 'var(--ad)' : sign === '-' ? 'var(--dl)' : hunk ? 'var(--sf)' : 'var(--bg)';
+          const hunk = sign === '@', base = moved ? 'var(--sf)' : sign === '+' ? 'var(--ad)' : sign === '-' ? 'var(--dl)' : hunk ? 'var(--sf)' : 'var(--bg)';
           return {
             isCode: true, id: f.id + ':' + i, linked: this.props.linked === 'yes' && f.id === LINKED.f && i >= LINKED.a && i <= LINKED.b, head: on && i === sel.a, foot: on && i === sel.b, dragHead: drag('a', f.rows), dragFoot: drag('b', f.rows),
             no, sign: sign === '-' ? '−' : hunk ? '↕' : sign, segs: hunk ? [{ t: text, c: 'var(--sub)', bg: 'transparent' }] : st.word ? foundAt[f.id + ':' + i].map((g) => ({ ...g, bg: g.b })) : segs(text.trimStart()).map((g, k) => {

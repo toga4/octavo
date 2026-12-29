@@ -40,6 +40,8 @@ data class FileStart(
     val line: Int? = null,
     /** 印を付けて見せる名前 */
     val name: String? = null,
+    /** [line] の [name] の、定義と参照元を見せる */
+    val showsUsages: Boolean = false,
     /** 初めに見せる、検索で見つけた所 */
     val hit: CodeHit? = null,
 )
@@ -189,8 +191,16 @@ class FileViewModel(
     private suspend fun read() {
         if (state.value.file == null) {
             when (val opened = api.open(start.place, start.commit)) {
-                is Opened.Folder -> state.update { it.copy(folder = opened.place) }
-                is Opened.File -> state.update { it.show(opened.file) }
+                is Opened.Folder -> {
+                    state.update { it.copy(folder = opened.place) }
+                }
+
+                is Opened.File -> {
+                    state.update { it.show(opened.file) }
+                    if (start.showsUsages && start.name != null && start.line != null) {
+                        findUsages(start.name, start.line)
+                    }
+                }
             }
         }
         // 読んでいる間に、見せ方を変えていることがある

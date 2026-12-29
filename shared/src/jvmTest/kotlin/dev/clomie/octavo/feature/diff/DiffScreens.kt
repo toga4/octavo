@@ -13,6 +13,7 @@ import dev.clomie.octavo.core.talk.Talk
 import dev.clomie.octavo.core.talk.TalkList
 import dev.clomie.octavo.core.talk.TalkSamples
 import dev.clomie.octavo.core.talk.TalkUiState
+import dev.clomie.octavo.installImages
 import dev.clomie.octavo.renderScreen
 import okio.ByteString.Companion.encodeUtf8
 import kotlin.test.Test
@@ -25,6 +26,13 @@ class DiffScreens {
 
     @Test
     fun light() = render("diff-light", state, darkTheme = false)
+
+    /** 移しただけの行には、色を付けない */
+    @Test
+    fun moved() = render("diff-moved", DiffSamples.state(DiffSamples.movedFiles))
+
+    @Test
+    fun movedLight() = render("diff-moved-light", DiffSamples.state(DiffSamples.movedFiles), darkTheme = false)
 
     /** リンクが指していた行に印を付ける */
     @Test
@@ -56,6 +64,21 @@ class DiffScreens {
 
     @Test
     fun scroll() = render("diff-scroll", state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)))
+
+    /** 変えた画像・足した画像・消した画像と、画像でないバイナリ */
+    @Test
+    fun images() {
+        installImages(width = 640, height = 400) { "/raw/" in it }
+        render("diff-images", imagesState())
+    }
+
+    @Test
+    fun imagesNotLoaded() {
+        installImages { false }
+        render("diff-images-failed", imagesState(), darkTheme = false)
+    }
+
+    private fun imagesState() = DiffSamples.state(DiffSamples.binaryFiles).copy(baseCommit = "c93f5a8")
 
     @Test
     fun folded() =

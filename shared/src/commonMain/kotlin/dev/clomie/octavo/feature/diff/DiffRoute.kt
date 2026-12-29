@@ -51,10 +51,7 @@ fun DiffRoute(
 ) {
     val commits by commitsViewModel.state.collectAsStateWithLifecycle()
     val talks by talkViewModel.state.collectAsStateWithLifecycle()
-    // 差分は読み直さない。読み直すと、読んでいる位置と開いた行が消える
-    LaunchedEffect(commitsViewModel, talks.headCommit) { commitsViewModel.show(talks.headCommit) }
-    // レビューを送って戻ると、前回のレビューのコミットが変わる
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { commitsViewModel.refresh(byUser = false) }
+    FollowCommits(talks.headCommit, commitsViewModel::show, onReturn = { commitsViewModel.refresh(byUser = false) })
     val picking = rememberRangeState(place)
     LaunchedEffect(place) { place?.let(picking::show) }
     val picker = picking.pickerOf(commits)
@@ -85,6 +82,7 @@ fun DiffRoute(
                 },
                 onOpenPanel = { panels.open(it, shown) },
                 onOpenReview,
+                onOpenPage,
                 onOpenInBrowser,
                 onCopy,
                 talkActions,
@@ -110,6 +108,20 @@ fun DiffRoute(
         }
     }
     RangeSheet(picking, commits, onRetry = { commitsViewModel.refresh(byUser = true) })
+}
+
+/** コミットの一覧を、PR の先端 [headCommit] に合わせる。差分は、読んでいる位置と開いた行が消えるため、読み直さない */
+@Composable
+private fun FollowCommits(
+    headCommit: String,
+    onShow: (headCommit: String) -> Unit,
+    onReturn: () -> Unit,
+) {
+    val currentOnShow by rememberUpdatedState(onShow)
+    val currentOnReturn by rememberUpdatedState(onReturn)
+    LaunchedEffect(headCommit) { currentOnShow(headCommit) }
+    // レビューを送って戻ると、前回のレビューのコミットが変わる
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { currentOnReturn() }
 }
 
 /** 差分で見るコミットの範囲を選ぶ一覧 */

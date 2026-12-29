@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.diff
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,16 +9,23 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import dev.clomie.octavo.NewContextMenu
+import dev.clomie.octavo.core.code.LocalCodeSearch
+import dev.clomie.octavo.core.code.PlacedName
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.find.FindAction
 import dev.clomie.octavo.feature.diff.CommitSamples.inPull
 import dev.clomie.octavo.markdownActions
+import dev.clomie.octavo.openMenuAt
+import dev.clomie.octavo.waitForOne
+import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -29,6 +37,9 @@ class CommitScreenTest {
     private val finds = mutableListOf<FindAction>()
     private val copied = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+
+    @get:Rule
+    val contextMenu = NewContextMenu()
 
     /** 再確認の画面から、行を指して開く */
     @Test
@@ -66,6 +77,34 @@ class CommitScreenTest {
                 pages,
             )
             assertEquals(listOf(CommitSamples.SHA), copied)
+        }
+
+    /** 足した行と変わっていない行の名前からは、定義と参照元を開ける */
+    @Test
+    fun opensReferencesOfAddedName() =
+        runComposeUiTest {
+            state = CommitSamples.state()
+            showCommit()
+
+            openMenuAt(onNodeWithText("    display: LineDisplay,"), ON_FIRST_NAME)
+            waitForOne(hasText("Find references"))
+            onNodeWithText("Find references").performClick()
+
+            val name = PlacedName("display", "app/src/ui/diff/DiffLine.kt", number = 21)
+            assertEquals(listOf<CommitPage>(CommitPage.References(name, CommitSamples.SHA)), pages)
+        }
+
+    /** 消した行は、変更後のファイルに無い */
+    @Test
+    fun hidesReferencesOfRemovedName() =
+        runComposeUiTest {
+            state = CommitSamples.state()
+            showCommit()
+
+            openMenuAt(onNodeWithText("    softWrap: Boolean = true,"), ON_FIRST_NAME)
+
+            waitForOne(hasText("Search in repository"))
+            onNodeWithText("Find references").assertDoesNotExist()
         }
 
     /** 比べているコミットを開ける。番号のコピーは、1 つのコミットだけに付ける */
@@ -161,35 +200,37 @@ class CommitScreenTest {
 
     private fun ComposeUiTest.showCommit(picker: CommitPicker? = null) =
         setContent {
-            OctavoTheme {
-                val panels = rememberDiffPanelState()
-                DiffLayers(panels, panel = { panels.Files(it.range, state, ::perform) }) {
-                    CommitScreen(
-                        state,
-                        ::perform,
-                        onOpen = { pages += it },
-                        onOpenInBrowser = { opened += it },
-                        onCopy = { copied += it },
-                        onOpenFiles = { panels.open(DiffPanel.Files) },
-                        markdownActions = remember { markdownActions() },
-                        picker = picker,
-                        frame = { shape, find, content ->
-                            if (picker == null) {
-                                CommitFrame(
-                                    state,
-                                    find,
-                                    onBack = {},
-                                    onOpen = { pages += it },
-                                    onShare = {},
-                                    onCopy = { copied += it },
-                                    onCreatePull = null,
-                                    content,
-                                )
-                            } else {
-                                PlainFrame(shape, find, content)
-                            }
-                        },
-                    )
+            CompositionLocalProvider(LocalCodeSearch provides {}) {
+                OctavoTheme {
+                    val panels = rememberDiffPanelState()
+                    DiffLayers(panels, panel = { panels.Files(it.range, state, ::perform) }) {
+                        CommitScreen(
+                            state,
+                            ::perform,
+                            onOpen = { pages += it },
+                            onOpenInBrowser = { opened += it },
+                            onCopy = { copied += it },
+                            onOpenFiles = { panels.open(DiffPanel.Files) },
+                            markdownActions = remember { markdownActions() },
+                            picker = picker,
+                            frame = { shape, find, content ->
+                                if (picker == null) {
+                                    CommitFrame(
+                                        state,
+                                        find,
+                                        onBack = {},
+                                        onOpen = { pages += it },
+                                        onShare = {},
+                                        onCopy = { copied += it },
+                                        onCreatePull = null,
+                                        content,
+                                    )
+                                } else {
+                                    PlainFrame(shape, find, content)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -210,5 +251,10 @@ class CommitScreenTest {
 
             else -> {}
         }
+    }
+
+    private companion object {
+        /** 4 文字の字下げの次にある名前の上 */
+        const val ON_FIRST_NAME = 40f
     }
 }

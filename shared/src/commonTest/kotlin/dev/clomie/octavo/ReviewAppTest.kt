@@ -20,13 +20,15 @@ abstract class ReviewAppTest {
     /** 前回のレビューで見たコミット */
     private var reviewed = "old"
 
-    private val platform =
+    protected val platform =
         FakePlatform(token = "token-1") { request ->
             val body = request.body.toByteArray().decodeToString()
             if ("addPullRequestReview" in body) reviewed = "head"
             respond(
                 when {
                     request.url.encodedPath.endsWith("/files") -> FILES
+                    request.url.encodedPath == "/search/code" -> """{"total_count": 0, "items": []}"""
+                    "content0" in body -> FILE
                     "addPullRequestReview" in body -> """{"data": {}}"""
                     "reviews(first: 1, states: PENDING)" in body -> TARGET
                     "viewerLatestReview" in body -> commits()
@@ -72,6 +74,9 @@ abstract class ReviewAppTest {
         const val FILES =
             """[{"filename": "Line.kt", "status": "modified", "additions": 1, "deletions": 0,
               "patch": "@@ -1,2 +1,3 @@\n fun draw() {\n+    val hanging = 2\n }"}]"""
+        const val FILE =
+            """{"data": {"repository": {"defaultBranchRef": {"name": "main"}, "commit0": {"oid": "head"},
+              "content0": {"byteSize": 40, "isTruncated": false, "text": "fun draw() {\n    val hanging = 2\n}\n"}}}}"""
         const val ENTRIES =
             """{"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base",

@@ -25,6 +25,8 @@ data class DiffUiState(
     val isMine: Boolean? = null,
     /** 見せている差分の、先端のコミット */
     val headCommit: String = "",
+    /** 見せている差分を比べた、元のコミット */
+    val baseCommit: String? = null,
     /** PR の差分を比べた、マージする先のブランチ。読むまでは null */
     val base: String? = null,
     val files: List<DiffFileState> = emptyList(),

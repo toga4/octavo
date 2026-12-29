@@ -15,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.NumberedLine
 import dev.clomie.octavo.core.code.columns
+import dev.clomie.octavo.core.code.placedAt
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
@@ -32,6 +35,7 @@ import dev.clomie.octavo.core.find.Highlight
 
 /** 1 つのファイルの行に共通する見せ方 */
 class FileLayout(
+    val path: String,
     val code: CodeLayout,
     /** 選んだ範囲の最後の行 (名前) の高さを、範囲のつまみの位置のために伝える */
     val onMeasured: (key: String, height: Int) -> Unit,
@@ -55,13 +59,17 @@ fun CodeLine(
     val kind = row.line.kind
     val limit = layout.code.columns
     val text =
-        remember(row, limit, marks, isSelected, colors) {
+        remember(row, limit, marks, isSelected, colors, layout.path) {
             val changed = if (isSelected) emptyList() else row.emphasis.map { Highlight(it, kind.emphasis(colors)) }
-            row.code.toAnnotatedString(
-                if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
-                colors.syntax,
-                changed + marks?.highlightsIn(row.code.findableText, colors).orEmpty(),
-            )
+            val shown =
+                row.code.toAnnotatedString(
+                    if (row.line.hasNewline) limit else limit?.minus(NO_NEWLINE_COLUMNS),
+                    colors.syntax,
+                    changed + marks?.highlightsIn(row.code.findableText, colors).orEmpty(),
+                    marksNames = true,
+                )
+            // 消した行は、変更後のファイルに無い
+            row.line.newNumber?.let { shown.placedAt(layout.path, it) } ?: shown
         }
     NumberedLine(
         "${row.line.newNumber ?: row.line.oldNumber}${kind.sign}",
@@ -69,9 +77,9 @@ fun CodeLine(
         layout.code,
         isSelected,
         onClick,
-        modifier,
+        if (row.isMoved) modifier.semantics { stateDescription = "Moved" } else modifier,
         kind.gutterColor(colors),
-        kind.background(colors),
+        if (row.isMoved) colors.surface else kind.background(colors),
     ) {
         if (!row.line.hasNewline) {
             GlyphIcon(

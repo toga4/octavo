@@ -2,6 +2,7 @@ package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.feature.diff.CommitPage
 import dev.clomie.octavo.feature.diff.CommitRoute
@@ -92,7 +93,17 @@ internal fun Navigator.open(
     is CommitPage.Checks -> openOrReturn(Route.CommitChecks(repository, page.sha))
     is CommitPage.Pull -> open(page.ref)
     is CommitPage.Commit -> open(Route.RepositoryCommit(repository, page.sha))
+    is CommitPage.References -> open(page.toRoute(repository))
 }
+
+private fun CommitPage.References.toRoute(repository: RepositoryRef) =
+    Route.File(
+        CodePlace(repository, commit, name.path),
+        commit,
+        line = name.number,
+        name = name.name,
+        showsUsages = true,
+    )
 
 /** 対象ごとの差分。[initialAction] は、差分を初めて読んだ後にする操作 */
 @Composable

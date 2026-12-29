@@ -157,6 +157,7 @@ class DiffViewModel(
                         title = diff.title,
                         isMine = diff.isMine,
                         headCommit = diff.headCommit,
+                        baseCommit = diff.baseCommit,
                         base = diff.base,
                         commit = diff.commit,
                         comparison = diff.comparison,

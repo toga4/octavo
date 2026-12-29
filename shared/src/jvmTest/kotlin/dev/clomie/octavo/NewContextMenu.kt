@@ -32,11 +32,20 @@ fun ComposeUiTest.searchWordAt(
     code: SemanticsNodeInteraction,
     x: Float,
 ) {
+    openMenuAt(code, x)
+    waitForOne(hasText("Search in repository"))
+    onNodeWithText("Search in repository").performClick()
+}
+
+/** [code] の、左から [x] の所にある名前を選び、メニューを開く */
+@OptIn(ExperimentalTestApi::class)
+fun openMenuAt(
+    code: SemanticsNodeInteraction,
+    x: Float,
+) {
     // 指で選ぶと、範囲を変えるつまみが出て、右クリックを受け取ってしまう
     code.performMouseInput {
         doubleClick(Offset(x, centerY))
         rightClick(Offset(x, centerY))
     }
-    waitForOne(hasText("Search in repository"))
-    onNodeWithText("Search in repository").performClick()
 }

@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.anchor.markLinkedLine
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.CodeMetrics
 import dev.clomie.octavo.core.code.CodeSelectionArea
+import dev.clomie.octavo.core.code.PlacedName
 import dev.clomie.octavo.core.code.hasSelectedText
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
@@ -37,6 +38,7 @@ import dev.clomie.octavo.core.design.showInUpperThird
 import dev.clomie.octavo.core.design.showWholeItem
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.find.ShowFound
+import dev.clomie.octavo.core.markdown.MarkdownActions
 import dev.clomie.octavo.core.post.Recipient
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.talk.Talk
@@ -55,6 +57,9 @@ internal fun FileList(
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    /** 選んだ名前の定義と参照元を見せる */
+    onFindReferences: (PlacedName) -> Unit,
+    markdownActions: MarkdownActions,
     talkSlot: TalkSlot,
     heading: @Composable () -> Unit = {},
 ) {
@@ -69,12 +74,13 @@ internal fun FileList(
     KeepSelectionVisible(state.selection, sections, listState)
     KeepItemVisible(listState.lazy, sections.indexOfTalk { it.isTargetOf(writingTo) } ?: -1)
     val handles = rememberRangeHandles(listState, state.selection, sections)
-    val rowActions = RowActions(canSelect = state.canMark && writingTo == null, onPerform, onOpenInBrowser, talkSlot)
+    val canSelect = state.canMark && writingTo == null
+    val rowActions = RowActions(canSelect, onPerform, onOpenInBrowser, talkSlot, markdownActions)
     val onMove = { edge: SelectionEdge, row: String -> onPerform(NoteAction.MoveSelection(edge, row)) }
     AutoScrollWhileDragging(handles, onMove)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
-        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
+        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize(), onFindReferences) {
             LazyColumn(
                 state = listState.lazy,
                 contentPadding = listPadding(),
@@ -224,7 +230,7 @@ private fun DiffFileState.layout(
         CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset, listState.findScroll) {
             textSelection.hasSelectedText
         }
-    return FileLayout(code, listState::measuredLine)
+    return FileLayout(file.path, code, listState::measuredLine)
 }
 
 @Composable
@@ -254,7 +260,7 @@ private fun LazyListScope.fileContent(
     }
     if (file.file.hunks == null) {
         item(key = "none:$path", contentType = "none") {
-            DisableSelection { BrowserRow("Large or binary file") { actions.onOpenInBrowser(state.subject.url) } }
+            DisableSelection { FileWithoutLines(state, file.file, actions) }
         }
         return
     }

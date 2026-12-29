@@ -70,6 +70,16 @@ class DiffApiTest {
             assertEquals(setOf("src/Line.kt"), diff.viewedPaths)
         }
 
+    /** 変更前の画像は、分かれた後に進んだ base ではなく、分かれたコミットから読む */
+    @Test
+    fun readsForkPointForChangedImage() =
+        runTest {
+            val patch = """{"filename": "logo.png", "status": "modified", "additions": 0, "deletions": 0, "sha": "a"}"""
+
+            assertEquals("fork", api(FakeDiff(listOf(patch), listOf("logo.png"))).load(ref).baseCommit)
+            assertEquals("base", api(FakeDiff(PATCHES, PATHS)).load(ref).baseCommit)
+        }
+
     @Test
     fun readsAllPages() =
         runTest {
@@ -86,7 +96,7 @@ class DiffApiTest {
     @Test
     fun countsFilesThatGitHubOmits() =
         runTest {
-            val diff = api(FakeDiff(PATCHES.dropLast(1), PATHS, generated = emptySet())).load(ref)
+            val diff = api(FakeDiff(PATCHES.dropLast(1), PATHS)).load(ref)
 
             assertEquals(1, diff.omittedFiles)
         }
@@ -281,7 +291,7 @@ class DiffApiTest {
         private val patches: List<String>,
         /** GraphQL が返す、変えたファイル */
         private val paths: List<String>,
-        private val generated: Set<String>,
+        private val generated: Set<String> = emptySet(),
         /** 生成ファイルの判定を問い合わせたときの HTTP の状態 */
         private val generatedStatus: HttpStatusCode = HttpStatusCode.OK,
     ) {
@@ -313,6 +323,10 @@ class DiffApiTest {
                     // トークンが有効かの確認にも、同じ状態を返す
                     request.url.encodedPath == "/rate_limit" -> {
                         respondError(generatedStatus)
+                    }
+
+                    request.url.encodedPath.endsWith("/compare/base...head") -> {
+                        respond("""{"merge_base_commit": $FORK, "total_commits": 0, "commits": [], "files": []}""")
                     }
 
                     page != null -> {
@@ -382,6 +396,7 @@ class DiffApiTest {
             val PathVariable = Regex(""""p(\d+)":"([^"]+)"""")
             val After = Regex(""""after":"(\d+)"""")
             const val HOLD_MILLIS = 3_000L
+            const val FORK = """{"sha": "fork", "commit": {"message": "Title"}}"""
         }
     }
 

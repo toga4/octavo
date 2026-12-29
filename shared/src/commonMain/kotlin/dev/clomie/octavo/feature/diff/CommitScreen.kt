@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.checks.ChecksLine
+import dev.clomie.octavo.core.code.PlacedName
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
@@ -110,6 +111,12 @@ sealed interface CommitPage {
         val ref: PullRequestRef,
     ) : CommitPage
 
+    /** [commit] のファイルにある名前の、定義と参照元 */
+    data class References(
+        val name: PlacedName,
+        val commit: String,
+    ) : CommitPage
+
     /** 同じリポジトリの、別のコミット */
     data class Commit(
         val sha: String,
@@ -151,6 +158,8 @@ fun CommitScreen(
                         onPerform,
                         onOpenInBrowser,
                         onCopy,
+                        onFindReferences = { onOpen(CommitPage.References(it, state.headCommit)) },
+                        markdownActions,
                         talkSlot = { _, _, _ -> },
                     ) {
                         when (state.subject) {
