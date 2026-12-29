@@ -83,7 +83,7 @@ class PullsApiTest {
                     "a" to PullStatus(866, 88, CheckSummary(emptyList(), running = 0, passed = 1)),
                     "b" to PullStatus(1, 0, CheckSummary(emptyList(), running = 0, passed = 0)),
                 ),
-                api { response }.statuses(listOf("a", "b", "c")),
+                api { response }.lastStatuses("a", "b", "c"),
             )
         }
 
@@ -102,12 +102,16 @@ class PullsApiTest {
                     }
                 }
 
-            val checks = api.statuses(listOf("a")).getValue("a").checks
+            val checks = api.lastStatuses("a").getValue("a").checks
 
             assertEquals(CheckSummary(failed = listOf("lint"), running = 0, passed = 1), checks)
         }
 
     private suspend fun api(answer: suspend (String) -> String) = PullsApi(fakeGitHub(answer))
+
+    /** 読み終えたときに見せている状態 */
+    private suspend fun PullsApi.lastStatuses(vararg ids: String) =
+        buildMap { statuses(ids.asList(), known = emptySet(), onRead = ::putAll) }
 
     private fun page(
         vararg items: String,

@@ -4,9 +4,12 @@ import dev.clomie.octavo.ViewModelTest
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.repository.PinnedRepositories
 import dev.clomie.octavo.fakeGitHub
+import dev.clomie.octavo.nodes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import kotlin.test.Test
@@ -17,6 +20,9 @@ class RepositoriesViewModelTest : ViewModelTest() {
     private val pinned = savedFile(serializer<PinnedRepositories>(), PinnedRepositories())
     private var statuses = { ids: List<String> -> statusesResponse(*ids.map { statusNode(it) }.toTypedArray()) }
     private val requested = mutableListOf<List<String>>()
+
+    /** チェックの続きを、完了するまで待たせる */
+    private var rest = CompletableDeferred(Unit)
 
     @Test
     fun readsStatusesOfVisibleRowsOnce() =
@@ -52,6 +58,45 @@ class RepositoriesViewModelTest : ViewModelTest() {
             assertEquals(setOf("nagi/api"), viewModel.state.value.statuses.keys)
         }
 
+    /** チェックの多いリポジトリがあっても、ほかの行を待たせない。読み直すときは、読み終えた結果を途中の結果に戻さない */
+    @Test
+    fun showsStatusesBeforeRestOfChecks() =
+        runTest {
+            val viewModel = loadedWithManyChecks()
+            rest = CompletableDeferred()
+            viewModel.show(listOf("toga4/octavo", "nagi/api"))
+            runCurrent()
+            assertEquals(mapOf("toga4/octavo" to false, "nagi/api" to true), viewModel.partials)
+
+            rest.complete(Unit)
+            runCurrent()
+            assertEquals(mapOf("toga4/octavo" to false, "nagi/api" to false), viewModel.partials)
+
+            rest = CompletableDeferred()
+            viewModel.refresh(byUser = false)
+            runCurrent()
+            assertEquals(2, requested.size)
+            assertEquals(mapOf("toga4/octavo" to false, "nagi/api" to false), viewModel.partials)
+        }
+
+    /** チェックの続きを読めなければ、途中までの結果を見せ、もう一度見えたときに読み直す */
+    @Test
+    fun keepsPartialChecksWhenRestIsUnreadable() =
+        runTest {
+            val viewModel = loadedWithManyChecks()
+            rest = CompletableDeferred()
+            viewModel.show(listOf("nagi/api"))
+            // 応答を待つ時間が切れるまで進める
+            advanceUntilIdle()
+            assertEquals(mapOf("nagi/api" to true), viewModel.partials)
+            assertEquals(null, viewModel.state.value.progress.error)
+
+            rest.complete(Unit)
+            viewModel.show(listOf("nagi/api"))
+            advanceUntilIdle()
+            assertEquals(mapOf("nagi/api" to false), viewModel.partials)
+        }
+
     @Test
     fun findsByNameAndSeparatesPinned() =
         runTest {
@@ -64,18 +109,43 @@ class RepositoriesViewModelTest : ViewModelTest() {
             assertEquals(listOf(emptyList(), listOf("toga4/octavo")), names("oct"))
         }
 
+    /** チェックの結果が、途中までのものかどうか */
+    private val RepositoriesViewModel.partials get() = state.value.statuses.mapValues { it.value.checks.isPartial }
+
+    /** nagi/api だけは、チェックが 1 ページに収まらない */
+    private suspend fun TestScope.loadedWithManyChecks(): RepositoriesViewModel {
+        statuses = { ids ->
+            val nodes =
+                ids.map { id ->
+                    statusNode(id, check("build", "SUCCESS"), next = if (id == "nagi/api") "cursor-1" else null)
+                }
+            statusesResponse(*nodes.toTypedArray())
+        }
+        return loaded()
+    }
+
     private suspend fun TestScope.loaded(): RepositoriesViewModel {
         val gitHub =
             fakeGitHub { body ->
-                if ("viewer" in body) {
-                    repositoriesResponse(
-                        repositoryNode("toga4", "octavo"),
-                        repositoryNode("nagi", "api"),
-                        repositoryNode("nagi", "web"),
-                    )
-                } else {
-                    val ids = Regex("""[a-z0-9]+/[a-z]+""").findAll(body.substringAfter("\"ids\"")).map { it.value }
-                    ids.toList().also { requested += it }.let(statuses)
+                when {
+                    "viewer" in body -> {
+                        repositoriesResponse(
+                            repositoryNode("toga4", "octavo"),
+                            repositoryNode("nagi", "api"),
+                            repositoryNode("nagi", "web"),
+                        )
+                    }
+
+                    "cursor-1" in body -> {
+                        rest.await()
+                        """{"data": {"node": {"id": "commit", "statusCheckRollup":
+                        {"contexts": ${nodes(check("lint", "SUCCESS"))}}}}}"""
+                    }
+
+                    else -> {
+                        val ids = Regex("""[a-z0-9]+/[a-z]+""").findAll(body.substringAfter("\"ids\"")).map { it.value }
+                        ids.toList().also { requested += it }.let(statuses)
+                    }
                 }
             }
         val viewModel = RepositoriesViewModel(RepositoriesApi(gitHub), pinned)

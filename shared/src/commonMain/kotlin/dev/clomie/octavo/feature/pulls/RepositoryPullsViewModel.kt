@@ -37,8 +37,11 @@ class RepositoryPullsViewModel(
         VisibleReader(
             tasks,
             chunkSize = PullsApi.STATUS_CHUNK,
-            read = api::statuses,
-            onRead = { read -> state.update { it.copy(statuses = it.statuses + read) } },
+            read = { ids ->
+                api.statuses(ids, known = state.value.statuses.keys) { read ->
+                    state.update { it.copy(statuses = it.statuses + read) }
+                }
+            },
         )
     private val lister = ItemLister(repository, ItemKind.Pull, filterApi, tasks, viewModelScope, Source(), filter)
 

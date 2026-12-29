@@ -74,8 +74,10 @@ class FileViewModel(
         VisibleReader(
             tasks,
             chunkSize = 20,
-            read = { ids -> blameApi.commits(state.value.place.path, ids) },
-            onRead = { read -> state.update { it.copy(commits = it.commits + read) } },
+            read = { ids ->
+                val read = blameApi.commits(state.value.place.path, ids)
+                state.update { it.copy(commits = it.commits + read) }
+            },
         )
 
     private val usages =

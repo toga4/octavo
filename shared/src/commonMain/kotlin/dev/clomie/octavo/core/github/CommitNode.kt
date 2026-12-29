@@ -60,6 +60,11 @@ suspend fun Last<CommitNode>.allChecks(
     fields: String = CheckNode.FIELDS,
 ): List<CheckNode> = contexts.all { after -> gitHub.nextChecks(pullId, after, fields) }
 
+/** 1 ページ目のチェックだけで数えた CI の結果 */
+fun Last<CommitNode>.firstChecks(): CheckSummary = contexts.summarizeFirstPage()
+
+private fun Nodes<CheckNode>.summarizeFirstPage() = CheckSummary.of(firstPage()).copy(isPartial = next != null)
+
 private val Last<CommitNode>.contexts: Nodes<CheckNode>
     get() = value?.checks ?: Nodes.none()
 
@@ -129,7 +134,7 @@ class CheckedCommitNode(
         }
 
     /** 1 ページ目のチェックだけで数えた CI の結果。すべてを読むと、一覧に並べるコミットの数だけ問い合わせが増える */
-    fun firstChecks(): CheckSummary = CheckSummary.of(contexts.firstPage()).copy(isPartial = contexts.next != null)
+    fun firstChecks(): CheckSummary = contexts.summarizeFirstPage()
 
     private val contexts: Nodes<CheckNode> get() = statusCheckRollup?.contexts ?: Nodes.none()
 

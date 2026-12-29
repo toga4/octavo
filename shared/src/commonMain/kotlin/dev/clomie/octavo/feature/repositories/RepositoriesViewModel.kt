@@ -24,9 +24,12 @@ class RepositoriesViewModel(
     private val statuses =
         VisibleReader(
             tasks,
-            chunkSize = 50,
-            read = api::statuses,
-            onRead = { loaded -> state.update { it.copy(statuses = it.statuses + loaded) } },
+            chunkSize = 5,
+            read = { ids ->
+                api.statuses(ids, known = state.value.statuses.keys) { read ->
+                    state.update { it.copy(statuses = it.statuses + read) }
+                }
+            },
         )
 
     init {

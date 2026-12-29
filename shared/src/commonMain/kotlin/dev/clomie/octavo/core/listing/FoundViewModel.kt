@@ -28,8 +28,11 @@ class FoundViewModel<T : Any, D>(
         VisibleReader(
             tasks,
             source.detailChunk,
-            source::details,
-            onRead = { read -> state.update { it.copy(details = it.details + read) } },
+            read = { ids ->
+                source.details(ids, known = state.value.details.keys) { read ->
+                    state.update { it.copy(details = it.details + read) }
+                }
+            },
         )
 
     fun search(query: String) = reader.search(query)
@@ -63,8 +66,12 @@ interface FoundSource<T, D> {
 
     fun idOf(item: T): String
 
-    /** GitHub が計算に時間をかける項目 */
-    suspend fun details(ids: List<String>): Map<String, D> = emptyMap()
+    /** GitHub が計算に時間をかける項目を読み、読めたものから [onRead] に渡す。[known] は、前に読んだ項目を見せているものである */
+    suspend fun details(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, D>) -> Unit,
+    ) = Unit
 }
 
 data class FoundUiState<T, D>(

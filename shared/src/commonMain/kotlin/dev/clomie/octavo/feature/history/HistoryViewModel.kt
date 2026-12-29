@@ -53,8 +53,10 @@ class HistoryViewModel(
         VisibleReader(
             tasks,
             chunkSize = 5,
-            read = api::checks,
-            onRead = { read -> state.update { it.copy(checks = it.checks + read) } },
+            read = { ids ->
+                val read = api.checks(ids)
+                state.update { it.copy(checks = it.checks + read) }
+            },
         )
 
     /** [byUser] が false なら、見せている内容を残したまま、進行を見せずに読み直す */

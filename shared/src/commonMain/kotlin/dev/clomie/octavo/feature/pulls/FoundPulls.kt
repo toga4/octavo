@@ -29,7 +29,11 @@ class FoundPulls(
 
     override fun idOf(item: PullItem) = item.id
 
-    override suspend fun details(ids: List<String>) = api.statuses(ids)
+    override suspend fun details(
+        ids: List<String>,
+        known: Set<String>,
+        onRead: (Map<String, PullStatus>) -> Unit,
+    ) = api.statuses(ids, known, onRead)
 }
 
 @Composable

@@ -117,6 +117,10 @@ class FoundViewModelTest : ViewModelTest() {
 
         override fun idOf(item: String) = item
 
-        override suspend fun details(ids: List<String>) = ids.associateWith { it.length }
+        override suspend fun details(
+            ids: List<String>,
+            known: Set<String>,
+            onRead: (Map<String, Int>) -> Unit,
+        ) = onRead(ids.associateWith { it.length })
     }
 }
