@@ -71,10 +71,8 @@ fun <T : ListedItem> FilteredList(
             ItemFilterBar(listing, states, hasAssignee, onPerform)
             SortMenu(
                 filter.order,
-                default = ItemOrder.Updated,
                 ItemOrder.entries
-                    .filter { it != ItemOrder.Upvotes || listing.scope.target == QueryTarget.Discussions }
-                    .map { MenuChoice(it, it.label) },
+                    .filter { it != ItemOrder.Upvotes || listing.scope.target == QueryTarget.Discussions },
                 onChange = { onPerform(ListingAction.Filter(filter.copy(order = it))) },
             )
             WordsButton(onClick = { isSearching = true })

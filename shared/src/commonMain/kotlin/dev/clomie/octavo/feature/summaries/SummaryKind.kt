@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.summaries
 
+import dev.clomie.octavo.core.listing.OrderBasis
 import dev.clomie.octavo.core.repository.RepositorySummary
 import dev.clomie.octavo.core.repository.RepositoryTraits
 
@@ -17,15 +18,16 @@ enum class SummaryKind(
     Archived("Archived", "archived:true fork:true", { it.isArchived }),
 }
 
-/** 並べる順 */
+/** リポジトリを並べる基準 */
 enum class SummaryOrder(
     internal val key: String,
-    internal val label: String,
-    /** GitHub に並べてもらえない一覧で使う順。null なら、GitHub が返した順のままにする */
+    override val label: String,
+    override val isTime: Boolean,
+    /** GitHub に並べてもらえない一覧で使う、降順の比べ方。null なら、GitHub が返した順を降順とみなす */
     internal val comparator: Comparator<RepositorySummary>?,
-) {
+) : OrderBasis {
     /** star を付けた時刻は、star の一覧だけにある */
-    Starred("starred-desc", "Recently starred", null),
-    Updated("updated-desc", "Recently updated", compareByDescending { it.pushedAt }),
-    Stars("stars-desc", "Most stars", compareByDescending { it.popularity.stars }),
+    Starred("starred", "Starred", isTime = true, null),
+    Updated("updated", "Updated", isTime = true, compareByDescending { it.pushedAt }),
+    Stars("stars", "Stars", isTime = false, compareByDescending { it.popularity.stars }),
 }

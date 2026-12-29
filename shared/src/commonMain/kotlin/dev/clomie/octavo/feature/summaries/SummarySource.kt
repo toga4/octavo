@@ -5,7 +5,7 @@ import dev.clomie.octavo.core.repository.RepositorySummary
 
 /** 並べるリポジトリを読む所 */
 interface SummarySource {
-    /** 選べる並べ方。初めのものを、初めに使う */
+    /** 選べる基準。初めのものを、初めに使う */
     val orders: List<SummaryOrder>
 
     /** [filter] に合うものを、先頭から読む。続きの位置は条件ごとに違うため、条件を変えるたびに作り直す */

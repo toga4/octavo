@@ -835,6 +835,14 @@
    "title": "コードの中を探す",
    "is_interactive": true
   },
+  "RepoPullsOrder.dc.html": {
+   "x": 17712,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "PR を並べ替える",
+   "is_interactive": true
+  },
   "FileOutline.dc.html": {
    "x": 17220,
    "y": 11200,
@@ -1432,6 +1440,7 @@
   "RepoIssues.dc.html",
   "RepoPulls.dc.html",
   "RepoPullsState.dc.html",
+  "RepoPullsOrder.dc.html",
   "RepoCode.dc.html",
   "RepoRefs.dc.html",
   "File.dc.html",

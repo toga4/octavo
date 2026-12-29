@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.listing.ItemFilter
 import dev.clomie.octavo.core.listing.ItemOrder
 import dev.clomie.octavo.core.listing.ItemState
 import dev.clomie.octavo.core.listing.ListingAction
+import dev.clomie.octavo.core.listing.Order
 import dev.clomie.octavo.core.notes.Notes
 import dev.clomie.octavo.core.query.QueryScope
 import dev.clomie.octavo.core.query.QueryTarget
@@ -97,7 +98,7 @@ class RepositoryPullsViewModelTest : ViewModelTest() {
             viewModel.perform(ListingAction.ReadMore)
             advanceUntilIdle()
 
-            viewModel.perform(ListingAction.Filter(ItemFilter(ItemState.Merged, order = ItemOrder.Newest)))
+            viewModel.perform(ListingAction.Filter(ItemFilter(ItemState.Merged, order = Order(ItemOrder.Created))))
             assertNull(viewModel.state.value.listing.found.list)
             advanceUntilIdle()
 

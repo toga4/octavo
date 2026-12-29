@@ -18,11 +18,13 @@ class ItemFilterTest {
         assertEquals("repo:toga4/octavo is:issue is:open sort:updated-desc", ItemFilter().query(ItemKind.Issue))
     }
 
-    /** マージした PR も閉じているため、閉じただけの PR と分ける */
+    /** 開いている PR は、レビューできるものと Draft に分けられる。マージした PR も閉じているため、閉じただけの PR と分ける */
     @Test
     fun separatesStates() {
         val queries = ItemState.entries.associateWith { state -> ItemFilter(state).query(ItemKind.Pull) }
 
+        assertEquals("repo:toga4/octavo is:pr is:open sort:updated-desc", queries[ItemState.Open])
+        assertEquals("repo:toga4/octavo is:pr is:open draft:false sort:updated-desc", queries[ItemState.Ready])
         assertEquals("repo:toga4/octavo is:pr is:open draft:true sort:updated-desc", queries[ItemState.Draft])
         assertEquals("repo:toga4/octavo is:pr is:merged sort:updated-desc", queries[ItemState.Merged])
         assertEquals("repo:toga4/octavo is:pr is:closed -is:merged sort:updated-desc", queries[ItemState.Closed])
@@ -32,12 +34,36 @@ class ItemFilterTest {
     @Test
     fun joinsConditions() {
         val labels = listOf("good first issue", "a \"b\"").map { Label(it, it, color = null) }
-        val filter = ItemFilter(author = bot, assignee = hana, labels = labels, order = ItemOrder.Comments)
+        val filter = ItemFilter(author = bot, assignee = hana, labels = labels, order = Order(ItemOrder.Comments))
 
         assertEquals(
             "repo:toga4/octavo is:issue is:open author:app/review-bot assignee:hana-k " +
                 """label:"good first issue" label:"a \"b\"" sort:comments-desc""",
             filter.query(ItemKind.Issue),
+        )
+    }
+
+    @Test
+    fun sortsInBothDirections() {
+        val sorts =
+            ItemOrder.entries.filter { it != ItemOrder.Upvotes }.flatMap { basis ->
+                Direction.entries.map {
+                    ItemFilter(order = Order(basis, it)).query(ItemKind.Pull).substringAfter("sort:")
+                }
+            }
+
+        assertEquals(
+            listOf(
+                "updated-desc",
+                "updated-asc",
+                "created-desc",
+                "created-asc",
+                "comments-desc",
+                "comments-asc",
+                "reactions-desc",
+                "reactions-asc",
+            ),
+            sorts,
         )
     }
 
@@ -64,9 +90,9 @@ class ItemFilterTest {
             listOf(
                 ItemFilter(),
                 ItemFilter(ItemState.Unanswered, category = questions),
-                ItemFilter(ItemState.Answered, order = ItemOrder.Newest),
-                ItemFilter(ItemState.Closed, order = ItemOrder.Oldest),
-                ItemFilter(ItemState.All, order = ItemOrder.Upvotes),
+                ItemFilter(ItemState.Answered, order = Order(ItemOrder.Created)),
+                ItemFilter(ItemState.Closed, order = Order(ItemOrder.Created, Direction.Ascending)),
+                ItemFilter(ItemState.All, order = Order(ItemOrder.Upvotes)),
                 ItemFilter(words = "is:unanswered"),
                 ItemFilter(words = "幅 sort:created-asc in:title"),
             ).map { it.query(ItemKind.Discussion) }
@@ -77,7 +103,7 @@ class ItemFilterTest {
                 """repo:toga4/octavo is:open is:unanswered category:"Q&A" sort:updated-desc""",
                 "repo:toga4/octavo is:answered sort:date_created-desc",
                 "repo:toga4/octavo is:closed -is:merged sort:date_created-asc",
-                "repo:toga4/octavo sort:top",
+                "repo:toga4/octavo sort:top-desc",
                 "repo:toga4/octavo (is:unanswered) sort:updated-desc",
                 "repo:toga4/octavo is:open (幅 sort:date_created-asc in:title)",
             ),
