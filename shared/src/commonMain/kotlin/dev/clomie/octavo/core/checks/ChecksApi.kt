@@ -170,7 +170,7 @@ class ChecksApi(
             query($owner: String!, $repo: String!, $number: Int!, $after: String) {
               repository(owner: $owner, name: $repo) {
                 pullRequest(number: $number) {
-                  files(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { path } }
+                  files(first: 100, after: $after) { $${Nodes.COUNTED_PAGE_INFO} nodes { path } }
                 }
               }
             }

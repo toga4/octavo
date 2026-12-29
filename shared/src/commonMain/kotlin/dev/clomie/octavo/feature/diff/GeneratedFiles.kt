@@ -21,6 +21,18 @@ internal class ChangedPath(
 internal class GeneratedFiles(
     private val gitHub: GitHubClient,
 ) {
+    /** [patches] を、種類を調べて [DiffFile] にする。[head] は変更後の、[base] は変更前のコミット */
+    suspend fun toFiles(
+        repository: RepositoryRef,
+        head: String,
+        base: String,
+        patches: List<PatchNode>,
+    ): List<DiffFile> {
+        val changed = patches.map { ChangedPath(it.filename, isRemoved = it.isRemoved) }
+        val generated = find(repository, head, base, changed)
+        return patches.map { it.toFile(isGenerated = it.filename in generated) }
+    }
+
     /**
      * GitHub が、`.gitattributes` の `linguist-generated` や内容から、生成ファイルと判定したもの。
      *

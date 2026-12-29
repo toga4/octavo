@@ -2,8 +2,8 @@ package dev.clomie.octavo.feature.review
 
 import dev.clomie.octavo.core.diff.DiffLine
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.diff.Patch
 import dev.clomie.octavo.core.diff.numberIn
-import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.GitHubClient
@@ -193,7 +193,7 @@ class ReviewApi(
                     query = mapOf("per_page" to "$PAGE_SIZE", "page" to "${page++}"),
                 )
             for (file in files) {
-                if (file.filename in paths) found[file.filename] = parsePatch(file.patch.orEmpty()).flatMap { it.lines }
+                if (file.filename in paths) found[file.filename] = file.patch.orEmpty().flatMap { it.lines }
             }
             if (files.size < PAGE_SIZE) break
         }
@@ -322,5 +322,5 @@ private class ThreadNode(
 @Serializable
 private class FileNode(
     val filename: String,
-    val patch: String? = null,
+    val patch: Patch? = null,
 )

@@ -381,7 +381,7 @@ class MergingTest : ViewModelTest() {
                     }
 
                     else -> {
-                        reads++
+                        if ("mergeStateStatus" in body) reads++
                         val decision = if (answer.state == "BLOCKED") "REVIEW_REQUIRED" else null
                         respond(pullResponse(state, isDraft = false, decision, checks, head = head, merge = answer))
                     }

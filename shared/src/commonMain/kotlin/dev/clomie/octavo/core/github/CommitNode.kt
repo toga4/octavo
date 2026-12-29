@@ -33,18 +33,18 @@ class CommitNode(
     companion object {
         const val FIELDS =
             "nodes { commit { statusCheckRollup { " +
-                "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } } } } }"
+                "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.FIELDS} } } } } }"
 
         /** マージに必須のチェックかどうかも読む。問い合わせの変数に、PR の番号の `number` が要る */
         const val FIELDS_WITH_REQUIRED =
             "nodes { commit { statusCheckRollup { " +
-                "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} " +
+                "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.FIELDS} " +
                 "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
 
         /** CI の結果の画面用。コミットの SHA と、[CheckNode.DETAIL_FIELDS] を読む。[FIELDS_WITH_REQUIRED] と同じ変数が要る */
         const val FIELDS_FOR_CHECKS_SCREEN =
             "nodes { commit { oid statusCheckRollup { " +
-                "contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} " +
+                "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} " +
                 "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
     }
 }
@@ -140,11 +140,11 @@ class CheckedCommitNode(
 
     companion object {
         const val FIELDS =
-            "id statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.FIELDS} } } }"
+            "id statusCheckRollup { contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.FIELDS} } } }"
 
         /** CI の結果の画面用 */
         const val DETAIL_FIELDS =
-            "id statusCheckRollup { contexts(first: 100) { ${Nodes.PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} } } }"
+            "id statusCheckRollup { contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} } } }"
     }
 }
 

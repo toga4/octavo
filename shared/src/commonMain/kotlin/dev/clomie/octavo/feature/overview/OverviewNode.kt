@@ -115,16 +115,24 @@ internal class BranchNode(
 }
 
 @Serializable
-internal class DetailsData(
-    val repository: ReleasesNode? = null,
+internal class CheckedData(
     val commit: CheckedCommitNode? = null,
-    val counted: HistoryNode? = null,
-) {
-    @Serializable
-    class HistoryNode(
-        val history: CountNode,
-    )
-}
+)
+
+@Serializable
+internal class HistoryData(
+    val commit: HistoryNode? = null,
+)
+
+@Serializable
+internal class HistoryNode(
+    val history: CountNode,
+)
+
+@Serializable
+internal class CountsData(
+    val repository: CountsNode? = null,
+)
 
 @Serializable
 internal class ReleaseNode(
@@ -133,7 +141,7 @@ internal class ReleaseNode(
 )
 
 @Serializable
-internal class ReleasesNode(
+internal class CountsNode(
     val releases: CountNode? = null,
     val refs: CountNode? = null,
 )

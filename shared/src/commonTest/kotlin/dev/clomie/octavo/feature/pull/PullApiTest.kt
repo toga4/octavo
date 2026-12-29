@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.relation.relatedNode
 import dev.clomie.octavo.fakeGitHub
 import dev.clomie.octavo.nodes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -52,6 +53,28 @@ class PullApiTest {
                 }
 
             assertEquals(CheckSummary(listOf("lint"), running = 0, passed = 1, isBlocking = true), pull.checks)
+        }
+
+    /** チェックを読み終えるのを待ってからほかの項目を読むと、概要が出るのが遅れる */
+    @Test
+    fun readsChecksAlongsidePull() =
+        runTest {
+            val asksChecks = CompletableDeferred<Unit>()
+            val asksPull = CompletableDeferred<Unit>()
+
+            val pull =
+                load {
+                    if ("lastCommit" in it) {
+                        asksChecks.complete(Unit)
+                        asksPull.await()
+                    } else {
+                        asksPull.complete(Unit)
+                        asksChecks.await()
+                    }
+                    pullResponse(checks = nodes(checkRun("test", "SUCCESS")))
+                }
+
+            assertEquals(1, pull.checks.passed)
         }
 
     @Test

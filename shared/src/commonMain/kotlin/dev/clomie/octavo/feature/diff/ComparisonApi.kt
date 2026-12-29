@@ -80,15 +80,13 @@ internal class ComparisonApi(
         val first = gitHub.compare(repository, subject.before, subject.after)
         val commits = newestCommits(subject, first).asReversed().map { it.toCompared() }
         val head = commits.firstOrNull()?.sha ?: subject.after
-        val changed = first.files.map { ChangedPath(it.filename, isRemoved = it.isRemoved) }
-        val generated = generatedFiles.find(repository, head, first.mergeBase.sha, changed)
         return Diff(
             id = "",
             title = "",
             headCommit = head,
             isMine = null,
             comparison = ComparisonDetail(commits, omittedCommits = first.totalCommits - commits.size),
-            files = first.files.map { it.toFile(isGenerated = it.filename in generated) },
+            files = generatedFiles.toFiles(repository, head, first.mergeBase.sha, first.files),
             viewedPaths = emptySet(),
             isCut = first.isCut,
         )
