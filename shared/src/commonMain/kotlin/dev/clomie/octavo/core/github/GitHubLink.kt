@@ -10,10 +10,9 @@ sealed interface GitHubLink {
         val anchor: ItemAnchor? = null,
     ) : GitHubLink
 
-    /** Issue に添えた artifact */
-    data class IssueArtifact(
-        val issue: IssueRef,
-        val number: Int,
+    /** Issue か PR に添えた artifact */
+    data class ItemArtifact(
+        val ref: ItemArtifactRef,
     ) : GitHubLink
 
     /** PR の概要から開く、同じ PR の画面 */
@@ -35,6 +34,11 @@ sealed interface GitHubLink {
 
     /** PR の CI の結果 */
     data class Checks(
+        val ref: PullRequestRef,
+    ) : InPull
+
+    /** PR に添えた artifact の一覧 */
+    data class Artifacts(
         val ref: PullRequestRef,
     ) : InPull
 

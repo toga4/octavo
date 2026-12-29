@@ -3,11 +3,27 @@ package dev.clomie.octavo.core.github
 import dev.clomie.octavo.core.diff.DiffAnchor
 
 /** [url] の開き先。アプリに対応する画面が無ければ null */
-internal fun parseGitHubLink(url: String): GitHubLink? =
-    parsePull(url) ?: parseIssue(url) ?: parseDiscussion(url) ?: parseCommit(url) ?: parseComparison(url)
-        ?: parseRun(url)
-        ?: parseRuns(url) ?: parseListing(url) ?: parseRelease(url) ?: parseCode(url) ?: parseHistory(url)
-        ?: parseProject(url) ?: parsePackage(url) ?: parseProfile(url)
+internal fun parseGitHubLink(url: String): GitHubLink? = Parsers.firstNotNullOfOrNull { parse -> parse(url) }
+
+/** この順に試し、初めに読めたものを使う */
+private val Parsers: List<(String) -> GitHubLink?> =
+    listOf(
+        ::parsePull,
+        ::parseIssue,
+        ::parseItemArtifact,
+        ::parseDiscussion,
+        ::parseCommit,
+        ::parseComparison,
+        ::parseRun,
+        ::parseRuns,
+        ::parseListing,
+        ::parseRelease,
+        ::parseCode,
+        ::parseHistory,
+        ::parseProject,
+        ::parsePackage,
+        ::parseProfile,
+    )
 
 private fun parsePull(url: String): GitHubLink? {
     val (owner, repo, number, page) = PullUrl.matchEntire(url)?.destructured ?: return null
@@ -15,13 +31,17 @@ private fun parsePull(url: String): GitHubLink? {
     val ref = PullRequestRef(owner, repo, number.toIntOrNull() ?: return null)
     val anchor = ItemAnchor.of(url)
     val place = DiffAnchor.of(url)
-    return when (page) {
+    return when (page.lowercase()) {
         "" -> {
             GitHubLink.Pull(ref, anchor)
         }
 
         "/checks" -> {
             GitHubLink.Checks(ref)
+        }
+
+        "/artifacts" -> {
+            GitHubLink.Artifacts(ref)
         }
 
         "/commits" -> {
@@ -42,10 +62,15 @@ private fun parsePull(url: String): GitHubLink? {
 }
 
 private fun parseIssue(url: String): GitHubLink? {
-    val (owner, repo, number, artifact) = IssueUrl.matchEntire(url)?.destructured ?: return null
-    val ref = IssueRef(owner, repo, number.toIntOrNull() ?: return null)
-    if (artifact.isEmpty()) return GitHubLink.Issue(ref, ItemAnchor.of(url))
-    return GitHubLink.IssueArtifact(ref, artifact.toIntOrNull() ?: return null)
+    val (owner, repo, number) = IssueUrl.matchEntire(url)?.destructured ?: return null
+    return GitHubLink.Issue(IssueRef(owner, repo, number.toIntOrNull() ?: return null), ItemAnchor.of(url))
+}
+
+private fun parseItemArtifact(url: String): GitHubLink? {
+    val (owner, repo, kind, item, artifact) = ItemArtifactUrl.matchEntire(url)?.destructured ?: return null
+    val number = item.toIntOrNull() ?: return null
+    val ref = if (kind.lowercase() == "pull") PullRequestRef(owner, repo, number) else IssueRef(owner, repo, number)
+    return GitHubLink.ItemArtifact(ItemArtifactRef(ref, artifact.toIntOrNull() ?: return null))
 }
 
 private fun parseDiscussion(url: String): GitHubLink? {
@@ -97,13 +122,18 @@ private fun parseRelease(url: String): GitHubLink? {
 private val PullUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)""" +
-            """(/(?:files|changes)(?:/[0-9a-f]{7,40}\.\.[0-9a-f]{7,40})?|/checks|/commits(?:/[0-9a-f]{7,40})?)?""" +
-            """/?(?:[?#].*)?""",
+            """(/(?:files|changes)(?:/[0-9a-f]{7,40}\.\.[0-9a-f]{7,40})?|/checks|/artifacts""" +
+            """|/commits(?:/[0-9a-f]{7,40})?)?/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 private val IssueUrl =
     Regex(
-        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)(?:/artifacts/(\d+))?/?(?:[?#].*)?""",
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/issues/(\d+)/?(?:[?#].*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+private val ItemArtifactUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/(pull|issues)/(\d+)/artifacts/(\d+)/?(?:[?#].*)?""",
         RegexOption.IGNORE_CASE,
     )
 

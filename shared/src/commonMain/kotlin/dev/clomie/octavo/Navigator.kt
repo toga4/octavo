@@ -10,7 +10,6 @@ import dev.clomie.octavo.core.github.DiscussionRef
 import dev.clomie.octavo.core.github.GitHubLink
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.ItemAnchor
-import dev.clomie.octavo.core.github.ItemArtifactRef
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.feature.profile.ProfileTab
@@ -56,12 +55,7 @@ internal class Navigator(
         }
     }
 
-    fun open(ref: ItemRef) =
-        when (ref) {
-            is PullRequestRef -> open(Route.Pull(ref))
-            is IssueRef -> open(Route.Issue(ref))
-            is DiscussionRef -> open(Route.Discussion(ref))
-        }
+    fun open(ref: ItemRef) = open(ref.route)
 
     fun open(link: GitHubLink) {
         val routes = link.routes
@@ -71,7 +65,7 @@ internal class Navigator(
             }
 
             // 指すものから離れた後で、同じリンクをもう一度押すことがある
-            backStack.lastOrNull() != routes.last() || routes.last().pointsInside -> {
+            backStack.lastOrNull() != routes.last() || link.pointsInside -> {
                 // 戻ったときに出す画面をもう見ているなら、見ていたタブのまま、その上に重ねる
                 routes.dropLast(1).filterNot { backStack.lastOrNull()?.isSamePageAs(it) == true }.forEach(::open)
                 open(routes.last())
@@ -119,13 +113,19 @@ private fun NavKey.isSamePageAs(route: Route): Boolean =
         else -> this == route
     }
 
-/** 画面の中の、文・出来事・差分の行を指している */
-private val Route.pointsInside: Boolean
+/** 画面の中の、タブ・文・出来事・差分の行を指している */
+private val GitHubLink.pointsInside: Boolean
     get() =
         when (this) {
-            is Route.Pull -> view.anchor != null || view.place?.anchor != null
-            is Route.Issue -> anchor != null
-            is Route.Discussion -> anchor != null
+            is GitHubLink.Pull -> anchor != null
+
+            // PR の画面に重ねる別の画面ではなく、PR の画面のタブを開くもの
+            is GitHubLink.InPull -> routes.last() is Route.Pull
+
+            is GitHubLink.Issue -> anchor != null
+
+            is GitHubLink.Discussion -> anchor != null
+
             else -> false
         }
 
@@ -136,7 +136,7 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.Pull -> listOf(Route.Pull(ref, view))
             is GitHubLink.InPull -> routes
             is GitHubLink.Issue -> listOf(Route.Issue(ref, anchor))
-            is GitHubLink.IssueArtifact -> routes
+            is GitHubLink.ItemArtifact -> listOf(ref.item.route, Route.ItemArtifact(ref))
             is GitHubLink.Discussion -> listOf(Route.Discussion(ref, anchor))
             is GitHubLink.InRepository -> routes
             is GitHubLink.Profile -> listOf(Route.Profile(login, page.tab))
@@ -146,8 +146,13 @@ private val GitHubLink.routes: List<Route>
             is GitHubLink.Unsupported -> emptyList()
         }
 
-private val GitHubLink.IssueArtifact.routes: List<Route>
-    get() = listOf(Route.Issue(issue), Route.ItemArtifact(ItemArtifactRef(issue, number)))
+private val ItemRef.route: Route
+    get() =
+        when (this) {
+            is PullRequestRef -> Route.Pull(this)
+            is IssueRef -> Route.Issue(this)
+            is DiscussionRef -> Route.Discussion(this)
+        }
 
 /** 文と出来事は、アクティビティのタブに並んでいる */
 private val GitHubLink.Pull.view: PullView
@@ -164,6 +169,11 @@ private val GitHubLink.InPull.routes: List<Route>
 
             is GitHubLink.Checks -> {
                 listOf(Route.Pull(ref), Route.Checks(ref))
+            }
+
+            // artifact は、概要に並んでいる
+            is GitHubLink.Artifacts -> {
+                listOf(Route.Pull(ref, PullView(PullTab.Overview)))
             }
 
             is GitHubLink.Commits -> {

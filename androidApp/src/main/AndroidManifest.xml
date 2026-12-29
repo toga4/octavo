@@ -52,6 +52,8 @@
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/files/[0-9a-f]+[.][.][0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/changes/[0-9a-f]+[.][.][0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/checks" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/artifacts" />
+        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/artifacts/[0-9]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits/[0-9a-f]+" />
         <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+" />
