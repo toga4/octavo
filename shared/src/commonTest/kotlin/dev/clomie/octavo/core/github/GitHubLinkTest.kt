@@ -360,6 +360,7 @@ class GitHubLinkTest {
         listOf(
             // 利用者のページと URL の形が同じ、案内のページ
             "https://github.com/pricing",
+            "https://github.com/education",
             "https://github.com/toga4?tab=sponsoring",
             "https://github.com/toga4?tab=repositories&q=octavo",
             "https://github.com/orgs/nagi/teams",
@@ -367,6 +368,7 @@ class GitHubLinkTest {
             // 利用者の名前に見えても、リポジトリではない
             "https://github.com/login/device",
             "https://github.com/settings/profile",
+            "https://github.com/github-copilot/signup",
             "https://github.com/orgs/octavo",
             "https://github.com/apps/dependabot",
             "https://github.com/advisories/GHSA-0000-0000-0000",

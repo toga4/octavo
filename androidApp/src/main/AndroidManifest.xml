@@ -34,91 +34,77 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
-      <!--
-        対応する画面のある URL だけを受け取り、ほかはブラウザに任せる。
-        `/名前` は、GitHub の案内のページ (`/pricing` など) と見分けられないため、受け取らない。
-        github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する。
-      -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+    <!--
+      github.com のページをすべて受け取り、対応する画面の無いものはブラウザで開く。
+      Chrome は、同じホストの中の移動では、移動先を受け取る activity が今のページも受け取るときに、ブラウザに留まる。
+      画面のある URL だけを受け取ると、ほかのページから PR などへ移るたびに、ブラウザからこのアプリに切り替わる。
+
+      taskAffinity を空にしないと、ブラウザでリンクを押したときに、このアプリの画面を手前に出してから、ブラウザを開き直す。
+      空にすると、押すたびに別のタスクになるため、最近使ったアプリの一覧からは除く。
+    -->
+    <activity
+        android:name=".LinkActivity"
+        android:excludeFromRecents="true"
+        android:exported="true"
+        android:taskAffinity=""
+        android:theme="@android:style/Theme.NoDisplay">
+      <!-- github.com の所有者ではなく、autoVerify を付けても検証に失敗するため、利用者が OS の設定で許可する -->
       <intent-filter tools:ignore="AppLinkWarning">
         <action android:name="android.intent.action.VIEW" />
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" />
         <data android:host="github.com" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/files" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/changes" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/files/[0-9a-f]+[.][.][0-9a-f]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/changes/[0-9a-f]+[.][.][0-9a-f]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/checks" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/artifacts" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/artifacts/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pull/[0-9]+/commits/[0-9a-f]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/commit/[0-9a-f]+/checks" />
-        <!-- この書式は後戻りをしないため、`..` の前の名前に入る `.` の数ごとに書く -->
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][.].+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][.].+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][^.]+[.][.].+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/compare/[^.]+[.][^.]+[.][^.]+[.][^.]+[.][.].+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/commits" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/commits/.+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues/[0-9]+/artifacts/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/issues" />
-        <!-- 利用者の `/users/名前/projects` と organization の `/orgs/名前/projects` も、一覧を開く -->
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/projects" />
-        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+" />
-        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/" />
-        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/views/[0-9]+" />
-        <data android:pathAdvancedPattern="/orgs/[^/]+/projects/[0-9]+/views/[0-9]+/" />
-        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+" />
-        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/" />
-        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+" />
-        <data android:pathAdvancedPattern="/users/[^/]+/projects/[0-9]+/views/[0-9]+/" />
-        <!-- Android は、`%2F` を `/` に直してから比べる。container の名前は `/` を含むことがある -->
-        <data android:pathAdvancedPattern="/orgs/[^/]+/packages" />
-        <data android:pathAdvancedPattern="/orgs/[^/]+/packages/[a-z]+/package/.+" />
-        <data android:pathAdvancedPattern="/users/[^/]+/packages/[a-z]+/package/.+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pkgs/[a-z]+/.+" />
-        <!-- organization の画面の `/orgs/名前/discussions` を除く。この書式は否定を 1 文字ずつしか書けないため、長さと文字で分ける -->
-        <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/[^/]{1,3}/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/[^/]{5,}/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]{5,}/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/[^/]{5,}/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/[^/o][^/]{3}/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/o][^/]{3}/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/[^/o][^/]{3}/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/o[^/r][^/]{2}/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/o[^/r][^/]{2}/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/o[^/r][^/]{2}/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/or[^/g][^/]/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/or[^/g][^/]/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/or[^/g][^/]/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/org[^/s]/[^/]+/discussions/[0-9]+" />
-        <data android:pathAdvancedPattern="/org[^/s]/[^/]+/discussions/[0-9]+/" />
-        <data android:pathAdvancedPattern="/org[^/s]/[^/]+/discussions" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/pulls" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/workflows/[^/]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/attempts/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/job/[0-9]+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/tag/.+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/blob/.+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/tree/.+" />
-        <data android:pathAdvancedPattern="/[^/]+/[^/]+/blame/.+" />
-      </intent-filter>
-      <intent-filter>
-        <action android:name="android.intent.action.SEND" />
-        <category android:name="android.intent.category.DEFAULT" />
-        <data android:mimeType="text/plain" />
+        <!-- ログインと、ほかのサービスに利用を許可するページ。ブラウザの外に出ると、頼んだサイトに戻れなくなる -->
+        <uri-relative-filter-group android:allow="false">
+          <data android:path="/login" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathPrefix="/login/" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathPrefix="/sessions/" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathPrefix="/apps/" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathPrefix="/enterprises/" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/orgs/[^/]+/sso" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/orgs/[^/]+/saml/.+" />
+        </uri-relative-filter-group>
+        <!-- ファイルを取り出す URL。ページが無く、ブラウザで開き直すと空の画面が残る -->
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathPrefix="/user-attachments/" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/download/.+" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/[^/]+/[^/]+/releases/latest/download/.+" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/[^/]+/[^/]+/archive/.+" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/[^/]+/[^/]+/raw/.+" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group android:allow="false">
+          <data android:pathAdvancedPattern="/[^/]+/[^/]+/actions/runs/[0-9]+/artifacts/[0-9]+" />
+        </uri-relative-filter-group>
+        <uri-relative-filter-group>
+          <data android:pathPrefix="/" />
+        </uri-relative-filter-group>
       </intent-filter>
     </activity>
   </application>

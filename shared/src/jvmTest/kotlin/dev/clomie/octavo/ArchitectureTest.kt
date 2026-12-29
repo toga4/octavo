@@ -373,6 +373,8 @@ class ArchitectureTest {
             Activity
                 .findAll(File("../androidApp/src/main/AndroidManifest.xml").readText())
                 .map { it.value }
+                // 画面を見せない activity は、キーボードの分を空けない
+                .filterNot { "Theme.NoDisplay" in it }
                 .toList()
 
         assertTrue(activities.isNotEmpty())

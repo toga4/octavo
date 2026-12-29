@@ -35,13 +35,20 @@ internal fun parseProfile(url: String): GitHubLink? {
  * GitHub は一覧を公開していないため、足りないことがある。利用者の画面は、見つからない名前をブラウザで開けるようにする。
  */
 internal val ReservedNames =
-    setOf("about", "account", "advisories", "apps", "codespaces", "collections", "contact", "copilot") +
-        setOf("customer-stories", "dashboard", "discussions", "edu", "enterprise", "enterprises", "events") +
-        setOf("explore", "features", "gist", "home", "issues", "join", "login", "logout", "marketplace") +
-        setOf("mobile", "models", "new", "newsroom", "notifications", "open-source", "organizations", "orgs") +
-        setOf("premium-support", "pricing", "projects", "pulls", "readme", "repos", "resources", "search") +
-        setOf("security", "sessions", "settings", "signup", "site", "solutions", "sponsors", "stars") +
-        setOf("team", "topics", "trending", "trust-center", "users", "watching", "why-github")
+    setOf("about", "accelerator", "account", "advisories", "apps", "blog", "business", "codespaces") +
+        setOf("collections", "contact", "contributing", "copilot", "customer", "customer-stories") +
+        setOf("customers", "dashboard", "developer", "discover", "discussions", "edu", "education") +
+        setOf("enterprise", "enterprises", "events", "explore", "features", "feed", "gist", "gists") +
+        setOf("git-guides", "github-copilot", "guides", "help", "home", "issues", "join", "launch") +
+        setOf("learn", "login", "logos", "logout", "mac", "maintenance", "marketplace", "mcp", "mirrors") +
+        setOf("mobile", "models", "new", "newsletter", "newsroom", "nonprofit", "notifications") +
+        setOf("open-source", "organizations", "orgs", "pages", "partners", "personal", "plans") +
+        setOf("premium-support", "press", "pricing", "projects", "pulls", "readme", "redeem", "repos") +
+        setOf("repositories", "resources", "search", "security", "services", "sessions", "settings") +
+        setOf("showcases", "signup", "site", "site-policy", "sitemap", "social-impact", "solutions") +
+        setOf("spark", "sponsors", "stars", "status", "styleguide", "support", "team", "ten", "terms") +
+        setOf("timeline", "topic", "topics", "tos", "training", "trending", "trust-center", "users") +
+        setOf("watching", "why-github", "wiki", "windows", "works-with")
 
 /** 絞る条件の付いた一覧と、アプリに無いタブは、含めない */
 private val ProfileUrl =

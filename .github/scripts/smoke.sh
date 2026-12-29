@@ -12,10 +12,12 @@ adb install octavo.apk
 
 # マニフェストの形を OS が読めることだけを確かめる。どの URL を受け取るかは、ReceivedLinkTest が確かめる
 handlers() { adb shell pm query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1"; }
-for path in pull/42 pull/42/files compare/v0.1.335...v0.1.337; do
-  if [[ $(handlers "https://github.com/toga4/octavo/$path") != *dev.clomie.octavo* ]]; then exit 1; fi
+for path in toga4/octavo/pull/42 toga4/octavo pricing; do
+  if [[ $(handlers "https://github.com/$path") != *dev.clomie.octavo* ]]; then exit 1; fi
 done
-if [[ $(handlers https://github.com/login/device) == *dev.clomie.octavo* ]]; then exit 1; fi
+for path in login/device toga4/octavo/releases/download/v1/octavo.apk; do
+  if [[ $(handlers "https://github.com/$path") == *dev.clomie.octavo* ]]; then exit 1; fi
+done
 
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
 sleep 20
@@ -23,6 +25,16 @@ adb shell pidof dev.clomie.octavo
 adb shell uiautomator dump /sdcard/ui.xml
 adb pull /sdcard/ui.xml smoke/ui.xml
 grep -q 'Octavo' smoke/ui.xml
+
+# 利用者が OS の設定でリンクを許可したときに、画面のある URL をアプリで、ほかをブラウザで開く
+adb shell pm set-app-links-user-selection --user 0 --package dev.clomie.octavo true github.com
+opened() {
+  adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1" >&2
+  sleep 10
+  adb shell dumpsys activity activities | grep topResumedActivity
+}
+if [[ $(opened https://github.com/toga4/octavo) != *dev.clomie.octavo/.MainActivity* ]]; then exit 1; fi
+if [[ $(opened https://github.com/pricing) == *dev.clomie.octavo* ]]; then exit 1; fi
 
 test_package=dev.clomie.octavo.shared.test
 adb install -t "$(find device-tests -name '*.apk')"

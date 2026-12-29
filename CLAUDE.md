@@ -48,7 +48,7 @@ README には、何のアプリか・今はまだ作らないもの・インス�
 | モジュール | 内容 |
 |---|---|
 | `shared` | UI とロジック。Android と iOS で共通のコードを `commonMain` に書く |
-| `androidApp` | Android の入口。`MainActivity`・マニフェスト・アイコン・リリースの設定だけを置く |
+| `androidApp` | Android の入口。Activity・マニフェスト・アイコン・リリースの設定だけを置く |
 
 - 機能は `shared` の `dev.clomie.octavo.feature.<機能名>` パッケージに、複数の機能が使う部品は `dev.clomie.octavo.core.<部品名>` パッケージに置く
 - 機能のパッケージから、別の機能のパッケージを参照しない。共通の部品から、機能のパッケージを参照しない。後でモジュールに分けられるようにするためで、`ArchitectureTest` が確かめる
