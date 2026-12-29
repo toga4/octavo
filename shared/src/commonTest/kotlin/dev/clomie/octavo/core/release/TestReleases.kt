@@ -8,7 +8,9 @@ fun releaseResponse(
     name: String = "",
     isLatest: Boolean = true,
     body: String = "<ul><li>会話が違う行に付くのを直す</li></ul>",
-) = """{"data": {"repository": {"release": {"id": "RE_1", "databaseId": 7, "tagName": "$tag", "name": "$name",
+    permission: String = "READ",
+) =
+    """{"data": {"repository": {"viewerPermission": "$permission", "isArchived": false, "release": {"id": "RE_1", "databaseId": 7, "tagName": "$tag", "name": "$name",
     "isDraft": false, "isPrerelease": false, "isLatest": $isLatest, "createdAt": "2026-12-24T00:00:00Z",
     "publishedAt": "2026-12-25T00:00:00Z", "author": {"__typename": "User", "login": "toga4", "avatarUrl": null},
     "tagCommit": {"oid": "7be20d1abcdef"}, "descriptionHTML": "$body", "viewerCanReact": true,
@@ -23,7 +25,11 @@ const val ASSETS =
 fun releasesResponse(
     vararg releases: String,
     next: String? = null,
-) = """{"data": {"repository": {"releases": ${nodes(*releases, next = next)}}}}"""
+    permission: String = "READ",
+) = """{"data": {"repository": {"viewerPermission": "$permission", "isArchived": false, "releases": ${nodes(
+    *releases,
+    next = next,
+)}}}}"""
 
 fun releaseNode(
     tag: String,
@@ -32,6 +38,6 @@ fun releaseNode(
     isPrerelease: Boolean = false,
     isDraft: Boolean = false,
     body: String = "",
-) = """{"tagName": "$tag", "name": "$name", "isDraft": $isDraft, "isPrerelease": $isPrerelease,
+) = """{"databaseId": 7, "tagName": "$tag", "name": "$name", "isDraft": $isDraft, "isPrerelease": $isPrerelease,
     "isLatest": $isLatest, "createdAt": "2026-12-24T00:00:00Z", "publishedAt": null,
     "url": "https://github.com/toga4/octavo/releases/tag/$tag", "shortDescriptionHTML": "$body"}"""

@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.CountNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.put
@@ -74,7 +75,7 @@ private class HeadNode(
         return RepositoryHead(
             RepositoryRef(owner.name, name),
             owner,
-            canWrite = !isArchived && viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE"),
+            canWrite = !isArchived && viewerPermission in WRITERS,
             issues = issues?.totalCount ?: 0,
             pulls = pullRequests?.totalCount ?: 0,
             discussions = if (hasDiscussionsEnabled) discussions?.totalCount ?: 0 else null,

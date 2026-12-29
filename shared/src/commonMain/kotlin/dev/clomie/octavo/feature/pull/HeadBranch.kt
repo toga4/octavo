@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.github.WRITERS
 import kotlinx.serialization.Serializable
 
 /** PR の先端のブランチと、できる操作 */
@@ -54,5 +55,5 @@ internal class HeadRepositoryNode(
     val id: String,
     private val viewerPermission: String? = null,
 ) {
-    val canWrite: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+    val canWrite: Boolean get() = viewerPermission in WRITERS
 }

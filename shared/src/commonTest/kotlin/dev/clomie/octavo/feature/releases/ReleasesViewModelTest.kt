@@ -25,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReleasesViewModelTest : ViewModelTest() {
@@ -61,12 +62,13 @@ class ReleasesViewModelTest : ViewModelTest() {
     fun worksWithoutRelease() =
         runTest {
             latest = """{"data": {"repository": {"release": null}}}"""
-            first = releasesResponse()
+            first = releasesResponse(permission = "MAINTAIN")
             val viewModel = viewModel()
             viewModel.refresh(byUser = false)
             advanceUntilIdle()
 
             assertNull(viewModel.state.value.latest)
+            assertTrue(viewModel.state.value.canWrite)
             assertEquals(
                 emptyList(),
                 viewModel.state.value.releases
@@ -131,6 +133,8 @@ class ReleasesViewModelTest : ViewModelTest() {
         assertEquals("安全性を直す", summaryOf("v2.108.0", "CLI 2.108.0", "<h2>Security</h2><p>安全性を直す</p>"))
         assertEquals("Issue の画面を試す", summaryOf("v0.2.0-beta.1", "Issue の画面を試す", generated))
         assertEquals("", summaryOf("v1", "", ""))
+        // タグを選んでいない下書き
+        assertEquals("次の版", summaryOf("", "次の版", ""))
     }
 
     private suspend fun TestScope.viewModel(): ReleasesViewModel {

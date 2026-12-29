@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.REST_PAGE_SIZE
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.allPages
 import dev.clomie.octavo.core.github.get
 import dev.clomie.octavo.core.github.graphql
@@ -44,13 +45,16 @@ class ReleaseApi(
                     put("repo", repository.name)
                     if (tag != null) put("tag", tag)
                 }.complete()
-                .repository.release ?: return null
-        val path = repository.path("releases", "${node.databaseId}", "assets")
+                .repository
+        val release = node.release ?: return null
+        val path = repository.path("releases", "${release.databaseId}", "assets")
         val assets =
             allPages { page ->
                 gitHub.get<List<AssetNode>>(path, mapOf("per_page" to "$REST_PAGE_SIZE", "page" to "$page"))
             }
-        return node.toRelease(repository, assets).also { gitHub.titles.remember(it.ref.url, it.title) }
+        return release.toRelease(repository, assets, node.canWrite).also {
+            gitHub.titles.remember(it.ref.url, it.title)
+        }
     }
 
     @Serializable
@@ -61,15 +65,19 @@ class ReleaseApi(
     @Serializable
     private class RepositoryNode(
         val release: ReleaseNode? = null,
-    )
+        private val viewerPermission: String? = null,
+        private val isArchived: Boolean = false,
+    ) {
+        val canWrite: Boolean get() = !isArchived && viewerPermission in WRITERS
+    }
 
     private companion object {
         const val NOT_FOUND = 404
         const val LATEST_QUERY =
             "query(\$owner: String!, \$repo: String!) { repository(owner: \$owner, name: \$repo) { " +
-                "release: latestRelease { ${ReleaseNode.FIELDS} } } }"
+                "viewerPermission isArchived release: latestRelease { ${ReleaseNode.FIELDS} } } }"
         const val TAG_QUERY =
             "query(\$owner: String!, \$repo: String!, \$tag: String!) { repository(owner: \$owner, name: \$repo) { " +
-                "release(tagName: \$tag) { ${ReleaseNode.FIELDS} } } }"
+                "viewerPermission isArchived release(tagName: \$tag) { ${ReleaseNode.FIELDS} } } }"
     }
 }

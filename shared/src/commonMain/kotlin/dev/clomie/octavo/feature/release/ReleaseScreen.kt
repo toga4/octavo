@@ -22,6 +22,7 @@ import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.FactPanel
 import dev.clomie.octavo.core.design.FactRow
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.IdentityLine
 import dev.clomie.octavo.core.design.KnownTitle
 import dev.clomie.octavo.core.design.LoadingRow
@@ -49,6 +50,7 @@ import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.platform.SharedLink
 import dev.clomie.octavo.core.reaction.ReactionRow
 import dev.clomie.octavo.core.release.Release
+import dev.clomie.octavo.core.release.ReleaseChanges
 import dev.clomie.octavo.core.release.ReleaseFileRow
 import dev.clomie.octavo.core.release.ReleaseMark
 import kotlin.time.Clock
@@ -61,6 +63,8 @@ fun ReleaseRoute(
     onOpenRepository: () -> Unit,
     onOpenCommit: (sha: String) -> Unit,
     onOpenChanges: (previous: String) -> Unit,
+    /** 番号の Release を書き換える */
+    onEdit: (Long) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
     onCopy: (String) -> Unit,
@@ -84,6 +88,7 @@ fun ReleaseRoute(
         onOpenRepository,
         onOpenCommit,
         onOpenChanges,
+        onEdit,
         onOpenInBrowser,
         onShare,
         actions,
@@ -101,6 +106,7 @@ fun ReleaseScreen(
     onOpenRepository: () -> Unit,
     onOpenCommit: (sha: String) -> Unit,
     onOpenChanges: (previous: String) -> Unit,
+    onEdit: (Long) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onShare: (SharedLink) -> Unit,
     actions: MarkdownActions,
@@ -118,7 +124,7 @@ fun ReleaseScreen(
             SearchedList(list) { BODY_INDEX },
         )
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        Bar(state, search, onBack, onOpenRepository, onShare)
+        Bar(state, search, onBack, onOpenRepository, onEdit, onShare)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(
             state.progress.isLoading && !state.showsOnlyTitle,
@@ -204,6 +210,7 @@ private fun Bar(
     search: MarkdownSearch,
     onBack: () -> Unit,
     onOpenRepository: () -> Unit,
+    onEdit: (Long) -> Unit,
     onShare: (SharedLink) -> Unit,
 ) {
     if (search.isOpen) {
@@ -214,6 +221,9 @@ private fun Bar(
         onBack,
         buttons = {
             if (state.release?.body?.isNotEmpty() == true) FindButton(search.control)
+            state.release?.takeIf { it.canEdit }?.let { release ->
+                GlyphButton(Glyph.Edit, "Edit release", onClick = { onEdit(release.id) }, glyphSize = 16.dp)
+            }
             ShareButton(SharedLink(state.ref.url, "${state.ref.repository.name} ${state.ref.tag}"), onShare)
         },
     ) { RepositoryName(state.ref.repository, onOpenRepository) }

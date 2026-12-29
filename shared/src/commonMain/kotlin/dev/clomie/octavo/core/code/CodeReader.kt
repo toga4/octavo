@@ -4,6 +4,7 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.GitHubJson
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.graphql
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.Serializable
@@ -100,7 +101,7 @@ private fun JsonObject.present(name: String): JsonElement? = this[name]?.takeIf 
 
 private fun JsonObject.canPush(): Boolean =
     present("isArchived")?.read<Boolean>() == false &&
-        present("viewerPermission")?.read<String>() in setOf("ADMIN", "MAINTAIN", "WRITE")
+        present("viewerPermission")?.read<String>() in WRITERS
 
 /** 版の名前とパスの境目を、後ろへずらした場所。既定のブランチを指すか、パスが無ければ、ずらさない */
 internal fun CodePlace.candidates(): List<CodePlace> {

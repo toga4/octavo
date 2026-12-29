@@ -9,6 +9,8 @@ import dev.clomie.octavo.core.platform.DownloadState
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.release.Release
 import dev.clomie.octavo.core.release.ReleaseApi
+import dev.clomie.octavo.core.release.ReleaseChanges
+import dev.clomie.octavo.core.release.ReleaseChangesApi
 import dev.clomie.octavo.core.task.InstantChanges
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner

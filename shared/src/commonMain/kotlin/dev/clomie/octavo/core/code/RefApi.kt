@@ -38,7 +38,13 @@ class RefApi(
         word: String,
     ): List<RefChoice> =
         branches(repository, word).map { RefChoice(it, isTag = false) } +
-            read(repository, word, TAGS_QUERY).map { RefChoice(it.name, isTag = true) }
+            tags(repository, word).map { RefChoice(it, isTag = true) }
+
+    /** 名前が [word] に合うタグ。新しいものから順に並べる */
+    suspend fun tags(
+        repository: RepositoryRef,
+        word: String,
+    ): List<String> = read(repository, word, TAGS_QUERY).map { it.name }
 
     /** [commit] を先端にした新しいブランチを作る。[repositoryId] は、作るリポジトリの ID である */
     suspend fun create(

@@ -20,6 +20,7 @@ private val Parsers: List<(String) -> GitHubLink?> =
         ::parseListing,
         ::parseBranches,
         ::parseRelease,
+        ::parseNewRelease,
         ::parseCode,
         ::parseHistory,
         ::parseProject,
@@ -116,6 +117,17 @@ private fun parseRelease(url: String): GitHubLink? {
     return GitHubLink.Release(ReleaseRef(RepositoryRef(owner, repo), tag.decodeUrl() ?: return null))
 }
 
+private fun parseNewRelease(url: String): GitHubLink? {
+    val (owner, repo, query) = NewReleaseUrl.matchEntire(url)?.destructured ?: return null
+    return GitHubLink.NewRelease(
+        RepositoryRef(owner, repo),
+        tag = query.queryValue("tag"),
+        target = query.queryValue("target"),
+        title = query.queryValue("title"),
+        body = query.queryValue("body"),
+    )
+}
+
 private val PullUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/pull/(\d+)""" +
@@ -166,6 +178,11 @@ private val BranchesUrl =
 private val ReleaseUrl =
     Regex(
         """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/releases/tag/([^?#]+?)/?(?:#.*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+private val NewReleaseUrl =
+    Regex(
+        """https?://(?:www\.)?github\.com/([\w-]+)/([\w.-]+)/releases/new/?(?:\?([^#]*))?(?:#.*)?""",
         RegexOption.IGNORE_CASE,
     )
 private val RunUrl =

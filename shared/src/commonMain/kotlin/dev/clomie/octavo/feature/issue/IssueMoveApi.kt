@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.IssueRef
 import dev.clomie.octavo.core.github.RepositoryNode
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.github.WRITERS
 import dev.clomie.octavo.core.github.mutate
 import dev.clomie.octavo.core.github.viewerRepositories
 import dev.clomie.octavo.core.pick.Choice
@@ -63,7 +64,7 @@ private class TargetNode(
     private val name: String,
     private val owner: ActorNode,
 ) {
-    val canWrite: Boolean get() = viewerPermission in setOf("ADMIN", "MAINTAIN", "WRITE")
+    val canWrite: Boolean get() = viewerPermission in WRITERS
 
     fun toRef() = RepositoryRef(owner.toActor().name, name)
 
