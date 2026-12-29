@@ -57,6 +57,18 @@ class SourceStyleTest {
         assertEquals(emptyList(), users)
     }
 
+    /** GitHub の応答を待つアプリのテストで、消える前に無いことを確かめると、CI が混んでいるときに落ちる。消えるまで待つ `waitForNone` を使う */
+    @Test
+    fun waitsForPartsToLeave() {
+        val users =
+            File("src/commonTest")
+                .walk()
+                .filter { it.extension == "kt" && "assertDoesNotExist(" in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), users)
+    }
+
     /** 本文の HTML を文字のまま受け取ると、画面を描くスレッドで組み立てることになる。応答を読むときに組み立てる `MarkdownHtml` で受け取る */
     @Test
     fun receivesBodyAsMarkdown() {
