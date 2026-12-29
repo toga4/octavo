@@ -1,5 +1,6 @@
 package dev.clomie.octavo.core.post
 
+import dev.clomie.octavo.core.diff.Patch
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ActorNode
 import dev.clomie.octavo.core.github.DeletableComment
@@ -67,7 +68,7 @@ class PostNode(
     /** レビューと、コードへのコメントだけが持つ */
     private val state: String? = null,
     /** コードへのコメントだけが持つ */
-    val diffHunk: String? = null,
+    val diffHunk: Patch? = null,
     private val url: String = "",
     /** コードへのコメントだけが持つ */
     private val pullRequestReview: ReviewNode? = null,

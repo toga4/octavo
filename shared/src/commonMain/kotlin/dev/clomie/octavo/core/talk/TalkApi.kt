@@ -3,8 +3,8 @@ package dev.clomie.octavo.core.talk
 import dev.clomie.octavo.core.commit.CommitApi
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
+import dev.clomie.octavo.core.diff.Hunk
 import dev.clomie.octavo.core.diff.numberIn
-import dev.clomie.octavo.core.diff.parsePatch
 import dev.clomie.octavo.core.github.EditableBody
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
@@ -223,10 +223,10 @@ private class ThreadNode(
     val isOnCurrentLines: Boolean
         get() = line != null && !isOutdated && diffSide == "RIGHT" && startDiffSide != "LEFT"
 
-    fun toPlace(diffHunk: String?): TalkPlace {
+    fun toPlace(diffHunk: List<Hunk>?): TalkPlace {
         val side = if (diffSide == "LEFT") DiffSide.Before else DiffSide.After
         val lines = originalLine?.let { minOf(originalStartLine ?: it, it)..it }
-        val hunkLines = diffHunk?.let(::parsePatch).orEmpty().flatMap { it.lines }
+        val hunkLines = diffHunk.orEmpty().flatMap { it.lines }
         return TalkPlace(
             position = DiffPosition(path, side, line),
             lines = lines,

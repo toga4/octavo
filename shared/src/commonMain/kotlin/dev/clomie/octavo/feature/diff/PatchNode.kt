@@ -2,7 +2,7 @@ package dev.clomie.octavo.feature.diff
 
 import dev.clomie.octavo.core.diff.FileKind
 import dev.clomie.octavo.core.diff.Hunk
-import dev.clomie.octavo.core.diff.parsePatch
+import dev.clomie.octavo.core.diff.Patch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,7 +13,7 @@ internal class PatchNode(
     val status: String,
     val additions: Int,
     val deletions: Int,
-    val patch: String? = null,
+    val patch: Patch? = null,
     /** ファイルの中身の blob の SHA。実行権限だけを変えたファイルには無い */
     val sha: String? = null,
     @SerialName("previous_filename") val previousFilename: String? = null,
@@ -45,7 +45,7 @@ internal class PatchNode(
                     "renamed", "copied" -> DiffFile.Change.Moved
                     else -> DiffFile.Change.Modified
                 },
-            hunks = patch?.let(::parsePatch) ?: emptyList<Hunk>().takeIf { hasSameContent },
+            hunks = patch ?: emptyList<Hunk>().takeIf { hasSameContent },
         )
 }
 

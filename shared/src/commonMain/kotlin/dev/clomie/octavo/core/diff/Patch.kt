@@ -1,5 +1,8 @@
 package dev.clomie.octavo.core.diff
 
+import dev.clomie.octavo.core.github.ParsedTextSerializer
+import kotlinx.serialization.Serializable
+
 /** 差分の 1 行。[oldNumber] は変更前、[newNumber] は変更後の行番号で、その側に無い行では null */
 data class DiffLine(
     val kind: Kind,
@@ -21,6 +24,13 @@ data class Hunk(
     val oldEnd: Int = oldStart + lines.count { it.oldNumber != null }
     val newEnd: Int = newStart + lines.count { it.newNumber != null }
 }
+
+/** GitHub の応答の中の `patch`。応答を読むときに、[parsePatch] で組み立てる */
+typealias Patch =
+    @Serializable(PatchSerializer::class)
+    List<Hunk>
+
+object PatchSerializer : ParsedTextSerializer<List<Hunk>>("Patch", ::parsePatch)
 
 /** GitHub の API が返す `patch` (ファイル名の行を含まない unified diff) を解析する */
 fun parsePatch(patch: String): List<Hunk> {

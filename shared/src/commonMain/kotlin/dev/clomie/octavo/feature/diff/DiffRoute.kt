@@ -60,6 +60,7 @@ fun DiffRoute(
     val picker = picking.pickerOf(commits)
     val shown = picking.range
     val viewModel = viewModelOf(shown.subjectIn(pull))
+    LaunchedEffect(viewModel) { viewModel.open() }
     ShowPlace(place, isReady = place?.range == shown, viewModel::perform, onShowPlace)
     val state by viewModel.state.collectAsStateWithLifecycle()
     // 範囲を変えて戻したときに、見ていた位置を保つ

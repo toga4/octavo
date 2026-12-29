@@ -1,6 +1,10 @@
 package dev.clomie.octavo
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.diff.DiffPlace
@@ -13,6 +17,7 @@ import dev.clomie.octavo.feature.diff.CommitsViewModel
 import dev.clomie.octavo.feature.diff.DiffPanelState
 import dev.clomie.octavo.feature.diff.DiffPanels
 import dev.clomie.octavo.feature.diff.DiffRoute
+import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.diff.rememberDiffPanelState
 import dev.clomie.octavo.feature.pull.DiffTab
 import dev.clomie.octavo.feature.pull.PullRoute
@@ -22,6 +27,7 @@ import dev.clomie.octavo.feature.recheck.RecheckViewModel
 import dev.clomie.octavo.feature.repository.RepositoryTab
 import dev.clomie.octavo.feature.review.ReviewRoute
 import dev.clomie.octavo.feature.review.ReviewViewModel
+import kotlinx.coroutines.flow.map
 
 @Composable
 internal fun PullEntry(
@@ -32,15 +38,9 @@ internal fun PullEntry(
     val panels = rememberDiffPanelState()
     val anchor = rememberAnchorState(route.view.anchor)
     anchor.ResolveEvent(viewModel { LinkedEventViewModel(route.ref, container.timelineApi) })
+    PreloadDiff(pullViewModel(route.ref, container), container)
     PullRoute(
-        viewModel =
-            viewModel {
-                PullViewModel(
-                    route.ref,
-                    container.pullApi,
-                    container.pullChoiceApis,
-                )
-            },
+        viewModel = pullViewModel(route.ref, container),
         talkViewModel = talkViewModel(route.ref, container),
         timelineViewModel =
             viewModel { TimelineViewModel(route.ref, container.timelineApi, container.displaySettings) },
@@ -77,6 +77,26 @@ internal fun PullEntry(
         },
     ) { DiffTabContent(route.ref, it, panels, container, navigator) }
 }
+
+@Composable
+private fun pullViewModel(
+    pull: PullRequestRef,
+    container: AppContainer,
+) = viewModel { PullViewModel(pull, container.pullApi, container.pullChoiceApis) }
+
+/** 差分のタブを開いたときに待たせないように、概要を読み終えたら、差分も読む。ファイルが多ければ、通信量が増えすぎるため、開くまで読まない */
+@Composable
+private fun PreloadDiff(
+    pullViewModel: PullViewModel,
+    container: AppContainer,
+) {
+    val pull by remember(pullViewModel) { pullViewModel.state.map { it.pull } }.collectAsStateWithLifecycle(null)
+    val shown = pull?.takeIf { it.changedFiles <= MAX_PRELOADED_FILES } ?: return
+    val diff = diffViewModel(DiffSubject.Pull(shown.ref), initialAction = null, container)
+    LaunchedEffect(diff, shown.headCommit) { diff.follow(shown.headCommit) }
+}
+
+private const val MAX_PRELOADED_FILES = 300
 
 /** 1 つの PR の画面では、どのタブも同じ会話を見せる */
 @Composable

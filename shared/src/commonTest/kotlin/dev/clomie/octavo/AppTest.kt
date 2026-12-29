@@ -519,7 +519,7 @@ abstract class AppTest {
                 request.url.encodedPath.endsWith("/annotations") -> respond(ANNOTATIONS)
                 "oid statusCheckRollup" in body -> respond(checksResponse(job("lint", "FAILURE", jobId = 11)))
                 "isGenerated" in body -> respond(GENERATED)
-                "changeType" in body -> respond(ENTRIES)
+                "viewerViewedState" in body -> respond(ENTRIES)
                 "files(first: 100, after" in body -> respond(CHANGED_FILES)
                 "timelineItems(" in body -> respond(timelineResponse())
                 "list: reviewThreads" in body -> respond(talks(THREAD))
@@ -775,7 +775,7 @@ abstract class AppTest {
             {"data": {"repository": {"pullRequest": {
               "id": "a", "title": "差分を読みやすくする", "headRefOid": "head", "baseRefOid": "base", "baseRefName": "main", "viewerDidAuthor": true,
               "changedFiles": 1,
-              "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt", "changeType": "MODIFIED"}]}
+              "files": {"pageInfo": {"hasNextPage": false}, "nodes": [{"path": "DiffLine.kt"}]}
             }}}}
         """
         const val NOTE_MESSAGE = "In `DiffLine.kt` at line 2:\n```kt\n    val hanging = 2\n```\n名前で保存して。"
