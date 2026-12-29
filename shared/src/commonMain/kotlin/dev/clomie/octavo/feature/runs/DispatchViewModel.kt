@@ -14,7 +14,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** ワークフローの手動実行。閉じても、入力した値は、リポジトリの画面を開いている間は残る */
@@ -23,15 +22,15 @@ class DispatchViewModel(
     private val api: DispatchApi,
     runsApi: RunsApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(DispatchUiState(repository))
-    val state: StateFlow<DispatchUiState> = mutableState.asStateFlow()
+    val state: StateFlow<DispatchUiState>
+        field = MutableStateFlow(DispatchUiState(repository))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val branches =
         ChoiceFinder(
             viewModelScope,
             search = { word -> runsApi.branches(repository, word) },
-            onShow = { found -> mutableState.update { it.copy(branches = found) } },
+            onShow = { found -> state.update { it.copy(branches = found) } },
         )
     private val registered = SharedRead(viewModelScope) { runsApi.workflows(repository) }
     private val allEnvironments = SharedRead(viewModelScope) { api.environments(repository) }
@@ -39,31 +38,31 @@ class DispatchViewModel(
         ChoiceFinder(
             viewModelScope,
             search = { word -> allEnvironments.get().filter { it.matches(word) } },
-            onShow = { found -> mutableState.update { it.copy(environments = found) } },
+            onShow = { found -> state.update { it.copy(environments = found) } },
         )
 
     fun perform(action: DispatchAction) {
         when (action) {
             is DispatchAction.Open -> open(action.file)
-            is DispatchAction.PickWorkflow -> mutableState.update { it.copy(file = action.workflow.file) }
+            is DispatchAction.PickWorkflow -> state.update { it.copy(file = action.workflow.file) }
             is DispatchAction.PickBranch -> pickBranch(action.name)
             is DispatchAction.FindBranches -> branches.find(action.word)
             is DispatchAction.FindEnvironments -> environments.find(action.word)
-            is DispatchAction.Write -> mutableState.update { it.write(action.input, action.value) }
+            is DispatchAction.Write -> state.update { it.write(action.input, action.value) }
             DispatchAction.Start -> start()
-            DispatchAction.Opened -> mutableState.update { it.copy(started = null) }
+            DispatchAction.Opened -> state.update { it.copy(started = null) }
         }
     }
 
     private fun open(file: String?) {
-        if (file != null) mutableState.update { it.copy(file = file) }
+        if (file != null) state.update { it.copy(file = file) }
         tasks.load(isShown = state.value.workflows == null) { read(state.value.branch) }
     }
 
     /** 入力欄は、選んだブランチのファイルが決める */
     private fun pickBranch(name: String) {
         if (name == state.value.branch) return
-        mutableState.update { it.copy(branch = name, workflows = null) }
+        state.update { it.copy(branch = name, workflows = null) }
         tasks.reload { read(name) }
     }
 
@@ -75,7 +74,7 @@ class DispatchViewModel(
                 val active = registered.get().filter { it.isActive }.map { it.file }
                 files.await() to active.toSet()
             }
-        mutableState.update {
+        state.update {
             it.copy(branch = loaded.branch, workflows = loaded.items.filter { workflow -> workflow.file in active })
         }
     }
@@ -86,7 +85,7 @@ class DispatchViewModel(
         val branch = now.branch ?: return
         tasks.change {
             val run = api.start(repository, workflow, branch, workflow.inputs.associate { it.name to now.valueOf(it) })
-            mutableState.update { it.copy(started = Started(run)) }
+            state.update { it.copy(started = Started(run)) }
         }
     }
 }

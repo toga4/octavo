@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,14 +24,14 @@ class RecheckViewModel(
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val tracer = NoteTracer(ref, api, computation)
-    private val mutableState = MutableStateFlow(RecheckUiState(ref, notes = handedNotes(notes.state.value)))
-    val state: StateFlow<RecheckUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RecheckUiState>
+        field = MutableStateFlow(RecheckUiState(ref, notes = handedNotes(notes.state.value)))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     init {
         viewModelScope.launch {
-            notes.state.collect { saved -> mutableState.update { it.copy(notes = handedNotes(saved)) } }
+            notes.state.collect { saved -> state.update { it.copy(notes = handedNotes(saved)) } }
         }
     }
 
@@ -42,10 +41,10 @@ class RecheckViewModel(
             val pull = history.load(ref)
             // 先端が同じなら、調べ終えたコメントは変わらない
             val isSameHead = !byUser && pull.headCommit == state.value.headCommit
-            mutableState.update { it.copy(headCommit = pull.headCommit) }
+            state.update { it.copy(headCommit = pull.headCommit) }
             val rest = state.value.notes.filterNot { isSameHead && it in state.value.traces }
             val traces = tracer.trace(rest, pull)
-            mutableState.update { it.copy(traces = it.traces + traces) }
+            state.update { it.copy(traces = it.traces + traces) }
         }
 
     fun perform(action: RecheckAction) =
@@ -58,7 +57,7 @@ class RecheckViewModel(
     private fun handAgain(note: Note) {
         val renewed = state.value.renewed(note)
         if (renewed == note) return
-        mutableState.update { it.copy(traces = it.traces + (renewed to Trace.Kept(renewed.anchor))) }
+        state.update { it.copy(traces = it.traces + (renewed to Trace.Kept(renewed.anchor))) }
         tasks.runAlongside { notes.update { it.replace(renewed) } }
     }
 

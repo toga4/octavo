@@ -126,46 +126,46 @@ class IssueApi(
     }
 
     private companion object {
-        const val ISSUE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val ISSUE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
                 viewerPermission
-                issue(number: ${'$'}number) {
-                  ${RelatedIssueNode.FIELDS}
+                issue(number: $number) {
+                  $${RelatedIssueNode.FIELDS}
                   viewerCanUpdateMetadata viewerCanDelete
                   bodyHTML createdAt viewerCanUpdate viewerCanClose viewerCanReopen
-                  ${ReactionGroupNode.FIELDS}
-                  author { ${ActorNode.FIELDS} }
-                  ${Attributes.FIELDS} ${Attributes.ISSUE_FIELDS}
-                  ${ItemControls.FIELDS} isPinned
-                  parent { ${RelatedIssueNode.FIELDS} }
-                  duplicateOf { ${RelatedIssueNode.FIELDS} }
-                  blockedBy(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
-                  blocking(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
-                  subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${RelatedIssueNode.FIELDS} } }
+                  $${ReactionGroupNode.FIELDS}
+                  author { $${ActorNode.FIELDS} }
+                  $${Attributes.FIELDS} $${Attributes.ISSUE_FIELDS}
+                  $${ItemControls.FIELDS} isPinned
+                  parent { $${RelatedIssueNode.FIELDS} }
+                  duplicateOf { $${RelatedIssueNode.FIELDS} }
+                  blockedBy(first: 100) { $${Nodes.PAGE_INFO} nodes { $${RelatedIssueNode.FIELDS} } }
+                  blocking(first: 100) { $${Nodes.PAGE_INFO} nodes { $${RelatedIssueNode.FIELDS} } }
+                  subIssues(first: 100) { $${Nodes.PAGE_INFO} nodes { $${RelatedIssueNode.FIELDS} } }
                   closedByPullRequestsReferences(first: 100, includeClosedPrs: true) {
-                    ${Nodes.PAGE_INFO} nodes { ${RelatedPullNode.FIELDS} }
+                    $${Nodes.PAGE_INFO} nodes { $${RelatedPullNode.FIELDS} }
                   }
                   manuallyLinkedPulls: closedByPullRequestsReferences(
                     first: 100, includeClosedPrs: true, userLinkedOnly: true
-                  ) { ${Nodes.PAGE_INFO} nodes { id } }
+                  ) { $${Nodes.PAGE_INFO} nodes { id } }
                 }
               }
             }
         """
 
-        const val STATUS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                planningStatuses(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueStatusNode.FIELDS} } }
-                issue(number: ${'$'}number) {
+        const val STATUS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
+                planningStatuses(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueStatusNode.FIELDS} } }
+                issue(number: $number) {
                   viewerCanSetStatus
-                  ${IssueWithStatusNode.FIELDS}
-                  parent { ${IssueWithStatusNode.FIELDS} }
-                  duplicateOf { ${IssueWithStatusNode.FIELDS} }
-                  blockedBy(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
-                  blocking(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
-                  subIssues(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueWithStatusNode.FIELDS} } }
+                  $${IssueWithStatusNode.FIELDS}
+                  parent { $${IssueWithStatusNode.FIELDS} }
+                  duplicateOf { $${IssueWithStatusNode.FIELDS} }
+                  blockedBy(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueWithStatusNode.FIELDS} } }
+                  blocking(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueWithStatusNode.FIELDS} } }
+                  subIssues(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueWithStatusNode.FIELDS} } }
                 }
               }
             }

@@ -83,11 +83,11 @@ class DispatchApi(
     }
 
     private companion object {
-        const val FILES_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}at: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val FILES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $at: String!) {
+              repository(owner: $owner, name: $repo) {
                 defaultBranchRef { name }
-                object(expression: ${'$'}at) {
+                object(expression: $at) {
                   ... on Tree { entries { name object { ... on Blob { text } } } }
                 }
               }

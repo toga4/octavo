@@ -95,8 +95,8 @@ class TalkApi(
     ): PullList<T> =
         pull(
             ref,
-            "headRefOid list: $list(first: 100, after: ${'$'}after) { ${Nodes.PAGE_INFO} nodes { $fields } }",
-            ", ${'$'}after: String",
+            $$"headRefOid list: $$list(first: 100, after: $after) { $${Nodes.PAGE_INFO} nodes { $$fields } }",
+            $$", $after: String",
         ) { put("after", after) }
 
     /** PR の [fields] を読む。[variables] は、[fields] が使う変数の宣言 */
@@ -108,9 +108,9 @@ class TalkApi(
     ): T =
         gitHub
             .graphql<PullData<T>>(
-                """
-                query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!$variables) {
-                  repository(owner: ${'$'}owner, name: ${'$'}repo) { pullRequest(number: ${'$'}number) { $fields } }
+                $$"""
+                query($owner: String!, $repo: String!, $number: Int!$$variables) {
+                  repository(owner: $owner, name: $repo) { pullRequest(number: $number) { $$fields } }
                 }
                 """,
             ) {
@@ -142,13 +142,13 @@ class TalkApi(
     }
 
     private companion object {
-        const val NEXT_COMMENTS_QUERY = """
-            query(${'$'}id: ID!, ${'$'}after: String) {
-              node(id: ${'$'}id) {
+        const val NEXT_COMMENTS_QUERY = $$"""
+            query($id: ID!, $after: String) {
+              node(id: $id) {
                 ... on PullRequestReviewThread {
-                  comments(first: 100, after: ${'$'}after) {
-                    ${Nodes.PAGE_INFO}
-                    nodes { ${PostNode.FIELDS_IN_THREAD} }
+                  comments(first: 100, after: $after) {
+                    $${Nodes.PAGE_INFO}
+                    nodes { $${PostNode.FIELDS_IN_THREAD} }
                   }
                 }
               }

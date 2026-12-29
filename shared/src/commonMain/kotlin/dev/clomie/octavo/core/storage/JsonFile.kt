@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,8 +27,8 @@ class JsonFile<T>(
     /** 書いている途中でアプリが終わっても、前の内容が残るように、書き終えてから [path] に置き換える */
     private val temporary = directory / "$name.tmp"
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow(default)
-    val state: StateFlow<T> = mutableState.asStateFlow()
+    val state: StateFlow<T>
+        field = MutableStateFlow(default)
 
     /**
      * 保存した値を読む。ファイルが無ければ、既定の値にする。
@@ -38,7 +37,7 @@ class JsonFile<T>(
      */
     suspend fun load() {
         mutex.withLock {
-            mutableState.value = withContext(dispatcher) { read() ?: default }
+            state.value = withContext(dispatcher) { read() ?: default }
         }
     }
 
@@ -73,13 +72,13 @@ class JsonFile<T>(
     suspend fun update(transform: (T) -> T) =
         withContext(NonCancellable) {
             mutex.withLock {
-                val value = transform(mutableState.value)
+                val value = transform(state.value)
                 withContext(dispatcher) {
                     fileSystem.createDirectories(directory)
                     fileSystem.write(temporary) { writeUtf8(format.encodeToString(serializer, value)) }
                     fileSystem.atomicMove(temporary, path)
                 }
-                mutableState.value = value
+                state.value = value
             }
         }
 

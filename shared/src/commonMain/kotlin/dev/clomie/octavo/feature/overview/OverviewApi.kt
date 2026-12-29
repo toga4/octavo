@@ -71,18 +71,18 @@ class OverviewApi(
     private companion object {
         /** 幅が 360 dp の画面に並ぶ数 */
         const val MAX_PEOPLE = 8
-        const val OVERVIEW_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { ${OverviewNode.FIELDS} }
+        const val OVERVIEW_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) { $${OverviewNode.FIELDS} }
             }
         """
 
         /** 最新のコミットは、[OVERVIEW_QUERY] で読んだものを指す。読み直すと、間に push があったときに、別のコミットになる */
-        const val DETAILS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: ID!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { releases { totalCount } }
-              commit: node(id: ${'$'}commit) { ... on Commit { ${CheckedCommitNode.FIELDS} } }
-              counted: node(id: ${'$'}commit) { ... on Commit { history { totalCount } } }
+        const val DETAILS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: ID!) {
+              repository(owner: $owner, name: $repo) { releases { totalCount } }
+              commit: node(id: $commit) { ... on Commit { $${CheckedCommitNode.FIELDS} } }
+              counted: node(id: $commit) { ... on Commit { history { totalCount } } }
             }
         """
     }

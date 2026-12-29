@@ -26,7 +26,6 @@ import dev.clomie.octavo.core.task.countChange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -49,29 +48,29 @@ class PullViewModel(
     private val api: PullApi,
     private val choices: PullChoiceApis,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(PullUiState(ref, knownTitle = api.knownTitle(ref)))
-    val state: StateFlow<PullUiState> = mutableState.asStateFlow()
+    val state: StateFlow<PullUiState>
+        field = MutableStateFlow(PullUiState(ref, knownTitle = api.knownTitle(ref)))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.show(progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = { api.load(ref) }) { pull -> mutableState.update { it.show(pull) } }
+        InstantChanges(tasks, load = { api.load(ref) }) { pull -> state.update { it.show(pull) } }
 
-    private val merges = MergePerformer(mutableState, api, tasks, changes)
+    private val merges = MergePerformer(state, api, tasks, changes)
 
     private val reviewers =
         ReviewerEditor(ref, choices.reviewers, viewModelScope, changes) { found ->
-            mutableState.update { it.copy(reviewerChoices = found) }
+            state.update { it.copy(reviewerChoices = found) }
         }
 
     private val branches =
         BranchEditor(ref, choices.branches, viewModelScope, tasks, changes) { found ->
-            mutableState.update { it.copy(baseChoices = found) }
+            state.update { it.copy(baseChoices = found) }
         }
 
     private val issueFinder =
         ChoiceFinder(viewModelScope, search = { word -> choices.relations.issues.candidates(ref, word) }) { found ->
-            mutableState.update { it.copy(issueChoices = found) }
+            state.update { it.copy(issueChoices = found) }
         }
 
     private val attributes =
@@ -80,7 +79,7 @@ class PullViewModel(
             choices.attributes,
             viewModelScope,
             changes,
-            onFind = { find -> mutableState.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
+            onFind = { find -> state.update { it.copy(attributeChoices = find(it.attributeChoices)) } },
             edit = { pull, change -> pull.copy(attributes = change(pull.attributes)) },
         )
 
@@ -97,7 +96,7 @@ class PullViewModel(
             choices.projects,
             viewModelScope,
             changes,
-            onFind = { found -> mutableState.update { it.copy(projectChoices = found) } },
+            onFind = { found -> state.update { it.copy(projectChoices = found) } },
             edit = { pull, change -> pull.copy(projects = change(pull.projects)) },
             refresh = { refresh(byUser = false) },
         )
@@ -174,12 +173,12 @@ class PullViewModel(
         RevertAction.Create -> {
             tasks.change {
                 val revert = api.revert(pull)
-                mutableState.update { it.copy(revert = revert) }
+                state.update { it.copy(revert = revert) }
             }
         }
 
         RevertAction.Opened -> {
-            mutableState.update { it.copy(revert = null) }
+            state.update { it.copy(revert = null) }
         }
     }
 

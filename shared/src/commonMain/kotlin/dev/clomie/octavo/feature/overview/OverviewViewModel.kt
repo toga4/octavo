@@ -12,7 +12,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -22,22 +21,22 @@ class OverviewViewModel(
     private val api: OverviewApi,
     private val documentApi: DocumentApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(OverviewUiState())
-    val state: StateFlow<OverviewUiState> = mutableState.asStateFlow()
+    val state: StateFlow<OverviewUiState>
+        field = MutableStateFlow(OverviewUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 後から埋めるものの読み込み。[tasks] で読むと、star を付け外ししたときに、途中でやめる */
     private val filling =
-        TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(fillingError = progress.error) } }
+        TaskRunner(viewModelScope) { progress -> state.update { it.copy(fillingError = progress.error) } }
 
     /** 貢献した人とライセンスの読み込み。最新のコミットを待たずに読める */
     private val crediting =
-        TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(creditingError = progress.error) } }
+        TaskRunner(viewModelScope) { progress -> state.update { it.copy(creditingError = progress.error) } }
 
     private val changes =
         InstantChanges(tasks, load = { api.load(repository) }) { loaded ->
-            mutableState.update { it.copy(overview = loaded) }
+            state.update { it.copy(overview = loaded) }
         }
 
     /** README を読み終えたコミット */
@@ -57,10 +56,10 @@ class OverviewViewModel(
     private suspend fun readCredits() {
         try {
             val credits = api.credits(repository)
-            mutableState.update { it.copy(credits = credits) }
+            state.update { it.copy(credits = credits) }
         } catch (e: GitHubException) {
             // 読めなければ、行を無いものとして、ほかの行を見せる
-            mutableState.update { it.copy(credits = it.credits ?: OverviewCredits()) }
+            state.update { it.copy(credits = it.credits ?: OverviewCredits()) }
             throw e
         }
     }
@@ -70,12 +69,12 @@ class OverviewViewModel(
         coroutineScope {
             launch {
                 val details = api.details(repository, commit)
-                mutableState.update { it.copy(details = details) }
+                state.update { it.copy(details = details) }
             }
             if (commit.sha != documented) {
                 launch {
                     val readme = documentApi.readme(commit.root, commit.sha)
-                    mutableState.update { it.copy(readme = readme) }
+                    state.update { it.copy(readme = readme) }
                     documented = commit.sha
                 }
             }

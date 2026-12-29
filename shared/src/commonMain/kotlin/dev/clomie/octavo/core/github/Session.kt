@@ -4,7 +4,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -46,8 +45,8 @@ class Session(
     val viewerLogin = MutableStateFlow<String?>(null)
 
     private val mutex = Mutex()
-    private val mutableState = MutableStateFlow<State>(State.Restoring)
-    val state: StateFlow<State> = mutableState.asStateFlow()
+    val state: StateFlow<State>
+        field = MutableStateFlow<State>(State.Restoring)
 
     suspend fun restore() =
         change {
@@ -84,10 +83,10 @@ class Session(
     suspend fun renew(token: String): String? =
         withContext(NonCancellable) {
             mutex.withLock {
-                val current = mutableState.value as? State.SignedIn ?: return@withLock null
+                val current = state.value as? State.SignedIn ?: return@withLock null
                 if (current.token != token) return@withLock current.token
                 val renewed = current.credentials.refreshToken?.let { refresh(it) } ?: return@withLock null
-                mutableState.value = State.SignedIn(renewed, current.needsScopes)
+                state.value = State.SignedIn(renewed, current.needsScopes)
                 try {
                     store.write(renewed.encode())
                 } catch (_: IOException) {
@@ -129,10 +128,10 @@ class Session(
     private suspend fun change(block: suspend (State) -> State) =
         withContext(NonCancellable) {
             mutex.withLock {
-                val next = block(mutableState.value)
+                val next = block(state.value)
                 if (next is State.SignedOut) titles.clear()
                 viewerLogin.value = null
-                mutableState.value = next
+                state.value = next
             }
         }
 

@@ -27,17 +27,17 @@ suspend fun <T> GitHubClient.viewerRepositories(
 private fun repositoriesQuery(
     fields: String,
     condition: String,
-) = """
-    query(${'$'}after: String) {
+) = $$"""
+    query($after: String) {
       viewer {
         repositories(
-          first: 100, after: ${'$'}after, isArchived: false $condition
+          first: 100, after: $after, isArchived: false $$condition
           affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER],
           ownerAffiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER],
           orderBy: {field: PUSHED_AT, direction: DESC}
         ) {
-          ${Nodes.PAGE_INFO}
-          nodes { $fields }
+          $${Nodes.PAGE_INFO}
+          nodes { $$fields }
         }
       }
     }

@@ -24,7 +24,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,7 +54,8 @@ class FileViewModel(
     private val settings: JsonFile<DisplaySettings>,
     computation: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<FileUiState>
+        field =
         MutableStateFlow(
             FileUiState(
                 start.place,
@@ -67,20 +67,19 @@ class FileViewModel(
                 display = settings.state.value,
             ),
         )
-    val state: StateFlow<FileUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val commits =
         VisibleReader(
             tasks,
             chunkSize = 20,
             read = { ids -> blameApi.commits(state.value.place.path, ids) },
-            onRead = { read -> mutableState.update { it.copy(commits = it.commits + read) } },
+            onRead = { read -> state.update { it.copy(commits = it.commits + read) } },
         )
 
     private val usages =
-        UsageSearch(viewModelScope, usageApi) { found -> mutableState.update { it.copy(usages = found) } }
+        UsageSearch(viewModelScope, usageApi) { found -> state.update { it.copy(usages = found) } }
 
     private val finder =
         Finder(
@@ -93,7 +92,7 @@ class FileViewModel(
                     .orEmpty()
             },
             current = { state.value.found },
-            update = { change -> mutableState.update { it.copy(found = change(it.found)) } },
+            update = { change -> state.update { it.copy(found = change(it.found)) } },
             firstOf = { hits -> hits.indexOfFirst { it.place >= (visible.firstOrNull() ?: 0) }.coerceAtLeast(0) },
         )
 
@@ -102,7 +101,7 @@ class FileViewModel(
 
     init {
         viewModelScope.launch {
-            settings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+            settings.state.collect { display -> state.update { it.copy(display = display) } }
         }
         load()
     }
@@ -114,7 +113,7 @@ class FileViewModel(
         when (action) {
             is FileAction.SelectLine -> {
                 closeUsages()
-                mutableState.update { it.copy(selection = it.selection.with(action.number)) }
+                state.update { it.copy(selection = it.selection.with(action.number)) }
             }
 
             is FileAction.Find -> {
@@ -134,11 +133,11 @@ class FileViewModel(
             }
 
             FileAction.ClearSelection -> {
-                mutableState.update { it.copy(selection = null) }
+                state.update { it.copy(selection = null) }
             }
 
             FileAction.TargetShown -> {
-                mutableState.update { it.copy(target = null) }
+                state.update { it.copy(target = null) }
             }
 
             is FileAction.ShowLines -> {
@@ -162,7 +161,7 @@ class FileViewModel(
             }
 
             FileAction.NextOpened -> {
-                mutableState.update { it.copy(next = null) }
+                state.update { it.copy(next = null) }
             }
         }
     }
@@ -170,8 +169,8 @@ class FileViewModel(
     private suspend fun read() {
         if (state.value.file == null) {
             when (val opened = api.open(start.place, start.commit)) {
-                is Opened.Folder -> mutableState.update { it.copy(folder = opened.place) }
-                is Opened.File -> mutableState.update { it.show(opened.file) }
+                is Opened.Folder -> state.update { it.copy(folder = opened.place) }
+                is Opened.File -> state.update { it.show(opened.file) }
             }
         }
         // 読んでいる間に、見せ方を変えていることがある
@@ -187,12 +186,12 @@ class FileViewModel(
         when {
             now.view == FileView.Preview && file.isDocument && now.document == null -> {
                 val document = documentApi.read(file.place, file.commit)
-                mutableState.update { it.copy(document = document) }
+                state.update { it.copy(document = document) }
             }
 
             now.view == FileView.Blame && now.blame == null -> {
                 val blame = blameApi.blame(file.place, file.commit)
-                mutableState.update { it.copy(blame = blame) }
+                state.update { it.copy(blame = blame) }
                 showLines(visible)
             }
 
@@ -208,18 +207,18 @@ class FileViewModel(
         number: Int,
     ) {
         val file = state.value.file ?: return
-        mutableState.update { it.copy(name = name) }
+        state.update { it.copy(name = name) }
         usages.start(file, name, number)
     }
 
     private fun closeUsages() {
         usages.stop()
-        mutableState.update { it.copy(name = null, usages = null) }
+        state.update { it.copy(name = null, usages = null) }
     }
 
     /** 戻ると今の行と一覧に戻れるように、同じファイルの行も、別の画面として開く */
     private fun open(usage: Usage) =
-        mutableState.update {
+        state.update {
             val place = it.place.copy(path = usage.path)
             it.copy(next = FileStart(place, it.file?.commit, line = usage.number, name = it.name))
         }
@@ -229,7 +228,7 @@ class FileViewModel(
             closeUsages()
             finder.perform(FindAction.Close)
         }
-        mutableState.update {
+        state.update {
             // 整えた文書には、行が無い
             val hasLines = view != FileView.Preview && it.view != FileView.Preview
             it.copy(view = view, selection = it.selection.takeIf { hasLines })
@@ -252,7 +251,7 @@ class FileViewModel(
             val now = state.value
             val commit = now.commits[range.commitId] ?: return@load
             val place = now.file?.let { blameApi.before(now.place, it.commit, commit) }
-            mutableState.update {
+            state.update {
                 if (place != null) {
                     it.copy(next = FileStart(place, place.revision, isBlame = true, line = range.lines.first))
                 } else {

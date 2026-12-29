@@ -20,7 +20,6 @@ import dev.clomie.octavo.core.task.SharedRead
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.time.Instant
 
@@ -32,10 +31,10 @@ class RunsViewModel(
     query: RunQuery = RunQuery(),
 ) : ViewModel(),
     Refreshable {
-    private val mutableState = MutableStateFlow(RunsUiState(RunFilter.of(query)))
-    val state: StateFlow<RunsUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RunsUiState>
+        field = MutableStateFlow(RunsUiState(RunFilter.of(query)))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val reader =
         PagedReader(
             tasks,
@@ -49,13 +48,13 @@ class RunsViewModel(
         ChoiceFinder(
             viewModelScope,
             search = { word -> allWorkflows.get().filter { it.matches(word) } },
-            onShow = { found -> mutableState.update { it.copy(workflows = found) } },
+            onShow = { found -> state.update { it.copy(workflows = found) } },
         )
     private val branches =
         ChoiceFinder(
             viewModelScope,
             search = { word -> recent(word) { it.branch?.let(::NameChoice) } + api.branches(repository, word) },
-            onShow = { found -> mutableState.update { it.copy(branches = found.distinct()) } },
+            onShow = { found -> state.update { it.copy(branches = found.distinct()) } },
         )
 
     // GitHub の検索は、bot を返さない
@@ -63,7 +62,7 @@ class RunsViewModel(
         ChoiceFinder(
             viewModelScope,
             search = { word -> api.people(repository, word) + recent(word) { ActorChoice(it.actor) } },
-            onShow = { found -> mutableState.update { it.copy(actors = found.distinct()) } },
+            onShow = { found -> state.update { it.copy(actors = found.distinct()) } },
         )
 
     /** 待っている environment を読んだときの、実行が止まった時刻。実行の番号ごとに持つ */
@@ -84,7 +83,7 @@ class RunsViewModel(
         // 読めなければ、ファイルの名前のまま見せ、次に一覧を読むときに読み直す
         tasks.readAlongside(onFailure = {}) {
             val named = allWorkflows.get().firstOrNull { it.key == linked.key } ?: return@readAlongside
-            mutableState.update { now ->
+            state.update { now ->
                 if (now.filter.workflow == linked) now.copy(filter = now.filter.copy(workflow = named)) else now
             }
         }
@@ -101,21 +100,21 @@ class RunsViewModel(
     }
 
     private fun show(runs: PagedList<RunItem>?) {
-        mutableState.update { it.copy(runs = runs) }
+        state.update { it.copy(runs = runs) }
         for (run in runs?.items.orEmpty()) {
             // 実行ごとに読むため、待つものが変わったときだけ読み直す
             if (run.state != RunState.Waiting || gatesReadAt[run.ref.id] == run.stoppedAt) continue
             gatesReadAt[run.ref.id] = run.stoppedAt
             tasks.readAlongside(onFailure = { gatesReadAt -= run.ref.id }) {
                 val gates = actionsApi.gates(run.ref)
-                mutableState.update { it.copy(gates = it.gates + (run.ref.id to gates)) }
+                state.update { it.copy(gates = it.gates + (run.ref.id to gates)) }
             }
         }
     }
 
     private fun filter(filter: RunFilter) {
         if (filter == state.value.filter) return
-        mutableState.update { it.copy(filter = filter) }
+        state.update { it.copy(filter = filter) }
         reader.clear()
         tasks.reload(reader::reload)
     }

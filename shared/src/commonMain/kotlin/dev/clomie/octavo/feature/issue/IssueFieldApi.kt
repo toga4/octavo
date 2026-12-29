@@ -74,27 +74,27 @@ class IssueFieldApi(
         const val FIELD = "... on Node { id } ... on IssueFieldCommon { name }"
 
         /** 値の型は種類ごとに違い、同じ名前のままでは 1 つの問い合わせに書けないため、別の名前で受け取る */
-        const val FIELDS_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
+        const val FIELDS_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
+              repository(owner: $owner, name: $repo) {
                 issueFields(first: 100) {
-                  ${Nodes.PAGE_INFO}
+                  $${Nodes.PAGE_INFO}
                   nodes {
-                    __typename $FIELD
-                    ... on IssueFieldSingleSelect { options { ${FieldOptionNode.FIELDS} } }
-                    ... on IssueFieldMultiSelect { options { ${FieldOptionNode.FIELDS} } }
+                    __typename $$FIELD
+                    ... on IssueFieldSingleSelect { options { $${FieldOptionNode.FIELDS} } }
+                    ... on IssueFieldMultiSelect { options { $${FieldOptionNode.FIELDS} } }
                   }
                 }
-                issue(number: ${'$'}number) {
+                issue(number: $number) {
                   viewerCanSetFields
                   issueFieldValues(first: 100) {
-                    ${Nodes.PAGE_INFO}
+                    $${Nodes.PAGE_INFO}
                     nodes {
-                      ... on IssueFieldTextValue { text: value field { $FIELD } }
-                      ... on IssueFieldNumberValue { number: value field { $FIELD } }
-                      ... on IssueFieldDateValue { date: value field { $FIELD } }
-                      ... on IssueFieldSingleSelectValue { optionId optionName: name color field { $FIELD } }
-                      ... on IssueFieldMultiSelectValue { options { ${FieldOptionNode.FIELDS} } field { $FIELD } }
+                      ... on IssueFieldTextValue { text: value field { $$FIELD } }
+                      ... on IssueFieldNumberValue { number: value field { $$FIELD } }
+                      ... on IssueFieldDateValue { date: value field { $$FIELD } }
+                      ... on IssueFieldSingleSelectValue { optionId optionName: name color field { $$FIELD } }
+                      ... on IssueFieldMultiSelectValue { options { $${FieldOptionNode.FIELDS} } field { $$FIELD } }
                     }
                   }
                 }

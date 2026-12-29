@@ -26,13 +26,13 @@ suspend fun GitHubClient.issueStatuses(ids: List<String>): Map<String, IssueStat
         emptyMap()
     }
 
-private const val STATUSES_QUERY = """
-    query(${'$'}ids: [ID!]!) {
-      nodes(ids: ${'$'}ids) {
+private const val STATUSES_QUERY = $$"""
+    query($ids: [ID!]!) {
+      nodes(ids: $ids) {
         ... on Issue {
           id
-          status { ${IssueStatusNode.FIELDS} }
-          repository { planningStatuses(first: 100) { ${Nodes.PAGE_INFO} nodes { ${IssueStatusNode.FIELDS} } } }
+          status { $${IssueStatusNode.FIELDS} }
+          repository { planningStatuses(first: 100) { $${Nodes.PAGE_INFO} nodes { $${IssueStatusNode.FIELDS} } } }
         }
       }
     }

@@ -12,7 +12,7 @@ class SourceLineTest {
             listOf("Composable", "row_1", "load", "size"),
             namesOf("""@Composable val row_1 = load(0xFF, 1.5f, "text $1") // size""") + namesOf("size"),
         )
-        assertEquals(listOf("a", "name", "size"), namesOf("""val a = "名前 ${'$'}name と ${'$'}{size} と text""""))
+        assertEquals(listOf("a", "name", "size"), namesOf($$"""val a = "名前 $name と ${size} と text""""))
     }
 
     @Test

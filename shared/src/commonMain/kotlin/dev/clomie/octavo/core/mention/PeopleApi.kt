@@ -67,22 +67,22 @@ class PeopleApi(
     private companion object {
         // bot とチームには合わず、空の値が返る
         const val PERSON = "... on User { login name avatarUrl(size: 64) }"
-        const val RELATED_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
+        const val RELATED_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
               viewer { login }
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                item: issueOrPullRequest(number: ${'$'}number) {
+              repository(owner: $owner, name: $repo) {
+                item: issueOrPullRequest(number: $number) {
                   __typename
                   ... on PullRequest {
-                    author { $PERSON }
-                    participants(first: 50) { nodes { $PERSON } }
-                    reviewRequests(first: 50) { nodes { requestedReviewer { $PERSON } } }
-                    latestOpinionatedReviews(first: 50) { nodes { author { $PERSON } } }
+                    author { $$PERSON }
+                    participants(first: 50) { nodes { $$PERSON } }
+                    reviewRequests(first: 50) { nodes { requestedReviewer { $$PERSON } } }
+                    latestOpinionatedReviews(first: 50) { nodes { author { $$PERSON } } }
                   }
                   ... on Issue {
-                    author { $PERSON }
-                    participants(first: 50) { nodes { $PERSON } }
-                    assignees(first: 50) { nodes { $PERSON } }
+                    author { $$PERSON }
+                    participants(first: 50) { nodes { $$PERSON } }
+                    assignees(first: 50) { nodes { $$PERSON } }
                   }
                 }
               }
@@ -90,23 +90,23 @@ class PeopleApi(
         """
 
         /** GitHub は、Discussion に参加した人の一覧を返さない */
-        const val DISCUSSION_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}number: Int!) {
+        const val DISCUSSION_QUERY = $$"""
+            query($owner: String!, $repo: String!, $number: Int!) {
               viewer { login }
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                item: discussion(number: ${'$'}number) {
+              repository(owner: $owner, name: $repo) {
+                item: discussion(number: $number) {
                   __typename
-                  author { $PERSON }
-                  comments(last: 50) { nodes { author { $PERSON } } }
+                  author { $$PERSON }
+                  comments(last: 50) { nodes { author { $$PERSON } } }
                 }
               }
             }
         """
-        const val MENTIONABLE_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}word: String!) {
+        const val MENTIONABLE_QUERY = $$"""
+            query($owner: String!, $repo: String!, $word: String!) {
               viewer { login }
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                mentionableUsers(first: 10, query: ${'$'}word) { nodes { $PERSON } }
+              repository(owner: $owner, name: $repo) {
+                mentionableUsers(first: 10, query: $word) { nodes { $$PERSON } }
               }
             }
         """

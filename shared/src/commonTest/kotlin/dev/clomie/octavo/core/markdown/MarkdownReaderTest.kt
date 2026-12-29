@@ -251,9 +251,9 @@ class MarkdownReaderTest {
     @Test
     fun readsFormulas() {
         val html =
-            """
-            <p>幅は <math-renderer class="js-inline-math">${'$'}n &lt; 2^k${'$'}</math-renderer> で、</p>
-            <p>前<math-renderer class="js-display-math">${'$'}${'$'}\frac{a}{b}${'$'}${'$'}</math-renderer>後</p>
+            $$"""
+            <p>幅は <math-renderer class="js-inline-math">$n &lt; 2^k$</math-renderer> で、</p>
+            <p>前<math-renderer class="js-display-math">$$\frac{a}{b}$$</math-renderer>後</p>
             """
 
         assertEquals(
@@ -261,7 +261,7 @@ class MarkdownReaderTest {
                 Paragraph(
                     listOf(
                         MarkdownSpan("幅は "),
-                        MarkdownSpan("${'$'}n < 2^k${'$'}", formula = Formula("n < 2^k", isBlock = false)),
+                        MarkdownSpan($$"$n < 2^k$", formula = Formula("n < 2^k", isBlock = false)),
                         MarkdownSpan(" で、"),
                     ),
                 ),

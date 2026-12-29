@@ -91,12 +91,12 @@ class StarredRepositories(
 
         /** 続きは前のページの後にしか読めず、多いと時間がかかる */
         const val MAX_PAGES = 20
-        const val STARS_QUERY = """
-            query(${'$'}login: String!, ${'$'}after: String, ${'$'}size: Int!, ${'$'}direction: OrderDirection!) {
-              user(login: ${'$'}login) {
+        const val STARS_QUERY = $$"""
+            query($login: String!, $after: String, $size: Int!, $direction: OrderDirection!) {
+              user(login: $login) {
                 starredRepositories(
-                  first: ${'$'}size, after: ${'$'}after, orderBy: {field: STARRED_AT, direction: ${'$'}direction}
-                ) { ${Nodes.PAGE_INFO} nodes { ${RepositorySummaryNode.FIELDS} } }
+                  first: $size, after: $after, orderBy: {field: STARRED_AT, direction: $direction}
+                ) { $${Nodes.PAGE_INFO} nodes { $${RepositorySummaryNode.FIELDS} } }
               }
             }
         """

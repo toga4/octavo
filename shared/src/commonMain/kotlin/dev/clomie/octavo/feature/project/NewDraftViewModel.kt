@@ -8,7 +8,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 
@@ -39,17 +38,17 @@ class NewDraftViewModel(
     /** この画面が最後に読んだか書いた、端末の書きかけ */
     private var known = file.state.value.of(project)
 
-    private val mutableState = MutableStateFlow(NewDraftUiState(known))
-    val state: StateFlow<NewDraftUiState> = mutableState.asStateFlow()
+    val state: StateFlow<NewDraftUiState>
+        field = MutableStateFlow(NewDraftUiState(known))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     fun perform(action: NewDraftAction) {
         when (action) {
             NewDraftAction.Open -> open()
             is NewDraftAction.Write -> change { it.write(action.title, action.body) }
             is NewDraftAction.Create -> create(action)
-            NewDraftAction.Added -> mutableState.update { it.copy(created = null) }
+            NewDraftAction.Added -> state.update { it.copy(created = null) }
         }
     }
 
@@ -58,14 +57,14 @@ class NewDraftViewModel(
         val saved = file.state.value.of(project)
         if (saved == known) return
         known = saved
-        mutableState.update { it.replace(saved) }
+        state.update { it.replace(saved) }
     }
 
     /** 画面を閉じても残るように、書きかけが変わるたびに端末に保存する */
     private fun change(transform: (NewDraftUiState) -> NewDraftUiState) {
         val before = state.value
         val after = transform(before)
-        mutableState.value = after
+        state.value = after
         if (after.draft != before.draft) {
             tasks.runAlongside {
                 file.update { it.put(after.draft) }

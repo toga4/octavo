@@ -78,17 +78,17 @@ class RepositoriesApi(
             .associate { it.id to it.toStatus(gitHub) }
 
     private companion object {
-        const val ITEM_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) { ${ItemNode.FIELDS} }
+        const val ITEM_QUERY = $$"""
+            query($owner: String!, $repo: String!) {
+              repository(owner: $owner, name: $repo) { $${ItemNode.FIELDS} }
             }
         """
-        const val STATUSES_QUERY = """
-            query(${'$'}ids: [ID!]!) {
-              nodes(ids: ${'$'}ids) {
+        const val STATUSES_QUERY = $$"""
+            query($ids: [ID!]!) {
+              nodes(ids: $ids) {
                 ... on Repository {
                   id
-                  defaultBranchRef { name target { ... on Commit { ${CheckedCommitNode.FIELDS} } } }
+                  defaultBranchRef { name target { ... on Commit { $${CheckedCommitNode.FIELDS} } } }
                   latestRelease { tagName }
                   pullRequests(states: OPEN) { totalCount }
                   issues(states: OPEN) { totalCount }

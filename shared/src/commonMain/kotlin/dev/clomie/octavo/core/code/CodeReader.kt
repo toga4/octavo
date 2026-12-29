@@ -49,17 +49,17 @@ internal suspend fun <T> GitHubClient.findCode(
     val places = if (commit == null) place.candidates() else listOf(place)
     val arguments =
         places.indices.joinToString("") {
-            ", ${'$'}content$it: String!, ${'$'}commit$it: String!, ${'$'}tag$it: String!"
+            $$", $content$$it: String!, $commit$$it: String!, $tag$$it: String!"
         }
     val objects =
         places.indices.joinToString(" ") {
-            "content$it: object(expression: ${'$'}content$it) { $fields } " +
-                "commit$it: object(expression: ${'$'}commit$it) { oid } " +
-                "tag$it: ref(qualifiedName: ${'$'}tag$it) { name }"
+            $$"content$$it: object(expression: $content$$it) { $$fields } " +
+                $$"commit$$it: object(expression: $commit$$it) { oid } " +
+                $$"tag$$it: ref(qualifiedName: $tag$$it) { name }"
         }
     val query =
-        "query(${'$'}owner: String!, ${'$'}repo: String!$arguments) { " +
-            "repository(owner: ${'$'}owner, name: ${'$'}repo) { defaultBranchRef { name } $objects } }"
+        $$"query($owner: String!, $repo: String!$$arguments) { " +
+            $$"repository(owner: $owner, name: $repo) { defaultBranchRef { name } $$objects } }"
     val repository =
         graphql<FoundData>(query) {
             put("owner", place.repository.owner)

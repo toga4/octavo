@@ -13,7 +13,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** [repository] に新しい Discussion を書いて、GitHub に作る */
@@ -26,10 +25,10 @@ class NewDiscussionViewModel(
     /** この画面が最後に読んだか書いた、端末の書きかけ */
     private var known = file.state.value.of(repository)
 
-    private val mutableState = MutableStateFlow(NewDiscussionUiState(known))
-    val state: StateFlow<NewDiscussionUiState> = mutableState.asStateFlow()
+    val state: StateFlow<NewDiscussionUiState>
+        field = MutableStateFlow(NewDiscussionUiState(known))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** まだ作っていない Discussion には、かかわる人がいない */
     private val people =
@@ -37,7 +36,7 @@ class NewDiscussionViewModel(
             related = { emptyList() },
             search = { word -> peopleApi.search(repository, word) },
             scope = viewModelScope,
-        ) { people -> mutableState.update { it.copy(people = people) } }
+        ) { people -> state.update { it.copy(people = people) } }
 
     fun perform(action: NewDiscussionAction) {
         when (action) {
@@ -46,7 +45,7 @@ class NewDiscussionViewModel(
             is NewDiscussionAction.Write -> change { it.write(action.title, action.body) }
             is NewDiscussionAction.FindPeople -> people.find(action.word)
             is NewDiscussionAction.Create -> create(action.title.trim(), action.body)
-            NewDiscussionAction.Opened -> mutableState.update { it.copy(created = null) }
+            NewDiscussionAction.Opened -> state.update { it.copy(created = null) }
         }
     }
 
@@ -55,12 +54,12 @@ class NewDiscussionViewModel(
         val saved = file.state.value.of(repository)
         if (saved != known) {
             known = saved
-            mutableState.update { it.replace(saved) }
+            state.update { it.replace(saved) }
         }
         if (state.value.categories == null) {
             tasks.load(isShown = false) {
                 val categories = api.categories(repository)
-                mutableState.update { it.copy(categories = categories) }
+                state.update { it.copy(categories = categories) }
             }
         }
     }
@@ -69,7 +68,7 @@ class NewDiscussionViewModel(
     private fun change(transform: (NewDiscussionUiState) -> NewDiscussionUiState) {
         val before = state.value
         val after = transform(before)
-        mutableState.value = after
+        state.value = after
         if (after.draft != before.draft) {
             tasks.runAlongside {
                 file.update { it.put(after.draft) }

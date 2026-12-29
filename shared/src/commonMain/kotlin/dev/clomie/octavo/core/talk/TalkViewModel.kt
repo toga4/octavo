@@ -18,7 +18,6 @@ import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.task.countChange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
@@ -31,21 +30,21 @@ class TalkViewModel(
     private val api: TalkApi,
     peopleApi: PeopleApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(TalkUiState(ref))
-    val state: StateFlow<TalkUiState> = mutableState.asStateFlow()
+    val state: StateFlow<TalkUiState>
+        field = MutableStateFlow(TalkUiState(ref))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.show(progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.show(progress) } }
 
     private val changes =
-        InstantChanges(tasks, load = { api.load(ref) }) { loaded -> mutableState.update { it.show(loaded) } }
+        InstantChanges(tasks, load = { api.load(ref) }) { loaded -> state.update { it.show(loaded) } }
 
     private val sources =
         SourceEditing(
             api.sources,
             tasks,
             reload = changes::reload,
-            onOpen = { opened -> mutableState.update { it.copy(opened = opened) } },
-            onSave = { body -> mutableState.update { it.copy(sentTo = body) } },
+            onOpen = { opened -> state.update { it.copy(opened = opened) } },
+            onSave = { body -> state.update { it.copy(sentTo = body) } },
         )
 
     private val posts =
@@ -61,7 +60,7 @@ class TalkViewModel(
         }
 
     private val finder =
-        PeopleFinder(ref, peopleApi, viewModelScope) { people -> mutableState.update { it.copy(people = people) } }
+        PeopleFinder(ref, peopleApi, viewModelScope) { people -> state.update { it.copy(people = people) } }
 
     /** [byUser] が false のときは、表示中の会話を残したまま、進行を見せずに読み直す */
     fun refresh(byUser: Boolean) =
@@ -78,7 +77,7 @@ class TalkViewModel(
             is TalkAction.Send -> send(action.to, action.text)
             is TalkAction.FindPeople -> finder.find(action.word)
             is TalkAction.Edit -> sources.perform(action.action)
-            TalkAction.DraftCleared -> mutableState.update { it.copy(sentTo = null) }
+            TalkAction.DraftCleared -> state.update { it.copy(sentTo = null) }
         }
     }
 
@@ -104,7 +103,7 @@ class TalkViewModel(
         tasks.change {
             api.send(ref, to, body)
             // 読み直せなくても、送った文をもう一度送らせない
-            mutableState.update { it.copy(sentTo = to) }
+            state.update { it.copy(sentTo = to) }
             changes.reload()
         }
     }

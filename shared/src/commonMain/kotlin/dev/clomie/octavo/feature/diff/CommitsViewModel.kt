@@ -9,7 +9,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** PR のすべてのコミットを読む */
@@ -17,10 +16,10 @@ class CommitsViewModel(
     private val ref: PullRequestRef,
     private val api: PullHistoryApi,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(CommitsUiState(ref))
-    val state: StateFlow<CommitsUiState> = mutableState.asStateFlow()
+    val state: StateFlow<CommitsUiState>
+        field = MutableStateFlow(CommitsUiState(ref))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 差分のタブを見せるときに呼ぶ。まだ読んでいないか、PR の最新のコミット [head] が一覧に無ければ読む。[head] が分からなければ空にする */
     fun show(head: String) {
@@ -32,7 +31,7 @@ class CommitsViewModel(
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.commits == null) {
             val commits = api.load(ref).commits
-            mutableState.update { it.copy(commits = commits) }
+            state.update { it.copy(commits = commits) }
         }
 }
 

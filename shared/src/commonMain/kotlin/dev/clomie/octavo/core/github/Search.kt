@@ -77,12 +77,12 @@ internal fun searchQuery(
     fields: String,
     target: SearchTarget,
 ): String =
-    """
-    query(${'$'}query: String!, ${'$'}after: String) {
-      search(query: ${'$'}query, type: ${target.type}, first: 50, after: ${'$'}after) {
-        total: ${target.count}
-        ${Nodes.PAGE_INFO}
-        nodes { $fields }
+    $$"""
+    query($query: String!, $after: String) {
+      search(query: $query, type: $${target.type}, first: 50, after: $after) {
+        total: $${target.count}
+        $${Nodes.PAGE_INFO}
+        nodes { $$fields }
       }
     }
     """

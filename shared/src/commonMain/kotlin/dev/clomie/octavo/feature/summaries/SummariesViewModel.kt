@@ -16,7 +16,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -25,10 +24,10 @@ import kotlin.time.Duration.Companion.milliseconds
 class SummariesViewModel(
     private val source: SummarySource,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(SummariesUiState(source.orders))
-    val state: StateFlow<SummariesUiState> = mutableState.asStateFlow()
+    val state: StateFlow<SummariesUiState>
+        field = MutableStateFlow(SummariesUiState(source.orders))
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 今の一覧を読んだ条件。言葉を打っている間は、[SummariesUiState.filter] より古い */
     private var applied = state.value.filter
@@ -39,14 +38,14 @@ class SummariesViewModel(
             key = { it.ref },
             load = ::read,
             shown = { state.value.list },
-            onShow = { list -> mutableState.update { it.copy(list = list) } },
+            onShow = { list -> state.update { it.copy(list = list) } },
         )
     private val allLanguages = SharedRead(viewModelScope) { source.languages().map(::NameChoice) }
     private val languages =
         ChoiceFinder(
             viewModelScope,
             search = { word -> allLanguages.get().filter { it.matches(word) } },
-            onShow = { found -> mutableState.update { it.copy(languages = found) } },
+            onShow = { found -> state.update { it.copy(languages = found) } },
         )
     private var typing: Job? = null
 
@@ -67,7 +66,7 @@ class SummariesViewModel(
     private fun filter(next: SummaryFilter) {
         val before = state.value.filter
         if (next == before) return
-        mutableState.update { it.copy(filter = next) }
+        state.update { it.copy(filter = next) }
         typing?.cancel()
         // 1 文字ごとに読まず、入力が止まってから読む
         val isTyping = next == before.copy(words = next.words)
@@ -90,7 +89,7 @@ class SummariesViewModel(
         pages.let { opened ->
             val page = opened.page(number)
             // 条件を変える前に始めた読み込みが、後から終わることがある
-            if (opened === pages) mutableState.update { it.copy(isCut = page.isCut, error = page.error) }
+            if (opened === pages) state.update { it.copy(isCut = page.isCut, error = page.error) }
             page.list
         }
 

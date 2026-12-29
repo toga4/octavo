@@ -26,7 +26,6 @@ import dev.clomie.octavo.core.task.reloadUntil
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
@@ -42,7 +41,8 @@ class RunViewModel(
     initialAttempt: Int? = null,
 ) : ViewModel(),
     Refreshable {
-    private val mutableState =
+    val state: StateFlow<RunUiState>
+        field =
         MutableStateFlow(
             RunUiState(
                 ref,
@@ -52,9 +52,8 @@ class RunViewModel(
                 awaitsRows = true,
             ),
         )
-    val state: StateFlow<RunUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     /** 実行するコミットは回によらず同じなので、PR とワークフローのファイルは 1 回だけ読む */
     private val pull = SharedRead(viewModelScope) { api.pull(state.mapNotNull { it.run }.first()) }
@@ -70,15 +69,15 @@ class RunViewModel(
         CauseReader(
             tasks,
             read = { checksApi.cause(ref.repository, it, changedPaths::get) },
-            onShow = { causes -> mutableState.update { it.copy(causes = causes) } },
+            onShow = { causes -> state.update { it.copy(causes = causes) } },
         )
 
     init {
         viewModelScope.launch {
-            downloader.states.collect { downloads -> mutableState.update { it.copy(downloads = downloads) } }
+            downloader.states.collect { downloads -> state.update { it.copy(downloads = downloads) } }
         }
         viewModelScope.launch {
-            settings.state.collect { display -> mutableState.update { it.copy(showsGraph = display.showsJobGraph) } }
+            settings.state.collect { display -> state.update { it.copy(showsGraph = display.showsJobGraph) } }
         }
     }
 
@@ -91,7 +90,7 @@ class RunViewModel(
         when (action) {
             is RunAction.Show -> causes.show(action.job.toCheck())
             is RunAction.Retry -> causes.retry(action.job.toCheck())
-            is RunAction.Select -> mutableState.update { it.toggle(action.job) }
+            is RunAction.Select -> state.update { it.toggle(action.job) }
             is RunAction.ShowAttempt -> showAttempt(action.number)
             is RunAction.RerunFailed -> rerun { actionsApi.rerunFailedJobs(ref, action.withDebugLog) }
             is RunAction.RerunAll -> rerun { actionsApi.rerun(ref, action.withDebugLog) }
@@ -111,7 +110,7 @@ class RunViewModel(
     ) {
         try {
             val found = read()
-            mutableState.update { it.show(found) }
+            state.update { it.show(found) }
         } catch (_: GitHubException) {
             return
         }
@@ -119,33 +118,33 @@ class RunViewModel(
 
     private suspend fun reload() {
         val run = api.load(ref, state.value.attempt)
-        mutableState.update { it.show(run) }
+        state.update { it.show(run) }
         // PR・依存・注意は、読めなくても画面を使える
         tasks.readAlongside(onFailure = {}) {
             coroutineScope {
                 launch { showIfReadable({ pull.get() }) { copy(pull = it) } }
                 launch { showIfReadable({ plan.get() }) { copy(plan = it) } }
             }
-            mutableState.update { it.copy(awaitsRows = false) }
+            state.update { it.copy(awaitsRows = false) }
         }
         tasks.readAlongside(onFailure = {}) {
             val notices = api.notices(run.jobs)
-            mutableState.update { it.copy(notices = notices) }
+            state.update { it.copy(notices = notices) }
         }
         tasks.readAlongside(onFailure = {}) {
             // GitHub は、最後の回の成果物だけを返す
             val artifacts = if (run.attempt == run.lastAttempt) api.artifacts(ref) else emptyList()
-            mutableState.update { it.copy(artifacts = artifacts) }
+            state.update { it.copy(artifacts = artifacts) }
         }
         val gates = if (run.isWaiting) actionsApi.gates(ref) else emptyList()
-        mutableState.update { it.copy(gates = gates) }
+        state.update { it.copy(gates = gates) }
     }
 
     private fun showGraph(isShown: Boolean) =
         tasks.runAlongside { settings.update { it.copy(showsJobGraph = isShown) } }
 
     private fun showAttempt(number: Int) {
-        mutableState.update { it.copy(attempt = number.takeIf { n -> n != it.run?.lastAttempt }) }
+        state.update { it.copy(attempt = number.takeIf { n -> n != it.run?.lastAttempt }) }
         tasks.reload(::reload)
     }
 
@@ -154,7 +153,7 @@ class RunViewModel(
         val before = state.value.run?.lastAttempt ?: return
         tasks.change {
             send()
-            mutableState.update { it.copy(attempt = null) }
+            state.update { it.copy(attempt = null) }
             reloadUntil({ state.value.run?.let { it.lastAttempt > before } == true }, ::reload)
         }
     }

@@ -9,7 +9,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -17,22 +16,22 @@ class RepositoriesViewModel(
     private val api: RepositoriesApi,
     private val pinned: JsonFile<PinnedRepositories>,
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RepositoriesUiState())
-    val state: StateFlow<RepositoriesUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RepositoriesUiState>
+        field = MutableStateFlow(RepositoriesUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     private val statuses =
         VisibleReader(
             tasks,
             chunkSize = 50,
             read = api::statuses,
-            onRead = { loaded -> mutableState.update { it.copy(statuses = it.statuses + loaded) } },
+            onRead = { loaded -> state.update { it.copy(statuses = it.statuses + loaded) } },
         )
 
     init {
         viewModelScope.launch {
-            pinned.state.collect { saved -> mutableState.update { it.copy(pinned = saved) } }
+            pinned.state.collect { saved -> state.update { it.copy(pinned = saved) } }
         }
     }
 
@@ -40,7 +39,7 @@ class RepositoriesViewModel(
     fun refresh(byUser: Boolean) =
         tasks.load(isShown = byUser || state.value.items == null) {
             val items = api.list(pinned.state.value.repositories)
-            mutableState.update { it.copy(items = items) }
+            state.update { it.copy(items = items) }
             statuses.reload()
         }
 

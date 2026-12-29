@@ -16,7 +16,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** 1 つのリポジトリの Issue の一覧 */
@@ -27,16 +26,16 @@ class RepositoryIssuesViewModel(
     /** 初めに絞る条件 */
     filter: ItemFilter = ItemFilter(),
 ) : ViewModel() {
-    private val mutableState = MutableStateFlow(RepositoryIssuesUiState())
-    val state: StateFlow<RepositoryIssuesUiState> = mutableState.asStateFlow()
+    val state: StateFlow<RepositoryIssuesUiState>
+        field = MutableStateFlow(RepositoryIssuesUiState())
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
     private val statuses =
         VisibleReader(
             tasks,
             chunkSize = IssuesApi.STATUS_CHUNK,
             read = api::statuses,
-            onRead = { read -> mutableState.update { it.copy(statuses = it.statuses + read) } },
+            onRead = { read -> state.update { it.copy(statuses = it.statuses + read) } },
         )
     private val lister = ItemLister(repository, ItemKind.Issue, filterApi, tasks, viewModelScope, Source(), filter)
 
@@ -59,7 +58,7 @@ class RepositoryIssuesViewModel(
 
         override fun onVisible(ids: List<String>) = statuses.show(ids)
 
-        override fun onChange(listing: ItemListing<IssueItem>) = mutableState.update { it.copy(listing = listing) }
+        override fun onChange(listing: ItemListing<IssueItem>) = state.update { it.copy(listing = listing) }
     }
 }
 

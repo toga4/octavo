@@ -54,12 +54,12 @@ class RecheckApi(
     private companion object {
         const val NOT_FOUND = 404
 
-        const val BLAME_QUERY = """
-            query(${'$'}owner: String!, ${'$'}repo: String!, ${'$'}commit: GitObjectID!, ${'$'}path: String!) {
-              repository(owner: ${'$'}owner, name: ${'$'}repo) {
-                object(oid: ${'$'}commit) {
+        const val BLAME_QUERY = $$"""
+            query($owner: String!, $repo: String!, $commit: GitObjectID!, $path: String!) {
+              repository(owner: $owner, name: $repo) {
+                object(oid: $commit) {
                   ... on Commit {
-                    blame(path: ${'$'}path) { ranges { startingLine endingLine commit { oid committedDate } } }
+                    blame(path: $path) { ranges { startingLine endingLine commit { oid committedDate } } }
                   }
                 }
               }

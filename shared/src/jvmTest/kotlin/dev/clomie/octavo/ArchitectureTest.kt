@@ -194,6 +194,19 @@ class ArchitectureTest {
         assertTrue(!OwnFindControl.containsMatchIn("val find = rememberFindControl(state.found"))
     }
 
+    /** GraphQL の変数を 1 つずつ逃がして書くと、問い合わせが読みにくい。文字列の頭に `$$` を付けると、`$` をそのまま書ける */
+    @Test
+    fun writesDollarsPlainly() {
+        val outside =
+            File("src")
+                .walk()
+                .filter { it.extension == "kt" && it.name != "ArchitectureTest.kt" }
+                .filter { ESCAPED_DOLLAR in it.readText() }
+                .toList()
+
+        assertEquals(emptyList(), outside)
+    }
+
     /** 画面ごとに印を選ぶと、同じ「∨」が、開いている行と閉じている行の両方に付く。`FoldMark`・`NextMark`・`MenuMark` を使う */
     @Test
     fun choosesMarksInOnePlace() {
@@ -307,8 +320,8 @@ class ArchitectureTest {
                 .toList()
 
         assertEquals(emptyList(), outside)
-        assertTrue(OwnPlace.containsMatchIn("""Text("${'$'}{path.substringAfterLast('/')} ${'$'}{note.range}")"""))
-        assertTrue(OwnPlace.containsMatchIn("""if (start == end) "${'$'}start" else "${'$'}start–${'$'}end""""))
+        assertTrue(OwnPlace.containsMatchIn($$"""Text("${path.substringAfterLast('/')} ${note.range}")"""))
+        assertTrue(OwnPlace.containsMatchIn($$"""if (start == end) "$start" else "$start–$end""""))
     }
 
     /** GitHub の Web に日本語は無い。訳すと、GitHub のどの言葉に当たるのかが分からなくなるため、画面の文言は英語で書く */
@@ -495,6 +508,7 @@ class ArchitectureTest {
         }
 
     private companion object {
+        const val ESCAPED_DOLLAR = $$"${'$'}"
         val Activity = Regex("""<activity\s[^>]*>""")
         val CoilImage = Regex("""\bcoil3\.compose\.(?:\w*AsyncImage|rememberAsyncImagePainter)\b""")
 

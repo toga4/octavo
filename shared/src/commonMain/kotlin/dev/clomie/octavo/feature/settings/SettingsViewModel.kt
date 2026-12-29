@@ -15,7 +15,6 @@ import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -26,20 +25,20 @@ class SettingsViewModel(
     version: String,
     private val opensGitHubLinks: () -> Boolean,
 ) : ViewModel() {
-    private val mutableState =
+    val state: StateFlow<SettingsUiState>
+        field =
         MutableStateFlow(
             SettingsUiState(displaySettings.state.value, inboxSwipes.state.value, version, opensGitHubLinks()),
         )
-    val state: StateFlow<SettingsUiState> = mutableState.asStateFlow()
 
-    private val tasks = TaskRunner(viewModelScope) { progress -> mutableState.update { it.copy(progress = progress) } }
+    private val tasks = TaskRunner(viewModelScope) { progress -> state.update { it.copy(progress = progress) } }
 
     init {
         viewModelScope.launch {
-            displaySettings.state.collect { display -> mutableState.update { it.copy(display = display) } }
+            displaySettings.state.collect { display -> state.update { it.copy(display = display) } }
         }
         viewModelScope.launch {
-            inboxSwipes.state.collect { swipes -> mutableState.update { it.copy(inboxSwipes = swipes) } }
+            inboxSwipes.state.collect { swipes -> state.update { it.copy(inboxSwipes = swipes) } }
         }
     }
 
@@ -63,7 +62,7 @@ class SettingsViewModel(
     fun selectSwipeLeft(triage: Triage) = tasks.runAlongside { inboxSwipes.update { it.copy(left = triage) } }
 
     /** OS の設定で変わる項目を読み直す */
-    fun refresh() = mutableState.update { it.copy(opensLinks = opensGitHubLinks()) }
+    fun refresh() = state.update { it.copy(opensLinks = opensGitHubLinks()) }
 
     fun signOut() {
         viewModelScope.launch { session.signOut() }
