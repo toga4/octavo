@@ -89,7 +89,7 @@ class PullOpeningTest {
             onNodeWithText("Overview").assertIsDisplayed()
         }
 
-    /** 場所を空けるための見本を見せない。見えないものは、読み上げと操作の対象にもならない */
+    /** 場所を空けるための見本を見せない。読み上げの対象にならないことは、`HiddenContentTest` が確かめる */
     @Test
     fun hidesSamples() =
         runComposeUiTest {

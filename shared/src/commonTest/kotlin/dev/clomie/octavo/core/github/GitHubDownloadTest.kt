@@ -121,6 +121,19 @@ class GitHubDownloadTest {
             assertEquals(2, engine.requestHistory.size)
         }
 
+    /** 範囲を無視した大きいファイルは、少しずつ読みながら、前の方を捨てる */
+    @Test
+    fun keepsEndOfLargeFile() =
+        runTest {
+            val engine = engineServing(numbered(100_000), supportsRange = false)
+
+            val tail = client(engine).downloadTail("logs", maxBytes = 20_000)
+
+            assertTrue(tail.isCut)
+            assertTrue(tail.text.length in 19_900..20_000)
+            assertEquals(numbered(100_000).takeLast(tail.text.length), tail.text)
+        }
+
     @Test
     fun neverSendsTokenToRedirectTarget() =
         runTest {

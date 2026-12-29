@@ -3,7 +3,6 @@ package dev.clomie.octavo.core.download
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.platform.DownloadService
 import dev.clomie.octavo.core.platform.DownloadState
-import io.ktor.http.ContentDisposition
 import io.ktor.http.Url
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -103,8 +102,12 @@ class FileDownloader(
 private fun fileNameIn(url: String): String? =
     Url(url)
         .parameters["rscd"]
-        ?.let { ContentDisposition.parse(it).parameter(ContentDisposition.Parameters.FileName) }
+        ?.let { FILE_NAME.find(it) }
+        ?.groupValues
+        ?.get(1)
         ?.substringAfterLast('/')
         ?.substringAfterLast('\\')
         ?.trim()
         ?.takeUnless { it.isEmpty() || it == "." || it == ".." }
+
+private val FILE_NAME = Regex("""filename="?([^";]+)""")
