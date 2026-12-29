@@ -28,7 +28,7 @@ abstract class ReviewAppTest {
                 when {
                     request.url.encodedPath.endsWith("/files") -> FILES
                     "addPullRequestReview" in body -> """{"data": {}}"""
-                    "states: PENDING" in body -> TARGET
+                    "reviews(first: 1, states: PENDING)" in body -> TARGET
                     "viewerLatestReview" in body -> commits()
                     "changeType" in body -> ENTRIES
                     "isGenerated" in body -> GENERATED

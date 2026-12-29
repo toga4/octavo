@@ -21,6 +21,8 @@ data class ComparisonDetail(
     val omittedCommits: Int = 0,
     /** 前と後で base の版が違い、base から取り込んだだけのファイルを除いた */
     val excludesBase: Boolean = false,
+    /** ブランチどうしを比べていて、PR を作れる */
+    val canCreatePull: Boolean = false,
 )
 
 data class ComparedCommit(
@@ -35,7 +37,17 @@ internal class ComparisonApi(
     private val directComparison = DirectComparison(gitHub)
 
     suspend fun load(subject: DiffSubject.Comparison): Diff =
-        if (subject.isDirect) loadDirect(subject) else loadSinceFork(subject)
+        if (subject.isDirect) {
+            loadDirect(subject)
+        } else {
+            coroutineScope {
+                val areBranches = async { areBranches(subject) }
+                val diff = loadSinceFork(subject)
+                val detail = checkNotNull(diff.comparison)
+                val canCreatePull = detail.commits.isNotEmpty() && areBranches.await()
+                diff.copy(comparison = detail.copy(canCreatePull = canCreatePull))
+            }
+        }
 
     /**
      * PR の途中からの範囲では、1 つ前と最後のコミットを直接比べる。
@@ -79,6 +91,20 @@ internal class ComparisonApi(
             viewedPaths = emptySet(),
             isCut = first.isCut,
         )
+    }
+
+    /** タグとコミットからは、PR を作れない */
+    private suspend fun areBranches(subject: DiffSubject.Comparison): Boolean {
+        val node =
+            gitHub
+                .graphql<BranchesData>(BRANCHES_QUERY) {
+                    put("owner", subject.repository.owner)
+                    put("repo", subject.repository.name)
+                    put("before", "refs/heads/${subject.before}")
+                    put("after", "refs/heads/${subject.after}")
+                }.complete()
+                .repository
+        return node.before != null && node.after != null
     }
 
     /** 新しいコミット。GitHub は古い順に返すため、後ろのページから読む。最後のページは短いことがあるため、その前も合わせる */
@@ -169,6 +195,14 @@ internal class ComparisonApi(
               }
             }
         """
+        const val BRANCHES_QUERY = $$"""
+            query($owner: String!, $repo: String!, $before: String!, $after: String!) {
+              repository(owner: $owner, name: $repo) {
+                before: ref(qualifiedName: $before) { id }
+                after: ref(qualifiedName: $after) { id }
+              }
+            }
+        """
         const val ENDS_QUERY = $$"""
             query(
               $owner: String!, $repo: String!, $before: String!, $after: String!,
@@ -232,6 +266,22 @@ private class BaseData(
 @Serializable
 private class BaseRepository(
     val pullRequest: BaseNode,
+)
+
+@Serializable
+private class BranchesData(
+    val repository: BranchesNode,
+)
+
+@Serializable
+private class BranchesNode(
+    val before: BranchNode? = null,
+    val after: BranchNode? = null,
+)
+
+@Serializable
+private class BranchNode(
+    val id: String,
 )
 
 @Serializable

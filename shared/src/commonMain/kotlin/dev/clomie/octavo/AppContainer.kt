@@ -61,6 +61,8 @@ import dev.clomie.octavo.feature.issues.NewIssueApi
 import dev.clomie.octavo.feature.issues.RepositoryDrafts
 import dev.clomie.octavo.feature.job.JobApi
 import dev.clomie.octavo.feature.login.DeviceFlow
+import dev.clomie.octavo.feature.newpull.NewPullApi
+import dev.clomie.octavo.feature.newpull.PullDrafts
 import dev.clomie.octavo.feature.overview.OverviewApi
 import dev.clomie.octavo.feature.packages.PackagesApi
 import dev.clomie.octavo.feature.people.CrowdApi
@@ -119,6 +121,7 @@ class AppContainer(
     val issuesApi = IssuesApi(gitHub)
     val ownerApi = OwnerApi(gitHub)
     val newIssueApi = NewIssueApi(gitHub)
+    val newPullApi = NewPullApi(gitHub)
     val issueApi = IssueApi(gitHub)
     val itemArtifactApi = ItemArtifactApi(gitHub)
     private val attributeApis = AttributeApis(gitHub)
@@ -201,6 +204,8 @@ class AppContainer(
     val issueDraft = savedFile("issue-draft.json", IssueDraft())
     val repositoryDrafts = savedFile("repository-issue-drafts.json", RepositoryDrafts())
     val discussionDrafts = savedFile("discussion-drafts.json", DiscussionDrafts())
+
+    val pullDrafts = savedFile("pull-drafts.json", PullDrafts())
 
     /** Project に足す下書きの書きかけ */
     val projectDrafts = savedFile("project-drafts.json", ProjectDrafts())

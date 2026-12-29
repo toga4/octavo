@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.Glyph
+import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -27,11 +28,13 @@ import kotlin.time.Instant
 fun RepositoryPullsRoute(
     viewModel: RepositoryPullsViewModel,
     onOpen: (PullRequestRef) -> Unit,
+    /** 新しい PR を書く画面を開く */
+    onCreate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh(byUser = false) }
-    RepositoryPullsScreen(state, viewModel::perform, { viewModel.refresh(byUser = true) }, onOpen, modifier)
+    RepositoryPullsScreen(state, viewModel::perform, { viewModel.refresh(byUser = true) }, onOpen, onCreate, modifier)
 }
 
 /** 1 つのリポジトリの PR を、条件で絞って並べる */
@@ -41,6 +44,7 @@ fun RepositoryPullsScreen(
     onPerform: (ListingAction) -> Unit,
     onRefresh: () -> Unit,
     onOpen: (PullRequestRef) -> Unit,
+    onCreate: () -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
 ) = FilteredList(
@@ -52,6 +56,7 @@ fun RepositoryPullsScreen(
     onPerform,
     onRefresh,
     modifier,
+    action = { GlyphButton(Glyph.Add, "New pull request", onClick = onCreate, strokeWidth = 2.2f) },
 ) { item ->
     PullRow(
         item,

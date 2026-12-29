@@ -173,10 +173,27 @@ class GitHubLinkTest {
         }
     }
 
-    /** 1 つの名前だけの URL と `expand` の付いた URL は PR を作る画面を、`.diff` と `.patch` は文を開く */
+    @Test
+    fun findsNewPull() {
+        val octavo = RepositoryRef("toga4", "octavo.app")
+        listOf(
+            "compare" to GitHubLink.NewPull(octavo),
+            "compare/topic" to GitHubLink.NewPull(octavo, head = "topic"),
+            "pull/new/fix/line" to GitHubLink.NewPull(octavo, head = "fix/line"),
+            "compare/main...topic?expand=1" to GitHubLink.NewPull(octavo, "main", "topic"),
+            "compare/release/1.0...toga4:fix/line?w=1&quick_pull=1#x" to
+                GitHubLink.NewPull(octavo, "release/1.0", "fix/line"),
+            "compare/main...topic?quick_pull=1&title=%E8%A1%8C+1&body=a%26b%0Ac&labels=" to
+                GitHubLink.NewPull(octavo, "main", "topic", title = "行 1", body = "a&b\nc"),
+        ).forEach { (path, link) ->
+            assertEquals(link, GitHubLink.find("https://github.com/toga4/octavo.app/$path"), path)
+        }
+    }
+
+    /** fork のブランチからの PR は、アプリで作れない。`.diff` と `.patch` は文を開く */
     @Test
     fun leavesOtherComparisonsToBrowser() {
-        listOf("topic", "main...topic?expand=1", "main...topic?w=1&quick_pull=1", "v1...v2.diff", "v1...v2.patch")
+        listOf("main...hana-k:topic?expand=1", "hana-k:topic", "v1..v2?expand=1", "v1...v2.diff", "v1...v2.patch")
             .map { "https://github.com/toga4/octavo/compare/$it" }
             .forEach { assertEquals(GitHubLink.Unsupported(it), GitHubLink.of(it)) }
     }

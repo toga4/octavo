@@ -67,6 +67,8 @@ class RouteTest {
             Route.RepositoryCommit(run.repository, "abc1234", DiffPosition("a.kt", line = 3)),
             Route.CommitChecks(run.repository, "abc1234"),
             Route.Comparison(run.repository, "v1", "v2"),
+            Route.NewPull(run.repository),
+            Route.NewPull(run.repository, "main", "topic", "題名", "本文"),
             Route.Comparison(run.repository, "v1", "v2", anchor = DiffAnchor("0123abc")),
             Route.RepositoryCommit(
                 run.repository,
@@ -154,6 +156,7 @@ class RouteTest {
                     "RepositoryCommit",
                     "CommitChecks",
                     "Comparison",
+                    "NewPull",
                     "Issue",
                     "ItemArtifact",
                     "Discussion",

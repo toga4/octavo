@@ -49,6 +49,7 @@ internal fun InRepositoryEntry(
     is Route.RepositoryCommit -> CommitEntry(route, container, navigator)
     is Route.CommitChecks -> ChecksEntry(route, container, navigator)
     is Route.Comparison -> ComparisonEntry(route, container, navigator)
+    is Route.NewPull -> NewPullEntry(route, container, navigator)
     is Route.File -> FileEntry(route, container, navigator)
     is Route.History -> HistoryEntry(route, container, navigator)
     is Route.Release -> ReleaseEntry(route, container, navigator)
@@ -278,6 +279,7 @@ private fun PullsTabEntry(
         )
     },
     onOpen = navigator::open,
+    onCreate = { navigator.open(Route.NewPull(route.ref)) },
 )
 
 @Composable

@@ -215,6 +215,10 @@ private val GitHubLink.InRepository.routes: List<Route>
                 listOf(Route.Comparison(repository, before, after, isDirect, anchor = anchor))
             }
 
+            is GitHubLink.NewPull -> {
+                listOf(Route.NewPull(repository, base, head, title, body))
+            }
+
             is GitHubLink.Listing -> {
                 listOf(Route.Repository(repository, tab = kind.tab))
             }

@@ -81,6 +81,15 @@ class CommitScreens {
     fun cutComparison() =
         render("comparison-cut", CommitSamples.comparison(listOf(DiffSamples.files[1])).copy(isCut = true))
 
+    /** 2 つのブランチの間の変更。PR を作れる */
+    @Test
+    fun branches() {
+        val state = CommitSamples.comparison()
+        val subject = DiffSubject.Comparison(DiffSamples.ref.repository, "main", "feature/line-display")
+        val detail = state.comparison?.copy(canCreatePull = true)
+        render("comparison-branches", state.copy(subject = subject, comparison = detail))
+    }
+
     /** 名前が長いときは、残りの幅を分け合う。違いが無いこともある */
     @Test
     fun emptyComparison() =
@@ -139,7 +148,16 @@ class CommitScreens {
             picker = picker,
             frame = { shape, find, content ->
                 if (picker == null) {
-                    CommitFrame(state, find, onBack = {}, onOpen = {}, onShare = {}, onCopy = {}, content)
+                    CommitFrame(
+                        state,
+                        find,
+                        onBack = {},
+                        onOpen = {},
+                        onShare = {},
+                        onCopy = {},
+                        onCreatePull = {},
+                        content,
+                    )
                 } else {
                     PlainFrame(shape, find, content)
                 }

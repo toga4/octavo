@@ -182,6 +182,7 @@ class CommitScreenTest {
                                     onOpen = { pages += it },
                                     onShare = {},
                                     onCopy = { copied += it },
+                                    onCreatePull = null,
                                     content,
                                 )
                             } else {

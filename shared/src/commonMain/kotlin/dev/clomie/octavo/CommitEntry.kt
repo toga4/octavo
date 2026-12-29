@@ -9,6 +9,9 @@ import dev.clomie.octavo.feature.diff.DiffAction
 import dev.clomie.octavo.feature.diff.DiffSubject
 import dev.clomie.octavo.feature.diff.DiffViewModel
 import dev.clomie.octavo.feature.diff.NoteTools
+import dev.clomie.octavo.feature.newpull.NewPullRoute
+import dev.clomie.octavo.feature.newpull.NewPullViewModel
+import dev.clomie.octavo.feature.newpull.PullDraft
 import dev.clomie.octavo.feature.repository.RepositoryTab
 
 /** リポジトリの 1 つのコミットの画面 */
@@ -35,6 +38,7 @@ internal fun ComparisonEntry(
     route.anchor?.let { DiffAction.ShowLinked(it) },
     container,
     navigator,
+    onCreatePull = { navigator.open(Route.NewPull(route.repository, route.before, route.after)) },
 )
 
 @Composable
@@ -43,6 +47,7 @@ private fun CommitEntry(
     initialAction: DiffAction?,
     container: AppContainer,
     navigator: Navigator,
+    onCreatePull: (() -> Unit)? = null,
 ) {
     CommitRoute(
         viewModel = diffViewModel(subject, initialAction, container),
@@ -52,7 +57,30 @@ private fun CommitEntry(
         onShare = container.platform::share,
         onCopy = container.platform::copyText,
         markdownRenderers = container.markdownRenderers,
+        onCreatePull = onCreatePull,
     )
+}
+
+/** 新しい PR を書く画面。書く欄を畳むと、これから作る PR の変更を見せる */
+@Composable
+internal fun NewPullEntry(
+    route: Route.NewPull,
+    container: AppContainer,
+    navigator: Navigator,
+) = NewPullRoute(
+    viewModel {
+        NewPullViewModel(
+            PullDraft(route.repository, route.head, route.base, route.title, route.body),
+            container.newPullApi,
+            container.peopleApi,
+            container.pullDrafts,
+        )
+    },
+    onClose = navigator::back,
+    onCreate = navigator::leave,
+    onOpenPull = navigator::open,
+) { base, head ->
+    CommitEntry(DiffSubject.Comparison(route.repository, base, head), initialAction = null, container, navigator)
 }
 
 /** コミットの画面から、[repository] の別の画面を開く */

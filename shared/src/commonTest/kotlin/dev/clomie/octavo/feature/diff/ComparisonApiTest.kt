@@ -37,6 +37,21 @@ class ComparisonApiTest {
             assertEquals(ComparisonDetail(listOf(commit("c2"), commit("c1"))), diff.comparison)
         }
 
+    /** タグどうしと、加わったコミットの無いブランチからは、PR を作れない */
+    @Test
+    fun tellsThatPullCanBeCreated() =
+        runTest {
+            val gitHub = FakeComparison()
+            gitHub.sides["v1...v2"] = side("a.kt", commits = listOf("c1"))
+            assertEquals(false, gitHub.load(since).comparison?.canCreatePull)
+
+            gitHub.areBranches = true
+            assertEquals(true, gitHub.load(since).comparison?.canCreatePull)
+
+            gitHub.sides["v1...v2"] = side()
+            assertEquals(false, gitHub.load(since).comparison?.canCreatePull)
+        }
+
     /** コミットが多いと、GitHub は分けて返す。新しいコミットは後ろのページにある */
     @Test
     fun readsNewestCommits() =
@@ -283,6 +298,7 @@ class ComparisonApiTest {
         val texts = mutableMapOf<String, String>()
         val readBlobs = mutableListOf<String>()
         var isGenerated = false
+        var areBranches = false
 
         suspend fun load(subject: DiffSubject.Comparison): Diff = load { it.load(subject) }
 
@@ -335,6 +351,11 @@ class ComparisonApiTest {
                             """"f$index": {"isBinary": ${text == null}, "isTruncated": false, "text": $text}"""
                         }
                     """{"data": {"repository": {$nodes}}}"""
+                }
+
+                "before: ref" in body -> {
+                    val branch = if (areBranches) """{"id": "branch"}""" else "null"
+                    """{"data": {"repository": {"before": $branch, "after": $branch}}}"""
                 }
 
                 "before: object" !in body -> {
