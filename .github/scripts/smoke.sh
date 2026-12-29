@@ -38,11 +38,15 @@ adb shell pm set-app-links-user-selection --user 0 --package dev.clomie.octavo t
 opened() {
   adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "$1" >&2
   sleep 10
-  adb shell dumpsys activity activities | grep topResumedActivity
+  # topResumedActivity と違い、対応するすべての版の OS が出す
+  adb shell dumpsys activity activities | grep '^  ResumedActivity:'
 }
-if [[ $(opened https://github.com/toga4/octavo) != *dev.clomie.octavo/.MainActivity* ]]; then exit 1; fi
+# 条件の中で直に呼ぶと、画面を調べられなかったときに、ブラウザで開いたものとして通ってしまう
+top=$(opened https://github.com/toga4/octavo)
+if [[ $top != *dev.clomie.octavo/.MainActivity* ]]; then exit 1; fi
 for path in pricing login/device; do
-  if [[ $(opened "https://github.com/$path") == *dev.clomie.octavo* ]]; then exit 1; fi
+  top=$(opened "https://github.com/$path")
+  if [[ $top == *dev.clomie.octavo* ]]; then exit 1; fi
 done
 adb shell am start -W -n dev.clomie.octavo/.MainActivity
 
