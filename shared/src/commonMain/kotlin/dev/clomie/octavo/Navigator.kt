@@ -231,6 +231,10 @@ private val GitHubLink.InRepository.routes: List<Route>
                 listOf(route)
             }
 
+            is GitHubLink.Branches -> {
+                listOf(Route.Branches(repository, view))
+            }
+
             is GitHubLink.History -> {
                 listOf(Route.History(place))
             }

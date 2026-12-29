@@ -101,6 +101,7 @@ class OverviewScreens {
             onStar = {},
             onOpenFile = { _, _ -> },
             onOpenHistory = {},
+            onOpenBranches = {},
             onOpenRelease = {},
             holdFind = {},
             markdownActions(),
@@ -141,6 +142,7 @@ class OverviewScreens {
         OverviewDetails(
             CheckSummary(emptyList(), 0, 5),
             commits = 560,
+            branches = 7,
             releases = 97,
         )
 

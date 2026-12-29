@@ -34,6 +34,7 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CheckSummary
+import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.repository.LanguageMark
@@ -41,7 +42,7 @@ import dev.clomie.octavo.core.text.toShortCount
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
-/** 最近の動きと、使っている言語・貢献した人・ライセンス。コミットと Release は、右の端に総数を置く */
+/** 最近の動きと、使っている言語・貢献した人・ライセンス。コミット・ブランチ・Release は、右の端に総数を置く */
 @Composable
 internal fun OverviewFacts(
     languages: List<LanguageShare>,
@@ -51,10 +52,12 @@ internal fun OverviewFacts(
     details: OverviewDetails,
     now: Instant,
     onOpenHistory: () -> Unit,
+    onOpenBranches: () -> Unit,
     onOpenRelease: (ReleaseRef) -> Unit,
     onOpenFile: (path: String) -> Unit,
 ) = FactPanel {
     CommitLine(latest, details.checks, details.commits, now, onOpenHistory)
+    BranchLine(latest.root, details.branches, onOpenBranches)
     release?.let { ReleaseLine(it, details.releases, now, onClick = { onOpenRelease(it.ref) }) }
     if (languages.isNotEmpty()) LanguagesLine(languages)
     if (credits.contributors.isNotEmpty()) ContributorsLine(credits.contributors)
@@ -109,6 +112,14 @@ private fun CommitLine(
         }
     }
 }
+
+/** 既定のブランチの名前。押すと、すべてのブランチを見せる */
+@Composable
+private fun BranchLine(
+    root: CodePlace,
+    total: Int?,
+    onClick: () -> Unit,
+) = OverviewLine(Glyph.Branch, "Branches", total, onClick) { Strong(root.revision.orEmpty()) }
 
 @Composable
 private fun ReleaseLine(

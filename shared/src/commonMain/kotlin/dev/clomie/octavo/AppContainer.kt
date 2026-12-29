@@ -41,6 +41,7 @@ import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.talk.TalkApi
 import dev.clomie.octavo.core.timeline.LatestApi
 import dev.clomie.octavo.core.timeline.TimelineApi
+import dev.clomie.octavo.feature.branches.BranchesApi
 import dev.clomie.octavo.feature.code.CodeApi
 import dev.clomie.octavo.feature.diff.DiffApi
 import dev.clomie.octavo.feature.discussion.DiscussionApis
@@ -150,6 +151,7 @@ class AppContainer(
     val historyApi = HistoryApi(gitHub)
     val documentApi = DocumentApi(gitHub)
     val refApi = RefApi(gitHub)
+    val branchesApi = BranchesApi(gitHub)
     val profileApi = ProfileApi(gitHub, documentApi)
     val activityApi = ActivityApi(gitHub)
     val crowdApi = CrowdApi(gitHub)

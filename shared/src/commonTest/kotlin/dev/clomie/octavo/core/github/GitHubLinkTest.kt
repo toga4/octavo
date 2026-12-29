@@ -278,6 +278,17 @@ class GitHubLinkTest {
     }
 
     @Test
+    fun findsBranches() {
+        val repository = RepositoryRef("toga4", "octavo")
+        val root = "https://github.com/toga4/octavo/branches"
+        assertEquals(GitHubLink.Branches(repository, BranchView.All), GitHubLink.find(root))
+        assertEquals(GitHubLink.Branches(repository, BranchView.All), GitHubLink.find("$root?query=wrap"))
+        for (view in BranchView.entries) {
+            assertEquals(GitHubLink.Branches(repository, view), GitHubLink.find(view.urlIn(repository)))
+        }
+    }
+
+    @Test
     fun findsListings() {
         val repository = RepositoryRef("toga4", "octavo.app")
         val root = "https://github.com/toga4/octavo.app"

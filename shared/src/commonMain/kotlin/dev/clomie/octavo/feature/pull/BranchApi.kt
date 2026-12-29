@@ -37,15 +37,11 @@ class BranchApi(
     }
 
     /** [refId] は、消すブランチの ID である */
-    suspend fun delete(refId: String) = gitHub.mutate("deleteRef") { put("refId", refId) }
+    suspend fun delete(refId: String) = refs.delete(refId)
 
     /** 消したブランチを、PR の最後のコミットから、[repositoryId] のリポジトリに作り直す */
     suspend fun restore(
         pull: Pull,
         repositoryId: String,
-    ) = gitHub.mutate("createRef") {
-        put("repositoryId", repositoryId)
-        put("name", "refs/heads/${pull.head}")
-        put("oid", pull.headCommit)
-    }
+    ) = refs.create(repositoryId, pull.head, pull.headCommit)
 }

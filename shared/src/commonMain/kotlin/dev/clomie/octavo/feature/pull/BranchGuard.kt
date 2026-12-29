@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -66,7 +67,7 @@ internal suspend fun GitHubClient.readBase(
     graphql<BaseData>(BASE_QUERY) {
         put("owner", ref.owner)
         put("repo", ref.repo)
-        put("branch", "refs/heads/$branch")
+        put("branch", BRANCH_PREFIX + branch)
     }.readable.repository.ref
 
 private const val BASE_QUERY = $$"""

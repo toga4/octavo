@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.BRANCH_PREFIX
 import dev.clomie.octavo.core.design.Balloon
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
@@ -138,7 +139,7 @@ private fun Pull.behindReason(page: ReasonPlace): Reason {
 /** base のブランチに掛かるルールの一覧 */
 private val Pull.rulesPage: ReasonPlace
     get() {
-        val branch = "refs/heads/$mergeBase".encodeURLParameter()
+        val branch = "$BRANCH_PREFIX$mergeBase".encodeURLParameter()
         return ReasonPlace.Page("https://github.com/${ref.owner}/${ref.repo}/rules?ref=$branch")
     }
 

@@ -73,7 +73,7 @@ internal suspend fun <T> GitHubClient.findCode(
                 put("content$index", "$revision:${candidate.path}")
                 put("commit$index", "$revision^{commit}")
                 put("tag$index", "refs/tags/${candidate.revision.orEmpty()}")
-                put("branch$index", "refs/heads/${candidate.revision.orEmpty()}")
+                put("branch$index", "$BRANCH_PREFIX${candidate.revision.orEmpty()}")
             }
         }.complete().repository
     val branch = repository.present("defaultBranchRef")?.read<BranchNode>()?.name
