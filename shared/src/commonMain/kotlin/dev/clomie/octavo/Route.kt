@@ -244,6 +244,8 @@ sealed interface Route : NavKey {
         val line: Int? = null,
         /** 印を付けて見せる、コードの名前 */
         val name: String? = null,
+        /** [line] の [name] の、定義と参照元を見せる */
+        val showsUsages: Boolean = false,
         /** 初めに見せる、検索で見つけた所 */
         val hit: CodeHit? = null,
         /** 初めに見せる、文書の中の見出し */

@@ -84,6 +84,7 @@ fun DiffRoute(
                 },
                 onOpenPanel = { panels.open(it, shown) },
                 onOpenReview,
+                onOpenPage,
                 onOpenInBrowser,
                 onCopy,
                 talkActions,

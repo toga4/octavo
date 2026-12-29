@@ -112,6 +112,7 @@ class CodeSelectionScreenTest : DiffScreenFixture() {
                         onPerform = {},
                         onOpenInBrowser = {},
                         onCopy = { copied += it },
+                        onFindReferences = {},
                         talkSlot = { _, _, _ -> },
                     )
                 }

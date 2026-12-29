@@ -185,6 +185,7 @@ private fun FileEntry(
                         route.isBlame,
                         route.line,
                         route.name,
+                        route.showsUsages,
                         route.hit,
                     ),
                     container.fileApi,

@@ -29,6 +29,7 @@ import dev.clomie.octavo.core.anchor.markLinkedLine
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.CodeMetrics
 import dev.clomie.octavo.core.code.CodeSelectionArea
+import dev.clomie.octavo.core.code.PlacedName
 import dev.clomie.octavo.core.code.hasSelectedText
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
@@ -55,6 +56,8 @@ internal fun FileList(
     onPerform: (DiffAction) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
+    /** 選んだ名前の定義と参照元を見せる */
+    onFindReferences: (PlacedName) -> Unit,
     talkSlot: TalkSlot,
     heading: @Composable () -> Unit = {},
 ) {
@@ -74,7 +77,7 @@ internal fun FileList(
     AutoScrollWhileDragging(handles, onMove)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
-        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
+        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize(), onFindReferences) {
             LazyColumn(
                 state = listState.lazy,
                 contentPadding = listPadding(),
@@ -224,7 +227,7 @@ private fun DiffFileState.layout(
         CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset, listState.findScroll) {
             textSelection.hasSelectedText
         }
-    return FileLayout(code, listState::measuredLine)
+    return FileLayout(file.path, code, listState::measuredLine)
 }
 
 @Composable

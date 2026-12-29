@@ -335,6 +335,19 @@ class FileViewModelTest : ViewModelTest() {
             assertNotNull(state.usages)
         }
 
+    /** 差分で選んだ名前から開く */
+    @Test
+    fun showsUsagesFromStart() =
+        runTest {
+            val viewModel = loadedViewModel("src/a.kt", name = "b")
+
+            val state = viewModel.state.value
+            assertEquals("b", state.name)
+            val usages = assertNotNull(state.usages)
+            assertEquals(1, usages.definitions.size)
+            assertEquals(2, usages.number)
+        }
+
     /** 行を選んだら、一覧を閉じ、途中の検索もやめる */
     @Test
     fun closesUsagesBySelectingLine() =
@@ -451,6 +464,8 @@ class FileViewModelTest : ViewModelTest() {
         path: String,
         lines: LineRange? = null,
         hit: CodeHit? = null,
+        /** 2 行目の、定義と参照元を見せる名前 */
+        name: String? = null,
     ): FileViewModel {
         val (gitHub, _) =
             fakeRestGitHub { request, body ->
@@ -473,7 +488,14 @@ class FileViewModelTest : ViewModelTest() {
         val clock = testDispatcher()
         val viewModel =
             FileViewModel(
-                FileStart(CodePlace(octavo, "main", path), lines = lines, hit = hit),
+                FileStart(
+                    CodePlace(octavo, "main", path),
+                    lines = lines,
+                    line = name?.let { 2 },
+                    name = name,
+                    showsUsages = name != null,
+                    hit = hit,
+                ),
                 FileApi(gitHub, clock),
                 BlameApi(gitHub),
                 UsageApi(gitHub, clock),

@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.code
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -11,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
 
 /** コードの名前の印。値は、折り返しで分かれる前の名前 */
 private const val NAME = "octavo.name"
@@ -24,6 +26,35 @@ internal fun AnnotatedString.Builder.markName(
 /** [index] 文字目にある名前。無ければ null */
 internal fun AnnotatedString.nameAt(index: Int): String? =
     getStringAnnotations(NAME, index, index + 1).firstOrNull()?.item
+
+/** コードの行の印。値は、行番号とパス */
+private const val PLACE = "octavo.place"
+
+/** コードの名前と、それを書いてある行 */
+data class PlacedName(
+    val name: String,
+    val path: String,
+    val number: Int,
+)
+
+/** [path] のファイルの [number] 行目であることを示す印を付ける。選んだ名前の場所を、[placedName] で取り出せるようにする */
+internal fun AnnotatedString.placedAt(
+    path: String,
+    number: Int,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(this@placedAt)
+        addStringAnnotation(PLACE, "$number:$path", 0, length)
+    }
+
+/** 名前を 1 つだけ選んでいれば、その名前。ほかの文字も選んでいるか、場所の印の無い行なら null */
+internal val SelectionState.placedName: PlacedName?
+    get() {
+        val selected = selectedTexts.singleOrNull { it.isNotEmpty() } ?: return null
+        val name = selected.nameAt(0)?.takeIf { it == selected.toSourceText() } ?: return null
+        val place = selected.getStringAnnotations(PLACE, 0, 1).firstOrNull()?.item ?: return null
+        return PlacedName(name, path = place.substringAfter(':'), number = place.substringBefore(':').toInt())
+    }
 
 /**
  * コードの名前のタップ。

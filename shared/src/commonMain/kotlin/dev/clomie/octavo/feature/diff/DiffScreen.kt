@@ -49,6 +49,7 @@ fun DiffScreen(
     onReloadTalks: () -> Unit,
     onOpenPanel: (DiffPanel) -> Unit,
     onOpenReview: (commit: String) -> Unit,
+    onOpenPage: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
@@ -96,6 +97,7 @@ fun DiffScreen(
                         textSelection,
                         onPerform,
                         onPerformTalk,
+                        onOpenPage,
                         onOpenInBrowser,
                         onCopy,
                         markdownActions,
@@ -140,6 +142,7 @@ private fun DiffList(
     textSelection: SelectionState,
     onPerform: (DiffAction) -> Unit,
     onPerformTalk: (TalkAction) -> Unit,
+    onOpenPage: (CommitPage) -> Unit,
     onOpenInBrowser: (String) -> Unit,
     onCopy: (String) -> Unit,
     markdownActions: MarkdownActions,
@@ -156,6 +159,7 @@ private fun DiffList(
         onPerform,
         onOpenInBrowser,
         onCopy,
+        onFindReferences = { onOpenPage(CommitPage.References(it, state.headCommit)) },
         talkSlot = { talk, showsCode, place ->
             TalkBubble(talk, showsCode, codeStyle, writing::start, onPerformTalk, markdownActions, now, place)
         },

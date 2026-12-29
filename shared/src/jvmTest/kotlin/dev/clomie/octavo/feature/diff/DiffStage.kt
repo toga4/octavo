@@ -44,6 +44,7 @@ internal fun DiffStage(
                     onReloadTalks,
                     onOpenPanel = panels::open,
                     onOpenReview = {},
+                    onOpenPage = {},
                     onOpenInBrowser = {},
                     onCopy,
                     actions,

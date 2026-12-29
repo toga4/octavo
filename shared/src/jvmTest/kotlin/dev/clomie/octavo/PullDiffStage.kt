@@ -111,6 +111,7 @@ private fun DiffContent(
         onReloadTalks = {},
         onOpenPanel = panels::open,
         onOpenReview = {},
+        onOpenPage = {},
         onOpenInBrowser = {},
         onCopy = {},
         tab.talkActions,

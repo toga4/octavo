@@ -79,6 +79,8 @@ internal fun CodeSelectionArea(
     selection: SelectionState,
     onCopy: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** [placedAt] の印を付けた行で選んだ名前の、定義と参照元を見せる */
+    onFindReferences: ((PlacedName) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = OctavoTheme.colors
@@ -103,7 +105,7 @@ internal fun CodeSelectionArea(
         LocalTextSelectionColors provides
             TextSelectionColors(colors.accent, colors.accent.copy(alpha = SELECTION_ALPHA)),
     ) {
-        SelectionContainer(selection, modifier.searchesSelection(selection), content)
+        SelectionContainer(selection, modifier.searchesSelection(selection, onFindReferences), content)
     }
 }
 

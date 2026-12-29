@@ -115,6 +115,7 @@ class RouteTest {
             Route.File(CodePlace(run.repository, "main", "src/a.kt"), isBlame = true, line = 3, name = "load"),
             Route.File(CodePlace(run.repository, null, "a.kt"), "c0ffee", hit = CodeHit("a\nb", start = 2, end = 3)),
             Route.File(CodePlace(run.repository, "main", "a.md"), heading = "使い方"),
+            Route.File(CodePlace(run.repository, "main", "a.kt"), line = 3, name = "load", showsUsages = true),
             Route.Repository(run.repository, heading = "使い方"),
             Route.Profile("hana-k"),
             Route.Profile("hana-k", ProfileTab.Stars),
