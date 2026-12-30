@@ -23,7 +23,9 @@ defaults:
     shell: bash
 
 jobs:
-  # main の ruleset は、build と smoke を名前で必須にしている。名前を変えると、どの PR もマージできなくなる
+  # main の ruleset は、build・test・apk・smoke を名前で必須にしている。名前を変えると、どの PR もマージできなくなる。
+  # build と test は、ほかのジョブを待たずに始める。待つと、始まるまでの間、同じコミットの前の CI の結果が残り、
+  # 確かめる前にマージできてしまう
 
   # 続けて push したら、組み立てている途中の古い CI を取り消し、まとめて 1 つの版にする。
   # ワークフローの全体を取り消すと、push が続く間、組み立て終えた版まで捨て、公開の途中でも止まる
@@ -32,8 +34,10 @@ jobs:
       group: build-${{ github.ref }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     permissions:
+      # PR の CI が確かめた中身を調べる
+      actions: read
       contents: read
       # PR のラベルを読む
       pull-requests: read
@@ -48,8 +52,11 @@ jobs:
       # 端末でしか分からない誤りを、マージした後に見つけると、版を作れなくなる。
       # ラベルを付けて PR を作ると、GitHub はラベルの無い時点の CI だけを残すことがあるため、ラベルは今のものを読む
       - id: changes
-        if: github.event_name == 'pull_request'
         run: |
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            if ! .github/scripts/verified.sh check smoke; then echo "needs-smoke=true" >> "$GITHUB_OUTPUT"; fi
+            exit
+          fi
           labels=$(gh pr view "$PULL" --json labels --jq '.labels[].name')
           if grep --line-regexp smoke <<<"$labels" || git diff --name-only HEAD^1 | grep -E "$NEEDS_SMOKE"; then
             echo "needs-smoke=true" >> "$GITHUB_OUTPUT"
@@ -58,18 +65,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PULL: ${{ github.event.pull_request.number }}
           NEEDS_SMOKE: AndroidManifest\.xml$|/androidDeviceTest/|^\.github/(scripts/smoke\.sh|workflows/ci\.yaml)$|^gradle/libs\.versions\.toml$|^config/npm/
-      - uses: actions/setup-java@v6.3.0
+      - &java
+        if: env.IS_VERIFIED != 'true'
+        uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6.5.0
+      - &gradle
+        if: env.IS_VERIFIED != 'true'
+        uses: gradle/actions/setup-gradle@v6.5.0
         with:
           # basic は、ビルドの設定が同じときのキャッシュしか戻さない。依存を変えても使えるように、次のステップで戻す
           cache-provider: external
       # 前のキャッシュに足して保存するため、使わなくなった部品がたまる。月が変わったら、空から作り直す
-      - id: month
+      - &month
+        id: month
         run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
-      - id: gradle-cache
+      - &gradle-cache
+        if: env.IS_VERIFIED != 'true'
+        id: gradle-cache
         uses: actions/cache/restore@v6.1.0
         with:
           path: |
@@ -77,36 +91,13 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ steps.month.outputs.month }}-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'config/npm/package.json') }}
           restore-keys: gradle-${{ steps.month.outputs.month }}-
-      - uses: astral-sh/setup-uv@v10.4.2
-      - run: ./gradlew --profile compileAndroid
-      - run: ./gradlew --profile -Poctavo.versionCode="$GITHUB_RUN_NUMBER" verify
-      # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
-      - uses: actions/cache/save@v6.1.0
-        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
-      - uses: actions/upload-artifact@v7.0.2
-        if: failure()
-        with:
-          name: reports
-          path: "*/build/reports/"
+      - run: ./gradlew --profile -Poctavo.versionCode="$GITHUB_RUN_NUMBER" packageForDevices
       # タスクとテストごとの時間。CI が遅くなったときに、どれが遅いかを調べる
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: profile
-          path: |
-            build/reports/profile/
-            shared/build/test-results/
-          retention-days: 14
-      - uses: actions/upload-artifact@v7.0.2
-        if: github.event_name == 'pull_request'
-        with:
-          name: screens
-          path: shared/build/screens/
+          name: profile-build
+          path: build/reports/profile/
           retention-days: 14
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -123,6 +114,75 @@ jobs:
           path: shared/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 1
+
+  # 組み立てるのを待たせないように、別のマシンで同時に動かす
+  test:
+    concurrency:
+      group: test-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      # PR の CI が確かめた中身を調べる
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Skip if verified
+        if: github.event_name == 'push'
+        run: if .github/scripts/verified.sh check test; then echo "IS_VERIFIED=true" >> "$GITHUB_ENV"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - *java
+      - *gradle
+      - *month
+      - *gradle-cache
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: env.IS_VERIFIED != 'true'
+      - if: env.IS_VERIFIED != 'true'
+        run: ./gradlew --profile verifyCode
+      # build だけが使う部品も入れる
+      - if: github.event_name == 'push' && env.IS_VERIFIED != 'true' && steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew packageForDevices
+      # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
+      - uses: actions/cache/save@v6.1.0
+        if: github.event_name == 'push' && env.IS_VERIFIED != 'true' && steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: reports
+          path: "*/build/reports/"
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() && env.IS_VERIFIED != 'true' }}
+        with:
+          name: profile-test
+          path: |
+            build/reports/profile/
+            shared/build/test-results/
+          retention-days: 14
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: screens
+          path: shared/build/screens/
+          retention-days: 14
+      # 依存を変えた PR では残さない。main で動かし直して、新しい依存のキャッシュを保存する
+      - id: verified
+        if: github.event_name == 'pull_request' && steps.gradle-cache.outputs.cache-hit == 'true'
+        run: .github/scripts/verified.sh mark test
+      - uses: actions/upload-artifact@v7.0.2
+        if: steps.verified.outputs.name
+        with:
+          name: ${{ steps.verified.outputs.name }}
+          path: verified.txt
+          retention-days: 7
 
   # 署名鍵を読めるジョブを、Gradle と依存のコードを実行するジョブから分ける
   apk:
@@ -186,9 +246,7 @@ jobs:
   # エミュレータごとのジョブに分けて、結果を別のジョブでまとめると、まとめるジョブが始まるまでの間、
   # ラベルを付ける前に飛ばした smoke の成功が残り、確かめる前にマージできてしまう
   smoke:
-    if: >-
-      github.event_name == 'push' ||
-      needs.build.outputs.needs-smoke == 'true'
+    if: needs.build.outputs.needs-smoke == 'true'
     needs:
       - build
     # 古い CI の確認が長引いても、新しい版より後に公開しないように取り消す
@@ -242,20 +300,37 @@ jobs:
           ram-size: 4096M
           disk-size: 2048M
           emulator-boot-timeout: 420
-          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact -e notClass dev.clomie.octavo.core.markdown.SandboxFormulaTest,dev.clomie.octavo.core.markdown.WebViewDiagramRendererTest
+          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact,dev.clomie.octavo.core.markdown
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: smoke
           path: smoke/
           retention-days: 14
+      - id: verified
+        if: github.event_name == 'pull_request'
+        run: .github/scripts/verified.sh mark smoke
+      - uses: actions/upload-artifact@v7.0.2
+        if: steps.verified.outputs.name
+        with:
+          name: ${{ steps.verified.outputs.name }}
+          path: verified.txt
+          retention-days: 7
 
   # リポジトリに書き込めるジョブを、アプリを組み立てるジョブと署名鍵を読むジョブから分ける
   release:
-    if: github.event_name == 'push'
+    # PR で確かめた smoke は飛ばす。飛ばしたジョブを待つジョブは、条件を書かないと、一緒に飛ばす
+    if: >-
+      !cancelled() && github.event_name == 'push' &&
+      needs.apk.result == 'success' && needs.test.result == 'success' &&
+      (needs.smoke.result == 'success' || needs.build.outputs.needs-smoke != 'true')
     needs:
+      - build
+      - test
       - apk
       - smoke
+    concurrency:
+      group: release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -273,6 +348,12 @@ jobs:
       # mapping.txt は、R8 が短くした名前を、スタックトレースから元に戻すのに使う
       - name: Publish
         run: |
+          # smoke を飛ばした新しい CI が、先に公開していることがある
+          latest=$(gh release view --json tagName --jq .tagName)
+          if [[ $(printf '%s\n' "$latest" "v$VERSION" | sort -V | tail -n 1) == "$latest" ]]; then
+            echo "$latest を公開しているため、v$VERSION は公開しない"
+            exit
+          fi
           mapping="mapping-$VERSION.txt"
           mv "$(find unsigned -name mapping.txt)" "$mapping"
           gh release create "v$VERSION" "octavo-$VERSION.apk" "$mapping" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes --latest

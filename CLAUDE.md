@@ -26,7 +26,7 @@ README には、何のアプリか・今はまだ作らないもの・インス�
 - PR の本文に `Closes #番号` を書き、マージしたときに Issue が閉じるようにする
 - 画面の見た目は、持ち主が Claude に任せている (2026-12-26 から)。作る前の了承は待たず、作った後に画像を見せ、コメントを受けて直す。ただし、持ち主が色について指摘したことに対応するときは、マージの前に、今の色と候補を同じ画面で並べた画像を見せ、了承を得る。`design` とキャンバスは、実装と同じ形に保つ
 - 作る機能と要件が Issue に書かれていないときは、作る前に持ち主に確かめる。ただし、推奨がはっきりしていて、後から変えられ、進めてもデメリットの無いことは、確かめずに決めて、作った後に伝える。持ち主のアカウントの許可を増やす・何かを消す・外に公開する・費用がかかる・好みが分かれて作り直しが大きいことは、必ず確かめる。決めたことは、Issue か PR に書く
-- 実装のしかたは持ち主に確かめずに決める。PR は Draft で作り、マージしてよいかを尋ねずにマージする。マージした後に、変えた見た目と APK のリンクを伝える。`.github/scripts/land.sh <PR の番号>` で auto-merge を予約し、新しい版ができるまで待つ。CI の `build`・`apk`・`smoke` が成功すると、GitHub がマージする。main の ruleset がこの 3 つを必須にしているため、CI を通っていないコミットは main に入らない。飛ばしたジョブは、成功として扱う
+- 実装のしかたは持ち主に確かめずに決める。PR は Draft で作り、マージしてよいかを尋ねずにマージする。マージした後に、変えた見た目と APK のリンクを伝える。`.github/scripts/land.sh <PR の番号>` で auto-merge を予約し、新しい版ができるまで待つ。CI の `build`・`test`・`apk`・`smoke` が成功すると、GitHub がマージする。main の ruleset がこの 4 つを必須にしているため、CI を通っていないコミットは main に入らない。飛ばしたジョブは、成功として扱う
 - `smoke` ラベルは、auto-merge を予約する前に付ける。予約した後に付けると、エミュレータで確かめる前にマージすることがある
 - 途中でやめるときは、書いたコードを push し、残りの作業と分かったことを Issue のコメントに書く
 - 作業中に見つけた、別の不具合や足りない機能は、新しい Issue にする
@@ -122,15 +122,15 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | `checkLicenses` | APK に入る依存が、同じ版でライセンスの一覧に載っていること | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
-検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。
+検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の `verifyWithoutAndroidSdk` か `verifyCode` に足し、手元と CI で同じものが動くようにする。
 書いている途中は、`./gradlew formatKotlin :shared:jvmTest` で整形・テスト・画面の描画だけを実行できる。
 
 - `shared/src/commonTest`: ロジックのテストは JVM だけで動かす。UI のテストは `abstract` にし、`jvmTest` と `androidHostTest` に書いたクラスから、両方で動かす
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテストと、Android だけのコードのテスト
 - `shared/src/androidDeviceTest`: WebView や、数式を描く JavaScript の環境のように、Robolectric では確かめられない部品のテスト。CI の `smoke` がエミュレータで動かす
 - `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画像に同じ内容が写っていれば、画像を足さない。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は成果物の `screens` に置く
-- CI が遅くなったら、成果物の `profile` で、タスクとテストごとの時間を見る
-- R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では必ず動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke` にある画像を見てから、auto-merge を予約する
+- CI が遅くなったら、成果物の `profile-build` と `profile-test` で、タスクとテストごとの時間を見る
+- R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では、マージした PR が同じ中身を確かめていないときに動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke` にある画像を見てから、auto-merge を予約する
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 - テストの GitHub (`testEngine`) は、GraphQL の問い合わせを GitHub のスキーマと照らし、GitHub が断る形ならテストを失敗させる。問い合わせと mutation を足したら、それを送るテストを書く
 - GitHub への書き込みを本物で試すときは、持ち主が用意した非公開の試験用リポジトリだけに送る。ほかの人のものには送らない。`jvmTest` に使い捨てのテストを置き、`MockEngine` から `gh api -i` を呼ぶと、アプリの API のコードをそのまま使える。終わったら、テストを消す
@@ -149,6 +149,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 ## リリース
 
 main に push すると、`.github/workflows/ci.yaml` が APK に署名し、エミュレータで起動することを確かめてから Releases に置く。
+マージするまでに main が進んでいなければ、main の中身は PR の CI が確かめた中身と同じになる。そのときは、テストとエミュレータの確認を繰り返さず、APK だけを組み立て直す。
 PR でも同じ鍵で署名し、APK を CI の成果物に置く。Dependabot の PR では署名しない。
 
 続けて push すると、組み立てている途中の古い CI を取り消し、まとめて 1 つの版にする。

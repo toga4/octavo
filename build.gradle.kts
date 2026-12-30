@@ -93,30 +93,30 @@ val verifyWithoutAndroidSdk =
         )
     }
 
-/** Android SDK の無い環境では、Android のコードをコンパイルできない。CI は、その誤りを早く知らせるため、`verify` より先に実行する */
-tasks.register("compileAndroid") {
-    group = "verification"
-    description = "Android のコードとテストを、すべてコンパイルする"
-    dependsOn(
-        ":shared:compileAndroidMain",
-        ":shared:compileAndroidHostTest",
-        ":shared:compileAndroidDeviceTest",
-        ":androidApp:compileReleaseKotlin",
-    )
-}
+val verifyCode =
+    tasks.register("verifyCode") {
+        group = "verification"
+        description = "コードを調べる検査をすべて実行する。CI は、端末に入れるものを組み立てるのと同時に、別のマシンで動かす"
+        dependsOn(
+            verifyWithoutAndroidSdk,
+            ":androidApp:detektRelease",
+            ":androidApp:lintRelease",
+            ":shared:detektMainAndroid",
+            ":shared:detektHostTestAndroid",
+            ":shared:detektDeviceTestAndroid",
+            ":shared:testAndroidHostTest",
+        )
+    }
+
+val packageForDevices =
+    tasks.register("packageForDevices") {
+        group = "build"
+        description = "リリースの APK と、端末で動かすテストを組み立てる"
+        dependsOn(":androidApp:assembleRelease", ":shared:assembleAndroidDeviceTest")
+    }
 
 tasks.register("verify") {
     group = "verification"
-    description = "CI と同じ検査をすべて実行し、リリースの APK と、端末で動かすテストを組み立てる"
-    dependsOn(
-        verifyWithoutAndroidSdk,
-        ":androidApp:detektRelease",
-        ":androidApp:lintRelease",
-        ":shared:detektMainAndroid",
-        ":shared:detektHostTestAndroid",
-        ":shared:detektDeviceTestAndroid",
-        ":shared:testAndroidHostTest",
-        ":androidApp:assembleRelease",
-        ":shared:assembleAndroidDeviceTest",
-    )
+    description = "CI と同じ検査をすべて実行し、端末に入れるものを組み立てる"
+    dependsOn(verifyCode, packageForDevices)
 }
