@@ -11,7 +11,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** GitHub Actions の実行とジョブを、動かし直すか止めるか、公開を承認する */
+/** GitHub Actions の実行とジョブを、動かし直すか止めるか、始めることや公開を承認する */
 class ActionsApi(
     private val gitHub: GitHubClient,
 ) {
@@ -38,6 +38,9 @@ class ActionsApi(
 
     /** 後始末を待たずに、すぐに取り消す。[cancel] で止まらない実行に使う */
     suspend fun forceCancel(run: RunRef) = post(run, "force-cancel")
+
+    /** 承認を待っている [run] を始める。GitHub は、fork からの PR の実行しか受け付けない */
+    suspend fun approve(run: RunRef) = post(run, "approve")
 
     /** [run] が待っている environment。何も待っていなければ空 */
     suspend fun gates(run: RunRef): List<Gate> =

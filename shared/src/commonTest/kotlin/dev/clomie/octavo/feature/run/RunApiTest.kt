@@ -104,6 +104,46 @@ class RunApiTest {
             assertEquals(false, api.pull(run.copy(sha = "0000000"))?.isLatest)
         }
 
+    /** GitHub は、fork のコミットからは PR を返さない。同じ名前のブランチは、ほかの fork にもある */
+    @Test
+    fun findsPullOfFork() =
+        runTest {
+            last = runResponse(conclusion = "action_required", headRepository = "hana-k/octavo")
+
+            fun answer(
+                state: String = "OPEN",
+                permission: String = "WRITE",
+            ) = """{"data": {"repository": {"viewerPermission": "$permission",
+                "object": {"associatedPullRequests": ${nodes()}}, "pullRequests": ${nodes(
+                pull(44, branch = "wrap-long-lines", sha = "7be20d1", fork = "ren-m/octavo", state = state),
+                pull(43, branch = "wrap-long-lines", sha = "7be20d1", fork = "hana-k/octavo", state = state),
+            )}}}}"""
+            val api = api()
+            val run = api.load(TestRun, attempt = null)
+
+            suspend fun found(answer: String): RunPull? {
+                graphQl = answer
+                return api.pull(run)
+            }
+
+            assertTrue(run.awaitsApproval)
+            assertFalse(run.copy(lastAttempt = 2).awaitsApproval)
+            // 終わっているため、取り消せない
+            assertFalse(run.canCancel)
+            assertEquals(
+                RunPull(
+                    PullRequestRef("toga4", "octavo", 43),
+                    "PR 43",
+                    PullState.Open,
+                    isLatest = true,
+                    canApprove = true,
+                ),
+                found(answer()),
+            )
+            assertEquals(false, found(answer(permission = "READ"))?.canApprove)
+            assertEquals(false, found(answer(state = "CLOSED"))?.canApprove)
+        }
+
     @Test
     fun findsNoPullOfCommitWithoutPull() =
         runTest {
@@ -175,8 +215,12 @@ class RunApiTest {
         number: Int,
         branch: String,
         sha: String,
-    ) = """{"number": $number, "title": "PR $number", "state": "MERGED", "isDraft": false,
-        "headRefName": "$branch", "headRefOid": "$sha"}"""
+        /** PR のブランチがある fork。fork からの PR でなければ null */
+        fork: String? = null,
+        state: String = "MERGED",
+    ) = """{"number": $number, "title": "PR $number", "state": "$state", "isDraft": false,
+        "headRefName": "$branch", "headRefOid": "$sha", "isCrossRepository": ${fork != null},
+        "headRepository": {"nameWithOwner": "${fork ?: "toga4/octavo"}"}}"""
 
     private fun notice(
         level: String,

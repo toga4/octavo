@@ -30,6 +30,7 @@ class ActionsApiTest {
             api.rerunJob(JobRef(run, 11))
             api.cancel(run)
             api.forceCancel(run)
+            api.approve(run)
 
             assertEquals(
                 listOf(
@@ -38,6 +39,7 @@ class ActionsApiTest {
                     "/repos/toga4/octavo/actions/jobs/11/rerun" to "{}",
                     "/repos/toga4/octavo/actions/runs/22/cancel" to "{}",
                     "/repos/toga4/octavo/actions/runs/22/force-cancel" to "{}",
+                    "/repos/toga4/octavo/actions/runs/22/approve" to "{}",
                 ),
                 sent,
             )

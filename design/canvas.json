@@ -1458,6 +1458,30 @@
    "h": 915,
    "title": "空白だけの変更を隠した差分",
    "is_interactive": true
+  },
+  "CiHeld.dc.html": {
+   "x": 9756,
+   "y": 1400,
+   "w": 412,
+   "h": 915,
+   "title": "Checks (承認待ち)",
+   "is_interactive": true
+  },
+  "StHeld.dc.html": {
+   "x": 8364,
+   "y": 2800,
+   "w": 412,
+   "h": 915,
+   "title": "押すと理由: CI が承認待ち",
+   "is_interactive": true
+  },
+  "RunHeld.dc.html": {
+   "x": 19188,
+   "y": 11200,
+   "w": 412,
+   "h": 915,
+   "title": "承認を待っている実行 (fork からの PR)",
+   "is_interactive": true
   }
  },
  "order": [
@@ -1478,6 +1502,7 @@
   "Scroll.dc.html",
   "Light.dc.html",
   "Ci.dc.html",
+  "CiHeld.dc.html",
   "StGreen.dc.html",
   "StPartial.dc.html",
   "StLocked.dc.html",
@@ -1487,6 +1512,7 @@
   "StMenu.dc.html",
   "StMerged.dc.html",
   "StReasons.dc.html",
+  "StHeld.dc.html",
   "StSquash.dc.html",
   "PickPeople.dc.html",
   "PickLabels.dc.html",
@@ -1548,6 +1574,7 @@
   "RunAgain.dc.html",
   "RunLive.dc.html",
   "RunWait.dc.html",
+  "RunHeld.dc.html",
   "Job.dc.html",
   "JobLive.dc.html",
   "RepoReleases.dc.html",

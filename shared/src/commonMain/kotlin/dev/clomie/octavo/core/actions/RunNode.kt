@@ -20,6 +20,8 @@ class RunNode(
     private val status: String? = null,
     private val conclusion: String? = null,
     val event: String,
+    /** 実行したブランチのあるリポジトリ。fork からの PR では、fork である。消していれば null */
+    @SerialName("head_repository") private val headRepository: RepositoryNode? = null,
     /** `.github/workflows/ci.yaml` のような、ワークフローのファイルの場所。Dependabot などの実行では、ファイルではない */
     private val path: String? = null,
     @SerialName("head_branch") val branch: String? = null,
@@ -31,6 +33,12 @@ class RunNode(
 ) {
     val state: RunState get() = RunState.of(status, conclusion)
 
+    /** 人の承認を待っていて、ジョブをまだ作っていない */
+    val isHeld: Boolean get() = conclusion == "action_required"
+
+    /** 実行したブランチのあるリポジトリの、`owner/name` の形の名前 */
+    val headRepositoryName: String? get() = headRepository?.fullName
+
     /** [repository] にある、実行したワークフローのファイル。ファイルから始めたものでなければ null */
     fun file(repository: RepositoryRef): CodePlace? =
         path?.takeIf { it.startsWith(".github/workflows/") && '@' !in it }?.let {
@@ -39,4 +47,9 @@ class RunNode(
         }
 
     fun toActor(): Actor = actor?.toActor() ?: Actor.Ghost
+
+    @Serializable
+    class RepositoryNode(
+        @SerialName("full_name") val fullName: String,
+    )
 }

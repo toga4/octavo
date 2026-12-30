@@ -91,7 +91,7 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         }
 
         is MergeBlocker.WaitingChecks -> {
-            Reason(Glyph.Running, names.joinToString(), ReasonPlace.Checks)
+            toReason(pull.checks.held)
         }
 
         MergeBlocker.ChangesRequested -> {
@@ -121,6 +121,16 @@ internal fun MergeBlocker.toReason(pull: Pull): Reason {
         MergeBlocker.Unexplained -> {
             Reason(Glyph.Forbidden, "Merging is blocked", page)
         }
+    }
+}
+
+/** [held] は、人の承認を待っているワークフローの実行の数。承認するまで、チェックは始まらない */
+private fun MergeBlocker.WaitingChecks.toReason(held: Int): Reason {
+    val text = names.joinToString()
+    return if (held == 0) {
+        Reason(Glyph.Running, text, ReasonPlace.Checks)
+    } else {
+        Reason(Glyph.Clock, text, ReasonPlace.Checks, detail = "$held awaiting approval")
     }
 }
 

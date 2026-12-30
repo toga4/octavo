@@ -96,6 +96,7 @@ class RunViewModel(
             is RunAction.RerunAll -> rerun { actionsApi.rerun(ref, action.withDebugLog) }
             is RunAction.RerunJob -> rerun { actionsApi.rerunJob(action.job.ref) }
             is RunAction.Cancel -> cancel(action.isForced)
+            RunAction.Approve -> approve()
             is RunAction.Review -> review(action)
             is RunAction.Download -> tasks.runAlongside { downloader.download(action.file) }
             is RunAction.ShowGraph -> showGraph(action.isShown)
@@ -164,6 +165,12 @@ class RunViewModel(
             reloadUntil({ !isChangingItself }, ::reload)
         }
 
+    private fun approve() =
+        tasks.change {
+            actionsApi.approve(ref)
+            reloadUntil({ state.value.run?.awaitsApproval == false }, ::reload)
+        }
+
     private fun review(action: RunAction.Review) =
         tasks.change {
             actionsApi.review(ref, action.environments, action.isApproved, action.comment)
@@ -215,6 +222,9 @@ sealed interface RunAction {
         val isForced: Boolean = false,
     ) : RunAction
 
+    /** 承認を待っている実行を始める */
+    data object Approve : RunAction
+
     /** 待っている [environments] への公開を承認するか、却下する */
     data class Review(
         val environments: Set<Long>,
@@ -264,6 +274,9 @@ data class RunUiState(
 
     /** まだ読んでいないため、一覧などで読んだ題名だけを見せる */
     internal val showsOnlyTitle: Boolean get() = run == null && knownTitle != null
+
+    /** 見ている人が承認すると、[run] が始まる */
+    val canApprove: Boolean get() = run?.awaitsApproval == true && pull?.canApprove == true
 
     fun causeOf(job: Job): CauseState? = causes[job.toCheck().id]
 

@@ -8,6 +8,8 @@ internal fun pullResponse(
     isDraft: Boolean = false,
     reviewDecision: String? = null,
     checks: String = nodes(),
+    /** [checks] のほかに、ワークフローの実行ごとにある、チェックのまとまり */
+    suites: String = nodes(),
     labels: String? = null,
     closingIssues: String = nodes(),
     manuallyLinkedIssues: String = nodes(),
@@ -56,7 +58,7 @@ internal fun pullResponse(
           "reviewRequests": $requests, "latestOpinionatedReviews": null, "pendingReviews": {"totalCount": $pendingReviews}, "labels": $labels, "reviewThreads": ${nodes(
         *merge.threads(),
     )}, "commits": {"totalCount": 3},
-          "lastCommit": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": $checks}}}]}
+          "lastCommit": {"nodes": [{"commit": {"checkSuites": $suites, "statusCheckRollup": {"contexts": $checks}}}]}
         }}}$errors}
     """
 }

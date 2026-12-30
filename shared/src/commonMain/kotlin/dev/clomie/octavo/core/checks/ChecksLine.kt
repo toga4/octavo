@@ -22,7 +22,12 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckSummary
 
-/** CI の結果を 1 行で見せる。失敗したチェックの名前を [failure] の色で並べ、右に、取り消した数・動いている数・成功した数を置く */
+/**
+ * CI の結果を 1 行で見せる。
+ *
+ * 失敗したチェックの名前を [failure] の色で並べ、右に、承認を待っている数・取り消した数・動いている数・成功した数を置く。
+ * 失敗が無ければ、名前の代わりに、承認を待っていることを文で見せる。
+ */
 @Composable
 fun ChecksLine(
     checks: CheckSummary,
@@ -58,8 +63,22 @@ fun ChecksLine(
             if (checks.failed.size > MAX_FAILED) {
                 Text("+${checks.failed.size - MAX_FAILED}", style = type.body, color = colors.subtle, maxLines = 1)
             }
+            if (checks.held > 0 && checks.failed.isEmpty()) {
+                IconAndText(
+                    Glyph.Clock,
+                    "${checks.held} awaiting approval",
+                    colors.accent,
+                    type.body.copy(fontWeight = FontWeight.SemiBold),
+                    12.dp,
+                    2.6f,
+                    Modifier.weight(1f, fill = false),
+                )
+            }
         }
         val count = type.body.copy(fontSize = 12.sp)
+        if (checks.held > 0 && checks.failed.isNotEmpty()) {
+            IconAndText(Glyph.Clock, "${checks.held}", colors.accent, count, 12.dp, 2.6f)
+        }
         if (checks.cancelled > 0) {
             IconAndText(Glyph.SlashedCircle, "${checks.cancelled}", colors.subtle, count, 12.dp, 2.8f)
         }

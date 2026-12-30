@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.actions.ApproveBar
 import dev.clomie.octavo.core.actions.RerunButton
 import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
@@ -99,6 +100,9 @@ fun ChecksScreen(
                 CheckList(state, checks, now, initialOpen, onPerform, onOpenDiff, onOpenLog)
             }
         }
+        if (state.held.canApprove && state.held.runs.isNotEmpty()) {
+            ApproveBar(enabled = !state.progress.isChanging, onApprove = { onPerform(ChecksAction.Approve) })
+        }
         if (checks?.unsuccessful?.isNotEmpty() == true) {
             HorizontalDivider(color = OctavoTheme.colors.line)
             HandBar(
@@ -155,6 +159,10 @@ private fun CheckList(
     var open by rememberSaveable { mutableStateOf(initialOpen) }
     val toggle = { key: String -> open = if (key in open) open - key else open + key }
     LazyColumn(state = rememberLazyListState(), modifier = Modifier.fillMaxSize()) {
+        items(state.held.runs, key = { "held:${it.id}" }) {
+            HeldHeader(it)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+        }
         checks.byWorkflow().forEach { workflow ->
             val key = workflow.name ?: OTHERS
             item(key = "workflow:$key") {
@@ -186,7 +194,7 @@ private fun CheckList(
             }
             if (SUPERSEDED in open) finished(checks.superseded, now, showsAge = true, onOpenLog)
         }
-        if (checks.isEmpty) item(key = "empty") { EmptyNotice(Glyph.Passed, "No checks") }
+        if (checks.isEmpty && state.held.runs.isEmpty()) item(key = "empty") { EmptyNotice(Glyph.Passed, "No checks") }
     }
 }
 

@@ -55,7 +55,7 @@ private fun RunButtons(
     run: Run,
     onPerform: (RunAction) -> Unit,
 ) {
-    if (run.state.isActive) {
+    if (run.canCancel) {
         GlyphButton(Glyph.Stop, "Cancel run", onClick = { onPerform(RunAction.Cancel()) }, strokeWidth = 2.2f)
     }
     if (run.canRerun && !state.progress.isChanging) {
@@ -95,7 +95,7 @@ private fun moreItems(
     onPerform: (RunAction) -> Unit,
     onOpen: (RunPage) -> Unit,
 ) = listOfNotNull(
-    MoreItem("Force cancel", Glyph.Stop) { onPerform(RunAction.Cancel(isForced = true)) }.takeIf { run.state.isActive },
+    MoreItem("Force cancel", Glyph.Stop) { onPerform(RunAction.Cancel(isForced = true)) }.takeIf { run.canCancel },
     MoreItem("Workflow file", Glyph.File) {
         onOpen(run.file?.let { RunPage.File(it, lines = null) } ?: RunPage.Web("${run.ref.url}/workflow"))
     },

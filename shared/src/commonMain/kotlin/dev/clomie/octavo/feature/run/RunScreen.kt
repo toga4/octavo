@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.clomie.octavo.core.actions.ApproveBar
 import dev.clomie.octavo.core.actions.Job
 import dev.clomie.octavo.core.actions.RunState
 import dev.clomie.octavo.core.checks.CausePlace
@@ -149,6 +150,9 @@ fun RunScreen(
                     artifacts(state, now, onPerform)
                 }
             }
+        }
+        if (state.canApprove) {
+            ApproveBar(enabled = !state.progress.isChanging, onApprove = { onPerform(RunAction.Approve) })
         }
         if (state.gates.isNotEmpty()) {
             // 承認した後に別の environment が待ち始めたら、書いたコメントを消す

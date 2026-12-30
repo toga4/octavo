@@ -213,6 +213,31 @@ class RunViewModelTest : ViewModelTest() {
             )
         }
 
+    /** fork からの PR の実行を承認すると、始まるまで読み直す */
+    @Test
+    fun approvesHeldRun() =
+        runTest {
+            run = runResponse(conclusion = "action_required")
+            jobs = jobsResponse()
+            val viewModel = loaded()
+            assertEquals(
+                true,
+                viewModel.state.value.run
+                    ?.awaitsApproval,
+            )
+            onSend = { run = runResponse("queued", conclusion = null) }
+
+            viewModel.perform(RunAction.Approve)
+            advanceUntilIdle()
+
+            assertEquals(listOf("$RUN_PATH/approve" to "{}"), sent)
+            assertEquals(
+                RunState.Queued,
+                viewModel.state.value.run
+                    ?.state,
+            )
+        }
+
     /** 承認すると、待っているものが無くなるまで読み直す */
     @Test
     fun approvesWaitingEnvironments() =

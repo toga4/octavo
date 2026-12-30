@@ -154,6 +154,24 @@ class RunScreens {
             waitingState(Gate(1, "production", listOf("hana-k"), canReview = false, opensAt = null)),
         )
 
+    /** fork からの PR の実行は、承認するまで、ジョブが無い */
+    @Test
+    fun held() = render("run-held", heldState(canApprove = true))
+
+    @Test
+    fun heldForOthers() = render("run-held-others", heldState(canApprove = false), darkTheme = false)
+
+    private fun heldState(canApprove: Boolean) =
+        RunUiState(
+            REF,
+            run =
+                run(RunState.Waiting, emptyList()).copy(
+                    actor = Actor("hana-k", avatarUrl = null, isPerson = true),
+                    isHeld = true,
+                ),
+            pull = PULL.copy(canApprove = canApprove),
+        )
+
     private fun waitingState(vararg gates: Gate) =
         RunUiState(
             REF,

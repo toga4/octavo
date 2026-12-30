@@ -57,6 +57,16 @@ class CheckSummaryTest {
         assertEquals(false, summaryOf(run("CI", "a", "CANCELLED")).isEmpty)
     }
 
+    /** 承認を待っているワークフローがあれば、ほかがすべて成功していても、成功とは見せない */
+    @Test
+    fun separatesHeldRuns() {
+        val passed = summaryOf(run("CI", "a", "SUCCESS"))
+
+        assertEquals(true, passed.isPassed)
+        assertEquals(false, passed.copy(held = 1).isPassed)
+        assertEquals(false, summaryOf().copy(held = 1).isEmpty)
+    }
+
     @Test
     fun readsCommitStatuses() {
         val summary =

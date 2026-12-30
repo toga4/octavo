@@ -18,6 +18,7 @@ class CommitNode(
     class Commit(
         val oid: String? = null,
         val statusCheckRollup: Rollup? = null,
+        val checkSuites: Nodes<HeldRun.SuiteNode>? = null,
     )
 
     @Serializable
@@ -27,6 +28,9 @@ class CommitNode(
 
     internal val checks: Nodes<CheckNode>? get() = commit.statusCheckRollup?.contexts
 
+    /** [FIELDS_WITH_REQUIRED] か [FIELDS_FOR_CHECKS_SCREEN] で読んだときの、承認を待っている実行 */
+    val heldRuns: List<HeldRun> get() = HeldRun.of(commit.checkSuites)
+
     /** [FIELDS_FOR_CHECKS_SCREEN] で読んだときの、コミットの SHA */
     val oid: String? get() = commit.oid
 
@@ -35,17 +39,17 @@ class CommitNode(
             "nodes { commit { statusCheckRollup { " +
                 "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.FIELDS} } } } } }"
 
-        /** マージに必須のチェックかどうかも読む。問い合わせの変数に、PR の番号の `number` が要る */
+        /** マージに必須のチェックかどうかと、承認を待っている実行も読む。問い合わせの変数に、PR の番号の `number` が要る */
         const val FIELDS_WITH_REQUIRED =
             "nodes { commit { statusCheckRollup { " +
                 "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.FIELDS} " +
-                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
+                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } ${HeldRun.FIELDS} } }"
 
-        /** CI の結果の画面用。コミットの SHA と、[CheckNode.DETAIL_FIELDS] を読む。[FIELDS_WITH_REQUIRED] と同じ変数が要る */
+        /** CI の結果の画面用。[FIELDS_WITH_REQUIRED] に、コミットの SHA と [CheckNode.DETAIL_FIELDS] を足す。同じ変数が要る */
         const val FIELDS_FOR_CHECKS_SCREEN =
             "nodes { commit { oid statusCheckRollup { " +
                 "contexts(first: 100) { ${Nodes.COUNTED_PAGE_INFO} nodes { ${CheckNode.DETAIL_FIELDS} " +
-                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } } }"
+                "... on RequirableByPullRequest { isRequired(pullRequestNumber: \$number) } } } } ${HeldRun.FIELDS} } }"
     }
 }
 

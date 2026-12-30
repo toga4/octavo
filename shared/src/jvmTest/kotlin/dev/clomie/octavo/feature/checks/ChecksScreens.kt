@@ -8,9 +8,11 @@ import dev.clomie.octavo.core.checks.Check
 import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksSubject
+import dev.clomie.octavo.core.checks.HeldRuns
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.github.CheckNode
+import dev.clomie.octavo.core.github.HeldRun
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.notes.Note
 import dev.clomie.octavo.core.task.Progress
@@ -137,6 +139,30 @@ class ChecksScreens {
                 causes = mapOf(cancelled[0].id to CauseState.Found(stopped), cancelled[1].id to CauseState.Missing),
             )
         }
+
+    /** fork からの PR では、承認するまで、チェックが 1 つも無い */
+    @Test
+    fun held() = render("checks-held", heldState(canApprove = true))
+
+    @Test
+    fun heldLight() = render("checks-held-light", heldState(canApprove = true), darkTheme = false)
+
+    /** 承認を待っている間も、ほかのチェックの失敗をコピーできる */
+    @Test
+    fun heldWithFailures() = render("checks-held-failed", failedState().copy(held = heldState(canApprove = true).held))
+
+    /** 承認できない人には、待っていることだけを見せる */
+    @Test
+    fun heldForOthers() = render("checks-held-others", heldState(canApprove = false))
+
+    private fun heldState(canApprove: Boolean) =
+        state(Checks(SHA, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())).copy(
+            held =
+                HeldRuns(
+                    listOf(HeldRun(1, "CI"), HeldRun(2, "A workflow with a very long name to be cut off")),
+                    canApprove,
+                ),
+        )
 
     @Test
     fun empty() =
@@ -308,7 +334,13 @@ class ChecksScreens {
         causes: Map<String, CauseState> = emptyMap(),
         selected: Set<String> = emptySet(),
         previousDurations: Map<Pair<String?, String>, Duration> = emptyMap(),
-    ) = ChecksUiState(ChecksSubject.Pull(ref), checks, causes, previousDurations, selected)
+    ) = ChecksUiState(
+        ChecksSubject.Pull(ref),
+        checks,
+        causes = causes,
+        previousDurations = previousDurations,
+        selected = selected,
+    )
 
     private fun check(
         name: String,
