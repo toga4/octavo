@@ -1,9 +1,11 @@
+import dev.detekt.gradle.Detekt
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.time.Duration
 import javax.inject.Inject
 
@@ -125,6 +127,16 @@ kotlin {
         }
     }
 }
+
+// 共通のコードは、detektMainJvm と detektTestJvm が調べる。Android では、Android だけのコードを調べる
+mapOf("detektMainAndroid" to "compileAndroidMain", "detektHostTestAndroid" to "compileAndroidHostTest")
+    .forEach { (detekt, compile) ->
+        tasks.withType<Detekt>().named { it == detekt }.configureEach {
+            exclude { "/src/common" in it.file.path }
+            // 調べない共通のコードの型を、コンパイルした結果から読む
+            libraries.from(tasks.named<KotlinCompile>(compile).flatMap { it.destinationDirectory })
+        }
+    }
 
 // CI のログだけで、どの確認が、何を待って失敗したかが分かるようにする
 tasks.withType<AbstractTestTask>().configureEach {
