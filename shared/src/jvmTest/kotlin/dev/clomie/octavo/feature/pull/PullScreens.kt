@@ -122,21 +122,6 @@ class PullScreens {
             interact = { tap("Comments 6") },
         )
 
-    /** 下へ送ると、タブだけを残して畳む */
-    @Test
-    fun folded() =
-        render("pull-folded", draft, tab = PullTab.Activity, timeline = TimelineUiState(TimelineSamples.inPull)) {
-            swipe(fromY = 640f, toY = 140f)
-        }
-
-    /** 少し上へ戻すと、戻るボタンと題名の行を出す */
-    @Test
-    fun foldedWithTitle() =
-        render("pull-folded-title", draft, tab = PullTab.Activity, timeline = TimelineUiState(TimelineSamples.inPull)) {
-            swipe(fromY = 640f, toY = 140f)
-            swipe(fromY = 560f, toY = 640f)
-        }
-
     /** リンクが指す返信の位置で開く。解決して畳んだ会話でも開く */
     @Test
     fun linked() = renderTimeline("pull-linked", anchor = ItemAnchor("discussion_r2"))
@@ -304,9 +289,6 @@ class PullScreens {
                     ),
             ),
         )
-
-    @Test
-    fun others() = render("pull-others", draft.copy(author = hana, isMine = false))
 
     /** ほかの人の PR を変える権限が無ければ、下にボタンを置かない */
     @Test

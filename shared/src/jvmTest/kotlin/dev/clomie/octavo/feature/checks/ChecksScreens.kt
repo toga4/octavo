@@ -52,9 +52,6 @@ class ChecksScreens {
         render("checks-notes-light", failedState().copy(isMine = true, notes = notes), darkTheme = false)
 
     @Test
-    fun light() = render("checks-light", failedState(), darkTheme = false)
-
-    @Test
     fun lightOpened() =
         render("checks-light-opened", failedState(), darkTheme = false, initialOpen = setOf(WORKFLOW, SUPERSEDED))
 

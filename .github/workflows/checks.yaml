@@ -1,0 +1,347 @@
+name: Checks
+
+# ci.yaml から呼び出す。ここに足したジョブは、失敗すると、呼び出した側の status-check も失敗させる
+on:
+  workflow_call:
+    secrets:
+      SIGNING_KEYSTORE_BASE64:
+        required: false
+      SIGNING_KEYSTORE_PASSWORD:
+        required: false
+    outputs:
+      tree:
+        description: 確かめた中身の、git の tree
+        value: ${{ jobs.package.outputs.tree }}
+      smoke:
+        description: エミュレータで確かめたか
+        value: ${{ jobs.package.outputs.smoke }}
+      version:
+        description: 組み立てたアプリの版
+        value: ${{ jobs.apk.outputs.version }}
+
+permissions:
+  # PR の CI が確かめた中身と、保存したキャッシュを調べる
+  actions: read
+  contents: read
+  # PR のラベルを読む
+  pull-requests: read
+
+defaults:
+  run:
+    # パイプの途中の失敗を検出するため、pipefail の付く bash を指定する
+    shell: bash
+
+env:
+  # 1 回の CI の中では、同じタスクを 2 回動かさない。結果を保存する時間だけがかかる
+  GRADLE: ./gradlew --no-build-cache --profile
+  # PR でこれらのファイルを変えたら、エミュレータで確かめる
+  NEEDS_SMOKE: AndroidManifest\.xml$|/androidDeviceTest/|^\.github/(scripts/smoke\.sh|workflows/)|^gradle/libs\.versions\.toml$|^config/npm/
+
+jobs:
+  # コードを調べる検査を、時間のかかるものごとに、別のマシンで同時に動かす
+  code:
+    strategy:
+      # ほかの検査の誤りも、1 回の CI で分かるようにする
+      fail-fast: false
+      matrix:
+        part:
+          - verifyQuick
+          - verifyMainTypes
+          - verifyTestTypes
+          - verifyAndroidTypes
+          - verifyAndroidLint
+          - verifyAndroidTests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - &checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          # PR で変えたファイルを、マージ先と比べて調べる
+          fetch-depth: 2
+      - &plan
+        id: plan
+        run: .github/scripts/plan.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: ${{ github.event.pull_request.number }}
+          DEPENDENCIES: ${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'config/npm/package.json') }}
+      - &java
+        if: steps.plan.outputs.run == 'true'
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - &gradle
+        if: steps.plan.outputs.run == 'true'
+        uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          # basic は、ビルドの設定が同じときのキャッシュしか戻さない。依存を変えても使えるように、次のステップで戻す
+          cache-provider: external
+      # 使わない依存まで戻すと時間がかかるため、ジョブごとに分ける
+      - &restore
+        if: steps.plan.outputs.run == 'true'
+        id: gradle-cache
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: &gradle-paths |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ env.PART }}-${{ steps.plan.outputs.cache }}
+          restore-keys: gradle-${{ env.PART }}-${{ steps.plan.outputs.month }}-
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.part == 'verifyQuick' && steps.plan.outputs.run == 'true'
+      - if: steps.plan.outputs.run == 'true'
+        run: $GRADLE "$PART"
+      # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
+      - &save
+        uses: actions/cache/save@v6.1.0
+        if: github.event_name == 'push' && steps.plan.outputs.run == 'true' && steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: *gradle-paths
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: reports-${{ env.PART }}
+          path: "*/build/reports/"
+      # タスクごとの時間。CI が遅くなったときに、どれが遅いかを調べる
+      - &profile
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() && steps.plan.outputs.run == 'true' }}
+        with:
+          name: profile-${{ env.PART }}
+          path: |
+            build/reports/profile/
+            shared/build/test-results/
+          retention-days: 14
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # テストを分けるマシン。足すと、1 台が動かすテストが減る
+        machine: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PART: test
+    steps:
+      - *checkout
+      - *plan
+      - *java
+      - *gradle
+      - *restore
+      - if: steps.plan.outputs.run == 'true'
+        run: $GRADLE -Poctavo.shard="$SHARD" verifyTests
+        env:
+          SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
+      - uses: actions/cache/save@v6.1.0
+        if: github.event_name == 'push' && steps.plan.outputs.run == 'true' && steps.gradle-cache.outputs.cache-hit != 'true' && strategy.job-index == 0
+        with:
+          path: *gradle-paths
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: reports-test-${{ matrix.machine }}
+          path: "*/build/reports/"
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() && steps.plan.outputs.run == 'true' }}
+        with:
+          name: profile-test-${{ matrix.machine }}
+          path: |
+            build/reports/profile/
+            shared/build/test-results/
+          retention-days: 14
+      - uses: actions/upload-artifact@v7.0.2
+        if: github.event_name == 'pull_request'
+        with:
+          name: screens-${{ matrix.machine }}
+          path: shared/build/screens/
+          retention-days: 14
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.plan.outputs.tree }}
+      smoke: ${{ steps.plan.outputs.smoke }}
+    env:
+      PART: package
+    steps:
+      - *checkout
+      - *plan
+      - *java
+      - *gradle
+      - *restore
+      # キャッシュを保存するときは、端末のテストだけが使う依存も入れる
+      - run: $GRADLE -Poctavo.versionCode="$GITHUB_RUN_NUMBER" "$TASK"
+        env:
+          TASK: ${{ github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true' && 'packageForDevices' || ':androidApp:assembleRelease' }}
+      - *save
+      - *profile
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: release-unsigned
+          path: |
+            androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+            androidApp/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
+          # 後のジョブが読むだけなので、成果物の容量を使わないように早く消す
+          retention-days: 1
+
+  # エミュレータで動かすテストを組み立てる。エミュレータで確かめないときは、何もせずに終わる
+  device-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PART: device-tests
+    steps:
+      - *checkout
+      - *plan
+      - *java
+      - *gradle
+      - if: steps.plan.outputs.run == 'true'
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: *gradle-paths
+          key: gradle-package-${{ steps.plan.outputs.cache }}
+          restore-keys: gradle-package-${{ steps.plan.outputs.month }}-
+      - if: steps.plan.outputs.run == 'true'
+        run: $GRADLE :shared:assembleAndroidDeviceTest
+      - *profile
+      - uses: actions/upload-artifact@v7.0.2
+        if: steps.plan.outputs.run == 'true'
+        with:
+          name: device-tests
+          path: shared/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # 署名鍵を読めるジョブを、Gradle と依存のコードを実行するジョブから分ける
+  apk:
+    # Secret を渡さない fork と Dependabot の PR では、署名できない
+    if: >-
+      github.event_name == 'push' || (
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]'
+      )
+    needs:
+      - package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-unsigned
+      - run: find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1 >> "$GITHUB_PATH"
+      - name: Sign
+        run: |
+          base64 --decode <<< "$KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
+          apksigner sign \
+            --ks "$RUNNER_TEMP/release.p12" \
+            --ks-type PKCS12 \
+            --ks-key-alias octavo \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --out octavo.apk \
+            "$(find . -name androidApp-release-unsigned.apk)"
+          rm "$RUNNER_TEMP/release.p12"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+      # 署名の証明書が変わると、入れてあるアプリを更新できなくなる
+      - name: Verify
+        id: verify
+        run: |
+          apksigner verify --verbose --print-certs octavo.apk | tee certs.txt
+          grep -qF "certificate SHA-256 digest: $CERTIFICATE_SHA256" certs.txt
+          zipalign -c -P 16 4 octavo.apk
+          aapt2 dump badging octavo.apk | grep -E "^(package|minSdkVersion|targetSdkVersion)" | tee badging.txt
+          grep -qF "package: name='dev.clomie.octavo'" badging.txt
+          echo "version=$(sed -nE "s/.* versionName='([^']+)'.*/\1/p" badging.txt)" >> "$GITHUB_OUTPUT"
+        env:
+          CERTIFICATE_SHA256: 783a73855f8fc5d04484ce8e20305bad4d8136302c9ad1ada8064ea4861235f1
+      - run: mv octavo.apk "octavo-$VERSION.apk"
+        env:
+          VERSION: ${{ steps.verify.outputs.version }}
+      # 端末のブラウザから直接入れられるように、zip にまとめない
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          path: octavo-*.apk
+          archive: false
+          # main では、後のジョブが Releases に置く
+          retention-days: ${{ github.event_name == 'pull_request' && 14 || 1 }}
+
+  # R8 で最適化した APK は Robolectric のテストを通らないため、エミュレータで起動する。
+  # Robolectric が動かさない WebView のテストも、ここで動かす。
+  # 時間がかかるため、PR では、端末でしか分からないファイルを変えたときと、smoke ラベルの付いたときだけ動かす
+  smoke:
+    if: needs.package.outputs.smoke == 'true'
+    needs:
+      - package
+      - device-tests
+    permissions:
+      contents: read
+    strategy:
+      # 片方だけの誤りかどうかが分かるように、一方が失敗しても、もう一方を動かす
+      fail-fast: false
+      matrix:
+        include:
+          # HTML の artifact を閉じ込める仕組みは、WebView 152 から使える。
+          # 37.2 のエミュレータの WebView は 149 であるため、157 の入った Android 38 の beta を使う
+          - android: 38
+            api-level: "38.0-beta2"
+            target: google_apis_ps16k
+            # 指定しないと 4 GB になり、OS が、テストの途中で WebView の描画用プロセスを止める
+            ram-size: 8192M
+            tests: ""
+          # 対応する一番古い版。このエミュレータの WebView は古いままで、端末のように Play から更新できない。
+          # 図・数式・HTML の artifact は動かないため、そのテストだけを除く
+          - android: 31
+            api-level: "31"
+            target: google_apis
+            ram-size: 4096M
+            tests: -e notPackage dev.clomie.octavo.core.artifact,dev.clomie.octavo.core.markdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-unsigned
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: device-tests
+          path: device-tests
+      - name: Prepare
+        run: |
+          keytool -genkeypair -keystore smoke.p12 -storetype PKCS12 -alias smoke -keyalg RSA -keysize 2048 -dname CN=smoke -storepass smokesmoke
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -n 1)
+          "$build_tools/apksigner" sign --ks smoke.p12 --ks-pass pass:smokesmoke --out octavo.apk "$(find . -name androidApp-release-unsigned.apk)"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          # エミュレータのディスクの場所を空ける
+          sudo rm -r /usr/share/dotnet
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          ram-size: ${{ matrix.ram-size }}
+          disk-size: 2048M
+          emulator-boot-timeout: 420
+          script: bash .github/scripts/smoke.sh smoke/${{ matrix.android }} ${{ matrix.tests }}
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: smoke-${{ matrix.android }}
+          path: smoke/
+          retention-days: 14

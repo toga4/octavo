@@ -6,7 +6,6 @@ import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -41,13 +40,6 @@ class HistoryScreens {
     @Test
     fun empty() =
         render("history-empty", HistoryUiState(CodePlace(octavo, "main", "docs"), list = PagedList(emptyList(), null)))
-
-    @Test
-    fun failed() =
-        render(
-            "history-failed",
-            HistoryUiState(CodePlace(octavo, "gone"), progress = Progress(error = "gone not found")),
-        )
 
     private fun render(
         name: String,

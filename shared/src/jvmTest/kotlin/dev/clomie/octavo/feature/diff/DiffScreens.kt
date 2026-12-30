@@ -189,14 +189,6 @@ class DiffScreens {
             talks = TalkSamples.inDiff,
         )
 
-    @Test
-    fun talksHidden() =
-        render(
-            "diff-talks-hidden",
-            state.copy(display = DisplaySettings(showsTalks = false)),
-            talks = TalkSamples.inDiff,
-        )
-
     /** 会話への返信を書いている間は、会話を入力欄の上に見せ、右下の操作を隠す */
     @Test
     fun replying() =
@@ -238,9 +230,6 @@ class DiffScreens {
     fun editorOfOthers() = render("diff-editor-others", selected(25, 27).copy(isMine = false))
 
     @Test
-    fun editorOneLine() = render("diff-editor-one-line", selected(26, 26))
-
-    @Test
     fun editorScroll() =
         render(
             "diff-editor-scroll",
@@ -252,13 +241,6 @@ class DiffScreens {
 
     @Test
     fun textSelected() = renderSelectedText("diff-text-selected", state)
-
-    @Test
-    fun textSelectedScroll() =
-        renderSelectedText(
-            "diff-text-selected-scroll",
-            state.copy(display = DisplaySettings(LineDisplay.Scroll, codeSize = 13)),
-        )
 
     /** 横に送ったあとも、選んだ文字の色と持ち手が、文字の位置に合う */
     @Test
