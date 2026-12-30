@@ -24,10 +24,13 @@ import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.clomie.octavo.awaitDrawing
+import dev.clomie.octavo.awaitOnScreen
 import dev.clomie.octavo.core.code.LocalTextShare
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.StateLook
+import dev.clomie.octavo.label
+import dev.clomie.octavo.press
 import dev.clomie.octavo.saveAs
 import dev.clomie.octavo.takeScreen
 import org.junit.Test
@@ -43,6 +46,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class BodySelectionOnDeviceTest {
     private val events = mutableListOf<Any>()
+    private val shared = mutableListOf<String>()
 
     private val references =
         ReferenceStore { references ->
@@ -78,6 +82,26 @@ class BodySelectionOnDeviceTest {
             onText("alpha").performTouchInput { click() }
             waitForIdle()
             assertEquals(1, events.distinct().size, "選択を解除するタップで、チェックボックスが切り替わった")
+        }
+
+    /** 選んだときのメニューから、選んだ文字を共有する。開いたメニューを、`selection-menu.png` に残す */
+    @Test
+    fun sharesSelectedText() =
+        runComposeUiTest {
+            show("<p>alpha</p>")
+            onText("alpha").performTouchInput { longClick() }
+            waitForIdle()
+
+            // 幅が足りないと、OS は後ろの項目を ⋮ の中に入れる
+            val first = awaitOnScreen(SHARE, MORE)
+            if (first.label == MORE) first.press()
+            val share = awaitOnScreen(SHARE)
+            awaitDrawing()
+            takeScreen().saveAs("selection-menu.png")
+            share.press()
+
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { shared.isNotEmpty() }
+            assertEquals(listOf("alpha"), shared)
         }
 
     @Test
@@ -135,8 +159,7 @@ class BodySelectionOnDeviceTest {
 
     private fun ComposeUiTest.show(vararg bodies: String) =
         setContent {
-            // 共有する項目は、送る操作を渡したときだけ並ぶ
-            CompositionLocalProvider(LocalTextShare provides {}) {
+            CompositionLocalProvider(LocalTextShare provides { shared += it }) {
                 OctavoTheme {
                     ClearsBodySelection {
                         Column(
@@ -166,6 +189,10 @@ class BodySelectionOnDeviceTest {
 
     private companion object {
         const val TITLE = "Fix search"
+        const val SHARE = "Share"
+
+        /** ⋮ の、OS が付けた名前 */
+        const val MORE = "More options"
         const val TIMEOUT_MILLIS = 10_000L
         const val TAP_INTERVAL = 1_000L
     }
