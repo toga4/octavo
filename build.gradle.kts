@@ -24,7 +24,10 @@ subprojects {
         tasks.withType<ConfigurableKtLintTask>().configureEach { exclude(isGenerated) }
     }
     pluginManager.withPlugin("dev.detekt") {
-        extensions.configure<DetektExtension> { buildUponDefaultConfig = true }
+        extensions.configure<DetektExtension> {
+            buildUponDefaultConfig = true
+            parallel = true
+        }
         tasks.withType<Detekt>().configureEach { exclude(isGenerated) }
     }
 }

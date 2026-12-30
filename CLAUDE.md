@@ -125,10 +125,11 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) の 2 つのタスクに足し、手元と CI で同じものが動くようにする。
 書いている途中は、`./gradlew formatKotlin :shared:jvmTest` で整形・テスト・画面の描画だけを実行できる。
 
-- `shared/src/commonTest`: UI を使わないロジックのテスト。Android と JVM の両方で動く
-- `shared/src/androidHostTest`: Robolectric で動かす UI のテスト
+- `shared/src/commonTest`: ロジックのテストは JVM だけで動かす。UI のテストは `abstract` にし、`jvmTest` と `androidHostTest` に書いたクラスから、両方で動かす
+- `shared/src/androidHostTest`: Robolectric で動かす UI のテストと、Android だけのコードのテスト
 - `shared/src/androidDeviceTest`: WebView や、数式を描く JavaScript の環境のように、Robolectric では確かめられない部品のテスト。CI の `smoke` がエミュレータで動かす
-- `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は成果物の `screens` に置く
+- `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画像に同じ内容が写っていれば、画像を足さない。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は成果物の `screens` に置く
+- CI が遅くなったら、成果物の `profile` で、タスクとテストごとの時間を見る
 - R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では必ず動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke` にある画像を見てから、auto-merge を予約する
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする
 - テストの GitHub (`testEngine`) は、GraphQL の問い合わせを GitHub のスキーマと照らし、GitHub が断る形ならテストを失敗させる。問い合わせと mutation を足したら、それを送るテストを書く
