@@ -110,7 +110,7 @@ jobs:
       # PR のキャッシュは、ほかの PR から読めないまま容量だけを使うため、main でだけ保存する
       - &save
         uses: actions/cache/save@v6.1.0
-        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true'
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
         with:
           path: *gradle-paths
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
@@ -152,7 +152,7 @@ jobs:
         env:
           SHARD: ${{ strategy.job-index }}/${{ strategy.job-total }}
       - uses: actions/cache/save@v6.1.0
-        if: github.event_name == 'push' && steps.gradle-cache.outputs.cache-hit != 'true' && strategy.job-index == 0
+        if: steps.gradle-cache.outputs.cache-hit != 'true' && strategy.job-index == 0
         with:
           path: *gradle-paths
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
