@@ -51,6 +51,8 @@ android {
     lint {
         warningsAsErrors = true
         checkDependencies = true
+        // APK を組み立てるたびに、重大な誤りだけを別に調べる。verify の lintRelease が、同じ誤りも調べる
+        checkReleaseBuilds = false
         // 依存の更新は Dependabot が知らせる
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }

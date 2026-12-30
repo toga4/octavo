@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -109,13 +110,19 @@ class Stage internal constructor(
     private val isLarge = size != DisplaySize.Small
     private val millis get() = scheduler.currentTime
 
-    /** 時刻を [duration] ミリ秒進める。途中のコマも描き、アニメーションと長押しなどの待ち時間を進める */
+    /**
+     * 時刻を [duration] ミリ秒進める。途中のコマも描き、アニメーションと長押しなどの待ち時間を進める。
+     *
+     * ほとんどのコマでは何も変わらない。描くのに時間がかかるため、変わったコマだけを描く。
+     */
     fun advance(duration: Long) {
         val end = millis + duration
         while (millis < end) {
             scheduler.advanceTimeBy(minOf(FRAME_MILLIS, end - millis))
             scheduler.runCurrent()
-            scene.render(millis * NANOS_PER_MILLI).close()
+            // 操作で変えた状態を、描き直すかどうかの判定に含める
+            Snapshot.sendApplyNotifications()
+            if (scene.hasInvalidations()) scene.render(millis * NANOS_PER_MILLI).close()
         }
     }
 
@@ -317,7 +324,11 @@ class Stage internal constructor(
     }
 
     fun save(name: String) {
-        val png = frame { image -> checkNotNull(image.encodeToData(EncodedImageFormat.PNG)).use { it.bytes } }
+        // 圧縮を弱くすると、画像が少し大きくなる代わりに、速く書ける
+        val png =
+            frame { image ->
+                checkNotNull(image.encodeToData(EncodedImageFormat.PNG, pngCompressionLevel = 3)).use { it.bytes }
+            }
         val file = File("build/screens/$name.png")
         val _ = file.parentFile.mkdirs()
         file.writeBytes(png)
@@ -348,7 +359,7 @@ fun stage(
     freeMemory()
 }
 
-/** 描いた画面の数。[stage] は、いつも同じスレッドで数える */
+/** このプロセスで描いた画面の数。[stage] は、いつも同じスレッドで数える */
 private var stageCount = 0
 
 /**
@@ -385,7 +396,9 @@ private fun onMainThread(block: () -> Unit) {
 private const val WIDTH = 412
 private const val STAGES_PER_GC = 8
 private const val KILO = 1024
-private const val MAX_MEGABYTES = 6 * KILO
+
+/** 1 つのプロセスが使ってよいメモリ。テストは、いくつかのプロセスで同時に動く */
+private const val MAX_MEGABYTES = 2 * KILO
 
 /** 押せる広さを取った、アイコンだけのボタンの幅 (dp) */
 private const val BUTTON = 40
