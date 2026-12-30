@@ -105,6 +105,8 @@ class BodySelectionOnDeviceTest {
             copy()
             assertEquals(emptyList(), events)
 
+            // 間を空けずに押すと、ダブルタップとして単語を選ぶ
+            mainClock.advanceTimeBy(TAP_INTERVAL)
             onText("beta").performTouchInput { click() }
             waitForIdle()
             assertEquals(listOf<Any>(0), events)
@@ -165,5 +167,6 @@ class BodySelectionOnDeviceTest {
     private companion object {
         const val TITLE = "Fix search"
         const val TIMEOUT_MILLIS = 10_000L
+        const val TAP_INTERVAL = 1_000L
     }
 }

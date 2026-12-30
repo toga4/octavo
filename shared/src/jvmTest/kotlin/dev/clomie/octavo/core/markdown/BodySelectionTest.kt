@@ -118,6 +118,8 @@ class BodySelectionTest {
             tap("task")
             assertEquals(null, copy())
             assertEquals(emptyList(), events)
+            tap("task")
+            assertEquals(listOf<Any>(0), events)
 
             press("alpha")
             press("gamma")
