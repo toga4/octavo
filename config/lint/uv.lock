@@ -3,24 +3,31 @@ revision = 5
 requires-python = ">=3.12"
 
 [[package]]
-name = "actionlint-py"
-version = "1.7.12.25"
+name = "arbitre"
+version = "3.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/33/75/36ee89db39bb3620d1e46fe1f6ec77d6000d30ff45345699e51b4c850e83/actionlint_py-1.7.12.25.tar.gz", hash = "sha256:83f83be4cd317c79b15cbb7022787513a6994f00bfb2dd8da02fa4e62b4f640d", size = 12438, upload-time = "2026-09-22T16:24:42.477Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/39/a8b21e0b550ef2df2863e70e533ef13c74f688eeb00aba6e920b8fa01798/arbitre-3.1.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:6ba73bbd4d37647a1febdb1a792a5c5f7472e2569d9ff862e6faaccd32aca78a", size = 9542934, upload-time = "2026-12-18T23:02:56.508Z" },
+    { url = "https://files.pythonhosted.org/packages/d4/32/0994e0d502c97510a72cd68004ba1a8ae6d97c20d0cb2e7d5b1cf4b6863b/arbitre-3.1.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:c12bb56fa8a6201a573dcdea5fb4958deecc52cad6a932300f014f1b052f53fe", size = 8597432, upload-time = "2026-12-18T23:02:59.148Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/55/0d08d46d1d711d11e2f9887f709568bb6f0d91621eaa7fe0dd0451ca4188/arbitre-3.1.0-py3-none-manylinux_2_17_aarch64.whl", hash = "sha256:5ef5f56098bc9de5ad9729fae2e6f957a41f25cd0758e52014fd8d3e5a52073b", size = 8785762, upload-time = "2026-12-18T23:03:01.714Z" },
+    { url = "https://files.pythonhosted.org/packages/07/db/f69366791cae75b5730fe9cad10186029d6aed700b1efe3d982d3ed95236/arbitre-3.1.0-py3-none-manylinux_2_17_x86_64.whl", hash = "sha256:d05cdd668f9e2c4f9ab58ead12f74df6f48ee4edb5107c783abe7a3d04037b7a", size = 9740771, upload-time = "2026-12-18T23:03:03.994Z" },
+    { url = "https://files.pythonhosted.org/packages/63/06/5e7fd46ceea8a13255b455df357711d89498ae75e806f4d4cc98cccd398e/arbitre-3.1.0-py3-none-win_amd64.whl", hash = "sha256:10e89d78d318a824dea47f3d45d5a3cb69c3461d69564aa6867ee6abd261ba6e", size = 9119508, upload-time = "2026-12-18T23:03:06.346Z" },
+    { url = "https://files.pythonhosted.org/packages/42/c4/50454e789f925e3eb5e576f00acead20732aa6c245781ce3bf6918f4687f/arbitre-3.1.0-py3-none-win_arm64.whl", hash = "sha256:3186aceba75dc3f2beca9f407d6b0ddf7c796d8c9b3e57b8cc4aa35fbac6e74e", size = 8611448, upload-time = "2026-12-18T23:03:08.721Z" },
+]
 
 [[package]]
 name = "octavo-lint"
 version = "0"
 source = { virtual = "." }
 dependencies = [
-    { name = "actionlint-py" },
+    { name = "arbitre" },
     { name = "shellcheck-py" },
     { name = "zizmor" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "actionlint-py", specifier = "==1.7.12.25" },
+    { name = "arbitre", specifier = "==3.1.0" },
     { name = "shellcheck-py", specifier = "==0.12.0.1" },
     { name = "zizmor", specifier = "==1.33.1" },
 ]

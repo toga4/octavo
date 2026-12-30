@@ -64,7 +64,7 @@ val scriptLints =
     listOf(
         bareConditions,
         toolchainRange,
-        registerScriptLint("actionlint", "actionlint"),
+        registerScriptLint("arbitre", "arbitre"),
         registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
         registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
     )

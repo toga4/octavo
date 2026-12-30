@@ -118,7 +118,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | detekt | 複雑さと誤りやすい書き方。`androidMain` と `androidApp` で型を調べる規則には、Android SDK が要る | 一部で必要 |
 | `jvmTest` | ロジックのテスト・画面の描画・パッケージの依存の向き・GraphQL の問い合わせが GitHub のスキーマに合うこと | 不要 |
 | iOS 向けのコンパイル | 共通のコードが Android に依存していないこと | 不要 |
-| actionlint・zizmor・ShellCheck・`bareConditions`・`toolchainRange` | CI の設定とシェルスクリプト | 不要 |
+| arbitre・zizmor・ShellCheck・`bareConditions`・`toolchainRange` | CI の設定とシェルスクリプト | 不要 |
 | `checkLicenses` | APK に入る依存が、同じ版でライセンスの一覧に載っていること | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
@@ -142,7 +142,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 - Mermaid と MathJax の版は、[config/npm/package.json](config/npm/package.json) に書く。Maven には新しい版が無いため、Gradle が npm の配布物から取り出し、ライセンスと一緒にアプリに入れる
 - 依存を足して `bundleLicenses` が失敗したら、その依存のリポジトリか配布物からライセンスの文を写し、[licenses](licenses) に「グループの名前.txt」で置く。配ってよいライセンスかも確かめる
 - GitHub の GraphQL のスキーマの版も、同じファイルに書く。テストだけで使い、アプリには入れない。GitHub が足したばかりの項目を使って検査に落ちたら、スキーマの版を上げる
-- actionlint・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
+- arbitre・zizmor・ShellCheck の版は [config/lint](config/lint/pyproject.toml) の `uv.lock` で固定する
 - GitHub Actions の `uses:` は、コミットの SHA ではなくタグで書き、`gh actions-lock --no-interactive` で `.github/workflows/actions.lock` を更新する
 
 ## リリース
