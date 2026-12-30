@@ -68,7 +68,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PULL: ${{ github.event.pull_request.number }}
-          DEPENDENCIES: ${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'config/npm/package.json') }}
+          # キャッシュの中身は、依存の版で決まる。版を書くファイルだけを読み、ビルドの設定を変えただけでは作り直さない
+          DEPENDENCIES: ${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'settings.gradle.kts', 'config/npm/package.json') }}
       - &java
         if: steps.plan.outputs.run == 'true'
         uses: actions/setup-java@v6.3.0
@@ -81,7 +82,9 @@ jobs:
         with:
           # basic は、ビルドの設定が同じときのキャッシュしか戻さない。依存を変えても使えるように、次のステップで戻す
           cache-provider: external
-      # 使わない依存まで戻すと時間がかかるため、ジョブごとに分ける
+      # 使わない依存まで戻すと時間がかかるため、ジョブごとに分ける。
+      # 同じ版のキャッシュが無いとき、main は空から作り、古い版をためない。
+      # PR は保存しないため、main のいちばん新しいキャッシュを読み、足りない分だけをダウンロードする
       - &restore
         if: steps.plan.outputs.run == 'true'
         id: gradle-cache
@@ -90,8 +93,8 @@ jobs:
           path: &gradle-paths |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ env.PART }}-${{ steps.plan.outputs.cache }}
-          restore-keys: gradle-${{ env.PART }}-${{ steps.plan.outputs.fallback }}
+          key: gradle-${{ env.PART }}-${{ steps.plan.outputs.dependencies }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('gradle-{0}-', env.PART) || '' }}
       - uses: astral-sh/setup-uv@v10.4.2
         if: matrix.part == 'verifyQuick' && steps.plan.outputs.run == 'true'
       - if: steps.plan.outputs.run == 'true'
@@ -209,8 +212,8 @@ jobs:
         uses: actions/cache/restore@v6.1.0
         with:
           path: *gradle-paths
-          key: gradle-package-${{ steps.plan.outputs.cache }}
-          restore-keys: gradle-package-${{ steps.plan.outputs.fallback }}
+          key: gradle-package-${{ steps.plan.outputs.dependencies }}
+          restore-keys: ${{ github.event_name == 'pull_request' && 'gradle-package-' || '' }}
       - if: steps.plan.outputs.run == 'true'
         run: $GRADLE :shared:assembleAndroidDeviceTest
       - *profile
