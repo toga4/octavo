@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.people
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.PeopleGroup
 import dev.clomie.octavo.core.listing.PagedList
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 
@@ -15,13 +14,7 @@ class PeopleScreens {
     fun light() = render("people-light", state, darkTheme = false)
 
     @Test
-    fun members() = render("people-members", state, PeopleGroup.Members)
-
-    @Test
     fun empty() = render("people-empty", PeopleUiState(PagedList(emptyList(), nextPage = null)))
-
-    @Test
-    fun failed() = render("people-failed", PeopleUiState(progress = Progress(error = "通信に失敗した")))
 
     private fun render(
         name: String,

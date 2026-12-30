@@ -1,9 +1,11 @@
+import dev.detekt.gradle.Detekt
 import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.time.Duration
 import javax.inject.Inject
 
@@ -36,6 +38,10 @@ kotlin {
         }
         withHostTest {
             isIncludeAndroidResources = true
+        }
+        lint {
+            // テストには、テストのための少しの規則しか当てはまらず、調べる時間のほうが長い
+            ignoreTestSources = true
         }
         // Robolectric では確かめられない WebView のテスト。CI の smoke が、エミュレータで動かす
         withDeviceTest {
@@ -122,6 +128,16 @@ kotlin {
     }
 }
 
+// 共通のコードは、detektMainJvm と detektTestJvm が調べる。Android では、Android だけのコードを調べる
+mapOf("detektMainAndroid" to "compileAndroidMain", "detektHostTestAndroid" to "compileAndroidHostTest")
+    .forEach { (detekt, compile) ->
+        tasks.withType<Detekt>().named { it == detekt }.configureEach {
+            exclude { "/src/common" in it.file.path }
+            // 調べない共通のコードの型を、コンパイルした結果から読む
+            libraries.from(tasks.named<KotlinCompile>(compile).flatMap { it.destinationDirectory })
+        }
+    }
+
 // CI のログだけで、どの確認が、何を待って失敗したかが分かるようにする
 tasks.withType<AbstractTestTask>().configureEach {
     testLogging.exceptionFormat = TestExceptionFormat.FULL
@@ -129,11 +145,26 @@ tasks.withType<AbstractTestTask>().configureEach {
     timeout = Duration.ofMinutes(20)
 }
 
+// commonTest は、jvmTest がすべて動かす。同じテストを 2 回動かさないように、Android では androidHostTest に書いたクラスだけを動かす。
+// 画面の部品は Android と JVM で実装が違うため、commonTest の UI のテストは、そのクラスから両方で動かす
+tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
+    val sources = fileTree("src/androidHostTest/kotlin")
+    include(sources.map { it.toRelativeString(sources.dir).replace(".kt", ".class") })
+}
+
 tasks.named<Test>("jvmTest") {
     // 画面の描画に、ウィンドウは要らない。指定しないと、macOS がテストを画面のあるアプリとして起動し、使っているアプリからフォーカスを奪う
     systemProperty("java.awt.headless", "true")
     // Linux の malloc は、大きいメモリの解放が続くと、次に使うために手元に残す。画像のメモリを、解放したらすぐに OS へ返す
     environment("MALLOC_MMAP_THRESHOLD_", "1048576")
+    // 画面の描画が、時間のほとんどを占める。メモリを使い切らないように、プロセスの数に上限を付ける
+    maxParallelForks = Runtime.getRuntime().availableProcessors().coerceAtMost(4)
+    // CI が、テストを何台かのマシンに分けて動かす。「0/2」は、2 台のうちの 1 台目を指す
+    providers.gradleProperty("octavo.shard").orNull?.let { shard ->
+        val (index, total) = shard.split("/").map(String::toInt)
+        // テストの中の class は、「テスト$名前.class」という別のファイルになる。外側の class と同じマシンに割り当てる
+        exclude { !it.isDirectory && it.name.substringBefore('.').substringBefore('$').hashCode().mod(total) != index }
+    }
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
         .files(
@@ -187,11 +218,15 @@ abstract class BundleMathJax : DefaultTask() {
 
     @TaskAction
     fun bundle() {
-        val trees = packages.map { archives.tarTree(it) }
+        // 圧縮したファイルは、開くたびに初めから読む。1 度に、要るものをすべて取り出す
+        val texts = mutableMapOf<String, String>()
+        packages.forEach { archive ->
+            archives.tarTree(archive).matching { include((scripts.get() + "LICENSE").map { "package/$it" }) }.visit {
+                if (!isDirectory) texts.putIfAbsent(path.removePrefix("package/"), file.readText())
+            }
+        }
 
-        fun read(path: String): String =
-            trees.firstNotNullOfOrNull { it.matching { include("package/$path") }.singleOrNull() }?.readText()
-                ?: error("MathJax に $path が無い")
+        fun read(path: String): String = texts[path] ?: error("MathJax に $path が無い")
         directory.file("mathjax.js").get().asFile.writeText(scripts.get().joinToString("\n;\n") { read(it) })
         directory.file("mathjax-LICENSE.txt").get().asFile.writeText(read("LICENSE"))
     }

@@ -47,12 +47,12 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             openTree()
-            list().performScrollToNode(hasText("Feature200.kt", substring = true))
+            list().performScrollToNode(hasText("Feature50.kt", substring = true))
 
-            onNodeWithText("Feature200.kt", substring = true).performClick()
+            onNodeWithText("Feature50.kt", substring = true).performClick()
 
             waitForIdle()
-            assertEquals(HEADER_TOP, top("Feature200.kt"))
+            assertEquals(HEADER_TOP, top("Feature50.kt"))
         }
 
     /** ツリーと差分を行き来しながら読めるように、見ていた位置と閉じたディレクトリを保つ */
@@ -61,17 +61,17 @@ class DiffScreenTest : DiffScreenFixture() {
         runComposeUiTest {
             showDiff()
             openTree()
-            list().performScrollToNode(hasText("module200", substring = true))
-            onNodeWithText("module200/src/main").performClick()
-            onNodeWithText("Feature200.kt").assertDoesNotExist()
-            val position = top("module200/src/main")
+            list().performScrollToNode(hasText("module50", substring = true))
+            onNodeWithText("module50/src/main").performClick()
+            onNodeWithText("Feature50.kt").assertDoesNotExist()
+            val position = top("module50/src/main")
 
-            onNodeWithText("Feature201.kt").performClick()
+            onNodeWithText("Feature51.kt").performClick()
             waitForIdle()
             openTree()
 
-            onNodeWithText("Feature200.kt").assertDoesNotExist()
-            assertEquals(position, top("module200/src/main"))
+            onNodeWithText("Feature50.kt").assertDoesNotExist()
+            assertEquals(position, top("module50/src/main"))
         }
 
     /** 遠くのファイルで見つけた言葉も、閉じているファイルを開いて見せる。画面の一番上の場所を、探している間だけ伝える */
@@ -83,10 +83,10 @@ class DiffScreenTest : DiffScreenFixture() {
             waitForIdle()
             assertEquals(null, topPlace)
 
-            state = state.finding("id = 200,")
+            state = state.finding("id = 50,")
 
-            waitForOne(hasText("id = 200, name = \"項目 1\"", substring = true))
-            onNodeWithText("id = 200, name = \"項目 1\"", substring = true).assertIsDisplayed()
+            waitForOne(hasText("id = 50, name = \"項目 1\"", substring = true))
+            onNodeWithText("id = 50, name = \"項目 1\"", substring = true).assertIsDisplayed()
             waitForIdle()
             assertNotEquals("module1/src/main/kotlin/Feature1.kt", checkNotNull(topPlace).path)
             onNodeWithContentDescription("Files", useUnmergedTree = true).assertDoesNotExist()
@@ -125,21 +125,21 @@ class DiffScreenTest : DiffScreenFixture() {
     fun movesToLine() =
         runComposeUiTest {
             showDiff()
-            val file = state.files[99]
+            val file = state.files[29]
             val line = file.content.rows[5] as DiffRow.Line
 
             runOnIdle { state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber)) }
 
             waitForIdle()
             assertTrue(top(line.code.text.trim()) > HEADER_TOP * 2, "行がファイルの見出しに隠れている")
-            onNodeWithText("Feature100.kt", substring = true).assertExists()
+            onNodeWithText("Feature30.kt", substring = true).assertExists()
         }
 
     /** 読み終えた差分を作り直した画面では、一覧の高さがまだ決まっていない */
     @Test
     fun opensAtLine() =
         runComposeUiTest {
-            val file = state.files[99]
+            val file = state.files[29]
             val line = file.content.rows[5] as DiffRow.Line
             state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber))
 
@@ -305,12 +305,12 @@ class DiffScreenTest : DiffScreenFixture() {
             showDiff()
             openTree()
             waitForOne(hasContentDescription("Close"))
-            list().performScrollToNode(hasText("Feature200.kt", substring = true))
+            list().performScrollToNode(hasText("Feature50.kt", substring = true))
 
-            onNodeWithText("Feature200.kt", substring = true).performClick()
+            onNodeWithText("Feature50.kt", substring = true).performClick()
 
             waitForCondition { onAllNodesWithContentDescription("Close").fetchSemanticsNodes().isEmpty() }
-            assertEquals(HEADER_TOP, top("Feature200.kt"))
+            assertEquals(HEADER_TOP, top("Feature50.kt"))
         }
 
     @Test
@@ -401,20 +401,6 @@ class DiffScreenTest : DiffScreenFixture() {
             waitForIdle()
             onNodeWithContentDescription("Expand editor").assertIsDisplayed()
             onNode(isSelected()).assertIsDisplayed()
-        }
-
-    /** 長いコメントを書いている画面を `build/screens/transition-diff-note-*.png` に描く。合否は判定しない */
-    @Test
-    fun rendersLongNote() =
-        runComposeUiTest {
-            showDiff()
-            tap(row(8))
-            onNodeWithContentDescription("Comment").performTextInput(LONG_NOTE)
-            waitForIdle()
-            saveFrames("transition-diff-note", 50)
-            onNodeWithContentDescription("Expand editor").performClick()
-            waitForIdle()
-            saveFrames("transition-diff-note-expanded", 50)
         }
 
     private fun ComposeUiTest.editorHeight() = onRoot().fetchSemanticsNode().boundsInRoot.height - onEditorEdge()

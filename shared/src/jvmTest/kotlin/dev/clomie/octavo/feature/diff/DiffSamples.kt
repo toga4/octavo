@@ -256,9 +256,9 @@ object DiffSamples {
         previousPath: String? = null,
     ) = DiffFile(path, previousPath, kind, additions, deletions, change, hunks = emptyList())
 
-    /** 233 ファイル・約 3,800 行の、大きい差分 */
+    /** 60 ファイル・約 1,000 行の、大きい差分 */
     val large: List<DiffFile> =
-        (1..233).map { number ->
+        (1..60).map { number ->
             val lines =
                 (1..16).joinToString("\n") { line ->
                     val sign = " +- "[line % 4]

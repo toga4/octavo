@@ -44,14 +44,14 @@ class CommitScreenTest {
     fun movesToLine() =
         runComposeUiTest {
             showCommit()
-            val file = state.files[99]
+            val file = state.files[29]
             val line = file.content.rows[5] as DiffRow.Line
 
             runOnIdle { state = state.copy(target = DiffPosition(file.file.path, DiffSide.After, line.line.newNumber)) }
 
             waitForIdle()
             onNodeWithText(line.code.text.trim(), substring = true).assertIsDisplayed()
-            onNodeWithText("Feature100.kt", substring = true).assertIsDisplayed()
+            onNodeWithText("Feature30.kt", substring = true).assertIsDisplayed()
         }
 
     @Test

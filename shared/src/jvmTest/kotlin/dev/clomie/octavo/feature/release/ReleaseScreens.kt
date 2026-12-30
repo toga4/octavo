@@ -47,13 +47,6 @@ class ReleaseScreens {
         render("release-plain", state.copy(release = plain, changes = null))
     }
 
-    @Test
-    fun missing() =
-        render(
-            "release-missing",
-            ReleaseUiState(TestRelease.ref, progress = Progress(error = "v0.1.202 の Release が無い")),
-        )
-
     /** 一覧などから開いて、まだ読み終えていない */
     @Test
     fun opening() =

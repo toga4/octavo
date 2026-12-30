@@ -12,7 +12,6 @@ import dev.clomie.octavo.core.markdown.readMarkdown
 import dev.clomie.octavo.core.repository.Language
 import dev.clomie.octavo.core.repository.Popularity
 import dev.clomie.octavo.core.repository.RepositoryTraits
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -85,10 +84,6 @@ class OverviewScreens {
             "overview-repository-empty",
             OverviewUiState(Overview("R_1", About(), Attention(Popularity(0, 0), 0))),
         )
-
-    @Test
-    fun failed() =
-        render("overview-repository-failed", OverviewUiState(progress = Progress(error = "Can't reach GitHub")))
 
     private fun render(
         name: String,

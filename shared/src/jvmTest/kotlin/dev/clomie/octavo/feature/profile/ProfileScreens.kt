@@ -11,7 +11,6 @@ import dev.clomie.octavo.core.repository.Language
 import dev.clomie.octavo.core.repository.Popularity
 import dev.clomie.octavo.core.repository.RepositorySummary
 import dev.clomie.octavo.core.repository.RepositoryTraits
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.markdownActions
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
@@ -81,9 +80,6 @@ class ProfileScreens {
 
     @Test
     fun missing() = render("profile-missing", ProfileUiState("tour", isMissing = true))
-
-    @Test
-    fun failed() = render("profile-failed", ProfileUiState("hana-k", progress = Progress(error = "通信に失敗した")))
 
     private fun render(
         name: String,

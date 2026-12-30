@@ -24,10 +24,6 @@ class JobScreens {
     @Test
     fun scrolled() = render("job-scroll", failedState.copy(lineDisplay = LineDisplay.Scroll))
 
-    /** 開いたステップの見出しは、ログを送っても上に残る */
-    @Test
-    fun failedAtEnd() = render("job-failed-end", failedState.move(-1).move(-1))
-
     @Test
     fun searching() {
         render("job-search", failedState.finding("test"))

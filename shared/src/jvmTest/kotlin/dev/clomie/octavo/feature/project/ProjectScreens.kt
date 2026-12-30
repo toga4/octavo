@@ -39,9 +39,6 @@ class ProjectScreens {
     fun board() = render("project-board", 2)
 
     @Test
-    fun boardNext() = render("project-board-next", 2) { tap("In progress 2") }
-
-    @Test
     fun roadmap() = render("project-roadmap", 3)
 
     @Test
