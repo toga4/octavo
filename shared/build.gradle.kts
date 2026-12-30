@@ -37,6 +37,10 @@ kotlin {
         withHostTest {
             isIncludeAndroidResources = true
         }
+        lint {
+            // テストには、テストのための少しの規則しか当てはまらず、調べる時間のほうが長い
+            ignoreTestSources = true
+        }
         // Robolectric では確かめられない WebView のテスト。CI の smoke が、エミュレータで動かす
         withDeviceTest {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -141,6 +145,8 @@ tasks.named<Test>("jvmTest") {
     systemProperty("java.awt.headless", "true")
     // Linux の malloc は、大きいメモリの解放が続くと、次に使うために手元に残す。画像のメモリを、解放したらすぐに OS へ返す
     environment("MALLOC_MMAP_THRESHOLD_", "1048576")
+    // 小さいメモリは、スレッドごとの置き場所に分けて残る。置き場所の数を減らし、使い回す
+    environment("MALLOC_ARENA_MAX", "2")
     // 画面の描画が、時間のほとんどを占める。メモリを使い切らないように、プロセスの数に上限を付ける
     maxParallelForks = Runtime.getRuntime().availableProcessors().coerceAtMost(4)
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない

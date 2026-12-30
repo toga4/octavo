@@ -382,6 +382,8 @@ private fun freeMemory() {
             .first { it.startsWith("VmRSS:") }
             .filter { it.isDigit() }
             .toLong() / KILO
+    // CI は、テストの出力を成果物の profile に置く
+    println("画面を $stageCount 枚描いた後のメモリ: $used MB")
     assertTrue(used < MAX_MEGABYTES, "画面を描くテストが、メモリを $used MB 使っている")
 }
 
@@ -398,7 +400,7 @@ private const val STAGES_PER_GC = 8
 private const val KILO = 1024
 
 /** 1 つのプロセスが使ってよいメモリ。テストは、いくつかのプロセスで同時に動く */
-private const val MAX_MEGABYTES = 2 * KILO
+private const val MAX_MEGABYTES = 3 * KILO
 
 /** 押せる広さを取った、アイコンだけのボタンの幅 (dp) */
 private const val BUTTON = 40

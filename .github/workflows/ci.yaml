@@ -93,12 +93,14 @@ jobs:
         with:
           name: reports
           path: "*/build/reports/"
-      # タスクごとの時間。CI が遅くなったときに、どのタスクが遅いかを調べる
+      # タスクとテストごとの時間。CI が遅くなったときに、どれが遅いかを調べる
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: profile
-          path: build/reports/profile/
+          path: |
+            build/reports/profile/
+            shared/build/test-results/
           retention-days: 14
       - uses: actions/upload-artifact@v7.0.2
         if: github.event_name == 'pull_request'
