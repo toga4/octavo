@@ -89,7 +89,7 @@ val partsWithoutAndroidSdk =
             bareConditions,
             toolchainRange,
             checkedParts,
-            registerScriptLint("actionlint", "actionlint"),
+            registerScriptLint("arbitre", "arbitre"),
             registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
             registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
             ":androidApp:checkLicenses",
