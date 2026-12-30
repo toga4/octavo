@@ -1,12 +1,9 @@
 #!/bin/bash
-# このジョブ (PART) を動かすかどうかを決め、キャッシュの名前と一緒に GITHUB_OUTPUT に書く。
+# このジョブ (PART) を動かすかどうかを決め、キャッシュの名前に使うハッシュと一緒に GITHUB_OUTPUT に書く。
 # 決めるだけのジョブを分けると、ほかのジョブが、それを待つ分だけ遅く始まる
 set -euo pipefail
 
 tree=$(git rev-parse 'HEAD^{tree}')
-# 前のキャッシュに足して保存するため、使わなくなった部品がたまる。月が変わったら、空から作り直す
-month=$(date +%Y-%m)
-cache=$month-$DEPENDENCIES
 
 # この中身の $1 (code か smoke) を PR の CI が確かめていれば、成功する。
 # マージするまでに main が進んでいなければ、main の中身は、PR の CI が確かめた中身と同じになる
@@ -21,7 +18,7 @@ is_verified() {
 # キャッシュは、main でだけ保存する。無ければ、確かめた中身でも、保存するために動かす
 has_cache() {
   local found
-  found=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=gradle-$PART-$cache" --jq .total_count)
+  found=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=gradle-$PART-$DEPENDENCIES" --jq .total_count)
   if (( found == 0 )); then return 1; fi
 }
 
@@ -50,4 +47,4 @@ case $PART in
     ;;
   *) if [[ $GITHUB_EVENT_NAME == push ]] && is_verified code && has_cache; then run=false; fi ;;
 esac
-printf '%s\n' "run=$run" "smoke=$smoke" "tree=$tree" "month=$month" "cache=$cache" | tee -a "$GITHUB_OUTPUT"
+printf '%s\n' "run=$run" "smoke=$smoke" "tree=$tree" "dependencies=$DEPENDENCIES" | tee -a "$GITHUB_OUTPUT"
