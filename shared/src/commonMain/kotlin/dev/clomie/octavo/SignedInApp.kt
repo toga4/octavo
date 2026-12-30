@@ -12,9 +12,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import dev.clomie.octavo.core.anchor.rememberAnchorState
 import dev.clomie.octavo.core.code.LocalCodeSearch
+import dev.clomie.octavo.core.code.LocalTextShare
 import dev.clomie.octavo.core.design.ScreenNavDisplay
 import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.github.RepositoryRef
+import dev.clomie.octavo.core.markdown.ClearsBodySelection
 import dev.clomie.octavo.core.timeline.LinkedEventViewModel
 import dev.clomie.octavo.core.timeline.ResolveEvent
 import dev.clomie.octavo.feature.artifact.ItemArtifactRoute
@@ -47,7 +49,11 @@ internal fun SignedInApp(container: AppContainer) {
             ),
     ) { key ->
         val route = key as Route
-        SearchesSelectedCode(route.repository, navigator) { RouteEntry(route, container, navigator) }
+        CompositionLocalProvider(LocalTextShare provides container.platform::shareText) {
+            SearchesSelectedCode(route.repository, navigator) {
+                ClearsBodySelection { RouteEntry(route, container, navigator) }
+            }
+        }
     }
 }
 

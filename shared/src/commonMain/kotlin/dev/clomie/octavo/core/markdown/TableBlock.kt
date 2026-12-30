@@ -47,6 +47,7 @@ private fun Cells(
     val colors = OctavoTheme.colors
     val style = OctavoTheme.type.body.copy(fontSize = 12.sp, lineHeight = 18.sp)
     val columns = table.rows.maxOfOrNull { it.size } ?: return
+    val lead = LocalBodyLead.current
     // 送る中身は幅の制限を受け取れないため、外側で測った幅を渡す
     val available = remember { mutableIntStateOf(0) }
     Layout(
@@ -63,7 +64,9 @@ private fun Cells(
                     ) {
                         if (cell != null) {
                             val weight = if (cell.isHeader) FontWeight.SemiBold else FontWeight.Normal
-                            Blocks(cell.content, style.copy(fontWeight = weight), actions)
+                            Lead(lead.next(table.separatorBefore(index, column, lead.separator))) {
+                                Blocks(cell.content, style.copy(fontWeight = weight), actions)
+                            }
                         }
                     }
                 }

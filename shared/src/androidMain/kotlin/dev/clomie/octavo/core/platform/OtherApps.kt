@@ -60,7 +60,16 @@ internal class OtherApps(
         return default?.activityInfo?.packageName?.takeIf { it in installed } ?: installed.firstOrNull()
     }
 
-    fun share(link: SharedLink) {
+    fun share(link: SharedLink) =
+        send { putExtra(Intent.EXTRA_TEXT, link.url).putExtra(Intent.EXTRA_TITLE, link.title) }
+
+    fun shareText(text: String) {
+        // 長すぎる文字を渡すと、OS がこのアプリを落とす
+        if (text.length > MAX_TEXT) return warn("Too long to share")
+        send { putExtra(Intent.EXTRA_TEXT, text) }
+    }
+
+    private fun send(put: Intent.() -> Intent) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
         // このアプリも共有された URL を開けるため、送り先に並べない
         val toOwn = Intent(send).setPackage(context.packageName)
@@ -68,9 +77,8 @@ internal class OtherApps(
             context.packageManager
                 .queryIntentActivities(toOwn, 0)
                 .map { ComponentName(it.activityInfo.packageName, it.activityInfo.name) }
-        send.putExtra(Intent.EXTRA_TEXT, link.url).putExtra(Intent.EXTRA_TITLE, link.title)
         start(
-            Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, own.toTypedArray()),
+            Intent.createChooser(send.put(), null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, own.toTypedArray()),
             "No app to share with",
         )
     }
@@ -78,6 +86,9 @@ internal class OtherApps(
     private companion object {
         const val MAIL_SCHEME = "mailto:"
         const val UNOPENABLE = "Can't open this link"
+
+        /** Android の入力欄が、選んだ文字を共有するときの上限と同じ文字数 */
+        const val MAX_TEXT = 100_000
         val WebSchemes = setOf("http", "https")
     }
 }

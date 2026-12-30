@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -43,15 +44,19 @@ internal fun Items(
 ) {
     val spacing = if (list.isLoose) 7.dp else 0.dp
     val markWidth = markWidth(list.items, style)
+    val lead = LocalBodyLead.current
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-        list.items.forEach { item ->
+        list.items.forEachIndexed { index, item ->
             val marker = item.marker
-            if (marker is MarkdownBlock.Marker.Task) {
-                TaskItem(marker, item.content, style, actions, spacing, markWidth)
-            } else {
-                Row {
-                    Marker(marker, style, markWidth)
-                    Blocks(item.content, style, actions, Modifier.weight(1f).alignByBaseline(), spacing)
+            val separator = if (index == 0) lead.separator else spacing.toBreak()
+            Lead(BodyLead(separator, lead.indent + marker.toText(), lead.indent + marker.indent())) {
+                if (marker is MarkdownBlock.Marker.Task) {
+                    TaskItem(marker, item.content, style, actions, spacing, markWidth)
+                } else {
+                    Row {
+                        Marker(marker, style, markWidth)
+                        Blocks(item.content, style, actions, Modifier.weight(1f).alignByBaseline(), spacing)
+                    }
                 }
             }
         }
@@ -92,7 +97,9 @@ private fun TaskItem(
         }
         val rest = content.drop(1)
         if (rest.isNotEmpty()) {
-            Blocks(rest, style, actions, Modifier.padding(start = markWidth), spacing)
+            Lead(LocalBodyLead.current.next(spacing.toBreak())) {
+                Blocks(rest, style, actions, Modifier.padding(start = markWidth), spacing)
+            }
         }
     }
 }
@@ -135,13 +142,15 @@ private fun RowScope.Marker(
         }
 
         is MarkdownBlock.Marker.Number -> {
-            Text(
-                "${marker.value}.",
-                style = style,
-                textAlign = TextAlign.End,
-                softWrap = false,
-                modifier = Modifier.alignByBaseline().width(width).padding(end = NumberGap),
-            )
+            DisableSelection {
+                Text(
+                    "${marker.value}.",
+                    style = style,
+                    textAlign = TextAlign.End,
+                    softWrap = false,
+                    modifier = Modifier.alignByBaseline().width(width).padding(end = NumberGap),
+                )
+            }
         }
 
         is MarkdownBlock.Marker.Task -> {

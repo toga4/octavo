@@ -31,6 +31,7 @@ class FakePlatform(
     val opened = mutableListOf<String>()
     val copied = mutableListOf<String>()
     val shared = mutableListOf<SharedLink>()
+    val sharedTexts = mutableListOf<String>()
     val themes = mutableListOf<AppTheme>()
 
     override fun useImageLoader(create: (PlatformContext) -> ImageLoader) = Unit
@@ -47,6 +48,10 @@ class FakePlatform(
 
     override fun share(link: SharedLink) {
         shared += link
+    }
+
+    override fun shareText(text: String) {
+        sharedTexts += text
     }
 
     override fun copyText(text: String) {

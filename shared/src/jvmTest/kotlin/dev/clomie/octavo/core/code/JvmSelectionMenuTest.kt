@@ -6,8 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import dev.clomie.octavo.NewContextMenu
@@ -17,15 +19,18 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownSpan
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.markdownActions
+import dev.clomie.octavo.openMenuAt
 import dev.clomie.octavo.searchWordAt
 import dev.clomie.octavo.waitForCondition
+import dev.clomie.octavo.waitForOne
 import org.junit.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
-class JvmCodeSearchMenuTest : CodeSearchMenuTest() {
+class JvmSelectionMenuTest : SelectionMenuTest() {
     private val searched = mutableListOf<String>()
+    private val shared = mutableListOf<String>()
 
     @get:Rule
     val contextMenu = NewContextMenu()
@@ -35,8 +40,8 @@ class JvmCodeSearchMenuTest : CodeSearchMenuTest() {
     fun hidesItemsOfOuterArea() =
         runComposeUiTest {
             setMenuContent(onSearch = {}) {
-                CodeSelectionArea(remember { SelectionState() }, onCopy = {}) {
-                    DisableSelection { CodeSelectionArea(remember { SelectionState() }, onCopy = {}) { Text("main") } }
+                TextSelectionArea(remember { SelectionState() }, onCopy = {}) {
+                    DisableSelection { TextSelectionArea(remember { SelectionState() }, onCopy = {}) { Text("main") } }
                 }
             }
 
@@ -56,6 +61,25 @@ class JvmCodeSearchMenuTest : CodeSearchMenuTest() {
             searchWordAt(onNodeWithText("val width = 1"), ON_FIRST_WORD)
 
             assertEquals(listOf("val"), searched)
+        }
+
+    /** 共有した後は、コピーした後と同じく、何も選んでいない */
+    @Test
+    fun sharesSelectedText() =
+        runComposeUiTest {
+            val selection = SelectionState()
+            setContent {
+                CompositionLocalProvider(LocalTextShare provides { shared += it }) {
+                    OctavoTheme { TextSelectionArea(selection, onCopy = {}) { Text("main") } }
+                }
+            }
+            openMenuAt(onNodeWithText("main"), ON_FIRST_WORD)
+            waitForOne(hasText("Share"))
+
+            onNodeWithText("Share").performClick()
+
+            assertEquals(listOf("main"), shared)
+            assertEquals(emptyList(), selection.selectedTexts)
         }
 
     private fun ComposeUiTest.showMarkdown(code: String) =

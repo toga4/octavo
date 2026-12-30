@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.DisableSelection
-import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,7 +32,6 @@ import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import dev.clomie.octavo.core.code.CodeSelectionArea
 import dev.clomie.octavo.core.design.CopyButton
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -51,6 +49,7 @@ internal fun CodeBlock(
 ) {
     val colors = OctavoTheme.colors
     val type = OctavoTheme.type
+    val lead = LocalBodyLead.current
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(colors.surface)) {
         if (code.title.isNotEmpty()) {
             Spans(code.title, type.meta, actions, Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
@@ -58,7 +57,7 @@ internal fun CodeBlock(
         }
         WideContent(button = { CopyButton(code.source, actions.onCopy) }) { display ->
             val style = type.code(11.5.sp)
-            CodeSelectionArea(remember { SelectionState() }, actions.onCopy) {
+            Lead(if (code.title.isEmpty()) lead else lead.next("\n")) {
                 when (display) {
                     LineDisplay.Scroll -> ScrolledCode(code, style, actions.find)
                     LineDisplay.Wrap -> WrappedCode(code, style, actions.find)
@@ -67,7 +66,7 @@ internal fun CodeBlock(
         }
         if (code.suggestion != null && actions.suggestionButton != null) {
             HorizontalDivider(color = colors.line)
-            Box(Modifier.align(Alignment.End)) { actions.suggestionButton(code.suggestion) }
+            Box(Modifier.align(Alignment.End)) { DisableSelection { actions.suggestionButton(code.suggestion) } }
         }
     }
 }
@@ -100,7 +99,7 @@ private fun ScrolledCode(
         val numbers = code.numbers()
         if (numbers != null) LineNumber(numbers.joinToString("\n"), style, Modifier.padding(vertical = VerticalPadding))
         val marks = code.lines.map { find?.marksOf(it.text) }
-        val text = remember(code, colors, marks) { code.lines.toAnnotatedString(marks, colors) }
+        val text = remember(code, colors, marks) { code.lines.toAnnotatedString(marks, colors) }.withLead()
         Text(
             text,
             style = style,
@@ -128,7 +127,8 @@ private fun WrappedCode(
     Column(Modifier.fillMaxWidth().padding(vertical = VerticalPadding)) {
         code.lines.forEachIndexed { index, line ->
             val marks = find?.marksOf(line.text)
-            val text = remember(line, colors, marks) { listOf(line).toAnnotatedString(listOf(marks), colors) }
+            val shown = remember(line, colors, marks) { listOf(line).toAnnotatedString(listOf(marks), colors) }
+            val text = if (index == 0) shown.withLead() else shown
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
             val indent = text.text.takeWhile { it == ' ' }.length + EXTRA_INDENT
             Row(Modifier.fillMaxWidth().background(line.change?.background(colors) ?: Color.Transparent)) {

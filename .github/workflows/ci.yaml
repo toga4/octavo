@@ -240,7 +240,7 @@ jobs:
           ram-size: 4096M
           disk-size: 2048M
           emulator-boot-timeout: 420
-          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact,dev.clomie.octavo.core.markdown
+          script: bash .github/scripts/smoke.sh smoke/31 -e notPackage dev.clomie.octavo.core.artifact -e notClass dev.clomie.octavo.core.markdown.SandboxFormulaTest,dev.clomie.octavo.core.markdown.WebViewDiagramRendererTest
       - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:

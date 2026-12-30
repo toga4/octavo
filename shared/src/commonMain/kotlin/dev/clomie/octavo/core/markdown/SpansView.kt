@@ -52,7 +52,7 @@ internal fun Spans(
     val text =
         remember(shown, colors, code, marks) {
             buildAnnotatedString { appendFound(buildAnnotatedString { append(shown, colors, code) }, marks, colors) }
-        }
+        }.withLead()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val images = remember(spans, actions) { spans.inlineImages(actions.images) }
     val codeBoxes = remember { TextBoxes(TextLayoutResult::inlineCodeBoxes) }
@@ -63,6 +63,7 @@ internal fun Spans(
         // 差分の中の会話のように、背景より明るい枠の上でも見分けられるように、下の色を透かす
         textModifier =
             Modifier
+                .selectsPressedLink(spans) { layout }
                 .then(with(codeBoxes) { Modifier.drawBoxes(colors.subtle.copy(alpha = 0.15f)) })
                 .then(with(mentionBoxes) { Modifier.drawBoxes(colors.accent.copy(alpha = 0.35f)) }),
         inlineContent =

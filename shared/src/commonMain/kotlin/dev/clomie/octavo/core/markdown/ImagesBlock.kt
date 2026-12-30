@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,7 +120,7 @@ private fun MissingImage(
                 .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         GlyphIcon(Glyph.Picture, "Image not loaded", size = 15.dp, tint = colors.subtle)
-        Text(image.description, style = OctavoTheme.type.meta, color = colors.subtle)
+        DisableSelection { Text(image.description, style = OctavoTheme.type.meta, color = colors.subtle) }
     }
 }
 

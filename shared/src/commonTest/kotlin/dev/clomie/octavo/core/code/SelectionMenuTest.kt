@@ -24,32 +24,34 @@ import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.waitForCondition
 import kotlinx.coroutines.awaitCancellation
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-/** コードを選んだときのメニューに、リポジトリの中を探す項目が並ぶことを、JVM と Android の両方で確かめる */
+/** 文字を選んだときのメニューに、共有する項目と、リポジトリの中を探す項目が並ぶことを、JVM と Android の両方で確かめる */
 @OptIn(ExperimentalTestApi::class)
-abstract class CodeSearchMenuTest {
+abstract class SelectionMenuTest {
     protected val menu = FakeMenu()
 
     @Test
-    fun offersSearch() =
+    fun offersShareAndSearch() =
         runComposeUiTest {
             showCode(onSearch = {})
 
             openMenu()
 
             waitForCondition { SearchInRepository in menu.keys }
+            assertEquals(listOf(ShareText, SearchInRepository), menu.keys.takeLast(2))
         }
 
     /** リポジトリの外の画面には、探す場所が無い */
     @Test
-    fun offersNothingOutsideOfRepository() =
+    fun offersNoSearchOutsideOfRepository() =
         runComposeUiTest {
             showCode(onSearch = null)
 
             openMenu()
 
-            waitForCondition { menu.keys.isNotEmpty() }
+            waitForCondition { ShareText in menu.keys }
             assertFalse(SearchInRepository in menu.keys)
         }
 
@@ -63,7 +65,7 @@ abstract class CodeSearchMenuTest {
 
     private fun ComposeUiTest.showCode(onSearch: ((String) -> Unit)?) =
         setMenuContent(onSearch) {
-            CodeSelectionArea(remember { SelectionState() }, onCopy = {}) { Text("main") }
+            TextSelectionArea(remember { SelectionState() }, onCopy = {}) { Text("main") }
         }
 
     protected fun ComposeUiTest.setMenuContent(
@@ -72,6 +74,7 @@ abstract class CodeSearchMenuTest {
     ) = setContent {
         CompositionLocalProvider(
             LocalCodeSearch provides onSearch,
+            LocalTextShare provides {},
             LocalTextContextMenuDropdownProvider provides menu,
             LocalTextContextMenuToolbarProvider provides menu,
         ) {

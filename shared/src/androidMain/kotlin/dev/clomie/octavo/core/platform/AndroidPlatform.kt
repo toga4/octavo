@@ -56,6 +56,8 @@ class AndroidPlatform(
 
     override fun share(link: SharedLink) = apps.share(link)
 
+    override fun shareText(text: String) = apps.shareText(text)
+
     override fun copyText(text: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         clipboard.setPrimaryClip(ClipData.newPlainText("Octavo", text))
