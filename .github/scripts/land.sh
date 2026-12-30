@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 # gh run list は、始まった CI を数分のあいだ返さないことがあるため、コミットからたどる。
 # 同じ時刻に始まった CI は、並びが決まらないため、番号のいちばん大きいものを選ぶ。
 # ただし、ラベルを付けて PR を作ると CI が 2 つ始まり、番号の大きい方を GitHub が取り消すことがある。
-# そのため、取り消していない CI があれば、番号によらずにそれを選ぶ
+# そのため、取り消していない CI があれば、番号によらずにそれを選ぶ。取り消すと status-check が失敗し、CI の結果も失敗になることがある
 latest_run() {
   # shellcheck disable=SC2016 # $ は GraphQL の変数である
   gh api graphql -F owner='{owner}' -F repo='{repo}' -f at="$1" -f query='
@@ -27,7 +27,7 @@ latest_run() {
     }' --jq '
       [.data.repository.object.checkSuites.nodes[]
         | select(.workflowRun.workflow.resourcePath // "" | endswith("/ci.yaml"))]
-      | max_by([.conclusion != "CANCELLED", .workflowRun.databaseId]) | .workflowRun.databaseId // empty'
+      | max_by([(.conclusion | IN("CANCELLED", "FAILURE") | not), .workflowRun.databaseId]) | .workflowRun.databaseId // empty'
 }
 
 # コミットの CI を探し、その番号を出す
@@ -127,15 +127,19 @@ require_success() {
 
 # auto-merge を予約し、マージするまで待つ。head に、マージしたコミットを入れる
 merge() {
-  local branch run smoke label
+  local branch run results smoke label
   # push した直後は、PR がまだ前のコミットを指していることがある。
   # そのまま使うと、前のコミットの CI の結果でマージすることがあるため、ブランチの先頭を読む
   branch=$(gh pr view "$pr" --json headRefName --jq .headRefName)
   head=$(gh api "repos/{owner}/{repo}/git/ref/heads/$branch" --jq .object.sha)
   run=$(find_run "$head")
+  # status-check は、ほかのジョブが終わるまで始まらない。
+  # 同じコミットの 2 回目の CI では、それまでの間、前の結果でマージできてしまうため、終わるまで待ってから予約する
+  results=$(gh api "repos/{owner}/{repo}/commits/$head/check-runs?check_name=status-check" --jq .total_count)
+  if (( results > 0 )); then wait_for "$run"; fi
   # 飛ばした smoke を、GitHub は成功とみなす。
   # ラベルを付けてから CI が始まり直すまでの間に、前の CI の結果でマージしないようにする
-  smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "smoke") | .conclusion')
+  smoke=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name | startswith("checks / smoke")) | .conclusion')
   label=$(gh pr view "$pr" --json labels --jq '.labels[].name | select(. == "smoke")')
   if [[ -n $label && $smoke == skipped ]]; then
     echo 'smoke ラベルがあるのに、エミュレータで確かめていない。CI が始まり直してから、もう一度実行する' >&2

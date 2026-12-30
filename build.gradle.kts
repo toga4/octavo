@@ -63,21 +63,35 @@ val toolchainRange =
         commandLine("bash", "-c", "grep -qF '# Kotlin $kotlin が' $config || { echo '$message' >&2; exit 1; }")
     }
 
-val scriptLints =
-    listOf(
-        bareConditions,
-        toolchainRange,
-        registerScriptLint("actionlint", "actionlint"),
-        registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
-        registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
-    )
-
-val verifyWithoutAndroidSdk =
-    tasks.register("verifyWithoutAndroidSdk") {
+/** CI は、検査のまとまりの名前を checks.yaml に並べて動かす。書き忘れると、その検査は CI で動かない */
+val checkedParts: TaskProvider<Exec> =
+    tasks.register<Exec>("checkedParts") {
         group = "verification"
-        description = "Android SDK の無い環境でもできる検査をすべて実行する"
-        dependsOn(
-            scriptLints,
+        val workflow = ".github/workflows/checks.yaml"
+        val parts = (partsWithoutAndroidSdk + partsWithAndroidSdk).joinToString(" ") { it.name }
+        val find = "grep -qwF \"\$part\" $workflow || { echo \"\$part を $workflow に足す\" >&2; exit 1; }"
+        commandLine("bash", "-c", "for part in $parts; do $find; done")
+    }
+
+/** 検査のまとまりを作る。CI は、まとまりごとに別のマシンで同時に動かす。1 つが長くなったら、分ける */
+fun registerPart(
+    name: String,
+    vararg checks: Any,
+) = tasks.register(name) {
+    group = "verification"
+    dependsOn(*checks)
+}
+
+val partsWithoutAndroidSdk =
+    listOf(
+        registerPart(
+            "verifyStyle",
+            bareConditions,
+            toolchainRange,
+            checkedParts,
+            registerScriptLint("actionlint", "actionlint"),
+            registerScriptLint("shellcheck", "bash", "-c", "shellcheck .github/scripts/*.sh design/*.sh"),
+            registerScriptLint("zizmor", "zizmor", "--offline", "--quiet", ".github"),
             ":androidApp:checkLicenses",
             ":androidApp:lintKotlin",
             ":shared:lintKotlin",
@@ -88,25 +102,29 @@ val verifyWithoutAndroidSdk =
             ":shared:detektAndroidMainSourceSet",
             ":shared:detektAndroidHostTestSourceSet",
             ":shared:detektAndroidDeviceTestSourceSet",
-            ":shared:jvmTest",
-            ":shared:compileKotlinIosSimulatorArm64",
-        )
-    }
+        ),
+        registerPart("verifyTests", ":shared:jvmTest"),
+        registerPart("verifyIos", ":shared:compileKotlinIosSimulatorArm64"),
+    )
 
-val verifyCode =
-    tasks.register("verifyCode") {
-        group = "verification"
-        description = "コードを調べる検査をすべて実行する。CI は、端末に入れるものを組み立てるのと同時に、別のマシンで動かす"
-        dependsOn(
-            verifyWithoutAndroidSdk,
+val partsWithAndroidSdk =
+    listOf(
+        registerPart("verifyAndroidLint", ":androidApp:lintRelease"),
+        registerPart(
+            "verifyAndroidTests",
             ":androidApp:detektRelease",
-            ":androidApp:lintRelease",
             ":shared:detektMainAndroid",
             ":shared:detektHostTestAndroid",
             ":shared:detektDeviceTestAndroid",
             ":shared:testAndroidHostTest",
-        )
-    }
+        ),
+    )
+
+tasks.register("verifyWithoutAndroidSdk") {
+    group = "verification"
+    description = "Android SDK の無い環境でもできる検査をすべて実行する"
+    dependsOn(partsWithoutAndroidSdk)
+}
 
 val packageForDevices =
     tasks.register("packageForDevices") {
@@ -118,5 +136,5 @@ val packageForDevices =
 tasks.register("verify") {
     group = "verification"
     description = "CI と同じ検査をすべて実行し、端末に入れるものを組み立てる"
-    dependsOn(verifyCode, packageForDevices)
+    dependsOn(partsWithoutAndroidSdk, partsWithAndroidSdk, packageForDevices)
 }

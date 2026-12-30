@@ -159,6 +159,12 @@ tasks.named<Test>("jvmTest") {
     environment("MALLOC_MMAP_THRESHOLD_", "1048576")
     // 画面の描画が、時間のほとんどを占める。メモリを使い切らないように、プロセスの数に上限を付ける
     maxParallelForks = Runtime.getRuntime().availableProcessors().coerceAtMost(4)
+    // CI が、テストを何台かのマシンに分けて動かす。「0/2」は、2 台のうちの 1 台目を指す
+    providers.gradleProperty("octavo.shard").orNull?.let { shard ->
+        val (index, total) = shard.split("/").map(String::toInt)
+        // テストの中の class は、「テスト$名前.class」という別のファイルになる。外側の class と同じマシンに割り当てる
+        exclude { !it.isDirectory && it.name.substringBefore('.').substringBefore('$').hashCode().mod(total) != index }
+    }
     // ソースを文字として調べるテストが読むファイル。変えたときに、前の結果を使い回さない
     inputs
         .files(
