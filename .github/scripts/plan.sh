@@ -5,7 +5,7 @@ set -euo pipefail
 
 tree=$(git rev-parse 'HEAD^{tree}')
 # main は、前のキャッシュに足して保存するため、使わなくなった部品がたまる。月が変わったら、空から作り直す
-month=2027-01
+month=$(date +%Y-%m)
 cache=$month-$DEPENDENCIES
 # 同じ依存のキャッシュが無いときに読む、キャッシュの名前の初め。
 # PR は保存しないため、部品がたまらない。月が変わっても遅くならないように、前の月のキャッシュも読む
