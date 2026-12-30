@@ -129,6 +129,13 @@ tasks.withType<AbstractTestTask>().configureEach {
     timeout = Duration.ofMinutes(20)
 }
 
+// commonTest は、jvmTest がすべて動かす。同じテストを 2 回動かさないように、Android では androidHostTest に書いたクラスだけを動かす。
+// 画面の部品は Android と JVM で実装が違うため、commonTest の UI のテストは、そのクラスから両方で動かす
+tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
+    val sources = fileTree("src/androidHostTest/kotlin") { include("**/*Test.kt") }
+    include(sources.map { it.toRelativeString(sources.dir).replace(".kt", ".class") })
+}
+
 tasks.named<Test>("jvmTest") {
     // 画面の描画に、ウィンドウは要らない。指定しないと、macOS がテストを画面のあるアプリとして起動し、使っているアプリからフォーカスを奪う
     systemProperty("java.awt.headless", "true")

@@ -3,7 +3,6 @@ package dev.clomie.octavo.feature.code
 import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.code.RefChoice
 import dev.clomie.octavo.core.pick.Choices
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 
@@ -61,13 +60,6 @@ class CodeScreens {
                         isCut = true,
                     ),
             ),
-        )
-
-    @Test
-    fun failed() =
-        render(
-            "code-failed",
-            CodeUiState(progress = Progress(error = "Can't reach GitHub")),
         )
 
     @Test

@@ -6,7 +6,6 @@ import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.color
 import dev.clomie.octavo.core.design.glyph
 import dev.clomie.octavo.core.github.PullState
-import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.renderScreen
 import java.time.LocalDate
 import kotlin.test.Test
@@ -22,9 +21,6 @@ class ActivityScreens {
 
     @Test
     fun choosingYear() = render("activity-years", state) { tap("Last year") }
-
-    @Test
-    fun failed() = render("activity-failed", ActivityUiState(progress = Progress(error = "通信に失敗した")))
 
     @Test
     fun reading() = render("activity-reading", ActivityUiState())

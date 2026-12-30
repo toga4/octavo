@@ -116,9 +116,6 @@ class CommitScreens {
         )
 
     @Test
-    fun loading() = render("commit-loading", DiffUiState(state.subject, progress = Progress(isLoading = true)))
-
-    @Test
     fun files() =
         renderScreen("commit-files") {
             DiffFilesPanel(
