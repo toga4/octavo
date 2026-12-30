@@ -23,8 +23,7 @@ defaults:
 jobs:
   # 検査は、このファイルではなく checks.yaml に足す。ここに足すと、失敗しても status-check が気づかず、PR をマージできてしまう
   checks:
-    # zizmor が勧める $/ の書き方を、actionlint がまだ読めない。呼び出すワークフローは、./ と書いても、同じコミットのものになる
-    uses: ./.github/workflows/checks.yaml # zizmor: ignore[self-repository]
+    uses: $/.github/workflows/checks.yaml
     # 続けて push したら、途中の古い CI を取り消し、まとめて 1 つの版にする。
     # ワークフローの全体を取り消すと、公開の途中でも止まる
     concurrency:
