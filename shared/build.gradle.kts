@@ -132,7 +132,7 @@ tasks.withType<AbstractTestTask>().configureEach {
 // commonTest は、jvmTest がすべて動かす。同じテストを 2 回動かさないように、Android では androidHostTest に書いたクラスだけを動かす。
 // 画面の部品は Android と JVM で実装が違うため、commonTest の UI のテストは、そのクラスから両方で動かす
 tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
-    val sources = fileTree("src/androidHostTest/kotlin") { include("**/*Test.kt") }
+    val sources = fileTree("src/androidHostTest/kotlin")
     include(sources.map { it.toRelativeString(sources.dir).replace(".kt", ".class") })
 }
 
