@@ -382,8 +382,6 @@ private fun freeMemory() {
             .first { it.startsWith("VmRSS:") }
             .filter { it.isDigit() }
             .toLong() / KILO
-    // CI は、テストの出力を成果物の profile に置く
-    println("画面を $stageCount 枚描いた後のメモリ: $used MB")
     assertTrue(used < MAX_MEGABYTES, "画面を描くテストが、メモリを $used MB 使っている")
 }
 
