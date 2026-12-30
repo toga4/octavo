@@ -49,8 +49,15 @@ adb shell pm set-app-links-user-selection --user 0 --package dev.clomie.octavo t
 open_link() {
   adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://github.com/$1"
 }
-# topResumedActivity と違い、対応するすべての版の OS が出す
-is_shown() { [[ $(adb shell dumpsys activity activities | grep '^  ResumedActivity:') == *" $1/"* ]]; }
+shown=''
+# パッケージ $1 の同じ画面を、続けて 2 回見たときに成功する。
+# ブラウザは、URL を受け取る画面から次の画面へ移る。その途中で次の URL を開くと、アプリの画面が始まらない
+is_shown() {
+  local previous=$shown
+  # topResumedActivity と違い、対応するすべての版の OS が出す
+  shown=$(adb shell dumpsys activity activities | grep '^  ResumedActivity:')
+  if [[ $shown != *" $1/"* || $shown != "$previous" ]]; then return 1; fi
+}
 # 前に開いた画面を見て通らないように、アプリとブラウザを交互に開く
 open_link pricing
 wait_until is_shown com.android.chrome
