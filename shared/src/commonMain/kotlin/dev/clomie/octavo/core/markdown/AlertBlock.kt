@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -27,9 +28,13 @@ internal fun AlertBlock(
     Column(Modifier.besideBar(color).padding(vertical = 2.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(alert.kind.glyph, null, size = 15.dp, tint = color)
-            Text(alert.kind.name, style = style.copy(fontWeight = FontWeight.SemiBold), color = color)
+            Text(
+                AnnotatedString(alert.kind.name).withLead(),
+                style = style.copy(fontWeight = FontWeight.SemiBold),
+                color = color,
+            )
         }
-        Blocks(alert.content, style, actions)
+        Lead(LocalBodyLead.current.next("\n")) { Blocks(alert.content, style, actions) }
     }
 }
 

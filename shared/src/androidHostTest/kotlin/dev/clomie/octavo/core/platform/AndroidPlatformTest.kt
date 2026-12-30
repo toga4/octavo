@@ -52,6 +52,27 @@ class AndroidPlatformTest {
         assertEquals(expected, ShadowToast.getTextOfLatestToast())
     }
 
+    @Test
+    fun sharesText() {
+        AndroidPlatform(context).shareText("選んだ文")
+
+        val chooser = shadowOf(context).nextStartedActivity
+        val sent = IntentCompat.getParcelableExtra(chooser, Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals(Intent.ACTION_SEND, sent?.action)
+        assertEquals("選んだ文", sent?.getStringExtra(Intent.EXTRA_TEXT))
+    }
+
+    /** 長すぎる文字を渡すと、OS がアプリを落とす */
+    @Test
+    fun refusesTooLongText() {
+        ShadowToast.reset()
+
+        AndroidPlatform(context).shareText("a".repeat(200_000))
+
+        assertNull(shadowOf(context).nextStartedActivity)
+        assertEquals("Too long to share", ShadowToast.getTextOfLatestToast())
+    }
+
     /** 送るのは URL だけにし、題名は共有シートにだけ見せる */
     @Test
     fun sharesUrl() {

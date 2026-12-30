@@ -32,6 +32,20 @@ class JvmSearchAppTest : SearchAppTest() {
             waitForOne(hasText("fun height() = 2", substring = true))
         }
 
+    /** ファイルで選んだ文字を、ほかのアプリに送る */
+    @Test
+    fun sharesSelectedText() =
+        runComposeUiTest {
+            showApp(AppContainer(platform))
+            openFoundCode()
+
+            openMenuAt(onNodeWithText("val width = 1", substring = true), ON_WIDTH)
+            waitForOne(hasText("Share"))
+            onNodeWithText("Share").performClick()
+
+            assertEquals(listOf("width"), platform.sharedTexts)
+        }
+
     private companion object {
         const val ON_WIDTH = 90f
     }

@@ -7,6 +7,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import dev.clomie.octavo.core.code.markSkipped
 
 /**
  * 文の中のコードを、前後に余白を付けて [content] で書く。背景は [inlineCodeBoxes] の所に描く。
@@ -21,13 +22,22 @@ internal fun AnnotatedString.Builder.inlineCode(
 ) {
     val space = SpanStyle(fontFamily = font, fontSize = SPACE_SIZE.em)
     if (previous != null && previous.allowsBreakAfter) {
-        withStyle(space.copy(fontSize = BREAK_SIZE.em)) { append(THIN_SPACE) }
+        appendPadding(THIN_SPACE, space.copy(fontSize = BREAK_SIZE.em))
     }
     val _ = pushStringAnnotation(TAG, "")
-    withStyle(space) { append(NO_BREAK_SPACE) }
+    appendPadding(NO_BREAK_SPACE, space)
     content()
-    withStyle(space) { append(THIN_SPACE) }
+    appendPadding(THIN_SPACE, space)
     pop()
+}
+
+/** 書いた文に無い空白を足す */
+private fun AnnotatedString.Builder.appendPadding(
+    space: Char,
+    style: SpanStyle,
+) {
+    markSkipped(length..length)
+    withStyle(style) { append(space) }
 }
 
 private val Char.allowsBreakAfter: Boolean
@@ -50,12 +60,6 @@ internal fun TextLayoutResult.inlineCodeBoxes(): List<Rect> =
             }
     }
 
-/** 文の中のコードの前後に足した余白の、[inlineCode] で書いた文の中での位置 */
-internal fun AnnotatedString.inlineCodePaddings(): Set<Int> =
-    getStringAnnotations(TAG, 0, length)
-        .flatMap { code -> listOf(code.start - 1, code.start, code.end - 1) }
-        .filterTo(mutableSetOf()) { it >= 0 && text[it] in PADDINGS }
-
 private const val TAG = "inline-code"
 private const val FIRST_NON_ASCII = 0x80
 private const val OPENING_BRACKETS = "([{<\"'「『【〈《〔（［｛＜“‘"
@@ -65,8 +69,6 @@ private const val NO_BREAK_SPACE = '\u00A0'
 
 /** 前では折り返さず、後ろでは折り返せる空白。続く句読点とは切り離さない。HackGen では、ほかの空白と同じ幅である */
 private const val THIN_SPACE = '\u2009'
-
-private const val PADDINGS = "$NO_BREAK_SPACE$THIN_SPACE"
 
 /** 余白にする空白の、文字に対する大きさ */
 private const val SPACE_SIZE = 0.7f

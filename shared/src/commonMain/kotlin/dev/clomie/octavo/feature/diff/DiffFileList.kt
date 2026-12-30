@@ -28,9 +28,8 @@ import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.anchor.markLinkedLine
 import dev.clomie.octavo.core.code.CodeLayout
 import dev.clomie.octavo.core.code.CodeMetrics
-import dev.clomie.octavo.core.code.CodeSelectionArea
 import dev.clomie.octavo.core.code.PlacedName
-import dev.clomie.octavo.core.code.hasSelectedText
+import dev.clomie.octavo.core.code.TextSelectionArea
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.KeepItemVisible
@@ -80,7 +79,7 @@ internal fun FileList(
     AutoScrollWhileDragging(handles, onMove)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
-        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize(), onFindReferences) {
+        TextSelectionArea(textSelection, onCopy, Modifier.fillMaxSize(), onFindReferences) {
             LazyColumn(
                 state = listState.lazy,
                 contentPadding = listPadding(),
@@ -109,7 +108,7 @@ internal fun FileList(
                             fileContent(
                                 section = section,
                                 state = state,
-                                layout = section.state.layout(metrics, width, listState, textSelection),
+                                layout = section.state.layout(metrics, width, listState),
                                 actions = rowActions,
                             )
                         }
@@ -232,13 +231,9 @@ private fun DiffFileState.layout(
     metrics: CodeMetrics,
     width: Dp,
     listState: DiffListState,
-    textSelection: SelectionState,
 ): FileLayout {
     val offset = if (listState.lineDisplay == LineDisplay.Wrap) null else listState.offsetOf(file.path)
-    val code =
-        CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset, listState.findScroll) {
-            textSelection.hasSelectedText
-        }
+    val code = CodeLayout(metrics, content.maxNumber, content.maxColumns, width, offset, listState.findScroll)
     return FileLayout(file.path, code, listState::measuredLine)
 }
 

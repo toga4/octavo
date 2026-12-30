@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import dev.clomie.octavo.core.code.markSkipped
 import dev.clomie.octavo.core.design.CENTER_HEIGHT
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
@@ -27,11 +28,14 @@ internal fun AnnotatedString.Builder.appendReference(
     colors: OctavoColors,
 ) {
     val reference = span.reference ?: return
+    val start = length
     appendPicture(reference.inlineId, item.look(colors).label)
     append(NO_BREAK_SPACE)
+    markSkipped(start..<length)
     withStyle(style) { append(item.title) }
     val quiet =
         style.copy(color = colors.subtle, fontWeight = FontWeight.Normal, textDecoration = TextDecoration.None)
+    markSkipped(length..length, original = " ")
     withStyle(quiet) { append(NO_BREAK_SPACE + span.text) }
 }
 

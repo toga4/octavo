@@ -65,18 +65,14 @@ internal val SelectionState.placedName: PlacedName?
 @Composable
 internal fun Modifier.tapName(
     layout: () -> TextLayoutResult?,
-    isSelectingText: () -> Boolean,
     onTap: (String) -> Unit,
 ): Modifier {
     val currentLayout by rememberUpdatedState(layout)
-    val currentIsSelecting by rememberUpdatedState(isSelectingText)
     val currentOnTap by rememberUpdatedState(onTap)
     return pointerInput(Unit) {
         awaitEachGesture {
             awaitFirstDown(requireUnconsumed = false)
-            val wasSelecting = currentIsSelecting()
-            val up = waitForUpOrCancellation()
-            if (up == null || wasSelecting) return@awaitEachGesture
+            val up = waitForUpOrCancellation() ?: return@awaitEachGesture
             val name = currentLayout()?.nameAt(up.position) ?: return@awaitEachGesture
             up.consume()
             currentOnTap(name)

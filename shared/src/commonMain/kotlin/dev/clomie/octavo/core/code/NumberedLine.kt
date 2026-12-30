@@ -40,8 +40,6 @@ class CodeLayout(
     val offset: HorizontalOffset?,
     /** 画面の中の検索で見つけた所まで送る。検索が無ければ null */
     val findScroll: FindScroll? = null,
-    /** 行の文字を選んでいる */
-    val isSelectingText: () -> Boolean = { false },
 ) {
     /** 行番号の列の幅 */
     val gutterWidth: Dp = metrics.gutterWidth(maxNumber)
@@ -86,7 +84,7 @@ fun NumberedLine(
             .background(if (isSelected) colors.markBackground else background)
             .drawBehind {
                 if (isSelected) drawRect(colors.mark, size = Size(layout.gutterWidth.toPx(), size.height))
-            }.then(onClick?.let { Modifier.tapLine("Select line", layout.isSelectingText, it) } ?: Modifier)
+            }.then(onClick?.let { Modifier.tapLine("Select line", it) } ?: Modifier)
             .semantics { selected = isSelected },
     ) {
         DisableSelection {
@@ -100,7 +98,7 @@ fun NumberedLine(
                 modifier = Modifier.width(layout.gutterWidth).padding(end = 4.dp),
             )
         }
-        val tap = onClickName?.let { Modifier.tapName({ lastLayout }, layout.isSelectingText, it) } ?: Modifier
+        val tap = onClickName?.let { Modifier.tapName({ lastLayout }, it) } ?: Modifier
         if (offset == null) {
             Text(text, Modifier.weight(1f), tap, style, colors.text, onTextLayout = { lastLayout = it })
         } else {
