@@ -14,8 +14,9 @@ fun markdownActions(
     references: ReferenceStore? = null,
     viewer: ViewerName? = null,
     computation: CoroutineDispatcher = Dispatchers.Unconfined,
+    onCopy: (String) -> Unit = {},
 ) = MarkdownActions(
-    onCopy = {},
+    onCopy,
     onReload = {},
     MarkdownRenderers(formula = formula, references = references, viewer = viewer, computation = computation),
 )

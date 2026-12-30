@@ -1,6 +1,7 @@
 package dev.clomie.octavo.core.markdown
 
 import androidx.compose.ui.text.AnnotatedString
+import dev.clomie.octavo.core.code.skippedOffsets
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.find.FindMarks
 import dev.clomie.octavo.core.find.addHighlight
@@ -8,7 +9,7 @@ import dev.clomie.octavo.core.find.addHighlight
 /**
  * 書いた文のうち、画面に見えている文字。画面の中を探すときに使う。
  *
- * 文の中のコードの前後に足した余白は、元の文に無いため除く。
+ * 文の中のコードの余白のように、書いた文に無い空白は除く。
  * 画像・数式・状態のアイコンを置く所は、続く文字とつながらないように、検索欄に打てない文字にする。
  */
 internal class VisibleText(
@@ -23,7 +24,8 @@ internal class VisibleText(
 internal fun AnnotatedString.visibleText(): VisibleText {
     val characters = text.replace(NO_BREAK_SPACE, ' ').toCharArray()
     for (picture in getStringAnnotations(PICTURE, 0, length)) characters.fill(HIDDEN, picture.start, picture.end)
-    val offsets = characters.indices - inlineCodePaddings()
+    val skipped = skippedOffsets()
+    val offsets = characters.indices.filter { characters[it] == HIDDEN || it !in skipped }
     return VisibleText(offsets.map { characters[it] }.toCharArray().concatToString(), offsets)
 }
 

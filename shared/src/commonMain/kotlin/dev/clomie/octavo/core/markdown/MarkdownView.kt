@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.selection.SelectionState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.clomie.octavo.core.code.TextSelectionArea
 import dev.clomie.octavo.core.design.FoldMark
 import dev.clomie.octavo.core.design.OctavoTheme
 import kotlinx.coroutines.CoroutineDispatcher
@@ -118,7 +120,7 @@ private class MarkdownRecords(
 }
 
 /**
- * [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる。
+ * [readMarkdown] で読んだ文書を、GitHub の Web と同じ構造で見せる。長押しで、段落やコードをまたいで文字を選べる。
  *
  * [onToggleTask] は、押したチェックボックスの番号を受け取る。null なら、チェックボックスを押せない。
  * [suggestionButton] は、変更の提案の下に置く、取り込むボタンである。
@@ -135,8 +137,18 @@ fun MarkdownView(
         remember(actions, onToggleTask, suggestionButton) { actions.withChanges(onToggleTask, suggestionButton) }
     LoadReferences(blocks, actions.references)
     BodyLinks(blocks, bodyActions) {
-        Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), bodyActions, modifier)
+        SelectableBlocks(blocks, bodyActions, modifier)
     }
+}
+
+/** 本文か脚注の [blocks] を、その中だけをまとめて選べるように見せる */
+@Composable
+internal fun SelectableBlocks(
+    blocks: List<MarkdownBlock>,
+    actions: MarkdownActions,
+    modifier: Modifier = Modifier,
+) = TextSelectionArea(remember { SelectionState() }, actions.onCopy, modifier) {
+    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), actions)
 }
 
 @Composable
@@ -147,10 +159,16 @@ internal fun Blocks(
     modifier: Modifier = Modifier,
     spacing: Dp = 7.dp,
 ) {
+    val lead = LocalBodyLead.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
-        blocks.forEach { Block(it, style, actions) }
+        blocks.forEachIndexed { index, block ->
+            Lead(if (index == 0) lead else lead.next(spacing.toBreak())) { Block(block, style, actions) }
+        }
     }
 }
+
+/** 間を空けて並べた文は、貼った先でも間を空ける */
+internal fun Dp.toBreak(): String = if (this > 0.dp) PARAGRAPH_BREAK else "\n"
 
 @Composable
 private fun Block(
@@ -256,7 +274,11 @@ private fun DetailsBlock(
             FoldMark(isOpen)
             Spans(details.summary, style.copy(fontWeight = FontWeight.SemiBold), actions)
         }
-        if (isOpen) Blocks(details.content, style, actions, Modifier.padding(start = 19.dp))
+        if (isOpen) {
+            Lead(LocalBodyLead.current.next(PARAGRAPH_BREAK)) {
+                Blocks(details.content, style, actions, Modifier.padding(start = 19.dp))
+            }
+        }
     }
 }
 

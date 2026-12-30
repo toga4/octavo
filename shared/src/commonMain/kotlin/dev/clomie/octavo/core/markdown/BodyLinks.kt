@@ -13,9 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.clomie.octavo.core.design.BottomSheet
-import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.markdown.MarkdownBlock.Item
 
@@ -57,9 +55,8 @@ private fun FootnoteSheet(
     actions: MarkdownActions,
     onClose: () -> Unit,
 ) = BottomSheet(onClose) {
-    Blocks(
+    SelectableBlocks(
         listOf(MarkdownBlock.Items(listOf(note))),
-        OctavoTheme.type.body.copy(lineHeight = 21.sp),
         actions,
         Modifier
             .weight(1f, fill = false)

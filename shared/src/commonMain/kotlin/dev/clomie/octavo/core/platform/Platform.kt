@@ -55,6 +55,9 @@ interface Platform {
     /** [link] の送り先を選ぶ、端末の共有シートを開く。ブラウザで見るときも、ここから選べる */
     fun share(link: SharedLink)
 
+    /** [text] の送り先を選ぶ、端末の共有シートを開く */
+    fun shareText(text: String)
+
     fun copyText(text: String)
 
     /** ほかのアプリで押した GitHub のリンクを、OS がこのアプリで開くかどうか */

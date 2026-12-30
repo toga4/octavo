@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** 画面の文字の一部を選んだときに、元のコードの文字に戻せることを確かめる */
-class CodeSelectionTest {
+class SourceTextTest {
     @Test
     fun restoresEverySelectionOfWrappedLinesWithTabs() {
         val lines =

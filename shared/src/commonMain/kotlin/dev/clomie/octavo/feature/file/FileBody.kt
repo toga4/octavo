@@ -22,9 +22,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import dev.clomie.octavo.core.code.CodeLayout
-import dev.clomie.octavo.core.code.CodeSelectionArea
 import dev.clomie.octavo.core.code.NumberedLine
-import dev.clomie.octavo.core.code.hasSelectedText
+import dev.clomie.octavo.core.code.TextSelectionArea
 import dev.clomie.octavo.core.code.pinchToResize
 import dev.clomie.octavo.core.code.rememberCodeMetrics
 import dev.clomie.octavo.core.design.BrowserNotice
@@ -114,11 +113,8 @@ private fun CodeLines(
     ShowFound(state.found, scroll, lines) { state.found.shown?.let { ListItem(it.place - 1, it.place - 1) } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val offset = sideways.takeIf { state.display.fileDisplay == LineDisplay.Scroll }
-        val layout =
-            CodeLayout(metrics, code.lines.size, code.maxColumns, maxWidth, offset, scroll) {
-                textSelection.hasSelectedText
-            }
-        CodeSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
+        val layout = CodeLayout(metrics, code.lines.size, code.maxColumns, maxWidth, offset, scroll)
+        TextSelectionArea(textSelection, onCopy, Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lines,
                 // 最後の行が、右下のボタンに隠れないようにする
