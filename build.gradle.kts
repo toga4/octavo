@@ -73,7 +73,7 @@ val checkedParts: TaskProvider<Exec> =
         commandLine("bash", "-c", "for part in $parts; do $find; done")
     }
 
-/** 検査のまとまりを作る。CI は、まとまりごとに別のマシンで同時に動かす。1 つが長くなったら、分ける */
+/** 検査のまとまりを作る。CI は、まとまりごとに別のマシンで同時に動かす */
 fun registerPart(
     name: String,
     vararg checks: Any,
@@ -95,29 +95,28 @@ val partsWithoutAndroidSdk =
             ":androidApp:checkLicenses",
             ":androidApp:lintKotlin",
             ":shared:lintKotlin",
-            ":shared:detektMainJvm",
-            ":shared:detektTestJvm",
             // 型を調べない規則だけなら、Android のコードにも SDK 無しで動く
             ":androidApp:detektReleaseSourceSet",
             ":shared:detektAndroidMainSourceSet",
             ":shared:detektAndroidHostTestSourceSet",
             ":shared:detektAndroidDeviceTestSourceSet",
         ),
+        registerPart("verifyTypes", ":shared:detektMainJvm", ":shared:detektTestJvm"),
         registerPart("verifyTests", ":shared:jvmTest"),
         registerPart("verifyIos", ":shared:compileKotlinIosSimulatorArm64"),
     )
 
 val partsWithAndroidSdk =
     listOf(
-        registerPart("verifyAndroidLint", ":androidApp:lintRelease"),
         registerPart(
-            "verifyAndroidTests",
+            "verifyAndroidTypes",
             ":androidApp:detektRelease",
             ":shared:detektMainAndroid",
             ":shared:detektHostTestAndroid",
             ":shared:detektDeviceTestAndroid",
-            ":shared:testAndroidHostTest",
         ),
+        registerPart("verifyAndroidLint", ":androidApp:lintRelease"),
+        registerPart("verifyAndroidTests", ":shared:testAndroidHostTest"),
     )
 
 tasks.register("verifyWithoutAndroidSdk") {

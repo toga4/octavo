@@ -128,7 +128,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 - `shared/src/commonTest`: ロジックのテストは JVM だけで動かす。UI のテストは `abstract` にし、`jvmTest` と `androidHostTest` に書いたクラスから、両方で動かす
 - `shared/src/androidHostTest`: Robolectric で動かす UI のテストと、Android だけのコードのテスト
 - `shared/src/androidDeviceTest`: WebView や、数式を描く JavaScript の環境のように、Robolectric では確かめられない部品のテスト。CI の `smoke` がエミュレータで動かす
-- `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画像に同じ内容が写っていれば、画像を足さない。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は成果物の `screens-1` と `screens-2` に分けて置く
+- `shared/src/jvmTest`: 画面を `shared/build/screens/` に、設定で一番大きくした画面を `shared/build/screens/large/` に画像で描き、狭くて読めない文字があれば失敗する。ボタンは位置ではなく名前で押す。位置を指定して触ると、大きくした画面では操作する前だけを描く。画面を変えたら画像を見る。ほかの画像に同じ内容が写っていれば、画像を足さない。ほかの画面も使う部品を変えたら、main の画像と比べ、変えるつもりの無い画面が変わっていないことを確かめる。CI は、名前が `screens-` で始まる成果物に分けて置く
 - 普段の PR の CI は、始まってから 5 分以内に終わるように保つ。超えたら、名前が `profile-` で始まる成果物で、タスクとテストごとの時間を見て、遅いものを直すか、まとまりを分ける。エミュレータで確かめる PR は、APK ができてから確かめるため、5 分を超えてよい
 - R8 で最適化した APK の起動は、CI がエミュレータで確かめる。main では、マージした PR が同じ中身を確かめていないときに動かし、PR では、マニフェスト・依存の版・端末のテストを変えたときに動かす。シリアライズ・WebView の使い方・Android だけのコードを変えた PR には、`smoke` ラベルを付けて動かす。Android だけのコードを変えたときは、CI の成果物の `smoke-38` と `smoke-31` にある画像を見てから、auto-merge を予約する
 - Kotlin・ビルドスクリプト・Android lint の警告は、ビルドの失敗にする

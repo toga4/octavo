@@ -61,7 +61,6 @@ kotlin {
 
     compilerOptions {
         allWarningsAsErrors = true
-        if (providers.gradleProperty("bench.threads").isPresent) freeCompilerArgs.add("-Xbackend-threads=0")
     }
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     returnValueCheckerMode = ReturnValueCheckerMode.Full
@@ -219,11 +218,15 @@ abstract class BundleMathJax : DefaultTask() {
 
     @TaskAction
     fun bundle() {
-        val trees = packages.map { archives.tarTree(it) }
+        // 圧縮したファイルは、開くたびに初めから読む。1 度に、要るものをすべて取り出す
+        val texts = mutableMapOf<String, String>()
+        packages.forEach { archive ->
+            archives.tarTree(archive).matching { include((scripts.get() + "LICENSE").map { "package/$it" }) }.visit {
+                if (!isDirectory) texts.putIfAbsent(path.removePrefix("package/"), file.readText())
+            }
+        }
 
-        fun read(path: String): String =
-            trees.firstNotNullOfOrNull { it.matching { include("package/$path") }.singleOrNull() }?.readText()
-                ?: error("MathJax に $path が無い")
+        fun read(path: String): String = texts[path] ?: error("MathJax に $path が無い")
         directory.file("mathjax.js").get().asFile.writeText(scripts.get().joinToString("\n;\n") { read(it) })
         directory.file("mathjax-LICENSE.txt").get().asFile.writeText(read("LICENSE"))
     }
