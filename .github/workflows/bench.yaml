@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         round: [1, 2]
-        variant: [base, parallel4g, inprocess, c1, threads]
+        variant: [base, parallel4g, parallel8g, g18g]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -36,17 +36,17 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-test-bench
-          restore-keys: gradle-test-
+          key: gradle-package-bench
+          restore-keys: gradle-package-
       - run: |
           case $VARIANT in
-            base) args=() ;;
-            parallel4g) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC") ;;
-            inprocess) args=(-Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8") ;;
-            c1) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC -XX:TieredStopAtLevel=1") ;;
-            threads) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC" -Pbench.threads=true) ;;
+            base) jvm="-Xmx4g" ;;
+            parallel4g) jvm="-Xmx4g -XX:+UseParallelGC" ;;
+            parallel8g) jvm="-Xmx8g -XX:+UseParallelGC" ;;
+            g18g) jvm="-Xmx8g" ;;
           esac
-          ./gradlew --no-build-cache --profile "${args[@]}" :shared:compileTestKotlinJvm
+          args=("-Dorg.gradle.jvmargs=$jvm -Dfile.encoding=UTF-8")
+          ./gradlew --no-build-cache --profile "${args[@]}" :androidApp:assembleRelease
         env:
           VARIANT: ${{ matrix.variant }}
       - uses: actions/upload-artifact@v7.0.2
