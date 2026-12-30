@@ -387,6 +387,26 @@ class PullScreens {
             merging = explaining,
         )
 
+    /** fork からの PR の CI が、承認を待っている */
+    @Test
+    fun held() = render("pull-held", held, merging = explaining)
+
+    @Test
+    fun heldWithFailures() =
+        render(
+            "pull-held-failed",
+            held.copy(checks = CheckSummary(listOf("lint", "license"), running = 1, passed = 3, held = 2)),
+            darkTheme = false,
+        )
+
+    private val held =
+        green.copy(
+            author = hana,
+            isMine = false,
+            checks = CheckSummary(emptyList(), running = 0, passed = 0, held = 2),
+            merge = blockedBy(MergeBlocker.WaitingChecks(listOf("build", "test"))),
+        )
+
     @Test
     fun frozen() =
         render(

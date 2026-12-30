@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.github.HeldRun
 
 /** 失敗・取り消し・実行中・成功の割合を示す帯 */
 @Composable
@@ -125,6 +126,19 @@ internal fun WorkflowHeader(
         if (workflow.skipped.isNotEmpty()) {
             Count(Glyph.Minus, "Skipped", workflow.skipped.size, colors.subtle, FontWeight.Normal, strokeWidth = 3f)
         }
+    }
+}
+
+/** 承認を待っているワークフロー */
+@Composable
+internal fun HeldHeader(
+    run: HeldRun,
+    modifier: Modifier = Modifier,
+) = GroupHeader(run.workflow, isOpen = false, onToggle = null, modifier) {
+    val color = OctavoTheme.colors.accent
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlyphIcon(Glyph.Clock, null, size = 12.dp, tint = color, strokeWidth = 2.6f)
+        Text("Awaiting approval", style = OctavoTheme.type.meta.copy(fontWeight = FontWeight.SemiBold), color = color)
     }
 }
 

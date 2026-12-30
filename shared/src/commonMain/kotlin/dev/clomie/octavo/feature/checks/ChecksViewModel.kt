@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.checks.CheckSource
 import dev.clomie.octavo.core.checks.Checks
 import dev.clomie.octavo.core.checks.ChecksApi
 import dev.clomie.octavo.core.checks.ChecksSubject
+import dev.clomie.octavo.core.checks.HeldRuns
 import dev.clomie.octavo.core.checks.toFailedCheck
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.RunRef
@@ -88,20 +89,30 @@ class ChecksViewModel(
             }
 
             is ChecksAction.RerunFailed -> {
-                rerunEach(Checks::rerunnableFailedRuns) { actionsApi.rerunFailedJobs(it, action.withDebugLog) }
+                startEach(state.value.checks?.rerunnableFailedRuns) {
+                    actionsApi.rerunFailedJobs(it, action.withDebugLog)
+                }
             }
 
             is ChecksAction.RerunAll -> {
-                rerunEach(Checks::rerunnableRuns) { actionsApi.rerun(it, action.withDebugLog) }
+                startEach(state.value.checks?.rerunnableRuns) { actionsApi.rerun(it, action.withDebugLog) }
+            }
+
+            ChecksAction.Approve -> {
+                startEach(
+                    state.value.held.runs
+                        .map { it.id },
+                    actionsApi::approve,
+                )
             }
         }
     }
 
     private suspend fun reload() {
-        val (isMine, checks) = api.load(subject)
+        val (isMine, checks, held) = api.load(subject)
         val unsuccessful = checks.unsuccessful.map { it.id }
         state.update {
-            it.copy(isMine = isMine, checks = checks).select(it.selected.intersect(unsuccessful.toSet()))
+            it.copy(isMine = isMine, checks = checks, held = held).select(it.selected.intersect(unsuccessful.toSet()))
         }
         if (checks.running.isNotEmpty()) readDurations()
     }
@@ -124,19 +135,15 @@ class ChecksViewModel(
         }
     }
 
-    /** [runsOf] が返すワークフローの実行を、1 つずつ [send] で動かし直す */
-    private fun rerunEach(
-        runsOf: (Checks) -> List<Long>,
+    /** [runs] のワークフローの実行を、1 つずつ [send] で動かす */
+    private fun startEach(
+        runs: List<Long>?,
         send: suspend (RunRef) -> Unit,
     ) {
-        val runs =
-            state.value.checks
-                ?.let(runsOf)
-                .orEmpty()
-        if (runs.isEmpty()) return
+        if (runs.isNullOrEmpty()) return
         tasks.change {
             runs.forEach { send(RunRef(subject.repository, it)) }
-            reloadUntil({ state.value.hasRunning }, ::reload)
+            reloadUntil({ state.value.run { hasRunning && held.runs.none { it.id in runs } } }, ::reload)
         }
     }
 }
@@ -176,6 +183,9 @@ sealed interface ChecksAction {
         val withDebugLog: Boolean = false,
     ) : ChecksAction
 
+    /** 承認を待っているワークフローの実行を、すべて始める */
+    data object Approve : ChecksAction
+
     /** 失敗と一緒にコピーしたコメントに、コピーした印を付ける */
     data class Hand(
         val noteIds: Set<Int>,
@@ -185,6 +195,7 @@ sealed interface ChecksAction {
 data class ChecksUiState(
     val subject: ChecksSubject,
     val checks: Checks? = null,
+    val held: HeldRuns = HeldRuns(),
     /** 失敗したチェックの [Check.id] ごとの原因 */
     val causes: Map<String, CauseState> = emptyMap(),
     /** 前に動いたときに、チェックごとにかかった時間 */

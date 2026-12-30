@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.checks
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.HeldRun
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.fakeRestGitHub
 import dev.clomie.octavo.nodes
@@ -82,6 +83,39 @@ class ChecksApiTest {
             assertEquals(
                 "https://github.com/toga4/octavo/actions/runs/51660365766/job/159687836297",
                 checks.passed.single { it.name == "build" }.url,
+            )
+        }
+
+    /** 承認を待っている実行は、ジョブをまだ作っていないため、チェックとは別に読む */
+    @Test
+    fun readsHeldRuns() =
+        runTest {
+            val suites =
+                nodes(
+                    suite("CI", 100, "ACTION_REQUIRED"),
+                    suite("Docs", 200, "SUCCESS"),
+                    suite("Preview", 300, conclusion = null),
+                    suite("Release", 400, "ACTION_REQUIRED"),
+                )
+
+            suspend fun held(
+                isFromFork: Boolean = true,
+                isClosed: Boolean = false,
+                permission: String = "WRITE",
+            ) = api(
+                checksResponse(
+                    suites = suites,
+                    isFromFork = isFromFork,
+                    isClosed = isClosed,
+                    permission = permission,
+                ),
+            ).load(PullSubject).held
+
+            assertEquals(HeldRuns(listOf(HeldRun(100, "CI"), HeldRun(400, "Release")), canApprove = true), held())
+            assertEquals(
+                listOf(false, false, false),
+                listOf(held(isFromFork = false), held(isClosed = true), held(permission = "READ"))
+                    .map { it.canApprove },
             )
         }
 
@@ -503,4 +537,4 @@ private sealed interface LogReply {
 
 private const val REAL_CHECKS_RESPONSE =
     """
-{"data":{"repository":{"pullRequest":{"id":"PR_kwDOWgL3Wc8AAAABZ7TRtQ","viewerDidAuthor":true,"commits":{"nodes":[{"commit":{"oid":"098c8cc2e8289eea91af783820a165817af8b3b8","statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false,"endCursor":"NA"},"nodes":[{"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:19:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159687836297,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159687836297","completedAt":"2026-12-24T20:30:21Z","isRequired":false},{"__typename":"CheckRun","name":"apk","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:29Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011824,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011824","completedAt":"2026-12-24T20:30:42Z","isRequired":false},{"__typename":"CheckRun","name":"smoke","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:27Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011822,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011822","completedAt":"2026-12-24T20:34:37Z","isRequired":false},{"__typename":"CheckRun","name":"release","status":"COMPLETED","conclusion":"SKIPPED","startedAt":"2026-12-24T20:34:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159695041710,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159695041710","completedAt":"2026-12-24T20:34:37Z","isRequired":false}]}}}}]}}}}}"""
+{"data":{"repository":{"pullRequest":{"id":"PR_kwDOWgL3Wc8AAAABZ7TRtQ","viewerDidAuthor":true,"isCrossRepository":false,"closed":true,"repository":{"viewerPermission":"ADMIN"},"commits":{"nodes":[{"commit":{"oid":"098c8cc2e8289eea91af783820a165817af8b3b8","checkSuites":{"pageInfo":{"hasNextPage":false,"endCursor":"Y3Vyc29yOnYyOpHPAAAAIIE49t0="},"nodes":[{"conclusion":"SUCCESS","workflowRun":{"databaseId":51660365766,"workflow":{"name":"CI"}}}]},"statusCheckRollup":{"contexts":{"pageInfo":{"hasNextPage":false,"endCursor":"NA"},"nodes":[{"__typename":"CheckRun","name":"build","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:19:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159687836297,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159687836297","completedAt":"2026-12-24T20:30:21Z","isRequired":false},{"__typename":"CheckRun","name":"apk","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:29Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011824,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011824","completedAt":"2026-12-24T20:30:42Z","isRequired":false},{"__typename":"CheckRun","name":"smoke","status":"COMPLETED","conclusion":"SUCCESS","startedAt":"2026-12-24T20:30:27Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159693011822,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159693011822","completedAt":"2026-12-24T20:34:37Z","isRequired":false},{"__typename":"CheckRun","name":"release","status":"COMPLETED","conclusion":"SKIPPED","startedAt":"2026-12-24T20:34:38Z","checkSuite":{"app":{"name":"GitHub Actions"},"workflowRun":{"workflow":{"name":"CI"},"databaseId":51660365766}},"databaseId":159695041710,"detailsUrl":"https://github.com/toga4/octavo/actions/runs/51660365766/job/159695041710","completedAt":"2026-12-24T20:34:37Z","isRequired":false}]}}}}]}}}}}"""

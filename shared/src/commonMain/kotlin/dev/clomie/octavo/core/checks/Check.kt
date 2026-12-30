@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.code.placeText
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.CheckNode
 import dev.clomie.octavo.core.github.CheckResults
+import dev.clomie.octavo.core.github.HeldRun
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.github.RunRef
@@ -68,6 +69,14 @@ data class SubjectChecks(
     /** 自分が作った PR か。コミットでは false */
     val isMine: Boolean,
     val checks: Checks,
+    val held: HeldRuns = HeldRuns(),
+)
+
+/** 承認を待っている、ワークフローの実行 */
+data class HeldRuns(
+    val runs: List<HeldRun> = emptyList(),
+    /** 見ている人が承認できる */
+    val canApprove: Boolean = false,
 )
 
 /** 1 つのコミットのチェックを、結果ごとに分けたもの。数え方は [CheckResults] に従う */

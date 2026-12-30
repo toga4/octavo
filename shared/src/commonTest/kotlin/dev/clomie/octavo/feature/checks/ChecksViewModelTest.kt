@@ -13,6 +13,8 @@ import dev.clomie.octavo.core.checks.appCheck
 import dev.clomie.octavo.core.checks.checksResponse
 import dev.clomie.octavo.core.checks.commitChecksResponse
 import dev.clomie.octavo.core.checks.job
+import dev.clomie.octavo.core.checks.statusContext
+import dev.clomie.octavo.core.checks.suite
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.diff.DiffSide
 import dev.clomie.octavo.core.notes.NoteAnchor
@@ -304,6 +306,35 @@ class ChecksViewModelTest : ViewModelTest() {
                 ),
                 requests.filter { it.startsWith("post:") },
             )
+        }
+
+    /** 1 回の操作で、待っている実行をすべて承認し、ジョブが始まるまで読み直す */
+    @Test
+    fun approvesHeldRuns() =
+        runTest {
+            val suites = nodes(suite("CI", 100, "ACTION_REQUIRED"), suite("Docs", 200, "ACTION_REQUIRED"))
+            // ほかのアプリのチェックは、承認を待っている間も動く
+            val scan = statusContext("scan", state = "PENDING")
+            checks = checksResponse(scan, suites = suites, isFromFork = true)
+            val viewModel = viewModel()
+            viewModel.refresh(byUser = false)
+            viewModel.state.first { it.held.canApprove && !it.progress.isLoading }
+
+            // GitHub が承認を反映するまで、最初の読み直しは待ったままである
+            queuedChecks += checks
+            checks = checksResponse(scan, job("build", conclusion = null, runId = 100, completedAt = null))
+            viewModel.perform(ChecksAction.Approve)
+            testScheduler.advanceTimeBy(5.seconds)
+            val approved = viewModel.state.first { it.held.runs.isEmpty() }
+
+            assertEquals(
+                listOf(
+                    "post:/repos/toga4/octavo/actions/runs/100/approve",
+                    "post:/repos/toga4/octavo/actions/runs/200/approve",
+                ),
+                requests.filter { it.startsWith("post:") },
+            )
+            assertEquals(listOf("build", "scan"), approved.checks?.running?.map { it.name })
         }
 
     @Test

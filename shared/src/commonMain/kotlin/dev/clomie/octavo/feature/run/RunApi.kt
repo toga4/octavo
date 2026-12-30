@@ -8,6 +8,7 @@ import dev.clomie.octavo.core.download.RemoteFile
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.GitHubClient
+import dev.clomie.octavo.core.github.HeldRun
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
 import dev.clomie.octavo.core.github.PullState
@@ -44,12 +45,22 @@ data class Run(
     val actor: Actor,
     val sha: String,
     val branch: String?,
+    /** [branch] のあるリポジトリの、`owner/name` の形の名前。fork からの PR では、fork である */
+    val headRepository: String? = null,
     /** この回が始まった時刻 */
     val startedAt: Instant,
     val jobs: List<Job>,
     /** 実行したときのワークフローのファイル。無ければ null */
     val file: CodePlace? = null,
+    /** 人の承認を待っていて、ジョブをまだ作っていない */
+    val isHeld: Boolean = false,
 ) {
+    /** 最後の回が、承認を待っている */
+    val awaitsApproval: Boolean get() = isHeld && attempt == lastAttempt
+
+    /** 始まっていて、まだ終わっていない。承認を待っている実行を、GitHub は取り消せない */
+    val canCancel: Boolean get() = state.isActive && !isHeld
+
     /** 最後の回が終わっていて、動かし直せる */
     val canRerun: Boolean get() = !state.isActive && attempt == lastAttempt
 
@@ -73,6 +84,8 @@ data class RunPull(
     val state: PullState,
     /** PR の最新のコミットを実行した。違えば、PR の差分は、実行したコードと行がずれている */
     val isLatest: Boolean,
+    /** 承認を待っている実行を、見ている人が承認できる */
+    val canApprove: Boolean = false,
 )
 
 /** 失敗の原因として見せない、ジョブへの注意 */
@@ -128,9 +141,11 @@ class RunApi(
                 actor = run.toActor(),
                 sha = run.sha,
                 branch = run.branch,
+                headRepository = run.headRepositoryName,
                 startedAt = run.startedAt,
                 jobs = jobs.await(),
                 file = run.file(ref.repository),
+                isHeld = run.isHeld,
             ).also { gitHub.titles.remember(ref.url, it.title) }
         }
 
@@ -139,25 +154,33 @@ class RunApi(
      *
      * PR をマージするかブランチを消すと、実行の情報から PR が消えるため、コミットから探す。
      * main のコミットからは、マージした PR が見つかる。その PR の実行ではないため、ブランチの名前も比べる。
+     *
+     * GitHub は、fork のコミットからは PR を返さない。その場合は、fork の同じ名前のブランチの、最後の PR を使う。
      */
     suspend fun pull(run: Run): RunPull? {
         val (owner, name) = run.ref.repository
-        val node =
+        val repository =
             gitHub
                 .graphql<PullData>(PULL_QUERY) {
                     put("owner", owner)
                     put("repo", name)
                     put("sha", run.sha)
+                    put("branch", run.branch.orEmpty())
                 }.complete()
-                .repository.`object`
-                ?.associatedPullRequests
-                ?.firstPage()
-                ?.firstOrNull { it.headRefName == run.branch } ?: return null
+                .repository
+        val node = repository.pullOf(run) ?: return null
+        val state = PullState.of(node.state, node.isDraft)
         return RunPull(
             PullRequestRef(owner, name, node.number),
             node.title,
-            PullState.of(node.state, node.isDraft),
+            state,
             isLatest = node.headRefOid == run.sha,
+            canApprove =
+                HeldRun.canApprove(
+                    repository.viewerPermission,
+                    isFromFork = node.isCrossRepository,
+                    isOpen = state == PullState.Open || state == PullState.Draft,
+                ),
         ).also { gitHub.titles.remember(it.ref.url, it.title) }
     }
 
@@ -215,15 +238,16 @@ class RunApi(
         const val MAX_IDS = 100
 
         const val PULL_QUERY = $$"""
-            query($owner: String!, $repo: String!, $sha: GitObjectID!) {
+            query($owner: String!, $repo: String!, $sha: GitObjectID!, $branch: String!) {
               repository(owner: $owner, name: $repo) {
+                viewerPermission
                 object(oid: $sha) {
                   ... on Commit {
-                    associatedPullRequests(first: 20) {
-                      $${Nodes.PAGE_INFO}
-                      nodes { number title state isDraft headRefName headRefOid }
-                    }
+                    associatedPullRequests(first: 20) { $${Nodes.PAGE_INFO} nodes { $${PullNode.FIELDS} } }
                   }
+                }
+                pullRequests(first: 20, headRefName: $branch, orderBy: { field: CREATED_AT, direction: DESC }) {
+                  $${Nodes.PAGE_INFO} nodes { $${PullNode.FIELDS} }
                 }
               }
             }
@@ -270,8 +294,18 @@ private class PullData(
 
 @Serializable
 private class PullRepository(
-    val `object`: PullCommit? = null,
-)
+    val viewerPermission: String? = null,
+    private val `object`: PullCommit? = null,
+    /** 実行したブランチと、同じ名前のブランチからの PR */
+    private val pullRequests: Nodes<PullNode>? = null,
+) {
+    fun pullOf(run: Run): PullNode? =
+        `object`?.associatedPullRequests?.firstPage()?.firstOrNull { it.headRefName == run.branch }
+            ?: pullRequests?.firstPage()?.firstOrNull {
+                it.headRefName == run.branch && it.isCrossRepository &&
+                    it.headRepository?.nameWithOwner == run.headRepository
+            }
+}
 
 @Serializable
 private class PullCommit(
@@ -286,6 +320,19 @@ private class PullNode(
     val isDraft: Boolean,
     val headRefName: String,
     val headRefOid: String,
+    val isCrossRepository: Boolean = false,
+    /** fork を消していれば null */
+    val headRepository: HeadRepositoryNode? = null,
+) {
+    companion object {
+        const val FIELDS =
+            "number title state isDraft headRefName headRefOid isCrossRepository headRepository { nameWithOwner }"
+    }
+}
+
+@Serializable
+private class HeadRepositoryNode(
+    val nameWithOwner: String,
 )
 
 @Serializable

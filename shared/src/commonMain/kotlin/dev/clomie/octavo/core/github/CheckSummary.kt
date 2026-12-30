@@ -16,13 +16,15 @@ data class CheckSummary(
     val passed: Int,
     /** 取り消したもの。失敗ではないが、成功とも数えない */
     val cancelled: Int = 0,
+    /** 人の承認を待っていて、チェックをまだ作っていない、ワークフローの実行の数。[HeldRun.FIELDS] を読む画面だけで数える */
+    val held: Int = 0,
     /** マージに必須のチェックが失敗している */
     val isBlocking: Boolean = false,
     /** チェックが多く、一部だけを数えた */
     val isPartial: Boolean = false,
 ) {
-    /** 失敗したもの・動いているもの・取り消したものが無い */
-    val isClear: Boolean get() = failed.isEmpty() && running == 0 && cancelled == 0
+    /** 失敗したもの・動いているもの・取り消したもの・承認を待っているものが無い */
+    val isClear: Boolean get() = failed.isEmpty() && running == 0 && cancelled == 0 && held == 0
 
     /** 終わったチェックがあり、すべて成功した */
     val isPassed: Boolean get() = isClear && passed > 0

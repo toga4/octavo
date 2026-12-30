@@ -26,9 +26,23 @@ internal fun checksResponse(
     next: String? = null,
     sha: String = "7be20d1",
     isMine: Boolean = true,
-) =
-    """{"data": {"repository": {"pullRequest": {"id": "pull-1", "viewerDidAuthor": $isMine, "commits": {"nodes": [{"commit": {"oid": "$sha",
+    /** [suite] の一覧 */
+    suites: String = nodes(),
+    isFromFork: Boolean = false,
+    isClosed: Boolean = false,
+    permission: String = "ADMIN",
+) = """{"data": {"repository": {"pullRequest": {"id": "pull-1", "viewerDidAuthor": $isMine,
+    "isCrossRepository": $isFromFork, "closed": $isClosed, "repository": {"viewerPermission": "$permission"},
+    "commits": {"nodes": [{"commit": {"oid": "$sha", "checkSuites": $suites,
     "statusCheckRollup": {"contexts": ${nodes(*checks, next = next)}}}}]}}}}}"""
+
+/** ワークフローの実行 1 つの、チェックのまとまり */
+internal fun suite(
+    workflow: String,
+    runId: Long,
+    conclusion: String?,
+) = """{"conclusion": ${conclusion?.let { "\"$it\"" }},
+    "workflowRun": {"databaseId": $runId, "workflow": {"name": "$workflow"}}}"""
 
 /** 続きのページへの応答 */
 internal fun nextChecksResponse(vararg checks: String) =

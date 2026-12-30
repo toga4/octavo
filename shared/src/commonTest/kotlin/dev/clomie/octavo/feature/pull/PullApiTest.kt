@@ -1,5 +1,6 @@
 package dev.clomie.octavo.feature.pull
 
+import dev.clomie.octavo.core.checks.suite
 import dev.clomie.octavo.core.github.CheckSummary
 import dev.clomie.octavo.core.github.GitHubException
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -53,6 +54,16 @@ class PullApiTest {
                 }
 
             assertEquals(CheckSummary(listOf("lint"), running = 0, passed = 1, isBlocking = true), pull.checks)
+        }
+
+    /** 承認を待っている実行は、チェックが無くても数える */
+    @Test
+    fun countsHeldRuns() =
+        runTest {
+            val held = suite("CI", 100, "ACTION_REQUIRED")
+            val pull = load { pullResponse(suites = nodes(held, suite("Docs", 200, "SUCCESS"))) }
+
+            assertEquals(CheckSummary(emptyList(), running = 0, passed = 0, held = 1), pull.checks)
         }
 
     /** チェックを読み終えるのを待ってからほかの項目を読むと、概要が出るのが遅れる */

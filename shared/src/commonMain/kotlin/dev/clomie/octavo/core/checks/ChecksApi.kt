@@ -5,6 +5,7 @@ import dev.clomie.octavo.core.github.CheckedCommitNode
 import dev.clomie.octavo.core.github.CommitNode
 import dev.clomie.octavo.core.github.GitHubClient
 import dev.clomie.octavo.core.github.GitHubException
+import dev.clomie.octavo.core.github.HeldRun
 import dev.clomie.octavo.core.github.Last
 import dev.clomie.octavo.core.github.Nodes
 import dev.clomie.octavo.core.github.PullRequestRef
@@ -31,7 +32,7 @@ class ChecksApi(
             is ChecksSubject.Pull -> {
                 val pull = pull<CheckedPull>(PULL_QUERY, subject.ref)
                 val nodes = pull.commits.allChecks(gitHub, pull.id, CheckNode.DETAIL_FIELDS)
-                SubjectChecks(pull.viewerDidAuthor, Checks.of(nodes, pull.commits.value?.oid))
+                SubjectChecks(pull.viewerDidAuthor, Checks.of(nodes, pull.commits.value?.oid), pull.toHeldRuns())
             }
 
             is ChecksSubject.Commit -> {
@@ -128,7 +129,8 @@ class ChecksApi(
               repository(owner: $owner, name: $repo) {
                 pullRequest(number: $number) {
                   id
-                  viewerDidAuthor
+                  viewerDidAuthor isCrossRepository closed
+                  repository { viewerPermission }
                   commits(last: 1) { $${CommitNode.FIELDS_FOR_CHECKS_SCREEN} }
                 }
               }
@@ -204,7 +206,21 @@ private class CommitRepository<T>(
 private class CheckedPull(
     val id: String,
     val viewerDidAuthor: Boolean,
+    private val isCrossRepository: Boolean,
+    private val closed: Boolean,
+    private val repository: PermissionNode,
     val commits: Last<CommitNode>,
+) {
+    fun toHeldRuns() =
+        HeldRuns(
+            commits.value?.heldRuns.orEmpty(),
+            HeldRun.canApprove(repository.viewerPermission, isFromFork = isCrossRepository, isOpen = !closed),
+        )
+}
+
+@Serializable
+private class PermissionNode(
+    val viewerPermission: String? = null,
 )
 
 @Serializable

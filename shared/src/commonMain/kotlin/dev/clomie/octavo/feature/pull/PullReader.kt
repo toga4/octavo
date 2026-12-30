@@ -50,13 +50,22 @@ internal class PullReader(
             val repository = response.readable.repository
             val issues = async { closingIssues(repository.pullRequest) }
             val base = async { repository.pullRequest.readMergeBase(ref) }
-            repository
-                .toPull(ref, checks.await(), base.await())
-                .copy(closingIssues = issues.await(), error = response.reason ?: checked.await().reason)
+            val pull = repository.toPull(ref, checks.await(), base.await())
+            pull.copy(
+                checks = pull.checks.copy(held = checked.await().readable.countHeldRuns()),
+                closingIssues = issues.await(),
+                error = response.reason ?: checked.await().reason,
+            )
         }
 
     private suspend fun CheckedData.allChecks(): List<CheckNode> =
         repository.pullRequest.let { it.lastCommit.allChecks(gitHub, it.id) }
+
+    private fun CheckedData.countHeldRuns(): Int =
+        repository.pullRequest.lastCommit.value
+            ?.heldRuns
+            .orEmpty()
+            .size
 
     /** 読めなかったものがある理由。無くても概要を使えるものは除く */
     private val GraphQlResponse<*>.reason: String?
