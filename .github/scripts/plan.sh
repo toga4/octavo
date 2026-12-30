@@ -31,7 +31,7 @@ if [[ $GITHUB_EVENT_NAME == push ]]; then
   if is_verified smoke; then smoke=false; fi
 else
   # 端末でしか分からない誤りを、マージした後に見つけると、版を作れなくなる。
-  # ラベルを付けて PR を作ると、GitHub はラベルの無い時点の CI だけを残すことがあるため、ラベルは今のものを読む
+  # PR を作ったときのイベントにも、CI をやり直したときのイベントにも、後から付けたラベルは無いため、今のものを読む
   labels=$(gh pr view "$PULL" --json labels --jq '.labels[].name')
   changed=$(git diff --name-only HEAD^1)
   if ! grep --line-regexp smoke <<<"$labels" && ! grep -E "$NEEDS_SMOKE" <<<"$changed"; then smoke=false; fi

@@ -1,13 +1,9 @@
 name: CI
 
 on:
+  # ラベルを付けたときには始めない。同じコミットの CI が 2 つになると、2 つ目の status-check が始まるまでの間、
+  # 1 つ目の結果でマージできてしまう。CI をやり直したときは、GitHub が前の結果を消す
   pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      # smoke ラベルを後から付けても、エミュレータの確認を飛ばさない
-      - labeled
   push:
     branches:
       - main
