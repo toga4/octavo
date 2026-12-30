@@ -1,6 +1,6 @@
 package dev.clomie.octavo.core.markdown
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -74,6 +74,7 @@ class BodySelectionTest {
             show("<ul><li>先頭の<code>width</code>は${reference(12)}だ</li></ul><p>次</p>")
             waitForOne(hasText("検索を速くする", substring = true))
 
+            // JVM では、アイコンの後ろの文字の位置がずれる (countsPlaceholderAsOne)。文の途中で終えず、次の段落まで選ぶ
             drag("先頭", "次")
             assertEquals("- 先頭のwidthは検索を速くする #12だ\n\n次", copy())
             tap("先頭")
@@ -106,6 +107,22 @@ class BodySelectionTest {
             }
         }
     }
+
+    /** 別のコメントを押しても、選択の解除だけをする。長押しなら、そこで選び直す */
+    @Test
+    fun clearsSelectionByTapOnOtherBody() =
+        runComposeUiTest {
+            show("<p>alpha</p>", TASK, "<p>gamma</p>")
+            press("alpha")
+
+            tap("task")
+            assertEquals(null, copy())
+            assertEquals(emptyList(), events)
+
+            press("alpha")
+            press("gamma")
+            assertEquals("gamma", copy())
+        }
 
     /** リンクだけの段落や項目も、長押しで選べる。リンクは開かない */
     @Test
@@ -165,7 +182,7 @@ class BodySelectionTest {
             assertEquals(before, list.firstVisibleItemScrollOffset)
         }
 
-    private fun ComposeUiTest.show(html: String) =
+    private fun ComposeUiTest.show(vararg bodies: String) =
         setContent {
             val uriHandler =
                 object : UriHandler {
@@ -175,8 +192,13 @@ class BodySelectionTest {
                 }
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 OctavoTheme {
-                    Box(Modifier.size(320.dp, 700.dp)) {
-                        MarkdownView(readMarkdown(html), actions(), onToggleTask = { events += it })
+                    ClearsBodySelection {
+                        // 選んだ文字のすぐ下には、範囲を変えるつまみが重なる
+                        Column(Modifier.size(320.dp, 700.dp), Arrangement.spacedBy(40.dp)) {
+                            for (body in bodies) {
+                                MarkdownView(readMarkdown(body), actions(), onToggleTask = { events += it })
+                            }
+                        }
                     }
                 }
             }

@@ -147,8 +147,12 @@ internal fun SelectableBlocks(
     blocks: List<MarkdownBlock>,
     actions: MarkdownActions,
     modifier: Modifier = Modifier,
-) = TextSelectionArea(remember { SelectionState() }, actions.onCopy, modifier) {
-    Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), actions)
+) {
+    val selection = remember { SelectionState() }
+    ClearedByTaps(selection)
+    TextSelectionArea(selection, actions.onCopy, modifier) {
+        Blocks(blocks, OctavoTheme.type.body.copy(lineHeight = 21.sp), actions)
+    }
 }
 
 @Composable
