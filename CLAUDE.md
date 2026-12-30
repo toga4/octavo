@@ -122,7 +122,7 @@ Android SDK の無い環境では、次のコマンドでできる検査をす�
 | `checkLicenses` | APK に入る依存が、同じ版でライセンスの一覧に載っていること | 不要 |
 | Android lint・Robolectric のテスト・リリースの APK | Android だけの誤り | 必要 |
 
-検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) にある検査のまとまり (`verifyStyle` など) に足し、手元と CI で同じものが動くようにする。
+検査を足すときは、CI の設定ではなく [build.gradle.kts](build.gradle.kts) にある検査のまとまり (`verifyQuick` など) に足し、手元と CI で同じものが動くようにする。
 書いている途中は、`./gradlew formatKotlin :shared:jvmTest` で整形・テスト・画面の描画だけを実行できる。
 
 - `shared/src/commonTest`: ロジックのテストは JVM だけで動かす。UI のテストは `abstract` にし、`jvmTest` と `androidHostTest` に書いたクラスから、両方で動かす

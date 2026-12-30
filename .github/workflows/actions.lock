@@ -3,12 +3,6 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/bench.yaml':
-        - 'actions/cache@v6.1.0'
-        - 'actions/checkout@v7.0.1'
-        - 'actions/setup-java@v6.3.0'
-        - 'actions/upload-artifact@v7.0.2'
-        - 'gradle/actions@v6.5.0'
     '.github/workflows/checks.yaml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'

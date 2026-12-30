@@ -1,5 +1,6 @@
 #!/bin/bash
-# この CI で動かすジョブを決め、GITHUB_OUTPUT に書く
+# このジョブ (PART) を動かすかどうかを決め、キャッシュの名前と一緒に GITHUB_OUTPUT に書く。
+# 決めるだけのジョブを分けると、ほかのジョブが、それを待つ分だけ遅く始まる
 set -euo pipefail
 
 tree=$(git rev-parse 'HEAD^{tree}')
@@ -20,20 +21,33 @@ is_verified() {
 # キャッシュは、main でだけ保存する。無ければ、確かめた中身でも、保存するために動かす
 has_cache() {
   local found
-  found=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=gradle-test-$cache" --jq .total_count)
+  found=$(gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/heads/main&key=gradle-$PART-$cache" --jq .total_count)
   if (( found == 0 )); then return 1; fi
 }
 
-code=true
-smoke=true
-if [[ $GITHUB_EVENT_NAME == push ]]; then
-  if is_verified code && has_cache; then code=false; fi
-  if is_verified smoke; then smoke=false; fi
-else
+run=true
+smoke=''
+# エミュレータで確かめるかどうかを、smoke に入れる
+plan_smoke() {
+  local labels changed
+  smoke=true
+  if [[ $GITHUB_EVENT_NAME == push ]]; then
+    if is_verified smoke; then smoke=false; fi
+    return
+  fi
   # 端末でしか分からない誤りを、マージした後に見つけると、版を作れなくなる。
   # PR を作ったときのイベントにも、CI をやり直したときのイベントにも、後から付けたラベルは無いため、今のものを読む
   labels=$(gh pr view "$PULL" --json labels --jq '.labels[].name')
   changed=$(git diff --name-only HEAD^1)
   if ! grep --line-regexp smoke <<<"$labels" && ! grep -E "$NEEDS_SMOKE" <<<"$changed"; then smoke=false; fi
-fi
-printf '%s\n' "tree=$tree" "month=$month" "cache=$cache" "code=$code" "smoke=$smoke" | tee -a "$GITHUB_OUTPUT"
+}
+
+case $PART in
+  package) plan_smoke ;;
+  device-tests)
+    plan_smoke
+    run=$smoke
+    ;;
+  *) if [[ $GITHUB_EVENT_NAME == push ]] && is_verified code && has_cache; then run=false; fi ;;
+esac
+printf '%s\n' "run=$run" "smoke=$smoke" "tree=$tree" "month=$month" "cache=$cache" | tee -a "$GITHUB_OUTPUT"

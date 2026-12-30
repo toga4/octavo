@@ -85,7 +85,7 @@ fun registerPart(
 val partsWithoutAndroidSdk =
     listOf(
         registerPart(
-            "verifyStyle",
+            "verifyQuick",
             bareConditions,
             toolchainRange,
             checkedParts,
@@ -100,10 +100,11 @@ val partsWithoutAndroidSdk =
             ":shared:detektAndroidMainSourceSet",
             ":shared:detektAndroidHostTestSourceSet",
             ":shared:detektAndroidDeviceTestSourceSet",
+            ":shared:compileKotlinIosSimulatorArm64",
         ),
-        registerPart("verifyTypes", ":shared:detektMainJvm", ":shared:detektTestJvm"),
+        registerPart("verifyMainTypes", ":shared:detektMainJvm"),
+        registerPart("verifyTestTypes", ":shared:detektTestJvm"),
         registerPart("verifyTests", ":shared:jvmTest"),
-        registerPart("verifyIos", ":shared:compileKotlinIosSimulatorArm64"),
     )
 
 val partsWithAndroidSdk =
