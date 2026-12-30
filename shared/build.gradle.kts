@@ -61,6 +61,7 @@ kotlin {
 
     compilerOptions {
         allWarningsAsErrors = true
+        if (providers.gradleProperty("bench.threads").isPresent) freeCompilerArgs.add("-Xbackend-threads=0")
     }
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     returnValueCheckerMode = ReturnValueCheckerMode.Full

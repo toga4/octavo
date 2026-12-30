@@ -1,0 +1,56 @@
+name: Bench
+
+# コンパイルの設定を比べる。計った後に消す
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        round: [1, 2]
+        variant: [base, parallel4g, inprocess, c1, threads]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-provider: external
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-test-bench
+          restore-keys: gradle-test-
+      - run: |
+          case $VARIANT in
+            base) args=() ;;
+            parallel4g) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC") ;;
+            inprocess) args=(-Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8") ;;
+            c1) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC -XX:TieredStopAtLevel=1") ;;
+            threads) args=("-Pkotlin.daemon.jvmargs=-Xmx4g -XX:+UseParallelGC" -Pbench.threads=true) ;;
+          esac
+          ./gradlew --no-build-cache --profile "${args[@]}" :shared:compileTestKotlinJvm
+        env:
+          VARIANT: ${{ matrix.variant }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: bench-${{ matrix.variant }}-${{ matrix.round }}
+          path: build/reports/profile/
+          retention-days: 1
