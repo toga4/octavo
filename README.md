@@ -2,7 +2,6 @@
 
 Android 用の GitHub クライアント。
 Issue を書いてから PR をレビューしてマージするまでの開発の流れを、ブラウザに移らずに進められる。
-差分とレビューの読みやすさを大事にしている。
 
 Kotlin Multiplatform と Compose Multiplatform で書いている。
 現状は Android のみに対応している。
