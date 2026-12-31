@@ -1,10 +1,12 @@
 # Octavo
 
-GitHub を手元で読み書きするための、自分用の Android アプリ。
-Issue を書いてから PR をマージするまでの、普段の開発の流れの途中で、ブラウザに移らずに済むことを目指す。
+Android 用の GitHub クライアント。
+Issue を書いてから PR をレビューしてマージするまでの開発の流れを、ブラウザに移らずに進められる。
 
-Kotlin Multiplatform と Compose Multiplatform で書き、UI まで共通のコードにする。
-動作を確かめるのは Android だけで、iOS は将来の対象とする。
+Kotlin Multiplatform と Compose Multiplatform で書いている。
+現状は Android のみに対応している。
+
+GitHub の公式アプリではない。
 
 名前は、紙を八つ折りにした本の判型の octavo から取った。
 
