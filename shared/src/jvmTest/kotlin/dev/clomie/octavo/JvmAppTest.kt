@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.DarkOctavoColors
@@ -33,6 +34,25 @@ class JvmAppTest : AppTest() {
                 onNodeWithText(name).performClick()
                 waitForCondition { onRoot().captureToImage().toPixelMap()[0, 0] == colors.background }
             }
+        }
+
+    /** 設定で入力した書式で、ほかの画面の日付を書く */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun writesDatesInChosenPattern() =
+        runComposeUiTest {
+            setContent { App(AppContainer(FakePlatform(token = "token-1") { respond(PULLS) })) }
+            waitForOne(hasContentDescription("Settings"))
+            onNodeWithContentDescription("Settings").performClick()
+            onNodeWithText("Date format").performClick()
+            onNodeWithText("Custom").performClick()
+            onNodeWithContentDescription("Custom date format").performTextReplacement("yyyy.MM.dd")
+            onNodeWithContentDescription("Close").performClick()
+            onNodeWithContentDescription("Back").performClick()
+
+            showPulls()
+
+            waitForOne(hasText("2026.01.02"))
         }
 
     /** 画面を重ねる・戻る遷移の途中を、`build/screens/transition-*.png` に描く。合否は判定しない */

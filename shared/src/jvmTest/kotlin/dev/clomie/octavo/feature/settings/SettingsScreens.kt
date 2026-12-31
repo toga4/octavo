@@ -4,8 +4,11 @@ import dev.clomie.octavo.Stage
 import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.settings.DisplaySettings
+import dev.clomie.octavo.core.time.DatePattern
 import dev.clomie.octavo.renderScreen
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
+import kotlin.time.Instant
 
 class SettingsScreens {
     @Test
@@ -28,6 +31,7 @@ class SettingsScreens {
                 ),
             onSelectTheme = {},
             onSelectSize = {},
+            onSelectDatePattern = {},
             onSelectLineDisplay = {},
             onStepCodeSize = {},
             onSelectCodeTheme = { _, _ -> },
@@ -39,7 +43,31 @@ class SettingsScreens {
             onOpenLicenses = {},
             onOpenRelease = {},
             onSignOut = {},
+            now = Instant.parse("2026-06-10T12:00:00Z"),
         )
+    }
+
+    @Test
+    fun dateFormats() = renderDateFormats("settings-dates", DatePattern.Default)
+
+    /** 自由に入力した書式を使っている */
+    @Test
+    fun customDateFormat() = renderDateFormats("settings-dates-custom", DatePattern("EEE, d MMM[ yyyy]"))
+
+    /** 書式として読めない文を入力している */
+    @Test
+    fun wrongDateFormat() =
+        renderDateFormats("settings-dates-wrong", DatePattern.Default) {
+            tap("Custom")
+            type("YYYY-MM-DD")
+        }
+
+    private fun renderDateFormats(
+        name: String,
+        pattern: DatePattern,
+        interact: Stage.() -> Unit = {},
+    ) = renderScreen(name, interact = interact) {
+        DateFormatSheet(pattern, LocalDate(2026, 6, 10), onSelect = {}, onClose = {})
     }
 
     @Test

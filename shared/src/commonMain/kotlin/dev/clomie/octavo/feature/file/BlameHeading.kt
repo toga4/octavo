@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.shortCommit
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
@@ -69,7 +70,12 @@ internal fun BlameHeading(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text(commit.committedAt.toShortText(now), style = type.meta, color = colors.subtle, maxLines = 1)
+        Text(
+            commit.committedAt.toShortText(now, LocalDatePattern.current),
+            style = type.meta,
+            color = colors.subtle,
+            maxLines = 1,
+        )
         if (commit.parent == null) {
             Spacer(Modifier.width(BlameHeadingHeight))
         } else {

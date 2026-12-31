@@ -39,6 +39,7 @@ enum class Glyph(
     ),
     Building("M5 20.500v-17h9v17M14 9h5v11.500M3 20.500h18M8 7.500h3M8 11.500h3M8 15.500h3"),
     Bullets("M10 6h10M10 12h10M10 18h10M5 6h.01M5 12h.01M5 18h.01"),
+    Calendar("M4.500 6h15v13.500h-15zM4.500 10.500h15M8.500 3.500V8M15.500 3.500V8"),
     Caution("M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7zM12 8v5M12 16v.01"),
     Changes("M12 4.500v9M7.500 9h9M7.500 18.500h9"),
     Check("M5 12l4.5 4.5L19 7"),

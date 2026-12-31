@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.SmallLabelChip
 import dev.clomie.octavo.core.label.opensLabel
 import dev.clomie.octavo.core.reference.RelatedLine
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
@@ -98,7 +99,11 @@ internal fun ActivityRow(
                     activity.changes.forEach { ChangeText(it, actions.onOpenLabel) }
                 }
             }
-            TimeButton(activity.at, activity.at.toShortText(now), Modifier.padding(top = 1.dp))
+            TimeButton(
+                activity.at,
+                activity.at.toShortText(now, LocalDatePattern.current),
+                Modifier.padding(top = 1.dp),
+            )
         }
         RelatedItems(activity.changes.flatMap { it.items }, current, actions.onOpenItem)
     }

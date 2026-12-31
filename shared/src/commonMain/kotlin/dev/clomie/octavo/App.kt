@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.Scaled
 import dev.clomie.octavo.core.github.Session
 import dev.clomie.octavo.core.settings.AppTheme
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.feature.login.LoginRoute
 import dev.clomie.octavo.feature.login.LoginViewModel
 
@@ -61,7 +62,10 @@ fun App(
 
                     is Session.State.SignedIn -> {
                         ScreenScope {
-                            CompositionLocalProvider(LocalUriHandler provides uriHandler) { SignedInApp(container) }
+                            CompositionLocalProvider(
+                                LocalUriHandler provides uriHandler,
+                                LocalDatePattern provides display.datePattern,
+                            ) { SignedInApp(container) }
                         }
                         if (current.needsScopes) AddScopesDialog(container)
                     }

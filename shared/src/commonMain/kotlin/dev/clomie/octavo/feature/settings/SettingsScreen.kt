@@ -48,6 +48,11 @@ import dev.clomie.octavo.core.settings.AppTheme
 import dev.clomie.octavo.core.settings.DisplaySize
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
+import dev.clomie.octavo.core.time.DatePattern
+import kotlinx.datetime.TimeZoneContext
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @Composable
 fun SettingsRoute(
@@ -65,6 +70,7 @@ fun SettingsRoute(
         state = state,
         onSelectTheme = viewModel::selectTheme,
         onSelectSize = viewModel::selectSize,
+        onSelectDatePattern = viewModel::selectDatePattern,
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
         onSelectCodeTheme = viewModel::selectCodeTheme,
@@ -85,6 +91,7 @@ fun SettingsScreen(
     state: SettingsUiState,
     onSelectTheme: (AppTheme) -> Unit,
     onSelectSize: (DisplaySize) -> Unit,
+    onSelectDatePattern: (DatePattern) -> Unit,
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
     onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
@@ -97,6 +104,7 @@ fun SettingsScreen(
     onOpenRelease: (version: String) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    now: Instant = Clock.System.now(),
 ) {
     val display = state.display
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
@@ -109,6 +117,8 @@ fun SettingsScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             SizeRow(display.size, onSelectSize)
             HorizontalDivider(color = OctavoTheme.colors.line)
+            DateFormatRow(display.datePattern, now, onSelectDatePattern)
+            HorizontalDivider(color = OctavoTheme.colors.line)
             SettingRow(Glyph.Wrap, "Long lines") {
                 SegmentedChoice(
                     options = listOf(Segment(LineDisplay.Wrap, "Wrap"), Segment(LineDisplay.Scroll, "Scroll")),
@@ -117,11 +127,7 @@ fun SettingsScreen(
                 )
             }
             HorizontalDivider(color = OctavoTheme.colors.line)
-            SettingRow(Glyph.Letters, "Code size") {
-                GlyphButton(Glyph.Minus, "Smaller", { onStepCodeSize(-1) })
-                Text("${display.codeSize}", style = OctavoTheme.type.code(display.codeSize.sp))
-                GlyphButton(Glyph.Add, "Larger", { onStepCodeSize(1) })
-            }
+            CodeSizeRow(display.codeSize, onStepCodeSize)
             HorizontalDivider(color = OctavoTheme.colors.line)
             CodeThemeRow(display.codeThemes, onSelectCodeTheme)
             HorizontalDivider(color = OctavoTheme.colors.line)
@@ -172,6 +178,33 @@ private fun SizeRow(
     onSelect: (DisplaySize) -> Unit,
 ) = SettingRow(Glyph.Expand, "UI size") {
     SegmentedChoice(DisplaySize.entries.map { Segment(it, it.name) }, selected, onSelect)
+}
+
+@Composable
+private fun DateFormatRow(
+    pattern: DatePattern,
+    now: Instant,
+    onSelect: (DatePattern) -> Unit,
+) {
+    val today = now.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
+    var isChoosing by rememberSaveable { mutableStateOf(false) }
+    ActionRow(
+        Glyph.Calendar,
+        "Date format",
+        trailing = { ValueLabel(pattern.exampleOfLastYear(today)) },
+        onClick = { isChoosing = true },
+    )
+    if (isChoosing) DateFormatSheet(pattern, today, onSelect, onClose = { isChoosing = false })
+}
+
+@Composable
+private fun CodeSizeRow(
+    size: Int,
+    onStep: (Int) -> Unit,
+) = SettingRow(Glyph.Letters, "Code size") {
+    GlyphButton(Glyph.Minus, "Smaller", { onStep(-1) })
+    Text("$size", style = OctavoTheme.type.code(size.sp))
+    GlyphButton(Glyph.Add, "Larger", { onStep(1) })
 }
 
 @Composable

@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.text.countText
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -79,7 +80,7 @@ internal fun CommitsSheet(
                 PickedMark(isPicked)
                 CommitRow(
                     commit,
-                    commit.committedAt.toShortText(now),
+                    commit.committedAt.toShortText(now, LocalDatePattern.current),
                     onClick = { onPick(end?.let { commits.rangeOf(it, commit) } ?: CommitRange(commit.sha)) },
                     onLongClick = { end = commit },
                     longClickLabel = "Select a range from this commit",

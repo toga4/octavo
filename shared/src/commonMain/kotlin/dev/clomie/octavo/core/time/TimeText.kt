@@ -13,44 +13,51 @@ import kotlin.time.Instant
 /** 一覧のように、時刻が縦に並ぶ所に書く、短い時刻 */
 fun Instant.toShortText(
     now: Instant,
+    pattern: DatePattern,
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): String {
     val passed = now - this
-    return if (passed < CountedTime) passed.toShortText() else toDateText(now, zone)
+    return if (passed < CountedTime) passed.toShortText() else toDateText(now, pattern, zone)
 }
 
 /** 人の名前の隣のように、文の中で読む時刻 */
 fun Instant.toAgoText(
     now: Instant,
+    pattern: DatePattern,
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): String {
     val passed = now - this
-    return if (passed < CountedTime) passed.toAgoText() else "on ${toDateText(now, zone)}"
+    return if (passed < CountedTime) passed.toAgoText() else "on ${toDateText(now, pattern, zone)}"
 }
 
 /** これから来る時刻までの、残りの時間 */
 fun Instant.toLeftText(
     now: Instant,
+    pattern: DatePattern,
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): String {
     val left = this - now
     return when {
         left < 1.minutes -> "<1m left"
         left < CountedTime -> "${left.toShortText()} left"
-        else -> "Until ${toDateText(now, zone)}"
+        else -> "Until ${toDateText(now, pattern, zone)}"
     }
 }
 
 /** 曜日から分までの日時 */
-fun Instant.toFullText(zone: TimeZone = TimeZoneContext.System.currentTimeZone()): String {
+fun Instant.toFullText(
+    pattern: DatePattern,
+    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
+): String {
     val local = toLocalDateTime(zone)
-    return "${local.date.toFullDateText()}, ${local.time.toMinuteText()}"
+    return "${local.date.toFullDateText(pattern)}, ${local.time.toMinuteText()}"
 }
 
 private fun Instant.toDateText(
     now: Instant,
+    pattern: DatePattern,
     zone: TimeZone,
-): String = toLocalDateTime(zone).date.toShortDateText(now.toLocalDateTime(zone).date)
+): String = toLocalDateTime(zone).date.toShortDateText(now.toLocalDateTime(zone).date, pattern)
 
 /**
  * 今との差で書く時間の長さ。これより離れた時刻は、日付で書く。

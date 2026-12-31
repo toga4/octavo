@@ -37,6 +37,7 @@ import dev.clomie.octavo.core.listing.ListHeading
 import dev.clomie.octavo.core.listing.ShownEffect
 import dev.clomie.octavo.core.listing.moreRow
 import dev.clomie.octavo.core.platform.SharedLink
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toDayText
 import dev.clomie.octavo.core.time.toMinuteText
 import kotlinx.datetime.TimeZone
@@ -99,7 +100,7 @@ fun HistoryScreen(
             LazyColumn(Modifier.fillMaxSize(), rows) {
                 for (day in days) {
                     stickyHeader(key = "day:${day.items.first().id}", contentType = "day") {
-                        ListHeading(day.date.toDayText(today), count = null)
+                        ListHeading(day.date.toDayText(today, LocalDatePattern.current), count = null)
                     }
                     items(day.items, key = { it.id }, contentType = { "commit" }) { item ->
                         HistoryRow(

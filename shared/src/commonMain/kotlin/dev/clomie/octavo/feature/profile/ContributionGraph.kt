@@ -41,6 +41,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.text.countText
+import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toDateText
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.format.MonthNames
@@ -87,7 +89,7 @@ private fun Caption(selected: ContributionDay?) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenEdge).heightIn(min = 26.dp),
     ) {
-        Text(selected?.label().orEmpty(), Modifier.weight(1f), style = meta)
+        Text(selected?.label(LocalDatePattern.current).orEmpty(), Modifier.weight(1f), style = meta)
         Text("Less", style = meta, color = colors.subtle)
         for (level in 0..ContributionDay.MAX_LEVEL) {
             Box(Modifier.size(CellSize).background(colors.contribution(level), RoundedCornerShape(CellCorner)))
@@ -96,8 +98,8 @@ private fun Caption(selected: ContributionDay?) {
     }
 }
 
-private fun ContributionDay.label(): String =
-    "${countText(count, "contribution")} on ${LocalDate.parse(date).toDateText()}"
+private fun ContributionDay.label(pattern: DatePattern): String =
+    "${countText(count, "contribution")} on ${LocalDate.parse(date).toDateText(pattern)}"
 
 /** 月が替わった週の上に、月の名前を書く。左の端の月は、すぐ右の月と重なるときに省く */
 private fun DrawScope.drawMonths(
