@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-if value="{{chip}}" hint-placeholder-val="{{false}}"><dc-import name="MenuChip" label="{{chip.label}}" says="{{chip.says}}" glyph="{{chip.glyph}}" chosen="{{chip.chosen}}" press="{{chip.press}}" hint-size="90px,30px"></dc-import></sc-if>
 <sc-if value="{{field}}" hint-placeholder-val="{{false}}"><form onSubmit="{{field.submit}}" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.8 15.8L20 20"></path></svg><span style="flex: 1; min-width: 0; height: 20px; position: relative; overflow: hidden"><span aria-hidden="true" style="position: absolute; inset: 0; line-height: 20px; white-space: pre"><sc-for list="{{field.parts}}" as="w" hint-placeholder-count="0"><span style="color: {{w.c}}">{{w.t}}</span></sc-for></span><input enterkeyhint="search" aria-label="{{field.hint}}" placeholder="{{field.hint}}" value="{{field.word}}" onInput="{{field.type}}" style="position: absolute; inset: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: {{field.ink}}; caret-color: var(--mk); font: inherit"></span></form></sc-if>
 <sc-if value="{{note}}" hint-placeholder-val="{{false}}"><span style="font-size: 11.5px; color: var(--sub)">{{note}}</span></sc-if>
+<sc-if value="{{time}}" hint-placeholder-val="{{false}}"><span style="font-size: 11.5px; color: var(--sub)"><dc-import name="TimeButton" text="{{time}}" hint-size="80px,16px"></dc-import></span></sc-if>
 </div>
 <sc-for list="{{buttons}}" as="b" hint-placeholder-count="1">
 <sc-if value="{{b.text}}" hint-placeholder-val="{{false}}"><a href="{{b.href}}" style="min-height: 40px; padding: 0 10px; display: flex; align-items: center; font-size: 12.5px; font-weight: 500; color: var(--sub)">{{b.text}}</a></sc-if>
@@ -42,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"Settings"},"$preview":{"width":412,"height":40}}'>
 // アプリの core/design/TopBar.kt と同じ部品。値は、読み込む画面が渡す。
 // back: 戻る先。渡さなければ、戻るボタンを置かない
-// 場所 (並ぶ順): mark {icon, color}・owner・title (前に付ける薄い字は lead)・place と place-href (HTML では placeHref)・sha・branch・chip {label, says, glyph, chosen, press}・field {hint, word, type, submit, ink, parts} (検索欄。parts は色を付けた文字で、あるときは ink を transparent にする)・note
+// 場所 (並ぶ順): mark {icon, color}・owner・title (前に付ける薄い字は lead)・place と place-href (HTML では placeHref)・sha・branch・chip {label, says, glyph, chosen, press}・field {hint, word, type, submit, ink, parts} (検索欄。parts は色を付けた文字で、あるときは ink を transparent にする)・note・time (TimeButton の text と同じ)
 // buttons: アイコンの名前か {glyph, says, href, press, on, filled, open} か {text, href} の並び。空の値は飛ばす
 const GLYPHS = {
   Add: 'M12 5v14M5 12h14',

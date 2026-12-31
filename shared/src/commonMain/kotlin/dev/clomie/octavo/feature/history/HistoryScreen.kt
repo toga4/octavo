@@ -84,8 +84,8 @@ fun HistoryScreen(
     onShare: (SharedLink) -> Unit,
     modifier: Modifier = Modifier,
     now: Instant = Clock.System.now(),
-    zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ) {
+    val zone = TimeZoneContext.System.currentTimeZone()
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
         HistoryHeader(state, onPerform, onBack, onOpenRepository, onShare)
         HorizontalDivider(color = OctavoTheme.colors.line)

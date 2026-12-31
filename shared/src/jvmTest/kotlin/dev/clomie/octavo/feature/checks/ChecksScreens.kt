@@ -20,6 +20,7 @@ import dev.clomie.octavo.renderScreen
 import kotlin.test.Test
 import kotlin.time.Clock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -55,12 +56,14 @@ class ChecksScreens {
     fun lightOpened() =
         render("checks-light-opened", failedState(), darkTheme = false, initialOpen = setOf(WORKFLOW, SUPERSEDED))
 
+    /** 前の年に動かした結果 */
     @Test
     fun allPassed() =
         render(
             "checks-passed",
             state(Checks(SHA, emptyList(), emptyList(), passes(9, required = 3), skips(2), emptyList(), emptyList())),
             initialOpen = setOf(WORKFLOW),
+            now = NOW + 400.days,
         )
 
     @Test
@@ -226,6 +229,7 @@ class ChecksScreens {
         state: ChecksUiState,
         darkTheme: Boolean = true,
         initialOpen: Set<String> = emptySet(),
+        now: Instant = NOW,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, darkTheme, interact) {
         ChecksScreen(
@@ -239,7 +243,7 @@ class ChecksScreens {
             initialOpen = initialOpen,
             clock =
                 object : Clock {
-                    override fun now() = NOW
+                    override fun now() = now
                 },
         )
     }

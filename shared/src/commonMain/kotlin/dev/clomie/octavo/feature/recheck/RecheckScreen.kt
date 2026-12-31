@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NoteText
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.diff.DiffPosition
@@ -53,7 +54,7 @@ fun RecheckScreen(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("My comments", onBack, note = "${state.notes.size} · #${state.ref.number}")
+        NamedBar("My comments", onBack, note = { NoteText("${state.notes.size} · #${state.ref.number}") })
         HorizontalDivider(color = OctavoTheme.colors.line)
         state.progress.error?.let { ErrorRow(it, onRefresh) }
         RefreshBox(state.progress.isLoading, onRefresh, Modifier.weight(1f)) {

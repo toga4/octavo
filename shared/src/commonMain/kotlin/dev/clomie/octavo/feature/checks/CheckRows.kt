@@ -30,8 +30,8 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.github.CheckNode
-import dev.clomie.octavo.core.time.toAgoText
 import dev.clomie.octavo.core.time.toClockText
+import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Duration
 import kotlin.time.Instant
 
@@ -120,7 +120,7 @@ internal fun FinishedItem(
         val time =
             when {
                 check.result == CheckNode.Result.Skipped -> null
-                showsAge -> check.startedAt?.let { (now - it).toAgoText() }
+                showsAge -> check.startedAt?.toShortText(now)
                 else -> check.duration?.toClockText()
             }
         Text(time.orEmpty(), style = OctavoTheme.type.meta, color = colors.subtle)

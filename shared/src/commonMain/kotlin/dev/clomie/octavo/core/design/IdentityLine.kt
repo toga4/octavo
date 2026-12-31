@@ -2,7 +2,6 @@ package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,7 +13,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
-/** 状態の [badge]・作成者・作成した時刻 */
+/** 状態の [badge]・作成者・作成した時刻。作成者の名前が長ければ、ほかの項目に場所を空けて省く */
 @Composable
 fun IdentityLine(
     author: Actor,
@@ -26,26 +25,17 @@ fun IdentityLine(
     badge: @Composable () -> Unit,
 ) {
     val type = OctavoTheme.type
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth().padding(top = 5.dp, bottom = 4.dp),
-    ) {
+    DetailLine(modifier.padding(top = 5.dp, bottom = 4.dp), gap = 8.dp) {
         badge()
         Row(
             horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f, fill = false).opensPage(author),
+            modifier = Modifier.shrinkable().opensPage(author),
         ) {
             Avatar(author)
             Text(author.name, style = type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(
-            (now - createdAt).toAgoText(),
-            style = type.label.copy(fontWeight = FontWeight.Normal),
-            color = OctavoTheme.colors.subtle,
-            maxLines = 1,
-        )
+        TimeButton(createdAt, createdAt.toAgoText(now), style = type.label.copy(fontWeight = FontWeight.Normal))
         marks()
     }
 }

@@ -33,14 +33,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <span style="align-self: flex-start; padding-top: 10px; color: var(--sub)"><svg role="img" aria-label="Version" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4.4 4.9h8l8.5 8.5-7.5 7.5L4.9 12.4zM8.4 8.9h.01"></path></svg></span>
 <span style="flex: 1; min-width: 0; padding: 8px 0">
 <span style="display: block; font-size: 13.5px; line-height: 1.4; font-weight: 500">{{r.name}}</span>
-<span style="display: flex; gap: 9px; padding-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sub)"><span style="flex: 1">{{r.note}}</span><span>{{r.time}}</span></span>
+<span style="display: flex; gap: 9px; padding-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sub)"><span style="flex: 1">{{r.note}}</span><span><dc-import name="TimeButton" text="{{r.time}}" right="yes" hint-size="40px,16px"></dc-import></span></span>
 </span><button aria-label="Copy install command" style="width: 34px; height: 34px; flex-shrink: 0; display: grid; place-items: center; color: var(--sub)"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M9 9h11v11H9zM5 15H4V4h11v1"></path></svg></button></div></sc-for>
 </main>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"versions":{"editor":"enum","options":["tagged","all"],"default":"tagged"},"$preview":{"width":412,"height":915}}'>
 // アプリの feature/packages/PackageScreen.kt と同じもの。タグの無い版は、1 つのタグが指すものの部品である
-const VERSIONS = [['v0.1.505, latest', 'sha256:7d1a0c94e2b3', '2h'], ['', 'sha256:e09b61f3a7c2', '2h'], ['', 'sha256:41c8d57e90ab', '2h'], ['v0.1.480', 'sha256:b2f6e4830d9c', '1w']];
+const VERSIONS = [['v0.1.505, latest', 'sha256:7d1a0c94e2b3', '2h'], ['', 'sha256:e09b61f3a7c2', '2h'], ['', 'sha256:41c8d57e90ab', '2h'], ['v0.1.480', 'sha256:b2f6e4830d9c', 'Jan 2']];
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { all: p.versions === 'all' }; }
   renderVals() {

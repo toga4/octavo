@@ -3,7 +3,6 @@ package dev.clomie.octavo.core.post
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.ConfirmMenu
 import dev.clomie.octavo.core.design.Glyph
@@ -22,6 +22,7 @@ import dev.clomie.octavo.core.design.MoreMenu
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ReviewerAvatar
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TimeButton
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.DeletableComment
 import dev.clomie.octavo.core.github.EditableBody
@@ -72,20 +73,19 @@ fun PostItem(
         // 名前の行の中心を、左の絵とそろえる
         Column(Modifier.weight(1f).padding(top = 1.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(
-                    post.author.name,
-                    style = OctavoTheme.type.label,
-                    modifier = Modifier.alignByBaseline().opensPage(post.author),
-                )
-                Text(
-                    (now - post.createdAt).toAgoText(),
-                    style = OctavoTheme.type.meta,
-                    color = OctavoTheme.colors.subtle,
-                    modifier = Modifier.alignByBaseline(),
-                )
-                if (post.isPending) PendingMark(Modifier.alignByBaseline())
+                // 名前が長ければ、時刻とボタンに場所を空けて省く
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.weight(1f)) {
+                    Text(
+                        post.author.name,
+                        style = OctavoTheme.type.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false).alignByBaseline().opensPage(post.author),
+                    )
+                    TimeButton(post.createdAt, post.createdAt.toAgoText(now), Modifier.alignByBaseline())
+                    if (post.isPending) PendingMark(Modifier.alignByBaseline())
+                }
                 val body = post.editableBody.takeIf { post.isMine }
-                if (body != null || items.isNotEmpty()) Spacer(Modifier.weight(1f))
                 // 押せる広さを保ったまま、名前の行を高くしない
                 val corner = Modifier.height(18.dp).offset(x = 10.dp).requiredSize(36.dp)
                 if (body != null) {

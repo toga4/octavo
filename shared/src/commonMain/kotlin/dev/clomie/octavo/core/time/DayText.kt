@@ -2,6 +2,7 @@ package dev.clomie.octavo.core.time
 
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DayOfWeekNames
@@ -22,7 +23,7 @@ fun LocalDate.toDayText(today: LocalDate): String =
 /** 曜日と月日 */
 fun LocalDate.toDateText(): String = format(DateFormat)
 
-/** 曜日と年月日。期限のように、別の年と取り違えられる日付に使う */
+/** 曜日と年月日。期限のように、人が決めた日付と、詳しい日時に使う */
 fun LocalDate.toFullDateText(): String = "${toDateText()}, $year"
 
 /** 時と分 */
@@ -44,8 +45,15 @@ private val DateFormat =
         day(padding = Padding.NONE)
     }
 
-/** 曜日を省いた日付。期間の始まりと終わりのように、続けて並べるときに使う */
-fun LocalDate.toShortDateText(): String = format(ShortDateFormat)
+/** 曜日を省いた日付。[base] と違う年なら、年を付ける */
+internal fun LocalDate.toShortDateText(base: LocalDate): String {
+    val text = format(ShortDateFormat)
+    return if (year == base.year) text else "$text, $year"
+}
+
+/** 期間の始まりと終わり。いつの年のことかが分かるように、いつも年を付ける */
+fun LocalDateRange.toPeriodText(): String =
+    "${start.toShortDateText(endInclusive)} – ${endInclusive.format(ShortDateFormat)}, ${endInclusive.year}"
 
 private val ShortDateFormat =
     LocalDate.Format {

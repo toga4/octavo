@@ -1,4 +1,4 @@
-package dev.clomie.octavo.core.listing
+package dev.clomie.octavo.core.design
 
 import androidx.compose.foundation.layout.LayoutScopeMarker
 import androidx.compose.runtime.Composable
@@ -8,9 +8,10 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.ParentDataModifier
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** [ListRow] の題名の下に並べる項目の範囲 */
+/** 名前や数などの短い項目を並べる範囲 */
 @LayoutScopeMarker
 interface DetailScope {
     /** 場所が足りないときに、ほかの項目に場所を空けて省く。長くなる名前に付ける */
@@ -25,16 +26,17 @@ interface DetailScope {
  */
 @Composable
 internal fun DetailLine(
-    end: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    gap: Dp = 9.dp,
+    end: @Composable () -> Unit = {},
     details: @Composable DetailScope.() -> Unit,
 ) = Layout(listOf({ Details.details() }, end), modifier) { (items, ends), constraints ->
-    val gap = Gap.roundToPx()
+    val space = gap.roundToPx()
     val last = ends.singleOrNull()?.measure(Constraints())
-    val width = (constraints.maxWidth - (last?.width?.plus(gap) ?: 0)).coerceAtLeast(0)
+    val width = (constraints.maxWidth - (last?.width?.plus(space) ?: 0)).coerceAtLeast(0)
     val lines =
-        items.map { DetailItem(it, MinShrunk.roundToPx()) }.intoLines(width, gap).map { line ->
-            line.widthsWithin(width - gap * (line.size - 1)).zip(line) { size, item ->
+        items.map { DetailItem(it, MinShrunk.roundToPx()) }.intoLines(width, space).map { line ->
+            line.widthsWithin(width - space * (line.size - 1)).zip(line) { size, item ->
                 item.measurable.measure(Constraints(maxWidth = size))
             }
         }
@@ -46,7 +48,7 @@ internal fun DetailLine(
             var x = 0
             line.forEach {
                 it.placeRelative(x, y + (heights[index] - it.height) / 2)
-                x += it.width + gap
+                x += it.width + space
             }
             y += heights[index]
         }
@@ -94,8 +96,6 @@ private object Details : DetailScope {
 private object Shrinkable : ParentDataModifier {
     override fun Density.modifyParentData(parentData: Any?): Any = Shrinkable
 }
-
-private val Gap = 9.dp
 
 /** 省いた名前に残す幅。アイコンと、初めの数文字が見える */
 private val MinShrunk = 56.dp

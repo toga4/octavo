@@ -135,15 +135,36 @@ class IssueScreens {
             advance(LONG_PRESS_MILLIS)
         }
 
-    /** 固定してロックした Issue には、日時の右に印を付ける */
+    /** 固定してロックした Issue には、日時の右に印を付ける。作者の名前が長くても、日付と印は省かない */
     @Test
     fun pinnedAndLocked() =
         render(
             "issue-locked",
             issue.copy(
+                body = issue.body.copy(author = longNamed, createdAt = now - 300.days),
                 controls = issue.controls.copy(isPinned = true, isLocked = true, lockReason = LockReason.Resolved),
             ),
         )
+
+    /** 時刻を押すと、詳しい日時を見せる。名前の長い人のコメントでも、日付とボタンは省かない */
+    @Test
+    fun exactTime() =
+        render(
+            "issue-time",
+            issue.copy(subIssues = emptyList()),
+            timeline =
+                shownTimeline.copy(
+                    list =
+                        PagedList(
+                            listOf(
+                                post("2", longNamed, 9.days, "件数で形が変わると、読みにくくなります。").copy(isPending = true),
+                                post("1", me, 300.days, "結果が 1 件だけのファイルにも、見出しを付けますか?")
+                                    .copy(author = longNamed),
+                            ).map { TimelineEntry.Said(it) },
+                            nextPage = null,
+                        ),
+                ),
+        ) { tap("on Jan 1") }
 
     @Test
     fun more() = render("issue-more", issue) { tap("More") }
@@ -337,6 +358,7 @@ class IssueScreens {
     private val hana = Actor("hana-k", avatarUrl = null, isPerson = true)
     private val ren = Actor("ren-m", avatarUrl = null, isPerson = true)
     private val me = Actor("toga4", avatarUrl = null, isPerson = true)
+    private val longNamed = Actor("an-author-with-a-very-long-name-to-shorten", avatarUrl = null, isPerson = true)
 
     private val statuses =
         listOf(

@@ -31,10 +31,19 @@ class CommitScreens {
             CommitSamples.picker(0),
         )
 
-    /** 題名が長いときは、見るコミットを選ぶ行を 2 行にする */
+    /** 題名が長いときは、見るコミットを選ぶ行を 2 行にする。作者の名前が長くても、日付と変えた行数は省かない */
     @Test
-    fun longTitleInPull() =
-        renderInPull("commit-in-pull-long", state.inPull(), CommitSamples.picker(3), darkTheme = false)
+    fun longTitleInPull() {
+        val commit = CommitSamples.commits[3]
+        renderInPull(
+            "commit-in-pull-long",
+            state.inPull().copy(
+                commit = CommitSamples.detail.copy(author = commit.author, committedAt = commit.committedAt),
+            ),
+            CommitSamples.picker(3),
+            darkTheme = false,
+        )
+    }
 
     /** 続いた 2 つのコミットの変更 */
     @Test

@@ -33,6 +33,7 @@ import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NoteText
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.ShareButton
@@ -90,7 +91,7 @@ fun PackageScreen(
 ) = Column(modifier.fillMaxSize().safeDrawingPadding()) {
     val item = state.item
     val versions = state.shown
-    NamedBar(state.ref.name, onBack, note = state.ref.type.label) {
+    NamedBar(state.ref.name, onBack, note = { NoteText(state.ref.type.label) }) {
         if (item != null) ShareButton(SharedLink(item.url, item.ref.name), onShare)
     }
     state.progress.error?.let { ErrorRow(it, onRefresh) }

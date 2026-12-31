@@ -115,6 +115,7 @@ class DesignTest {
                 // 選んだ行のバーにも、大きさの違う Edit のボタンがある
                 setOf("PostCorner") to
                     Regex("""aria-label="(?:Edit" style="width: 36px|Comment actions")"""),
+                setOf("TimeButton") to Regex("""Show date and time"""),
                 setOf("ToggleChip") to
                     Regex(
                         """<button (?=[^>]*(?:aria-pressed|role="switch"))[^>]*min-height: 30px[^>]*border-radius: 15px""",

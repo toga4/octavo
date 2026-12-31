@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>部品: 時刻。押すと、詳しい日時を見せる</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&family=M+PLUS+1+Code:wght@400;500;600&display=swap">
+<style>
+body{margin:0;background:var(--bg)}
+:root{--bg:#10151B;--sf:#18202A;--rs:#222D39;--ln:#2E3B49;--tx:#E7ECF1;--sub:#A3B1BF;--mk:#F5C84B;--mkt:#1B1605;--mkb:#453A16;--ad:#12352B;--adt:#7FDDB3;--dl:#43202A;--dlt:#FFA3AB;--kw:#9DBBFF;--ty:#CDB8F7;--cm:#A0AFBD}
+.lt{--bg:#FBFCFD;--sf:#EFF3F6;--rs:#E1E8EE;--ln:#CBD5DE;--tx:#141B22;--sub:#4F5E6C;--mk:#F5C84B;--mkt:#1B1605;--mkb:#FFEFB0;--ad:#DDF5E9;--adt:#007D40;--dl:#FCE3E5;--dlt:#A3202F;--kw:#2347B5;--ty:#6637AD;--cm:#54636F}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--mk);outline-offset:-2px}
+</style>
+</helmet>
+
+<span style="position: relative; display: inline-block; white-space: nowrap"><button onClick="{{toggle}}" aria-label="{{text}}. Show date and time" aria-expanded="{{expanded}}">{{text}}</button><sc-if value="{{open}}" hint-placeholder-val="{{false}}"><button onClick="{{close}}" aria-label="Close" style="position: fixed; inset: 0; z-index: 5; cursor: default"></button><span role="status" style="position: absolute; {{side}}: 0; top: 100%; z-index: 6; min-height: 40px; margin-top: 4px; padding: 8px 12px; box-sizing: border-box; display: flex; align-items: center; border-radius: 12px; background: var(--rs); box-shadow: 0 8px 24px rgba(0,0,0,.4); color: var(--tx); font: 13px/1.45 Roboto, 'Noto Sans JP', sans-serif">{{exact}}</span></sc-if></span>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":120,"height":20}}'>
+// アプリの core/design/TimeButton.kt と同じ部品。文字の大きさと色は、置いた場所に合わせる。
+// text: 3 hours ago・3h・on Jan 2 のように、短く書いた時刻。7 日からは、アプリと同じく日付で書く。right: 画面の右端に置く
+// 見本では、今を 2026-01-10 14:05 とみなして、詳しい日時を作る
+// 何も渡さなければ、部品だけを見せるための値を使う
+const NOW = new Date(2026, 0, 10, 14, 5), MINUTES = { m: 1, h: 60, d: 1440 };
+const exactOf = (text) => {
+  const [, count, unit] = text.match(/^(\d+) ?([mhd])/) ?? [], date = text.replace('on ', '');
+  const at = count ? new Date(NOW - count * MINUTES[unit] * 60000) : text === 'now' ? NOW : new Date(`${/\d{4}/.test(date) ? date : date + ', 2026'} 09:30`);
+  return at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + `, ${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`;
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: false }; }
+  renderVals() {
+    const { text = '3 hours ago', right } = this.props, open = this.state.open;
+    return { text, open, expanded: String(open), exact: exactOf(text), side: right ? 'right' : 'left', toggle: () => this.setState({ open: !open }), close: () => this.setState({ open: false }) };
+  }
+}
+</script>
+</body>
+</html>

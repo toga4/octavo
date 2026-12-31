@@ -152,6 +152,9 @@ tasks.withType<Test>().named { it == "testAndroidHostTest" }.configureEach {
     include(sources.map { it.toRelativeString(sources.dir).replace(".kt", ".class") })
 }
 
+// 画面に書く日付が、動かすマシンの時刻帯で変わらないようにする
+tasks.withType<Test>().configureEach { systemProperty("user.timezone", "UTC") }
+
 tasks.named<Test>("jvmTest") {
     // 画面の描画に、ウィンドウは要らない。指定しないと、macOS がテストを画面のあるアプリとして起動し、使っているアプリからフォーカスを奪う
     systemProperty("java.awt.headless", "true")

@@ -38,7 +38,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 // 色の名前と文字を交互に書く。c はコメント、k は予約語、t は型、空は地の文
 const CODE = [['', 'package ', '', 'dev.clomie.octavo.core.code'], [], ['c', '/** 半角の幅を 1、全角の幅を 2 とした、文字列の幅 */'], ['k', 'internal fun ', 't', 'String', '', '.columns(): ', 't', 'Int', '', ' {'], ['k', '    var ', '', 'columns = 0'], ['k', '    for ', '', '(char ', 'k', 'in this', '', ') columns += ', 'k', 'if ', '', '(char.isWide) 2 ', 'k', 'else ', '', '1'], ['k', '    return ', '', 'columns'], ['', '}'], [], ['c', '/** 幅 [columns] に収まるように、単語の区切りで折り返す。字下げは、折り返した行にも付ける */'], ['k', 'internal fun ', '', 'wrapLine(text: ', 't', 'String', '', ', columns: ', 't', 'Int', '', '): ', 't', 'WrappedText', '', ' {'], ['k', '    if ', '', '(text.columns() <= columns) ', 'k', 'return ', 't', 'WrappedText', '', '(text, emptyList())'], ['', '}']];
 // 続いた行の範囲ごとの、最後に変えたコミット。[初めの行, 新しさ (1 が最も新しく、10 が最も古い), 書いた人, 題名, 時刻, 前の時点があるか]
-const BLAME = [[1, 10, 'H', '文字の幅を数える', '6mo', false], [4, 6, 'T', '全角の幅を 2 として数えるように、説明と名前をそろえて直す', '2mo', true], [5, 10, 'H', '文字の幅を数える', '6mo', false], [9, 1, 'T', '折り返した行にも字下げを付ける', '3h', true], [12, 3, 'T', '折り返しを 1 つの関数にまとめる', '5d', true]];
+const BLAME = [[1, 10, 'H', '文字の幅を数える', 'Jul 8, 2025', false], [4, 6, 'T', '全角の幅を 2 として数えるように、説明と名前をそろえて直す', 'Nov 4, 2025', true], [5, 10, 'H', '文字の幅を数える', 'Jul 8, 2025', false], [9, 1, 'T', '折り返した行にも字下げを付ける', '3h', true], [12, 3, 'T', '折り返しを 1 つの関数にまとめる', '5d', true]];
 // 名前を押したときの、ほかのファイルで使っている行。[ファイル, 行番号, コード]
 const OTHERS = [['shared/src/SourceLine.kt', 42, [['', 'maxOf { it.shownText().columns() }']]], ['shared/src/SourceLineTest.kt', 42, [['', 'assertEquals(4, "全角".columns())']]]];
 // [name] を書いた所だけに背景の色を付ける
