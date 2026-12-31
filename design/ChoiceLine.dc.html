@@ -19,17 +19,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 </style>
 </helmet>
 
-<div style="display: flex; align-items: center; gap: 10px; color: var(--tx); font: 400 13.5px/1.45 Roboto, 'Noto Sans JP', sans-serif"><button role="radio" aria-checked="{{checked}}" aria-label="{{label}}" onClick="{{pick}}" style="flex-shrink: 0; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid {{ink}}; border-radius: 50%; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{dot}}"></span></button><span onClick="{{pick}}" style="flex: 1; display: grid; gap: 4px; padding: 5px 0; cursor: pointer"><span style="display: flex; align-items: center"><span style="flex: 1">{{label}}</span><span style="font-size: 11.5px; color: var(--sub)">{{share}}</span></span><span style="height: 6px; border-radius: 3px; overflow: hidden; background: var(--ln)"><span style="display: block; height: 6px; width: {{share}}; background: var(--kw)"></span></span></span></div>
+<div style="display: flex; align-items: center; gap: 10px; color: var(--tx); font: 400 13.5px/1.45 Roboto, 'Noto Sans JP', sans-serif"><button role="radio" aria-checked="{{checked}}" aria-label="{{label}}" onClick="{{pick}}" style="flex-shrink: 0; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid {{ink}}; border-radius: 50%; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{dot}}"></span></button><span onClick="{{pick}}" style="flex: 1; display: grid; gap: 4px; padding: 5px 0; cursor: pointer"><span style="display: flex; align-items: center; gap: 10px"><span style="flex: 1">{{label}}</span><sc-if value="{{note}}" hint-placeholder-val="{{false}}"><span style="flex: 1">{{note}}</span></sc-if><sc-if value="{{share}}" hint-placeholder-val="{{true}}"><span style="font-size: 11.5px; color: var(--sub)">{{share}}</span></sc-if></span><sc-if value="{{share}}" hint-placeholder-val="{{true}}"><span style="height: 6px; border-radius: 3px; overflow: hidden; background: var(--ln)"><span style="display: block; height: 6px; width: {{share}}; background: var(--kw)"></span></span></sc-if></span></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":340,"height":46}}'>
 // アプリの core/design/Controls.kt と同じ部品。値は、読み込む画面が渡す。
-// label: 選択肢の文。share: 投票の割合 (72% のように書く)。on: 選んでいる。pick: 押したときの動き
+// label: 選択肢の文。note: 右の列に並べる文 (省ける)。share: 投票の割合 (72% のように書く。省ける)。on: 選んでいる。pick: 押したときの動き
 // 何も渡さなければ、部品だけを見せるための値を使う
 const SAMPLE = { label: '見せる', share: '72%', on: true };
 class Component extends DCLogic {
   renderVals() {
-    const { label, share, on, pick } = this.props.label ? this.props : SAMPLE;
-    return { label, share, pick, checked: String(!!on), ink: on ? 'var(--tx)' : 'var(--sub)', dot: on ? 'var(--tx)' : 'transparent' };
+    const { label, note, share, on, pick } = this.props.label ? this.props : SAMPLE;
+    return { label, note, share, pick, checked: String(!!on), ink: on ? 'var(--tx)' : 'var(--sub)', dot: on ? 'var(--tx)' : 'transparent' };
   }
 }
 </script>

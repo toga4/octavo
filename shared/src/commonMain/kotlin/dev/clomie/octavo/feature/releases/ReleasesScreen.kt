@@ -44,6 +44,7 @@ import dev.clomie.octavo.core.release.ReleaseFileRow
 import dev.clomie.octavo.core.release.ReleaseKind
 import dev.clomie.octavo.core.release.ReleaseMark
 import dev.clomie.octavo.core.text.countText
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -263,7 +264,12 @@ private fun ReleaseRow(
 private fun TimeText(
     time: Instant,
     now: Instant,
-) = Text(time.toShortText(now), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+) = Text(
+    time.toShortText(now, LocalDatePattern.current),
+    style = OctavoTheme.type.meta,
+    color = OctavoTheme.colors.subtle,
+    maxLines = 1,
+)
 
 private const val MAX_FILES = 5
 

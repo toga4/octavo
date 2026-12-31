@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.github.Actor
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
@@ -35,7 +36,11 @@ fun IdentityLine(
             Avatar(author)
             Text(author.name, style = type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        TimeButton(createdAt, createdAt.toAgoText(now), style = type.label.copy(fontWeight = FontWeight.Normal))
+        TimeButton(
+            createdAt,
+            createdAt.toAgoText(now, LocalDatePattern.current),
+            style = type.label.copy(fontWeight = FontWeight.Normal),
+        )
         marks()
     }
 }

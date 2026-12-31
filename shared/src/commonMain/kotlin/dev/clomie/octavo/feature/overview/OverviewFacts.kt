@@ -39,6 +39,7 @@ import dev.clomie.octavo.core.github.ReleaseRef
 import dev.clomie.octavo.core.listing.AuthorMark
 import dev.clomie.octavo.core.repository.LanguageMark
 import dev.clomie.octavo.core.text.toShortCount
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
@@ -150,7 +151,12 @@ private fun Strong(
 private fun Time(
     time: Instant,
     now: Instant,
-) = Text(time.toAgoText(now), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+) = Text(
+    time.toAgoText(now, LocalDatePattern.current),
+    style = OctavoTheme.type.meta,
+    color = OctavoTheme.colors.subtle,
+    maxLines = 1,
+)
 
 /** 割合を帯の長さで見せ、その下に名前を並べる */
 @Composable

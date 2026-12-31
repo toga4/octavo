@@ -1,6 +1,8 @@
 package dev.clomie.octavo.core.settings
 
 import dev.clomie.octavo.core.design.CodeThemes
+import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.TimePattern
 import kotlinx.serialization.Serializable
 
 /** 画面の見せ方の設定 */
@@ -30,6 +32,10 @@ data class DisplaySettings(
     val theme: AppTheme = AppTheme.System,
     /** 画面全体の大きさ */
     val size: DisplaySize = DisplaySize.Small,
+    /** 日付の書式 */
+    val datePattern: DatePattern = DatePattern.Default,
+    /** 時刻の書式 */
+    val timePattern: TimePattern = TimePattern.Default,
 ) {
     fun withCodeSize(size: Int) = copy(codeSize = size.coerceIn(CodeSizes))
 

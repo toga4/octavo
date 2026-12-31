@@ -5,9 +5,9 @@ import dev.clomie.octavo.core.field.FieldOption
 import dev.clomie.octavo.core.field.FieldValue
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.label.Label
-import dev.clomie.octavo.core.time.toPeriodText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 import kotlinx.datetime.plus
 
 /** 項目に付ける値の種類 */
@@ -78,9 +78,9 @@ sealed interface ProjectValue {
         val end: LocalDate get() = start.plus(DatePeriod(days = days - 1))
 
         /** 始まりと終わり */
-        val period: String get() = (start..end).toPeriodText()
+        val period: LocalDateRange get() = start..end
 
-        internal fun toOption() = FieldOption(id, title, description = period)
+        internal fun toOption() = FieldOption(id, title, period = period)
     }
 
     data class Labels(

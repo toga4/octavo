@@ -38,6 +38,7 @@ import dev.clomie.octavo.core.notes.toMessage
 import dev.clomie.octavo.core.task.RefreshEffects
 import dev.clomie.octavo.core.task.keepRefreshing
 import dev.clomie.octavo.core.text.takeWhole
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.rememberNow
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Clock
@@ -141,7 +142,7 @@ private fun Header(
         onBack,
         note = {
             if (note.isNotEmpty()) NoteText(note)
-            startedAt?.let { TimeButton(it, it.toAgoText(now)) }
+            startedAt?.let { TimeButton(it, it.toAgoText(now, LocalDatePattern.current)) }
         },
     ) {
         RerunButton(

@@ -3,6 +3,7 @@ package dev.clomie.octavo.core.field
 import dev.clomie.octavo.core.label.LabelColor
 import dev.clomie.octavo.core.pick.Choice
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateRange
 
 /** 選ぶ項目の候補 */
 data class FieldOption(
@@ -10,6 +11,8 @@ data class FieldOption(
     val name: String,
     val color: LabelColor? = null,
     val description: String? = null,
+    /** 決まった長さで区切った期間なら、その始まりと終わり */
+    val period: LocalDateRange? = null,
 ) : Choice {
     override val key: String get() = id
 

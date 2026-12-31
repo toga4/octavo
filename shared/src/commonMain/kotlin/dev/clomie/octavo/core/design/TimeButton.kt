@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import dev.clomie.octavo.core.time.LocalDatePattern
+import dev.clomie.octavo.core.time.LocalTimePattern
 import dev.clomie.octavo.core.time.toFullText
 import kotlin.time.Instant
 
@@ -35,6 +37,7 @@ fun TimeButton(
         maxLines = 1,
     )
     MenuPanel(isOpen, onClose = { isOpen = false }) {
-        MenuRow { Text(time.toFullText(), style = OctavoTheme.type.body, maxLines = 1) }
+        val fullText = time.toFullText(LocalDatePattern.current, LocalTimePattern.current)
+        MenuRow { Text(fullText, style = OctavoTheme.type.body, maxLines = 1) }
     }
 }

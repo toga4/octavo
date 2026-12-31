@@ -14,7 +14,10 @@ import dev.clomie.octavo.core.pick.FactEditor
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.pickFact
 import dev.clomie.octavo.core.pick.singlePick
+import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toFullDateText
+import dev.clomie.octavo.core.time.toPeriodText
 
 /** 題名の下かメニューに並べる、[field] の行。[canSet] が false なら、値を見せるだけにする */
 fun fieldFact(
@@ -58,7 +61,7 @@ private fun writtenFact(
     FactEditor(isSingle = true, editor).takeIf { canSet },
     showsName = true,
     key = field.id,
-) { field.value?.let { FactValue(it.toText()) } }
+) { field.value?.let { FactValue(it.toText(LocalDatePattern.current)) } }
 
 private fun selectFact(
     field: Field,
@@ -84,7 +87,7 @@ private fun selectFact(
         field.name,
         hasLine = selected.isNotEmpty(),
         pick.takeIf { canSet },
-        item = { ChipChoice(it.name, it.color, it.description, Modifier.weight(1f)) },
+        item = { ChipChoice(it.name, it.color, it.note(LocalDatePattern.current), Modifier.weight(1f)) },
         showsName = true,
         key = field.id,
     ) { selected.forEach { if (it.color == null) FactValue(it.name) else LabelChip(it.name, it.color) } }
@@ -97,10 +100,12 @@ private fun List<FieldOption>.toggle(option: FieldOption): FieldValue? {
     return next.ifEmpty { null }?.let(FieldValue::Selected)
 }
 
-private fun FieldValue.toText(): String =
+private fun FieldOption.note(pattern: DatePattern): String? = description ?: period?.toPeriodText(pattern)
+
+private fun FieldValue.toText(pattern: DatePattern): String =
     when (this) {
         is FieldValue.Text -> text
         is FieldValue.Number -> toString()
-        is FieldValue.Date -> date.toFullDateText()
+        is FieldValue.Date -> date.toFullDateText(pattern)
         is FieldValue.Selected -> options.joinToString { it.name }
     }

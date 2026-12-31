@@ -835,6 +835,38 @@
    "title": "コードの配色を選ぶ",
    "is_interactive": true
   },
+  "SettingsDates.dc.html": {
+   "x": 1968,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "日付の書式を選ぶ",
+   "is_interactive": true
+  },
+  "SettingsDateCustom.dc.html": {
+   "x": 2460,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "日付の書式を入力する",
+   "is_interactive": true
+  },
+  "SettingsTimes.dc.html": {
+   "x": 2952,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "時刻の書式を選ぶ",
+   "is_interactive": true
+  },
+  "SettingsTimeCustom.dc.html": {
+   "x": 3444,
+   "y": 14000,
+   "w": 412,
+   "h": 915,
+   "title": "時刻の書式を入力する",
+   "is_interactive": true
+  },
   "FileUsages.dc.html": {
    "x": 12300,
    "y": 11200,
@@ -1621,6 +1653,10 @@
   "Licenses.dc.html",
   "LoginScopes.dc.html",
   "SettingsThemes.dc.html",
+  "SettingsDates.dc.html",
+  "SettingsDateCustom.dc.html",
+  "SettingsTimes.dc.html",
+  "SettingsTimeCustom.dc.html",
   "History.dc.html",
   "FileBlame.dc.html",
   "FileUsages.dc.html",

@@ -30,6 +30,7 @@ import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ItemRef
 import dev.clomie.octavo.core.label.Label
 import dev.clomie.octavo.core.label.LabelChips
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlin.time.Instant
 
@@ -172,7 +173,7 @@ private fun RowTime(
     /** 押して開くものが無い行では、時刻を押せるようにする */
     isPressable: Boolean,
 ) {
-    val text = time.toShortText(now)
+    val text = time.toShortText(now, LocalDatePattern.current)
     if (isPressable) TimeButton(time, text) else SubtleText(text)
 }
 

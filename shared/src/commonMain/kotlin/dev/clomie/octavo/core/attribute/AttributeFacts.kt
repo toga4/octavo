@@ -21,6 +21,7 @@ import dev.clomie.octavo.core.pick.PersonLabel
 import dev.clomie.octavo.core.pick.Pick
 import dev.clomie.octavo.core.pick.pickFact
 import dev.clomie.octavo.core.pick.singlePick
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toFullDateText
 import kotlinx.datetime.LocalDate
 
@@ -152,7 +153,7 @@ private fun milestoneFact(
 @Composable
 private fun DueText(date: LocalDate) =
     Text(
-        "Due ${date.toFullDateText()}",
+        "Due ${date.toFullDateText(LocalDatePattern.current)}",
         style = OctavoTheme.type.meta,
         color = OctavoTheme.colors.subtle,
         maxLines = 1,

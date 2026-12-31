@@ -32,6 +32,7 @@ import dev.clomie.octavo.core.markdown.MarkdownBlock
 import dev.clomie.octavo.core.markdown.MarkdownView
 import dev.clomie.octavo.core.reaction.ReactionKind
 import dev.clomie.octavo.core.reaction.ReactionRow
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toAgoText
 import kotlin.time.Instant
 
@@ -82,7 +83,11 @@ fun PostItem(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).alignByBaseline().opensPage(post.author),
                     )
-                    TimeButton(post.createdAt, post.createdAt.toAgoText(now), Modifier.alignByBaseline())
+                    TimeButton(
+                        post.createdAt,
+                        post.createdAt.toAgoText(now, LocalDatePattern.current),
+                        Modifier.alignByBaseline(),
+                    )
                     if (post.isPending) PendingMark(Modifier.alignByBaseline())
                 }
                 val body = post.editableBody.takeIf { post.isMine }

@@ -20,6 +20,7 @@ import dev.clomie.octavo.core.github.searchRest
 import dev.clomie.octavo.core.listing.FoundRoute
 import dev.clomie.octavo.core.listing.FoundSource
 import dev.clomie.octavo.core.listing.FoundViewModel
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toShortText
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -109,7 +110,7 @@ internal fun FoundCommitRow(
     modifier: Modifier = Modifier,
 ) = CommitRow(
     found.commit,
-    found.commit.committedAt.toShortText(now),
+    found.commit.committedAt.toShortText(now, LocalDatePattern.current),
     onClick,
     modifier,
     checks,

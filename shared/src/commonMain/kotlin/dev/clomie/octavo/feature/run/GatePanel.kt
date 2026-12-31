@@ -36,6 +36,7 @@ import dev.clomie.octavo.core.design.PillButton
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TextBox
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toLeftText
 import kotlin.time.Instant
 
@@ -133,7 +134,7 @@ private fun GateRow(
             overflow = TextOverflow.MiddleEllipsis,
             modifier = Modifier.weight(1f),
         )
-        val left = gate.opensAt?.takeIf { it > now }?.toLeftText(now)
+        val left = gate.opensAt?.takeIf { it > now }?.toLeftText(now, LocalDatePattern.current)
         val others = gate.reviewers.joinToString().takeIf { it.isNotEmpty() && !gate.canReview }
         Text(
             listOfNotNull(others?.let { "Waiting for $it" }, left).joinToString(" · "),

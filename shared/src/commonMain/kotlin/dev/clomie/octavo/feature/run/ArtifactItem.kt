@@ -10,6 +10,7 @@ import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.download.FileRow
 import dev.clomie.octavo.core.download.fileSizeText
 import dev.clomie.octavo.core.platform.DownloadState
+import dev.clomie.octavo.core.time.LocalDatePattern
 import dev.clomie.octavo.core.time.toLeftText
 import kotlin.time.Instant
 
@@ -25,7 +26,7 @@ internal fun ArtifactItem(
 ) {
     val expiresAt = artifact.expiresAt
     val isExpired = artifact.isExpired || (expiresAt != null && expiresAt <= now)
-    val term = if (isExpired) "Expired" else expiresAt?.toLeftText(now)
+    val term = if (isExpired) "Expired" else expiresAt?.toLeftText(now, LocalDatePattern.current)
     Column(modifier) {
         FileRow(
             artifact.name,
