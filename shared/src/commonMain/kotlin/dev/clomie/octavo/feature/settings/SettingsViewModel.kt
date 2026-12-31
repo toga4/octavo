@@ -14,6 +14,7 @@ import dev.clomie.octavo.core.storage.JsonFile
 import dev.clomie.octavo.core.task.Progress
 import dev.clomie.octavo.core.task.TaskRunner
 import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.TimePattern
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -49,6 +50,9 @@ class SettingsViewModel(
 
     fun selectDatePattern(pattern: DatePattern) =
         tasks.runAlongside { displaySettings.update { it.copy(datePattern = pattern) } }
+
+    fun selectTimePattern(pattern: TimePattern) =
+        tasks.runAlongside { displaySettings.update { it.copy(timePattern = pattern) } }
 
     /** 続けて押しても、押した回数ぶん進めるように、画面が持つ値ではなく保存してある値を変える */
     fun selectLineDisplay(lineDisplay: LineDisplay) =

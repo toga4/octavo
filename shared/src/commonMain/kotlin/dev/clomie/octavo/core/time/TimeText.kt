@@ -46,11 +46,12 @@ fun Instant.toLeftText(
 
 /** 曜日から分までの日時 */
 fun Instant.toFullText(
-    pattern: DatePattern,
+    datePattern: DatePattern,
+    timePattern: TimePattern,
     zone: TimeZone = TimeZoneContext.System.currentTimeZone(),
 ): String {
     val local = toLocalDateTime(zone)
-    return "${local.date.toFullDateText(pattern)}, ${local.time.toMinuteText()}"
+    return "${local.date.toFullDateText(datePattern)}, ${timePattern.write(local.time)}"
 }
 
 private fun Instant.toDateText(

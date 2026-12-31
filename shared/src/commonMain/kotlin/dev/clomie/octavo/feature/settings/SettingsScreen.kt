@@ -49,10 +49,12 @@ import dev.clomie.octavo.core.settings.DisplaySize
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.Pattern
+import dev.clomie.octavo.core.time.TimePattern
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZoneContext
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 @Composable
 fun SettingsRoute(
@@ -71,6 +73,7 @@ fun SettingsRoute(
         onSelectTheme = viewModel::selectTheme,
         onSelectSize = viewModel::selectSize,
         onSelectDatePattern = viewModel::selectDatePattern,
+        onSelectTimePattern = viewModel::selectTimePattern,
         onSelectLineDisplay = viewModel::selectLineDisplay,
         onStepCodeSize = viewModel::stepCodeSize,
         onSelectCodeTheme = viewModel::selectCodeTheme,
@@ -92,6 +95,7 @@ fun SettingsScreen(
     onSelectTheme: (AppTheme) -> Unit,
     onSelectSize: (DisplaySize) -> Unit,
     onSelectDatePattern: (DatePattern) -> Unit,
+    onSelectTimePattern: (TimePattern) -> Unit,
     onSelectLineDisplay: (LineDisplay) -> Unit,
     onStepCodeSize: (Int) -> Unit,
     onSelectCodeTheme: (CodeTheme, isDark: Boolean) -> Unit,
@@ -104,7 +108,7 @@ fun SettingsScreen(
     onOpenRelease: (version: String) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
-    now: Instant = Clock.System.now(),
+    today: LocalDate = Clock.System.todayIn(TimeZoneContext.System.currentTimeZone()),
 ) {
     val display = state.display
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
@@ -117,7 +121,9 @@ fun SettingsScreen(
             HorizontalDivider(color = OctavoTheme.colors.line)
             SizeRow(display.size, onSelectSize)
             HorizontalDivider(color = OctavoTheme.colors.line)
-            DateFormatRow(display.datePattern, now, onSelectDatePattern)
+            PatternRow(Glyph.Calendar, DateFormat(today), display.datePattern, onSelectDatePattern)
+            HorizontalDivider(color = OctavoTheme.colors.line)
+            PatternRow(Glyph.Clock, TimeFormat, display.timePattern, onSelectTimePattern)
             HorizontalDivider(color = OctavoTheme.colors.line)
             SettingRow(Glyph.Wrap, "Long lines") {
                 SegmentedChoice(
@@ -180,21 +186,22 @@ private fun SizeRow(
     SegmentedChoice(DisplaySize.entries.map { Segment(it, it.name) }, selected, onSelect)
 }
 
+/** 日付か時刻の書式。[kind] の例で、今の書式を見せる */
 @Composable
-private fun DateFormatRow(
-    pattern: DatePattern,
-    now: Instant,
-    onSelect: (DatePattern) -> Unit,
+private fun <P : Pattern> PatternRow(
+    glyph: Glyph,
+    kind: PatternKind<P>,
+    pattern: P,
+    onSelect: (P) -> Unit,
 ) {
-    val today = now.toLocalDateTime(TimeZoneContext.System.currentTimeZone()).date
     var isChoosing by rememberSaveable { mutableStateOf(false) }
     ActionRow(
-        Glyph.Calendar,
-        "Date format",
-        trailing = { ValueLabel(pattern.exampleOfLastYear(today)) },
+        glyph,
+        kind.title,
+        trailing = { ValueLabel(kind.examplesOf(pattern).last()) },
         onClick = { isChoosing = true },
     )
-    if (isChoosing) DateFormatSheet(pattern, today, onSelect, onClose = { isChoosing = false })
+    if (isChoosing) PatternSheet(kind, pattern, onSelect, onClose = { isChoosing = false })
 }
 
 @Composable

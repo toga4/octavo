@@ -5,10 +5,11 @@ import dev.clomie.octavo.core.design.CodeTheme
 import dev.clomie.octavo.core.design.CodeThemes
 import dev.clomie.octavo.core.settings.DisplaySettings
 import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.Pattern
+import dev.clomie.octavo.core.time.TimePattern
 import dev.clomie.octavo.renderScreen
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
-import kotlin.time.Instant
 
 class SettingsScreens {
     @Test
@@ -32,6 +33,7 @@ class SettingsScreens {
             onSelectTheme = {},
             onSelectSize = {},
             onSelectDatePattern = {},
+            onSelectTimePattern = {},
             onSelectLineDisplay = {},
             onStepCodeSize = {},
             onSelectCodeTheme = { _, _ -> },
@@ -43,31 +45,40 @@ class SettingsScreens {
             onOpenLicenses = {},
             onOpenRelease = {},
             onSignOut = {},
-            now = Instant.parse("2026-06-10T12:00:00Z"),
+            today = LocalDate(2026, 6, 10),
         )
     }
 
     @Test
-    fun dateFormats() = renderDateFormats("settings-dates", DatePattern.Default)
+    fun dateFormats() = renderPatterns("settings-dates", dates, DatePattern.Default)
 
     /** 自由に入力した書式を使っている */
     @Test
-    fun customDateFormat() = renderDateFormats("settings-dates-custom", DatePattern("EEE, d MMM[ yyyy]"))
+    fun customDateFormat() = renderPatterns("settings-dates-custom", dates, DatePattern("EEE, d MMM[ yyyy]"))
 
     /** 書式として読めない文を入力している */
     @Test
     fun wrongDateFormat() =
-        renderDateFormats("settings-dates-wrong", DatePattern.Default) {
+        renderPatterns("settings-dates-wrong", dates, DatePattern.Default) {
             tap("Custom")
             type("YYYY-MM-DD")
         }
 
-    private fun renderDateFormats(
+    @Test
+    fun timeFormats() = renderPatterns("settings-times", TimeFormat, TimePattern.Default)
+
+    @Test
+    fun customTimeFormat() = renderPatterns("settings-times-custom", TimeFormat, TimePattern("hh:mm:ss a"))
+
+    private val dates = DateFormat(LocalDate(2026, 6, 10))
+
+    private fun <P : Pattern> renderPatterns(
         name: String,
-        pattern: DatePattern,
+        kind: PatternKind<P>,
+        pattern: P,
         interact: Stage.() -> Unit = {},
     ) = renderScreen(name, interact = interact) {
-        DateFormatSheet(pattern, LocalDate(2026, 6, 10), onSelect = {}, onClose = {})
+        PatternSheet(kind, pattern, onSelect = {}, onClose = {})
     }
 
     @Test

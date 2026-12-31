@@ -27,4 +27,4 @@ enum class DateSymbol(
     internal enum class Unit { Year, Month, Day, DayOfWeek }
 }
 
-private fun Int.padded(length: Int) = toString().padStart(length, '0')
+internal fun Int.padded(length: Int): String = toString().padStart(length, '0')

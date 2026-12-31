@@ -12,6 +12,7 @@ import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.LineDisplay
 import dev.clomie.octavo.core.settings.Triage
 import dev.clomie.octavo.core.time.DatePattern
+import dev.clomie.octavo.core.time.TimePattern
 import dev.clomie.octavo.fakeSession
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -60,15 +61,16 @@ class SettingsViewModelTest : ViewModelTest() {
         }
 
     @Test
-    fun savesDatePattern() =
+    fun savesPatterns() =
         runTest {
             val viewModel = SettingsViewModel(session, displaySettings, inboxSwipes, VERSION) { false }
-            val pattern = DatePattern("yyyy.MM.dd")
+            val display = DisplaySettings(datePattern = DatePattern("yyyy.MM.dd"), timePattern = TimePattern("HH.mm"))
 
-            viewModel.selectDatePattern(pattern)
+            viewModel.selectDatePattern(display.datePattern)
+            viewModel.selectTimePattern(display.timePattern)
 
-            viewModel.state.first { it.display.datePattern == pattern }
-            assertEquals(pattern, displaySettings.state.value.datePattern)
+            viewModel.state.first { it.display == display }
+            assertEquals(display, displaySettings.state.value)
         }
 
     @Test

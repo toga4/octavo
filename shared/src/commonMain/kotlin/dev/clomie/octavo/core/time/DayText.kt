@@ -3,10 +3,6 @@ package dev.clomie.octavo.core.time
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateRange
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.format
-import kotlinx.datetime.format.Padding
-import kotlinx.datetime.format.char
 import kotlinx.datetime.minus
 
 /** [today] に見せる日付。今年なら年を省く */
@@ -39,13 +35,3 @@ fun LocalDateRange.toPeriodText(pattern: DatePattern): String {
     val to = pattern.write(endInclusive, isShort = isSameYear && pattern.startsWithYear)
     return "$from – $to"
 }
-
-/** 時と分 */
-fun LocalTime.toMinuteText(): String = format(MinuteFormat)
-
-private val MinuteFormat =
-    LocalTime.Format {
-        hour(Padding.NONE)
-        char(':')
-        minute()
-    }

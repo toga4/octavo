@@ -34,23 +34,20 @@ import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.TextBox
-import dev.clomie.octavo.core.time.DatePattern
-import dev.clomie.octavo.core.time.DateSymbol
-import dev.clomie.octavo.core.time.toShortDateText
-import kotlinx.datetime.LocalDate
+import dev.clomie.octavo.core.time.Pattern
 
-/** 日付の書式を、例を見て選ぶ画面。下から開く */
+/** 日付か時刻の書式を、例を見て選ぶ画面。下から開く */
 @Composable
-internal fun DateFormatSheet(
-    pattern: DatePattern,
-    today: LocalDate,
-    onSelect: (DatePattern) -> Unit,
+internal fun <P : Pattern> PatternSheet(
+    kind: PatternKind<P>,
+    pattern: P,
+    onSelect: (P) -> Unit,
     onClose: () -> Unit,
 ) = BottomSheet(onClose) {
     // 選べる書式と同じものを入力している間も、欄を閉じない
-    var isWriting by rememberSaveable { mutableStateOf(pattern !in DatePattern.Presets) }
+    var isWriting by rememberSaveable { mutableStateOf(pattern !in kind.presets) }
     Row(Modifier.padding(start = ScreenEdge, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Date format", Modifier.weight(1f), style = OctavoTheme.type.heading)
+        Text(kind.title, Modifier.weight(1f), style = OctavoTheme.type.heading)
         GlyphButton(Glyph.Close, "Close", onClose)
     }
     Column(
@@ -60,14 +57,13 @@ internal fun DateFormatSheet(
             .padding(start = ScreenEdge, end = ScreenEdge, bottom = 20.dp),
     ) {
         ExampleRow(
-            "This year",
-            "Other years",
+            kind.headings,
             Modifier.padding(start = ChoiceIndent),
             OctavoTheme.type.meta,
             OctavoTheme.colors.subtle,
         )
         Column(Modifier.selectableGroup()) {
-            DatePattern.Presets.forEach { preset ->
+            kind.presets.forEach { preset ->
                 ChoiceLine(
                     isSelected = !isWriting && preset == pattern,
                     onSelect = {
@@ -75,46 +71,44 @@ internal fun DateFormatSheet(
                         onSelect(preset)
                     },
                     Modifier.heightIn(min = 40.dp),
-                ) { ExampleRow(preset.exampleOfThisYear(today), preset.exampleOfLastYear(today)) }
+                ) { ExampleRow(kind.examplesOf(preset)) }
             }
             ChoiceLine(isWriting, onSelect = { isWriting = true }, Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
                 Text("Custom", style = OctavoTheme.type.body)
             }
         }
-        if (isWriting) PatternEditor(pattern, today, onSelect, Modifier.padding(start = ChoiceIndent))
+        if (isWriting) PatternEditor(kind, pattern, onSelect, Modifier.padding(start = ChoiceIndent))
     }
 }
 
-/** 今年の日付と、ほかの年の日付 */
+/** 同じ書式で書いた例を、列に分けて並べる */
 @Composable
 private fun ExampleRow(
-    thisYear: String,
-    otherYear: String,
+    examples: List<String>,
     modifier: Modifier = Modifier,
     style: TextStyle = OctavoTheme.type.body,
     color: Color = OctavoTheme.colors.text,
 ) = Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text(thisYear, Modifier.weight(1f), style = style, color = color)
-    Text(otherYear, Modifier.weight(1f), style = style, color = color)
+    examples.forEach { Text(it, Modifier.weight(1f), style = style, color = color) }
 }
 
 /** 書式を入力する欄。書式として読める間は、入力するたびに選ぶ */
 @Composable
-private fun PatternEditor(
-    pattern: DatePattern,
-    today: LocalDate,
-    onSelect: (DatePattern) -> Unit,
+private fun <P : Pattern> PatternEditor(
+    kind: PatternKind<P>,
+    pattern: P,
+    onSelect: (P) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val field = rememberTextFieldState(pattern.text)
     val text = field.text.trim().toString()
-    val problem = DatePattern.problemIn(text)
+    val problem = kind.problemIn(text)
     val currentOnSelect by rememberUpdatedState(onSelect)
-    LaunchedEffect(text) { if (problem == null) currentOnSelect(DatePattern(text)) }
+    LaunchedEffect(text) { if (problem == null) currentOnSelect(kind.read(text)) }
     TextBox(
         field,
-        "Custom date format",
-        DatePattern.Default.text,
+        "Custom format",
+        kind.presets.first().text,
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
@@ -123,14 +117,12 @@ private fun PatternEditor(
             ),
     )
     if (problem == null) {
-        val written = DatePattern(text)
-        ExampleRow(written.exampleOfThisYear(today), written.exampleOfLastYear(today))
+        ExampleRow(kind.examplesOf(kind.read(text)))
     } else {
         Text(problem, style = OctavoTheme.type.body, color = OctavoTheme.colors.removed)
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        DateSymbol.entries.forEach { SymbolNote(it.letters, it.write(today.exampleOfThisYear())) }
-        SymbolNote("[ ]", "Only for other years")
+        kind.symbols.forEach { (symbol, meaning) -> SymbolNote(symbol, meaning) }
     }
 }
 
@@ -144,14 +136,6 @@ private fun SymbolNote(
     Text(symbol, style = OctavoTheme.type.metaCode)
     Text(meaning, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle)
 }
-
-internal fun DatePattern.exampleOfLastYear(today: LocalDate) =
-    LocalDate(today.year - 1, 11, 30).toShortDateText(today, this)
-
-private fun DatePattern.exampleOfThisYear(today: LocalDate) = today.exampleOfThisYear().toShortDateText(today, this)
-
-/** 月と日を 0 で埋めるかどうかが分かるように、1 桁の月と日にする */
-private fun LocalDate.exampleOfThisYear() = LocalDate(year, 3, 5)
 
 /** [ChoiceLine] の印の幅と、印から中身までの間 */
 private val ChoiceIndent = 26.dp

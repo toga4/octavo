@@ -59,7 +59,7 @@ class TimeTextTest {
             listOf("Dec 31, 2025", "Jan 1"),
             listOf(TimeZone.UTC, tokyo).map { time.toShortText(now, DatePattern.Default, it) },
         )
-        assertEquals("Thu, Jan 1, 2026, 0:05", time.toFullText(DatePattern.Default, tokyo))
+        assertEquals("Thu, Jan 1, 2026, 0:05", time.toFullText(DatePattern.Default, TimePattern.Default, tokyo))
     }
 
     @Test
@@ -68,13 +68,13 @@ class TimeTextTest {
         val time = now - 7.days
 
         assertEquals(
-            listOf("6d", "2026-01-13", "on 2026-01-13", "Until 2026-01-27", "Tue, 2026-01-13, 12:00"),
+            listOf("6d", "2026-01-13", "on 2026-01-13", "Until 2026-01-27", "Tue, 2026-01-13, 12:00 PM"),
             listOf(
                 (now - 6.days).toShortText(now, pattern, TimeZone.UTC),
                 time.toShortText(now, pattern, TimeZone.UTC),
                 time.toAgoText(now, pattern, TimeZone.UTC),
                 (now + 7.days).toLeftText(now, pattern, TimeZone.UTC),
-                time.toFullText(pattern, TimeZone.UTC),
+                time.toFullText(pattern, TimePattern("h:mm a"), TimeZone.UTC),
             ),
         )
     }
