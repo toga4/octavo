@@ -26,8 +26,10 @@ import dev.clomie.octavo.core.design.EmptyNotice
 import dev.clomie.octavo.core.design.ErrorRow
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NoteText
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
+import dev.clomie.octavo.core.design.TimeButton
 import dev.clomie.octavo.core.diff.DiffPosition
 import dev.clomie.octavo.core.github.JobRef
 import dev.clomie.octavo.core.notes.HandBar
@@ -133,9 +135,15 @@ private fun Header(
         listOfNotNull(
             (state.subject as? ChecksSubject.Pull)?.let { "#${it.ref.number}" },
             checks?.sha?.takeWhole(SHA_LENGTH),
-            startedAt?.let { (now - it).toAgoText() },
         ).joinToString(" · ")
-    NamedBar("Checks", onBack, note = note) {
+    NamedBar(
+        "Checks",
+        onBack,
+        note = {
+            if (note.isNotEmpty()) NoteText(note)
+            startedAt?.let { TimeButton(it, it.toAgoText(now)) }
+        },
+    ) {
         RerunButton(
             failed = checks?.rerunnableFailures.orEmpty().size,
             all = checks?.rerunnable.orEmpty().size,

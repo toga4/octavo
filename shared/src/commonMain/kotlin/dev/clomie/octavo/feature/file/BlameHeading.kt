@@ -69,7 +69,7 @@ internal fun BlameHeading(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Text((now - commit.committedAt).toShortText(), style = type.meta, color = colors.subtle, maxLines = 1)
+        Text(commit.committedAt.toShortText(now), style = type.meta, color = colors.subtle, maxLines = 1)
         if (commit.parent == null) {
             Spacer(Modifier.width(BlameHeadingHeight))
         } else {

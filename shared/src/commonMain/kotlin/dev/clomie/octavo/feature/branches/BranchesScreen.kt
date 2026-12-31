@@ -24,6 +24,7 @@ import dev.clomie.octavo.core.design.GlyphButton
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NoteText
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.RefreshBox
 import dev.clomie.octavo.core.design.SearchBar
@@ -90,7 +91,7 @@ fun BranchesScreen(
     val rows = rememberLazyListState()
     ShownEffect(rows) { onPerform(BranchesAction.See(it)) }
     Column(modifier.fillMaxSize().safeDrawingPadding()) {
-        NamedBar("Branches", onBack, note = repository.name) {
+        NamedBar("Branches", onBack, note = { NoteText(repository.name) }) {
             if (state.list?.canWrite == true) {
                 GlyphButton(Glyph.Add, "New branch", onClick = { onPerform(NewBranchAction.Open) })
             }

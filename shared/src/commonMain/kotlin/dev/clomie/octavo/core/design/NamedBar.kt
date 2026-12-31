@@ -5,13 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 
-/** 題名を大きく見せない画面の [TopBar]。[name] は画面か人の名前、[note] はどの PR かや件数などの補足 */
+/** 題名を大きく見せない画面の [TopBar]。[name] は画面か人の名前、[note] には、どの PR かや件数などの補足を [NoteText] で置く */
 @Composable
 fun NamedBar(
     name: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    note: String = "",
+    note: @Composable RowScope.() -> Unit = {},
     buttons: @Composable RowScope.() -> Unit = {},
 ) = TopBar(onBack, modifier, buttons) {
     Text(
@@ -21,7 +21,11 @@ fun NamedBar(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.weight(1f, fill = false),
     )
-    if (note.isNotEmpty()) {
-        Text(note, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
-    }
+    note()
 }
+
+@Composable
+fun NoteText(
+    text: String,
+    modifier: Modifier = Modifier,
+) = Text(text, modifier, style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)

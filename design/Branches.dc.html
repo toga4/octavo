@@ -48,7 +48,7 @@ const PULLS = {
   Closed: ['M6 8.25v7.5M6 8.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM6 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 20.25a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5zM18 15.75v-3.5M15 3.25l6 6M21 3.25l-6 6', 'var(--dlt)'],
 };
 // 名前・時刻・書いた人・進んだ数・遅れた数・PR の番号・PR の状態
-const BRANCHES = [['main', '20m', 'toga4'], ['line-number-width', '40m', 'toga4', 1, 0], ['keep-scroll-position-when-switching-tabs', '5h', 'toga4', 3, 4, 45, 'Draft'], ['wrap-lines', '2d', 'hana-k', 5, 21, 41, 'Merged'], ['line-display', '3d', 'toga4', 12, 21, 42, 'Open'], ['try-canvas', '4mo', 'hana-k', 0, 1204]];
+const BRANCHES = [['main', '20m', 'toga4'], ['line-number-width', '40m', 'toga4', 1, 0], ['keep-scroll-position-when-switching-tabs', '5h', 'toga4', 3, 4, 45, 'Draft'], ['wrap-lines', '2d', 'hana-k', 5, 21, 41, 'Merged'], ['line-display', '3d', 'toga4', 12, 21, 42, 'Open'], ['try-canvas', 'Sep 2, 2025', 'hana-k', 0, 1204]];
 const VIEWS = { 'All branches': () => true, Yours: ([name, , who]) => name !== 'main' && who === 'toga4', Active: ([name, time]) => name !== 'main' && !time.endsWith('mo'), Stale: ([, time]) => time.endsWith('mo') };
 class Component extends DCLogic {
   state = {};

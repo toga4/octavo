@@ -263,7 +263,7 @@ private fun ReleaseRow(
 private fun TimeText(
     time: Instant,
     now: Instant,
-) = Text((now - time).toShortText(), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+) = Text(time.toShortText(now), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
 
 private const val MAX_FILES = 5
 

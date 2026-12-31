@@ -109,7 +109,7 @@ internal fun FoundCommitRow(
     modifier: Modifier = Modifier,
 ) = CommitRow(
     found.commit,
-    (now - found.commit.committedAt).toShortText(),
+    found.commit.committedAt.toShortText(now),
     onClick,
     modifier,
     checks,

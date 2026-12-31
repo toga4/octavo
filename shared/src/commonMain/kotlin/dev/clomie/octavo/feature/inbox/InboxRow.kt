@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
 import dev.clomie.octavo.core.design.CheckMark
+import dev.clomie.octavo.core.design.DetailScope
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
@@ -30,7 +31,6 @@ import dev.clomie.octavo.core.design.SwipeAction
 import dev.clomie.octavo.core.design.SwipeRow
 import dev.clomie.octavo.core.design.Text
 import dev.clomie.octavo.core.design.centerOnFirstLine
-import dev.clomie.octavo.core.listing.DetailScope
 import dev.clomie.octavo.core.listing.ListRow
 import dev.clomie.octavo.core.settings.InboxSwipes
 import dev.clomie.octavo.core.settings.Triage

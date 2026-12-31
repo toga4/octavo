@@ -25,6 +25,7 @@ import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.ListBar
 import dev.clomie.octavo.core.design.MenuChoice
 import dev.clomie.octavo.core.design.NamedBar
+import dev.clomie.octavo.core.design.NoteText
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ShareButton
 import dev.clomie.octavo.core.design.Text
@@ -93,7 +94,7 @@ fun ProjectScreen(
     val holder = rememberSaveableStateHolder()
     // board で見ている列。下書きを足すと、その列に入れる
     var column by remember { mutableStateOf<Pair<ProjectField, FieldOption>?>(null) }
-    NamedBar(title, onBack, note = "#${state.ref.number}") {
+    NamedBar(title, onBack, note = { NoteText("#${state.ref.number}") }) {
         ShareButton(SharedLink(state.ref.url, title), onShare)
     }
     state.progress.error?.let { ErrorRow(it, onRefresh) }

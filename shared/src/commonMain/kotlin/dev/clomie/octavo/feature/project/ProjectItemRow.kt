@@ -32,7 +32,7 @@ import dev.clomie.octavo.core.project.EntryMenu
 import dev.clomie.octavo.core.project.ProjectEntry
 import dev.clomie.octavo.core.project.ProjectField
 import dev.clomie.octavo.core.project.ProjectValue
-import dev.clomie.octavo.core.time.toDateText
+import dev.clomie.octavo.core.time.toFullDateText
 import kotlin.time.Instant
 
 /** [project] の 1 件。[view] が見せる値を、題名の下に並べる */
@@ -150,7 +150,7 @@ private fun PlainChips(
 ) = when (value) {
     is FieldValue.Text -> NamedText(field.name, value.text)
     is FieldValue.Number -> NamedText(field.name, "$value")
-    is FieldValue.Date -> NamedText(field.name, value.date.toDateText())
+    is FieldValue.Date -> NamedText(field.name, value.date.toFullDateText())
     is FieldValue.Selected -> value.options.forEach { SmallLabelChip(it.name, it.color) }
 }
 

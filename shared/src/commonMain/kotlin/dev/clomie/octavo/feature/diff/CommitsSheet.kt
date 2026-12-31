@@ -79,7 +79,7 @@ internal fun CommitsSheet(
                 PickedMark(isPicked)
                 CommitRow(
                     commit,
-                    (now - commit.committedAt).toShortText(),
+                    commit.committedAt.toShortText(now),
                     onClick = { onPick(end?.let { commits.rangeOf(it, commit) } ?: CommitRange(commit.sha)) },
                     onLongClick = { end = commit },
                     longClickLabel = "Select a range from this commit",

@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <dc-import name="TopBar" back="Issue.dc.html" place="toga4/octavo #77" buttons="{{topButtons}}" hint-size="100%,40px"></dc-import>
 <sc-if value="{{document}}" hint-placeholder-val="{{true}}"><div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 20px">
 <div style="font-size: 17px; line-height: 1.4; font-weight: 600">{{title}}</div>
-<div style="display: flex; align-items: center; gap: 5px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">ren-m</span><span style="color: var(--sub); padding-left: 3px">2 hours ago</span></div>
+<div style="display: flex; align-items: center; gap: 5px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">ren-m</span><span style="color: var(--sub); padding-left: 3px"><dc-import name="TimeButton" text="2 hours ago" hint-size="80px,16px"></dc-import></span></div>
 <div style="padding: 14px 0 4px; line-height: 1.65">
 <div style="font-size: 15px; font-weight: 600; padding-bottom: 3px; margin-bottom: 6px; border-bottom: 1px solid var(--ln)">決めること</div>
 <sc-for list="{{topics}}" as="t" hint-placeholder-count="2"><div style="display: flex; gap: 10px"><span style="flex-shrink: 0; width: 6px; height: 6px; margin: .85em 0 0 4px; border-radius: 50%; background: var(--tx); transform: translateY(-50%)"></span><span>{{t}}</span></div></sc-for>
@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cu
 <sc-if value="{{noting}}" hint-placeholder-val="{{false}}"><button onClick="{{close}}" aria-label="Close" style="position: absolute; inset: 0; z-index: 3; cursor: default; background: rgba(0,0,0,.45)"></button><div role="dialog" aria-label="Footnote" style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: 8px; padding: 16px 12px; border-radius: 14px 14px 0 0; background: var(--rs)"><span>1.</span><span>{{note}}</span></div></sc-if>
 <sc-if value="{{page}}" hint-placeholder-val="{{false}}"><div style="flex-shrink: 0; padding: 0 12px 6px">
 <div style="font-size: 17px; line-height: 1.4; font-weight: 600">{{title}}</div>
-<div style="display: flex; align-items: center; gap: 5px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">ren-m</span><span style="color: var(--sub); padding-left: 3px">2 hours ago</span></div>
+<div style="display: flex; align-items: center; gap: 5px; padding: 5px 0 4px"><svg role="img" aria-label="{{by.n}}" width="18" height="18" viewBox="0 0 7 7" style="flex-shrink: 0; border-radius: 50%; background: #EEF2F5"><path fill="{{by.c}}" d="{{by.d}}"></path></svg><span style="font-weight: 600">ren-m</span><span style="color: var(--sub); padding-left: 3px"><dc-import name="TimeButton" text="2 hours ago" hint-size="80px,16px"></dc-import></span></div>
 </div>
 <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 16px; background: #fff; color: #222; font: 15px/1.5 sans-serif">
 <div style="font-size: 22px; font-weight: 700">計測の結果</div>

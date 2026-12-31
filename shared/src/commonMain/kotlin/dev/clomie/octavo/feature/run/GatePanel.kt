@@ -133,10 +133,10 @@ private fun GateRow(
             overflow = TextOverflow.MiddleEllipsis,
             modifier = Modifier.weight(1f),
         )
-        val left = gate.opensAt?.let { it - now }?.takeIf { it.isPositive() }
+        val left = gate.opensAt?.takeIf { it > now }?.toLeftText(now)
         val others = gate.reviewers.joinToString().takeIf { it.isNotEmpty() && !gate.canReview }
         Text(
-            listOfNotNull(others?.let { "Waiting for $it" }, left?.toLeftText()).joinToString(" · "),
+            listOfNotNull(others?.let { "Waiting for $it" }, left).joinToString(" · "),
             style = OctavoTheme.type.meta,
             color = colors.subtle,
             maxLines = 1,

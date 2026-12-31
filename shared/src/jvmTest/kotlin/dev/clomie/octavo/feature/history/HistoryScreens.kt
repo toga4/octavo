@@ -7,7 +7,6 @@ import dev.clomie.octavo.core.github.CodePlace
 import dev.clomie.octavo.core.github.RepositoryRef
 import dev.clomie.octavo.core.listing.PagedList
 import dev.clomie.octavo.renderScreen
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.time.Instant
 
@@ -56,7 +55,6 @@ class HistoryScreens {
             onOpenCode = {},
             onShare = {},
             now = Instant.parse("2026-12-26T12:00:00Z"),
-            zone = TimeZone.UTC,
         )
     }
 

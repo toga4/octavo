@@ -1283,6 +1283,14 @@
    "title": "コメントの右上のボタン (PostCorner)",
    "page": "parts"
   },
+  "TimeButton.dc.html": {
+   "x": 1012,
+   "y": 560,
+   "w": 120,
+   "h": 20,
+   "title": "時刻。押すと詳しい日時を見せる (TimeButton)",
+   "page": "parts"
+  },
   "Project.dc.html": {
    "x": 0,
    "y": 18200,
@@ -1639,6 +1647,7 @@
   "ChoicePill.dc.html",
   "ChoiceLine.dc.html",
   "PostCorner.dc.html",
+  "TimeButton.dc.html",
   "PillButton.dc.html",
   "ToggleChip.dc.html",
   "SearchBar.dc.html",

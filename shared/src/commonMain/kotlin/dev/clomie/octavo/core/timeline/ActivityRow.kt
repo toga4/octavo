@@ -35,6 +35,7 @@ import dev.clomie.octavo.core.design.OctavoColors
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TimeButton
 import dev.clomie.octavo.core.design.opensPage
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ItemRef
@@ -97,7 +98,7 @@ internal fun ActivityRow(
                     activity.changes.forEach { ChangeText(it, actions.onOpenLabel) }
                 }
             }
-            QuietText((now - activity.at).toShortText(), Modifier.padding(top = 1.dp))
+            TimeButton(activity.at, activity.at.toShortText(now), Modifier.padding(top = 1.dp))
         }
         RelatedItems(activity.changes.flatMap { it.items }, current, actions.onOpenItem)
     }

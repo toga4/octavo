@@ -23,9 +23,9 @@ internal fun ArtifactItem(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val left = artifact.expiresAt?.let { it - now }
-    val isExpired = artifact.isExpired || left?.isPositive() == false
-    val term = if (isExpired) "Expired" else left?.toLeftText()
+    val expiresAt = artifact.expiresAt
+    val isExpired = artifact.isExpired || (expiresAt != null && expiresAt <= now)
+    val term = if (isExpired) "Expired" else expiresAt?.toLeftText(now)
     Column(modifier) {
         FileRow(
             artifact.name,

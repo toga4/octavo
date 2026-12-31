@@ -16,12 +16,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.clomie.octavo.core.design.Avatar
+import dev.clomie.octavo.core.design.DetailLine
+import dev.clomie.octavo.core.design.DetailScope
 import dev.clomie.octavo.core.design.Glyph
 import dev.clomie.octavo.core.design.GlyphIcon
 import dev.clomie.octavo.core.design.OctavoTheme
 import dev.clomie.octavo.core.design.ScreenEdge
 import dev.clomie.octavo.core.design.StateLook
 import dev.clomie.octavo.core.design.Text
+import dev.clomie.octavo.core.design.TimeButton
 import dev.clomie.octavo.core.design.centerOnFirstLine
 import dev.clomie.octavo.core.github.Actor
 import dev.clomie.octavo.core.github.ItemRef
@@ -153,13 +156,24 @@ fun ListRow(
     Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
         title()
         DetailLine(
-            end = { if (time != null) SubtleText((now - time).toShortText()) },
             Modifier.padding(top = 2.dp),
-            details,
+            end = { if (time != null) RowTime(time, now, opensRow = onClick != null) },
+            details = details,
         )
         footer()
     }
     if (end != null) Box(Modifier.align(Alignment.CenterVertically)) { end() }
+}
+
+@Composable
+private fun RowTime(
+    time: Instant,
+    now: Instant,
+    /** 行を押すと、日時の分かる画面が開く */
+    opensRow: Boolean,
+) {
+    val text = time.toShortText(now)
+    if (opensRow) SubtleText(text) else TimeButton(time, text)
 }
 
 /** 会話の数などの、アイコンと短い文字 */

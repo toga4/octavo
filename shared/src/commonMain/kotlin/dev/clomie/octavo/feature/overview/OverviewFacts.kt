@@ -150,7 +150,7 @@ private fun Strong(
 private fun Time(
     time: Instant,
     now: Instant,
-) = Text((now - time).toAgoText(), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
+) = Text(time.toAgoText(now), style = OctavoTheme.type.meta, color = OctavoTheme.colors.subtle, maxLines = 1)
 
 /** 割合を帯の長さで見せ、その下に名前を並べる */
 @Composable
