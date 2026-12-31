@@ -157,7 +157,7 @@ fun ListRow(
         title()
         DetailLine(
             Modifier.padding(top = 2.dp),
-            end = { if (time != null) RowTime(time, now, opensRow = onClick != null) },
+            end = { if (time != null) RowTime(time, now, isPressable = onClick == null) },
             details = details,
         )
         footer()
@@ -169,11 +169,11 @@ fun ListRow(
 private fun RowTime(
     time: Instant,
     now: Instant,
-    /** 行を押すと、日時の分かる画面が開く */
-    opensRow: Boolean,
+    /** 押して開くものが無い行では、時刻を押せるようにする */
+    isPressable: Boolean,
 ) {
     val text = time.toShortText(now)
-    if (opensRow) SubtleText(text) else TimeButton(time, text)
+    if (isPressable) TimeButton(time, text) else SubtleText(text)
 }
 
 /** 会話の数などの、アイコンと短い文字 */
